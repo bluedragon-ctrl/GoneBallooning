@@ -43,6 +43,24 @@ export const CFG = {
     liftFull: 25,
     liftNone: 170,
   },
+  /** Sun-warmed air that rises over slopes facing the sun. */
+  sunLift: {
+    /** Fastest rise, m/s: on a steep slope that faces the sun, in the early afternoon under a clear sky. */
+    most: 2.2,
+    /** Slopes below gentle do nothing, from steep on they work fully. Lower than for the wind's lift, so that plain hills count. */
+    gentle: 0.03,
+    steep: 0.12,
+    /** It reaches this far above the ground when the sun is weak, and when it is strongest. */
+    low: 90,
+    high: 230,
+    /** Hours: it begins, is full, begins to fade, and is over. */
+    from: 6,
+    full: 12.5,
+    fading: 15.5,
+    over: 19,
+    /** Higher means that clouds take more of it. */
+    clouds: 1.5,
+  },
   /** Wind rivers: narrow, fast streams at a certain height. Lengths in metres. */
   rivers: {
     speed: 25,

@@ -1,6 +1,7 @@
 import { CFG } from '../config';
 import type { Land } from './land';
 import { clamp, mix, smooth, TAU } from './math';
+import type { Sun } from './sun';
 
 /** Moving air. y is up. */
 export interface Air {
@@ -16,7 +17,7 @@ const CACHED = 8192;
 
 /**
  * The shape of the land as the wind feels it: valleys turn the wind along them, narrow ones speed it up,
- * and slopes send it up or down. Everything follows from the land, so it needs no randomness of its own.
+ * and slopes send it up or down. Slopes that face the sun also warm the air, which then rises. Everything follows from the land, so it needs no randomness of its own.
  */
 export class Relief {
   private readonly points = new Map<number, Float32Array>();
@@ -25,7 +26,7 @@ export class Relief {
   constructor(private readonly land: Land) {}
 
   /** Changes a free wind (x and z of air) into the wind that blows at this place, and sets its rise. */
-  shape(air: Air, x: number, z: number, y: number): Air {
+  shape(air: Air, x: number, z: number, y: number, sun: Sun): Air {
     const R = CFG.relief, [ground, slopeX, slopeZ, tx, tz, depth, narrow] = this.at(x, z), above = Math.max(0, y - ground);
     const inside = Math.min(1, Math.hypot(tx, tz)) * (1 - smooth(0.7 * depth, 1.5 * depth + 20, above));
     const speed = Math.hypot(air.x, air.z);
@@ -38,8 +39,22 @@ export class Relief {
     }
     const steep = smooth(R.gentle, R.steep, Math.hypot(slopeX, slopeZ)) * (1 - smooth(R.liftFull, R.liftNone, above));
     const rise = (air.x * slopeX + air.z * slopeZ) * steep;
-    air.y = clamp(rise * (rise > 0 ? R.lift : R.sink), -R.maxSink, R.maxLift);
+    air.y = clamp(rise * (rise > 0 ? R.lift : R.sink), -R.maxSink, R.maxLift) + this.warm(slopeX, slopeZ, above, sun);
     return air;
+  }
+
+  /** How fast sun-warmed air rises at a place, m/s. Never sinks. */
+  sunLift(x: number, z: number, y: number, sun: Sun): number {
+    const [ground, slopeX, slopeZ] = this.at(x, z);
+    return this.warm(slopeX, slopeZ, Math.max(0, y - ground), sun);
+  }
+
+  /** The stronger the sun, the faster and the higher the air rises. */
+  private warm(slopeX: number, slopeZ: number, above: number, sun: Sun): number {
+    const S = CFG.sunLift, slope = Math.hypot(slopeX, slopeZ);
+    if (sun.power <= 0 || slope <= S.gentle) return 0;
+    const facing = smooth(-0.2, 0.7, -(slopeX * sun.x + slopeZ * sun.z) / slope), top = mix(S.low, S.high, sun.power);
+    return S.most * sun.power * facing * smooth(S.gentle, S.steep, slope) * (1 - smooth(0.3 * top, top, above));
   }
 
   /** Blended between the four nearest map points. The result is one reused array. */

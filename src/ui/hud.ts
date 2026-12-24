@@ -1,6 +1,8 @@
 import { CFG } from '../config';
 import { WEATHER } from '../data/weather';
+import { WIND_EFFECTS } from '../data/windEffects';
 import type { CameraRig, View } from '../render/cameraRig';
+import { windEffects } from '../sim/effects';
 import { levelLever } from '../sim/flight';
 import { clamp, mod, TAU } from '../sim/math';
 import type { Simulation } from '../sim/simulation';
@@ -10,7 +12,7 @@ export const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.g
 const HEADINGS = ['east', 'south-east', 'south', 'south-west', 'west', 'north-west', 'north', 'north-east'];
 const VIEW_BUTTON: Record<View, string> = { balloon: 'View from basket', basket: 'Watch the animals', animals: 'Back to balloon' };
 const ROW = 29;
-/** The panel tells of a wind river up to this many metres away. */
+/** The panel marks the height of a wind river up to this many metres away. */
 const RIVER_NEAR = 2000;
 
 /** Instruments on the left, wind by height on the right. */
@@ -48,6 +50,7 @@ export class Hud {
     this.wait = 0.15;
     const { sim, rig, w } = this, { land, balloon: b } = sim, speed = Math.hypot(b.vx, b.vz);
     text('alt', Math.max(0, Math.round(b.y - land.surface(b.x, b.z))) + ' m');
+    text('effect', windEffects(sim, b.x, b.z, b.y).map((e, i) => (i ? WIND_EFFECTS[e].toLowerCase() : WIND_EFFECTS[e])).join(', '));
     const rise = sim.windHere.y;
     text('air', Math.abs(rise) < 0.25 ? 'Air level' : `Air ${rise > 0 ? 'rising' : 'sinking'} ${Math.abs(rise).toFixed(1)} m/s`);
     text('climb', b.landed ? 'Landed' : Math.abs(b.vy) < 0.25 ? 'Level' : `${b.vy > 0 ? 'Climbing' : 'Sinking'} ${Math.abs(b.vy).toFixed(1)} m/s`);
@@ -70,11 +73,9 @@ export class Hud {
     const top = (y: number) => ROW / 2 + (CFG.wind.layers - 1 - clamp(y / CFG.wind.layer, 0, CFG.wind.layers - 1)) * ROW + 'px';
     $('me').style.top = top(b.y);
     // the coloured mark shows the height of the nearest wind river
-    const river = sim.rivers.near(b.x, b.z, RIVER_NEAR)[0], inside = sim.rivers.at(b.x, b.z, b.y) > 0.3;
+    const river = sim.rivers.near(b.x, b.z, RIVER_NEAR)[0];
     $('river').hidden = !river;
     if (river) $('river').style.top = top(river.y);
-    text('stream', inside ? 'In a wind river' : !river ? '' : river.distance < CFG.rivers.halfWidth ? `Wind river ${river.y > b.y ? 'above' : 'below'} you`
-      : `Wind river ${Math.round(river.distance / 50) * 50} m ${heading(river.x - b.x, river.z - b.z)}, flows ${heading(river.dx, river.dz)}`);
   }
 }
 

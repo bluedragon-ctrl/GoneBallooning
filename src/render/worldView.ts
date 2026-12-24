@@ -12,6 +12,7 @@ import { Flocks } from './flocks';
 import type { Frame, Origin } from './frame';
 import { Sky } from './sky';
 import { RiverView } from './riverView';
+import { Soarers } from './soarers';
 import type { Stage } from './stage';
 import { Streaks } from './streaks';
 import { Sway } from './sway';
@@ -29,6 +30,7 @@ export class WorldView {
   private readonly balloon: BalloonView;
   private readonly animals: AnimalView;
   private readonly flocks: Flocks;
+  private readonly soarers: Soarers;
   private readonly camps: CampView;
   private readonly sway: Sway;
   private readonly waterBase = new THREE.Color('#4fa3a8');
@@ -45,6 +47,7 @@ export class WorldView {
     this.balloon = new BalloonView(scene, sim);
     this.animals = new AnimalView(scene, sim);
     this.flocks = new Flocks(scene, sim);
+    this.soarers = new Soarers(scene, sim);
     this.camps = new CampView(scene, sim);
     this.sway = new Sway(sim);
     this.rig = new CameraRig(camera, sim);
@@ -85,6 +88,7 @@ export class WorldView {
     this.sway.update(f);
     this.animals.update(f);
     this.flocks.update(f);
+    this.soarers.update(f);
     this.camps.update(f, sky);
     rig.update(f);
     this.balloon.pilot.visible = rig.view !== 'basket';

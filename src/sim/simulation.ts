@@ -11,6 +11,7 @@ import { Relief, type Air } from './relief';
 import { Rivers } from './rivers';
 import type { SaveData } from './save';
 import { findStart } from './start';
+import { sunAt, type Sun } from './sun';
 import { hourAt } from './time';
 import { blendWeather, WeatherPlan, weatherStateOf } from './weather';
 import { Wind } from './wind';
@@ -37,6 +38,9 @@ export class Simulation {
   weatherOverride: WeatherId | null = null;
   private readonly plan: WeatherPlan;
   private steps = 0;
+  private readonly sunNow: Sun = { x: 0, z: 0, power: 0 };
+  private sunTime = NaN;
+  private sunDark = NaN;
 
   constructor(seed: string | number, save?: SaveData) {
     this.seed = normalizeSeed(save?.seed ?? seed);
@@ -75,10 +79,26 @@ export class Simulation {
     return this.weatherOverride ?? this.plan.at(this.time);
   }
 
+  /** The sun as the ground feels it now. One reused object. */
+  get sun(): Readonly<Sun> {
+    const { time, weather: { dark } } = this;
+    if (time !== this.sunTime || dark !== this.sunDark) {
+      sunAt(this.hour, dark, this.sunNow);
+      this.sunTime = time;
+      this.sunDark = dark;
+    }
+    return this.sunNow;
+  }
+
+  /** The part of the rising air that comes from the sun, m/s. */
+  sunLift(x: number, z: number, y: number): number {
+    return this.relief.sunLift(x, z, y, this.sun);
+  }
+
   /** The wind at a place, bent by the land; inside a wind river, the river. strength is the weather's wind factor. */
   windAt(x: number, z: number, y: number, out: Air, strength = this.weather.wind): Air {
     this.wind.at(x, z, y, this.time, strength, out);
-    return this.rivers.shape(this.relief.shape(out, x, z, y), x, z, y, strength);
+    return this.rivers.shape(this.relief.shape(out, x, z, y, this.sun), x, z, y, strength);
   }
 
   step(input: FlightInput): void {

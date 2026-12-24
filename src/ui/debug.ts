@@ -9,7 +9,7 @@ import { nextTimeAt } from '../sim/time';
 import type { Simulation } from '../sim/simulation';
 import { weatherStateOf } from '../sim/weather';
 
-const BESIDE = 'Beside a wind river', INSIDE = 'In a wind river';
+const BESIDE = 'Beside a wind river', INSIDE = 'In a wind river', SUNNY = 'Sunny slope, 14:00';
 
 export interface DebugState {
   /** Simulation steps per normal step. */
@@ -23,7 +23,7 @@ export function createDebug(sim: Simulation, view: WorldView, stage: Stage, stat
   box.className = 'hud card';
   const options = (names: string[]) => names.map((n) => `<option>${n}</option>`).join('');
   box.innerHTML = `<h2>Debug</h2>
-    <label>Go to<select id="d-place"><option value="">…</option>${options([...BIOMES, ...SITES].map((b) => b.name).concat('Mountains', 'River', BESIDE, INSIDE))}</select></label>
+    <label>Go to<select id="d-place"><option value="">…</option>${options([...BIOMES, ...SITES].map((b) => b.name).concat('Mountains', 'River', BESIDE, INSIDE, SUNNY))}</select></label>
     <label>Weather<select id="d-weather"><option value="">by seed</option>${options(Object.keys(WEATHER))}</select></label>
     <label>Hour<input id="d-hour" type="range" min="0" max="23.75" step="0.25"></label>
     <label class="check"><input id="d-layers" type="checkbox">Show wind layers</label>
@@ -54,9 +54,23 @@ export function createDebug(sim: Simulation, view: WorldView, stage: Stage, stat
     view.rig.yaw = Math.atan2(-lookX, -lookZ);
     view.settle();
   };
+  /** A hill with strong sun lift under a clear sky, with the balloon low above it. */
+  const goToSun = () => {
+    const { x, z } = sim.balloon;
+    setWeather('clear');
+    sim.time = nextTimeAt(sim.time, 14);
+    for (let i = 20; i < 40000; i++) {
+      const a = i * 2.4, r = 40 * Math.sqrt(i), px = x + Math.cos(a) * r, pz = z + Math.sin(a) * r;
+      if (sim.land.at(px, pz).mount > 0.05 || sim.sunLift(px, pz, sim.land.surface(px, pz) + 30) < 1.6) continue;
+      sim.teleport(px, pz, 30);
+      view.settle();
+      return;
+    }
+  };
   const goTo = (name: string) => {
     const { x, z } = sim.balloon;
     if (name === BESIDE || name === INSIDE) return goToRiver(name === INSIDE);
+    if (name === SUNNY) return goToSun();
     for (let i = 1; i < 40000; i++) {
       const a = i * 2.4, r = 60 * Math.sqrt(i), px = x + Math.cos(a) * r, pz = z + Math.sin(a) * r;
       if (sim.land.nameAt(px, pz) !== name) continue;
