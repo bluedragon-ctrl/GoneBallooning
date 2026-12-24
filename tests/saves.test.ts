@@ -98,10 +98,10 @@ describe('choosing the world', () => {
 });
 
 describe('autosave', () => {
-  const burn = { burn: true, vent: false };
+  const burn = { burn: true, vent: false, lever: 0 };
   test('begins with the first burn and then saves regularly', () => {
     const sim = new Simulation('auto'), saver = new Autosave(sim, store, false, () => {});
-    sim.step({ burn: false, vent: false });
+    sim.step({ burn: false, vent: false, lever: 0 });
     saver.auto();
     expect(store.load('auto')).toBeNull();
     sim.step(burn);

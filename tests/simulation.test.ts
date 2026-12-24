@@ -1,14 +1,14 @@
 import { describe, expect, test } from 'vitest';
 import { CFG } from '../src/config';
 import { WEATHER } from '../src/data/weather';
-import { neutralHeat, newBalloon, stepFlight } from '../src/sim/flight';
+import { leverPower, levelLever, neutralHeat, newBalloon, stepFlight } from '../src/sim/flight';
 import { normalizeSeed, Stream } from '../src/sim/random';
-import { parseSave, toSave } from '../src/sim/save';
+import { parseSave, SAVE_FORMAT, toSave } from '../src/sim/save';
 import { Simulation } from '../src/sim/simulation';
 import { dayAt, DAY_SECONDS, hourAt, nextTimeAt } from '../src/sim/time';
 import { WeatherPlan } from '../src/sim/weather';
 
-const idle = { burn: false, vent: false };
+const idle = { burn: false, vent: false, lever: 0 };
 const run = (sim: Simulation, seconds: number, input = idle) => {
   for (let i = 0; i < seconds / CFG.step; i++) sim.step(input);
 };
@@ -27,7 +27,7 @@ describe('seeds', () => {
     const a = new Simulation('Blue Dragon'), b = new Simulation('  blue   dragon ');
     expect(fingerprint(a)).toEqual(fingerprint(b));
     for (const s of [a, b]) {
-      run(s, 8, { burn: true, vent: false });
+      run(s, 8, { burn: true, vent: false, lever: 0 });
       run(s, 300);
     }
     expect(b.balloon).toEqual(a.balloon);
@@ -108,22 +108,54 @@ describe('flight', () => {
   const calm = { x: 0, z: 0 }, flat = () => 0;
   test('burning climbs, venting sinks, and nothing pushes sideways without wind', () => {
     const b = newBalloon(0, 100, 0);
-    for (let i = 0; i < 600; i++) stepFlight(b, { burn: true, vent: false }, calm, flat, CFG.step);
+    for (let i = 0; i < 600; i++) stepFlight(b, { burn: true, vent: false, lever: 0 }, calm, flat, CFG.step);
     expect(b.y).toBeGreaterThan(130);
-    for (let i = 0; i < 1500; i++) stepFlight(b, { burn: false, vent: true }, calm, flat, CFG.step);
+    for (let i = 0; i < 1500; i++) stepFlight(b, { burn: false, vent: true, lever: 0 }, calm, flat, CFG.step);
     expect(b.y).toBeLessThan(100);
     expect([b.x, b.z]).toEqual([0, 0]);
   });
   test('barely sinks from neutral heat, stays below the ceiling, and rests on the ground', () => {
     const b = newBalloon(0, 100, 0);
     b.heat = neutralHeat(100);
+    b.lever = levelLever(100);
     for (let i = 0; i < 600; i++) stepFlight(b, idle, calm, flat, CFG.step);
     expect(Math.abs(b.y - 100)).toBeLessThan(3);
-    for (let i = 0; i < 6000; i++) stepFlight(b, { burn: true, vent: false }, calm, flat, CFG.step);
+    for (let i = 0; i < 6000; i++) stepFlight(b, { burn: true, vent: false, lever: 0 }, calm, flat, CFG.step);
     expect(b.y).toBe(CFG.flight.ceiling);
-    for (let i = 0; i < 12000; i++) stepFlight(b, { burn: false, vent: true }, { x: 8, z: 0 }, flat, CFG.step);
+    for (let i = 0; i < 12000; i++) stepFlight(b, { burn: false, vent: true, lever: 0 }, { x: 8, z: 0 }, flat, CFG.step);
     expect(b.landed).toBe(true);
     expect(Math.abs(b.vx)).toBeLessThan(0.01);
+  });
+  test('the marked lever position holds the height, near the middle of the lever', () => {
+    for (const y of [0, 20, 100, 200, 290]) {
+      const lever = levelLever(y), b = newBalloon(0, y, 0);
+      expect(Math.abs(lever - 0.5)).toBeLessThan(0.2);
+      expect(leverPower(lever)).toBeCloseTo(((neutralHeat(y) - CFG.flight.minHeat) * CFG.flight.cool) / CFG.flight.heatUp, 9);
+      Object.assign(b, { lever, heat: neutralHeat(y), hovering: false });
+      for (let i = 0; i < 7200; i++) stepFlight(b, idle, calm, () => -50, CFG.step);
+      expect(b.y).toBeCloseTo(y, 3);
+    }
+  });
+  test('the lever reaches from no fire to full burner, and never gives less when raised', () => {
+    expect(leverPower(0)).toBeCloseTo(0, 9);
+    expect(leverPower(1)).toBeCloseTo(1, 9);
+    for (let l = 0; l < 1; l += 0.01) expect(leverPower(l + 0.01)).toBeGreaterThan(leverPower(l));
+  });
+  test('the lever moves gradually, stays where it is set, and a blast or the vent leaves it alone', () => {
+    const b = newBalloon(0, 100, 0), go = (seconds: number, input: Partial<typeof idle>) => {
+      for (let i = 0; i < seconds * 60; i++) stepFlight(b, { ...idle, ...input }, calm, flat, CFG.step);
+    };
+    go(1, { lever: 1 });
+    expect(b.hovering).toBe(false);
+    expect(b.lever).toBeCloseTo(0.5 + CFG.flight.leverSpeed, 6);
+    const set = b.lever;
+    go(1, {});
+    go(1, { burn: true });
+    expect(b.power).toBe(1);
+    go(1, { vent: true });
+    expect(b.lever).toBe(set);
+    go(20, { lever: -1 });
+    expect([b.lever, b.power]).toEqual([0, 0]);
   });
 });
 
@@ -155,7 +187,7 @@ describe('time and weather', () => {
 describe('saves', () => {
   test('continue in mid-air exactly where they stopped', () => {
     const a = new Simulation('save me');
-    run(a, 9, { burn: true, vent: false });
+    run(a, 9, { burn: true, vent: false, lever: 0 });
     run(a, 200);
     const save = parseSave(JSON.stringify(toSave(a)))!;
     const b = new Simulation('ignored', save);
@@ -165,6 +197,13 @@ describe('saves', () => {
     expect(b.balloon).toEqual(a.balloon);
     expect(b.weather).toEqual(a.weather);
     expect(b.hour).toBe(a.hour);
+  });
+  test('saves from before the burner lever open with the lever holding the height', () => {
+    const { lever, ...balloon } = toSave(new Simulation('old')).balloon;
+    const old = parseSave(JSON.stringify({ ...toSave(new Simulation('old')), format: 1, balloon }))!;
+    expect(old.format).toBe(SAVE_FORMAT);
+    expect(old.balloon.lever).toBeCloseTo(lever, 9);
+    expect(parseSave(JSON.stringify({ ...old, balloon }))).toBeNull();
   });
   test('broken saves are refused', () => {
     const good = toSave(new Simulation('x'));

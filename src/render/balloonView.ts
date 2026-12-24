@@ -63,7 +63,6 @@ export class BalloonView {
     this.body.castShadow = this.body.receiveShadow = true;
     const fire = (r: number, h: number, n: number, color: string) => new THREE.Mesh(new THREE.ConeGeometry(r, h, n), new THREE.MeshBasicMaterial({ color, fog: false }));
     this.flame = fire(0.3, 1.9, 6, '#ffb52e');
-    this.flame.position.y = 3.4;
     const core = fire(0.15, 1.1, 5, '#fff6cf');
     core.position.y = -0.35;
     this.flame.add(core);
@@ -81,9 +80,11 @@ export class BalloonView {
     this.vent.update(f, this.crown.set(this.crown.x + f.x, this.crown.y + f.y, this.crown.z + f.z));
     body.rotation.y = f.calm ? 0 : f.t * 0.03;
     const flicker = f.calm ? 1 : 0.85 + 0.15 * Math.sin(f.t * 43) * Math.sin(f.t * 29);
-    flame.visible = b.burning;
-    flame.scale.set(1, flicker, 1);
-    this.glow += ((b.burning ? GLOW * flicker : 0) - this.glow) * Math.min(1, f.dt * 12);
+    flame.visible = b.power > 0.02;
+    const size = mix(0.3, 1, b.power);
+    flame.scale.set(mix(0.5, 1, b.power), size * flicker, mix(0.5, 1, b.power));
+    flame.position.y = 2.45 + 0.95 * size; // the foot of the flame stays on the burner
+    this.glow += (GLOW * b.power * flicker - this.glow) * Math.min(1, f.dt * 12);
     // light now fades by distance from the source; the factor makes the ground under the basket about as bright as before
     this.light.intensity = this.glow * LIGHT * 8;
     body.material.emissive.set('#ff8a3a').multiplyScalar(this.glow * mix(0.34, 0.06, f.daylight));

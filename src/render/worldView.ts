@@ -6,11 +6,14 @@ import type { Simulation } from '../sim/simulation';
 import { AnimalView } from './animalView';
 import { BalloonView } from './balloonView';
 import { CameraRig } from './cameraRig';
+import { CampView } from './campView';
 import { Chunks } from './chunks';
+import { Flocks } from './flocks';
 import type { Frame, Origin } from './frame';
 import { Sky } from './sky';
 import type { Stage } from './stage';
 import { Streaks } from './streaks';
+import { Sway } from './sway';
 import { WeatherView } from './weatherView';
 
 /** Draws a simulation. Reads from it, never changes it. */
@@ -23,6 +26,9 @@ export class WorldView {
   private readonly streaks: Streaks;
   private readonly balloon: BalloonView;
   private readonly animals: AnimalView;
+  private readonly flocks: Flocks;
+  private readonly camps: CampView;
+  private readonly sway: Sway;
   private readonly waterBase = new THREE.Color('#4fa3a8');
   private readonly frame: Frame;
   private count = 0;
@@ -35,6 +41,9 @@ export class WorldView {
     this.streaks = new Streaks(scene, sim);
     this.balloon = new BalloonView(scene, sim);
     this.animals = new AnimalView(scene, sim);
+    this.flocks = new Flocks(scene, sim);
+    this.camps = new CampView(scene, sim);
+    this.sway = new Sway(sim);
     this.rig = new CameraRig(camera, sim);
     this.frame = { dt: 0, t: 0, gameDt: 0, alpha: 1, x: b.x, y: b.y, z: b.z, dx: 0, dz: 0, origin: this.origin, daylight: 1, calm };
     this.settle();
@@ -70,12 +79,15 @@ export class WorldView {
     this.chunks.waterMaterial.color.copy(this.waterBase).lerp(sky.tone.horizon, 0.22);
     this.chunks.ripple(f);
     this.balloon.update(f);
+    this.sway.update(f);
     this.animals.update(f);
+    this.flocks.update(f);
+    this.camps.update(f, sky);
     rig.update(f);
     this.balloon.pilot.visible = rig.view !== 'basket';
     sky.follow(stage.camera);
     this.weather.update(f, rig.eye, stage.camera, sky);
-    this.streaks.update(f);
+    this.streaks.update(f, rig.eye);
     this.chunks.cull(stage.camera);
     stage.renderer.render(stage.scene, stage.camera);
   }

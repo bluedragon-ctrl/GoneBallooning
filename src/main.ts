@@ -12,7 +12,7 @@ import { Messages } from './ui/messages';
 import { Autosave, browserStorage, SaveStore, type Opening, type SaveResult } from './ui/saves';
 import { openWorld, setUpWorlds } from './ui/worlds';
 
-const HELP = 'Space heats the balloon, Shift vents it. Climb or sink to a height where the wind blows your way. Drag to look around, C changes the view, H hides the wind panel.';
+const HELP = 'W and S set the burner, Space gives a full blast, Shift vents. The line on the lever marks where you stay level. Climb or sink to a height where the wind blows your way: smoke, clouds and birds show it. Drag to look around, C changes the view, H hides the wind panel.';
 
 const SAVE_PROBLEM: Record<Exclude<SaveResult, 'saved'>, string> = {
   failed: 'This browser does not let the game save. To keep this journey, choose World, then Save to file.',

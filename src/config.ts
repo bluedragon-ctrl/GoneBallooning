@@ -21,18 +21,27 @@ export const CFG = {
   wind: { layer: 45, layers: 7, veer: 1.25 },
   flight: {
     ceiling: 290,
-    heatUp: 0.08,
-    ventOut: 0.1,
-    cool: 0.018,
+    /** Heat gained at full burner, and lost through the open vent, per second. */
+    heatUp: 0.14,
+    ventOut: 0.16,
+    /** Share of the heat that fades per second. Higher means less climbing on after a burn. */
+    cool: 0.12,
     minHeat: 0.2,
     maxHeat: 0.96,
     startHeat: 0.52,
-    lift: 13,
-    /** How fast vertical speed and wind difference die out, per second. */
-    climbDrag: 0.5,
+    /** lift / climbDrag sets how fast a hot balloon climbs in the end. */
+    lift: 20,
+    climbDrag: 0.8,
+    /** Part of the lever's way it moves per second while its key is held. */
+    leverSpeed: 0.25,
+    /** The middle of the lever keeps the balloon level at this height. */
+    leverHeight: 100,
+    /** How fast the difference to the wind dies out, per second. */
     windGrip: 0.55,
     groundFriction: 2.2,
   },
+  /** One map cell of this size holds a camp with this chance. Its smoke rises this fast (m/s), this far above the ground. */
+  camps: { cell: 1200, share: 0.5, smokeRise: 4, smokeTop: 190 },
   animals: { appear: 300, vanish: 420, herdChance: 0.5 },
   debugFastForward: 6,
 };

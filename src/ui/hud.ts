@@ -1,6 +1,7 @@
 import { CFG } from '../config';
 import { WEATHER } from '../data/weather';
 import type { CameraRig, View } from '../render/cameraRig';
+import { levelLever } from '../sim/flight';
 import { clamp, mod, TAU } from '../sim/math';
 import type { Simulation } from '../sim/simulation';
 
@@ -26,11 +27,21 @@ export class Hud {
     }
   }
 
+  /** Drawn every frame, so the lever moves smoothly. The line across it marks where it holds the present height. */
+  private burner(): void {
+    const { balloon: b } = this.sim, percent = (v: number) => (v * 100).toFixed(1) + '%', full = b.power === 1;
+    $('knob').style.bottom = percent(b.lever);
+    $('fire').style.height = percent(full ? 1 : b.lever);
+    $('fire').classList.toggle('full', full);
+    $('level').style.bottom = percent(levelLever(b.y));
+  }
+
   toggleWind(): void {
     $('wind').hidden = !$('wind').hidden;
   }
 
   update(dt: number): void {
+    this.burner();
     if ((this.wait -= dt) > 0) return;
     this.wait = 0.15;
     const { sim, rig, w } = this, { land, balloon: b } = sim, speed = Math.hypot(b.vx, b.vz);

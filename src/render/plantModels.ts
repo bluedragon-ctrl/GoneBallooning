@@ -50,6 +50,11 @@ const MODELS: Record<PlantKind, { near: Part[]; far?: Part[] }> = {
   },
 };
 
+/** How far plants give way to the wind; those left out stand still. */
+export const FLEX: Partial<Record<PlantKind, number>> = {
+  pine: 0.011, snowpine: 0.011, leafy: 0.013, acacia: 0.011, shrub: 0.018, reed: 0.03, tuft: 0.045, bloom: 0.045,
+};
+
 /** One detailed and one plain geometry per plant, shared by all chunks. Never dispose these when a chunk unloads. */
 export const PLANT_GEOMETRY = Object.fromEntries(Object.entries(MODELS).map(([kind, m]) => {
   const near = merge(m.near);

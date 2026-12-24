@@ -22,12 +22,13 @@ interface Cloud {
   at: number;
 }
 
-/** Clouds drifting with the wind, and rain or snow around the camera. */
+/** Clouds, each drifting with the wind at its own height and trailing a tail, and rain or snow around the camera. */
 export class WeatherView {
   private readonly cloudMaterial = new THREE.MeshLambertMaterial({ vertexColors: true });
   private readonly shapes: THREE.InstancedMesh[] = [];
   private readonly clouds: Cloud[] = [];
   private readonly place = new THREE.Matrix4();
+  private readonly size = new THREE.Vector3();
   private readonly seeds = Float32Array.from({ length: DROPS * 3 }, Math.random);
   private readonly pos = new Float32Array(DROPS * 6);
   private readonly drops: THREE.LineSegments<THREE.BufferGeometry, THREE.LineBasicMaterial>;
@@ -37,10 +38,10 @@ export class WeatherView {
 
   constructor(scene: THREE.Scene, private readonly sim: Simulation) {
     for (let k = 0; k < SHAPES; k++) {
-      const n = 3 + Math.floor(modelRandom() * 3);
+      const n = 4 + Math.floor(modelRandom() * 2); // the thick end leads
       const mesh = new THREE.InstancedMesh(merge(Array.from({ length: n }, (_, j) =>
-        part(new THREE.IcosahedronGeometry(between(4, 7) * (1 - Math.abs(j - n / 2) * 0.13), 1), '#fff6ea', {
-          at: [(j - n / 2) * 5.5, between(-0.6, 1), between(-2, 2)], scale: [1, 0.6, 0.9], jitter: 0.5, id: j, vary: 0.05,
+        part(new THREE.IcosahedronGeometry(between(5.5, 8) * mix(0.35, 1, Math.min(1, j / (n - 2))), 1), '#fff6ea', {
+          at: [(j - n / 2) * 5, between(-0.6, 1.2), between(-3.2, 3.2)], scale: [1, 0.6, 0.9], jitter: 0.5, id: j, vary: 0.05,
         }))), this.cloudMaterial, Math.ceil(CLOUDS / SHAPES));
       mesh.frustumCulled = false;
       scene.add(mesh);
@@ -48,7 +49,7 @@ export class WeatherView {
     }
     for (let i = 0; i < CLOUDS; i++) {
       const at = (i + 0.5) / CLOUDS;
-      this.clouds.push({ mesh: this.shapes[i % SHAPES], x: between(-REACH, REACH), z: between(-REACH, REACH), y: between(190, 330), size: between(1.5, 4.2), shown: at < sim.weather.cover ? 1 : 0, at });
+      this.clouds.push({ mesh: this.shapes[i % SHAPES], x: sim.balloon.x + between(-REACH, REACH), z: sim.balloon.z + between(-REACH, REACH), y: between(190, 330), size: between(1.5, 4.2), shown: at < sim.weather.cover ? 1 : 0, at });
     }
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(this.pos, 3));
@@ -60,16 +61,25 @@ export class WeatherView {
   update(f: Frame, eye: THREE.Vector3, camera: THREE.Camera, sky: Sky): void {
     const { sim, w, place } = this, { cover, dark } = sim.weather;
     this.cloudMaterial.emissive.copy(sky.tone.horizon).multiplyScalar(0.36 * (1 - dark * 0.3));
-    sim.windAt(f.x, f.z, 240, w);
     for (const m of this.shapes) m.count = 0;
     for (const c of this.clouds) {
+      sim.windAt(c.x, c.z, c.y, w);
       c.x += w.x * f.gameDt;
       c.z += w.z * f.gameDt;
-      const rx = mod(c.x - f.x + REACH, 2 * REACH) - REACH, rz = mod(c.z - f.z + REACH, 2 * REACH) - REACH;
+      // clouds that leave the square come back on the other side, at a new spot so they never bunch up
+      if (Math.abs(c.x - f.x) > REACH) {
+        c.x = f.x + mod(c.x - f.x + REACH, 2 * REACH) - REACH;
+        c.z = f.z + between(-REACH, REACH);
+      }
+      if (Math.abs(c.z - f.z) > REACH) {
+        c.z = f.z + mod(c.z - f.z + REACH, 2 * REACH) - REACH;
+        c.x = f.x + between(-REACH, REACH);
+      }
+      const rx = c.x - f.x, rz = c.z - f.z;
       c.shown += ((c.at < cover ? 1 : 0) - c.shown) * Math.min(1, f.gameDt * 0.4);
       const s = c.size * c.shown * (1 - smooth(0.82 * REACH, REACH, Math.hypot(rx, rz)));
       if (s < 0.05) continue;
-      c.mesh.setMatrixAt(c.mesh.count++, place.makeScale(s, s, s).setPosition(f.x + rx - f.origin.x, c.y, f.z + rz - f.origin.z));
+      c.mesh.setMatrixAt(c.mesh.count++, place.makeRotationY(-Math.atan2(w.z, w.x)).scale(this.size.setScalar(s)).setPosition(f.x + rx - f.origin.x, c.y, f.z + rz - f.origin.z));
     }
     for (const m of this.shapes) m.instanceMatrix.needsUpdate = true;
     this.fall(f, eye, camera, sky);

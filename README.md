@@ -8,7 +8,8 @@ Play: https://bluedragon-ctrl.github.io/GoneBallooning/ (published from `main`)
 
 | Key | Does |
 |---|---|
-| Space | Burner |
+| W / S | Raise or lower the burner lever; it stays where you set it |
+| Space | Full burner |
 | Shift | Vent |
 | Drag, arrow left / right, wheel | Look around, zoom |
 | C | Change the view: balloon, basket, animals |
