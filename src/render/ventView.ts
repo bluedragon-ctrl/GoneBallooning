@@ -3,7 +3,7 @@ import { mix, smooth, TAU } from '../sim/math';
 import type { Simulation } from '../sim/simulation';
 import type { Frame } from './frame';
 
-const COUNT = 42, PER_SECOND = 26;
+const COUNT = 20, PER_SECOND = 11;
 
 interface Wisp {
   mesh: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
@@ -19,7 +19,7 @@ interface Wisp {
   size: number;
 }
 
-/** Pale wisps of hot air that stream out of the balloon's top while venting, then drift off with the wind. */
+/** Faint wisps of hot air that rise out of the balloon's top while venting, then drift off with the wind. */
 export class VentView {
   private readonly wisps: Wisp[] = [];
   private readonly w = { x: 0, z: 0 };
@@ -50,8 +50,8 @@ export class VentView {
       p.z = crown.z + Math.sin(a) * r;
       p.vx = b.vx + Math.cos(a) * 0.6;
       p.vz = b.vz + Math.sin(a) * 0.6;
-      p.rise = b.vy + 6 + Math.random() * 3;
-      p.size = 0.13 + Math.random() * 0.13;
+      p.rise = b.vy + 4 + Math.random() * 2;
+      p.size = 0.07 + Math.random() * 0.07;
       p.mesh.rotation.y = a;
     }
     for (const p of this.wisps) {
@@ -64,8 +64,8 @@ export class VentView {
       p.y += p.rise * (1 - 0.6 * k) * f.dt;
       p.z += mix(p.vz, w.z, k) * f.dt;
       p.mesh.position.set(p.x - f.origin.x, p.y, p.z - f.origin.z);
-      p.mesh.scale.set(s, s * 5, s);
-      p.mesh.material.opacity = 0.7 * smooth(0, 0.12, k) * (1 - k);
+      p.mesh.scale.set(s, s * 7, s);
+      p.mesh.material.opacity = 0.32 * smooth(0, 0.2, k) * (1 - k);
       p.mesh.material.color.setScalar(mix(0.6, 1, f.daylight));
     }
   }
