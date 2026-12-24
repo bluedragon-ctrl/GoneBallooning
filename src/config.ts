@@ -43,6 +43,26 @@ export const CFG = {
     liftFull: 25,
     liftNone: 170,
   },
+  /** Wind rivers: narrow, fast streams at a certain height. Lengths in metres. */
+  rivers: {
+    speed: 25,
+    /** Part of the weather's wind factor that rivers follow. */
+    weather: 0.4,
+    /** From the middle to the edge, sideways and up or down. Inside core (a share of that) they blow fully. */
+    halfWidth: 75,
+    halfHeight: 30,
+    core: 0.45,
+    /** How fast the air drifts from the sides towards the middle, m/s. It keeps the balloon in through the bends. */
+    pull: 3,
+    /** Between neighbours of one family. */
+    spacing: 4500,
+    /** How far they wind to the sides, and over what distance. bend / bendLength must stay below 0.3, or they form loops. */
+    bend: 800,
+    bendLength: 3500,
+    /** The two families keep apart in height. Over plains the height varies by wave, over about waveLength. */
+    heights: [{ plain: 115, wave: 25, mountain: 205 }, { plain: 210, wave: 22, mountain: 255 }],
+    waveLength: 1300,
+  },
   flight: {
     ceiling: 290,
     /** Heat gained at full burner, and lost through the open vent, per second. */

@@ -11,6 +11,7 @@ import { Chunks } from './chunks';
 import { Flocks } from './flocks';
 import type { Frame, Origin } from './frame';
 import { Sky } from './sky';
+import { RiverView } from './riverView';
 import type { Stage } from './stage';
 import { Streaks } from './streaks';
 import { Sway } from './sway';
@@ -24,6 +25,7 @@ export class WorldView {
   private readonly sky: Sky;
   private readonly weather: WeatherView;
   private readonly streaks: Streaks;
+  private readonly rivers: RiverView;
   private readonly balloon: BalloonView;
   private readonly animals: AnimalView;
   private readonly flocks: Flocks;
@@ -39,6 +41,7 @@ export class WorldView {
     this.chunks = new Chunks(scene, sim.land, sim.plants, new Stream(sim.seed, 'terrain'), this.origin);
     this.weather = new WeatherView(scene, sim);
     this.streaks = new Streaks(scene, sim);
+    this.rivers = new RiverView(scene, sim);
     this.balloon = new BalloonView(scene, sim);
     this.animals = new AnimalView(scene, sim);
     this.flocks = new Flocks(scene, sim);
@@ -88,6 +91,7 @@ export class WorldView {
     sky.follow(stage.camera);
     this.weather.update(f, rig.eye, stage.camera, sky);
     this.streaks.update(f, rig.eye);
+    this.rivers.update(f, rig.eye, sky);
     this.chunks.cull(stage.camera);
     stage.renderer.render(stage.scene, stage.camera);
   }

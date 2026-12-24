@@ -8,6 +8,7 @@ import { createNoise } from './noise';
 import { Plants } from './plants';
 import { mulberry, normalizeSeed, Stream } from './random';
 import { Relief, type Air } from './relief';
+import { Rivers } from './rivers';
 import type { SaveData } from './save';
 import { findStart } from './start';
 import { hourAt } from './time';
@@ -21,6 +22,7 @@ export class Simulation {
   /** The free wind, before the land bends it. Use windAt() for what really blows. */
   readonly wind: Wind;
   readonly relief: Relief;
+  readonly rivers: Rivers;
   readonly plants: Plants;
   readonly wildlife: Wildlife;
   readonly camps: Camps;
@@ -42,6 +44,7 @@ export class Simulation {
     this.land = new Land(createNoise(stream('land').rng()), stream('sites'));
     this.wind = new Wind(createNoise(stream('wind').rng()));
     this.relief = new Relief(this.land);
+    this.rivers = new Rivers(this.land, stream('wind rivers'));
     this.plants = new Plants(this.land, stream('plants'));
     this.wildlife = new Wildlife(this.land, this.plants, stream('herds'), mulberry(stream('animal motion').seed));
     this.plan = new WeatherPlan(stream('weather'));
@@ -72,10 +75,10 @@ export class Simulation {
     return this.weatherOverride ?? this.plan.at(this.time);
   }
 
-  /** The wind at a place, bent by the land. strength is the weather's wind factor. */
+  /** The wind at a place, bent by the land; inside a wind river, the river. strength is the weather's wind factor. */
   windAt(x: number, z: number, y: number, out: Air, strength = this.weather.wind): Air {
     this.wind.at(x, z, y, this.time, strength, out);
-    return this.relief.shape(out, x, z, y);
+    return this.rivers.shape(this.relief.shape(out, x, z, y), x, z, y, strength);
   }
 
   step(input: FlightInput): void {
