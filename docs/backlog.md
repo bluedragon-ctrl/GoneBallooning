@@ -9,11 +9,7 @@ What is done and what comes next, in order. The full description of each phase i
 ## Phase 1: flight, the core
 
 - [x] **1. Saving and the 2.5 km view.** One journey per world, autosave, files. Only clear days show the full distance; mist and storm close in, sky included.
-- [ ] **2. Tunable burner and flight feel.** Proposal, not final:
-  - W/S move a lever that stays where it is set, Space gives a full blast, Shift vents.
-  - The lever's scale puts hovering near the middle. Today hovering needs only about 7 to 11% power.
-  - Heat fades faster. Today the balloon climbs another 129 m over 28 s after an 11 s burn.
-  - A few versions to switch between in flight, for the user to choose from.
+- [x] **2. Tunable burner and flight feel.** W/S move a lever that stays where it is set, Space gives a full blast, Shift vents. Each lever position belongs to a height, and a line on the gauge marks the one that keeps level. Heat fades fast: the balloon climbs another 55 m after an 11 s burn, where it was 128 m. Chosen by the user from four versions.
 - [ ] **3. Wind readable in the world:** clouds, birds, treetops, smoke, streaks.
 - [ ] **4. Valleys that channel wind:** near the ground it follows the valley and speeds up in narrow passes.
 - [ ] **5. Wind rivers:** narrow, fast, visible streams at a certain height, for long distances.

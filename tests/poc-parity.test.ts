@@ -1,6 +1,5 @@
 import { expect, test } from 'vitest';
 import poc from './fixtures/poc-seed-11.json';
-import { newBalloon, stepFlight } from '../src/sim/flight';
 import { Land } from '../src/sim/land';
 import { createNoise } from '../src/sim/noise';
 import { mulberry, type CellRandom } from '../src/sim/random';
@@ -42,20 +41,4 @@ test('wind matches the POC', () => {
     expect(out.x).toBeCloseTo(s.wx, 9);
     expect(out.z).toBeCloseTo(s.wz, 9);
   }
-});
-
-test('a flight with burning, venting and landing matches the POC', () => {
-  const [x, y, z] = poc.start, b = newBalloon(x, y, z), out = { x: 0, z: 0 }, dt = 1 / 60;
-  let time = 0, n = 0;
-  for (const [seconds, burn, vent] of poc.inputs) for (let i = 0; i < seconds * 60; i++) {
-    time += dt;
-    wind.at(b.x, b.z, b.y, time, 1, out);
-    stepFlight(b, { burn: !!burn, vent: !!vent }, out, (px, pz) => land.surface(px, pz), dt);
-    if (i % 60 === 59) {
-      const s = poc.flight[n++];
-      [b.x, b.y, b.z, b.vy, b.heat, b.distance].forEach((v, k) => expect(v).toBeCloseTo(s[k], 6));
-    }
-  }
-  expect(n).toBe(poc.flight.length);
-  expect(b.landed).toBe(true);
 });

@@ -84,7 +84,7 @@ export function createDebug(sim: Simulation, view: WorldView, stage: Stage, stat
       worst = Math.max(worst, workMs);
       if ((wait -= dt) > 0) return;
       const { render, memory } = stage.renderer.info;
-      info.textContent = `${Math.round(frames / time)} fps, worst frame ${worst.toFixed(1)} ms\n${render.calls} draws, ${(render.triangles / 1000).toFixed(0)}k triangles\n${view.chunks.count} chunks, ${memory.geometries} geometries\n${sim.wildlife.herds.size} herds, heat ${b.heat.toFixed(2)}\nat ${Math.round(b.x)}, ${Math.round(b.z)}`;
+      info.textContent = `${Math.round(frames / time)} fps, worst frame ${worst.toFixed(1)} ms\n${render.calls} draws, ${(render.triangles / 1000).toFixed(0)}k triangles\n${view.chunks.count} chunks, ${memory.geometries} geometries\n${sim.wildlife.herds.size} herds, heat ${b.heat.toFixed(2)}, burner ${Math.round(b.power * 100)}%\nat ${Math.round(b.x)}, ${Math.round(b.z)}`;
       if (document.activeElement !== hour) hour.value = String(sim.hour);
       wait = 0.5;
       frames = time = worst = 0;

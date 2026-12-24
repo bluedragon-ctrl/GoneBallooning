@@ -25,7 +25,7 @@ test('a 60 minute flight in one direction keeps memory flat', () => {
   const minutes = 60, startX = b.x;
   for (let s = 0; s < minutes * 60; s++) {
     for (let i = 0; i < 60; i++) {
-      sim.step({ burn: false, vent: false });
+      sim.step({ burn: false, vent: false, lever: 0 });
       b.x += 20 * CFG.step; // a steady push, only so that the test goes one way
       b.heat = 0.6;
     }

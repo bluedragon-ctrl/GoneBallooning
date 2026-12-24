@@ -1,7 +1,7 @@
 import { CFG } from '../config';
 import { FIRST_WEATHER, type WeatherId, type WeatherState } from '../data/weather';
 import { Wildlife } from './animals';
-import { newBalloon, stepFlight, type Balloon, type FlightInput } from './flight';
+import { levelLever, newBalloon, stepFlight, type Balloon, type FlightInput } from './flight';
 import { Land } from './land';
 import { createNoise } from './noise';
 import { Plants } from './plants';
@@ -43,6 +43,7 @@ export class Simulation {
     const start = findStart(this.land);
     this.startYaw = start.yaw;
     this.balloon = newBalloon(start.x, this.land.surface(start.x, start.z) + 13, start.z);
+    this.levelLever();
     this.weather = weatherStateOf(FIRST_WEATHER);
     if (save) {
       this.time = save.time;
@@ -85,7 +86,12 @@ export class Simulation {
   teleport(x: number, z: number, above: number): void {
     const b = this.balloon;
     Object.assign(b, { x, z, y: this.land.surface(x, z) + above, vx: 0, vy: 0, vz: 0 });
+    this.levelLever();
     this.wildlife.populate(b);
+  }
+
+  private levelLever(): void {
+    this.balloon.lever = levelLever(this.balloon.y);
   }
 
   private readonly surface = (x: number, z: number) => this.land.surface(x, z);

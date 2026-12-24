@@ -1,11 +1,11 @@
 import type { CameraRig } from '../render/cameraRig';
 import type { FlightInput } from '../sim/flight';
 
-const FLY = ['Space', 'ShiftLeft', 'ShiftRight', 'ArrowLeft', 'ArrowRight'];
+const FLY = ['Space', 'KeyW', 'KeyS', 'ShiftLeft', 'ShiftRight', 'ArrowLeft', 'ArrowRight'];
 
 /** Keyboard and mouse. The keys only heat, vent and look around: the wind does the steering. */
 export class Input {
-  readonly flight: FlightInput = { burn: false, vent: false };
+  readonly flight: FlightInput = { burn: false, vent: false, lever: 0 };
   private readonly held = new Set<string>();
 
   /** press: single key presses by key code. */
@@ -63,5 +63,6 @@ export class Input {
   private refresh(): void {
     this.flight.burn = this.held.has('Space');
     this.flight.vent = this.held.has('ShiftLeft') || this.held.has('ShiftRight');
+    this.flight.lever = (this.held.has('KeyW') ? 1 : 0) - (this.held.has('KeyS') ? 1 : 0);
   }
 }

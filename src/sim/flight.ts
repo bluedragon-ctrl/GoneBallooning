@@ -14,34 +14,62 @@ export interface Balloon {
   /** Metres travelled over the ground. */
   distance: number;
   landed: boolean;
-  burning: boolean;
+  /** Where the burner lever stands, 0 to 1. It stays where it is set. */
+  lever: number;
+  /** What the burner gives right now, 0 to 1. */
+  power: number;
   venting: boolean;
-  /** Holds its height until the player first burns or vents. */
+  /** Holds its height until the player first touches the burner or the vent. */
   hovering: boolean;
 }
 
 /** Everything the player can do to the balloon. There is no steering, by design. */
 export interface FlightInput {
+  /** Full burner, whatever the lever says. */
   burn: boolean;
   vent: boolean;
+  /** Moves the lever: 1 up, -1 down, 0 leaves it. */
+  lever: number;
 }
 
 export const newBalloon = (x: number, y: number, z: number): Balloon => ({
-  x, y, z, vx: 0, vy: 0, vz: 0, heat: CFG.flight.startHeat, distance: 0, landed: false, burning: false, venting: false, hovering: true,
+  x, y, z, vx: 0, vy: 0, vz: 0, heat: CFG.flight.startHeat, distance: 0, landed: false, lever: 0.5, power: 0, venting: false, hovering: true,
 });
 
 /** Heat that keeps the balloon level. Thinner air higher up needs a hotter balloon. */
 export const neutralHeat = (y: number) => 0.5 + y * 0.0007;
 
+/** The lever moves finely around its middle and coarsely towards its ends. */
+const FINE = 0.3;
+const spread = (v: number) => v * (FINE + (1 - FINE) * v);
+const unspread = (s: number) => (Math.sqrt(FINE * FINE + 4 * (1 - FINE) * s) - FINE) / (2 * (1 - FINE));
+
+/** Burner power that keeps the envelope at this heat. */
+const powerFor = (heat: number) => ((heat - CFG.flight.minHeat) * CFG.flight.cool) / CFG.flight.heatUp;
+const MIDDLE = powerFor(neutralHeat(CFG.flight.leverHeight));
+
+/** Burner power, 0 to 1, for a lever position. */
+export function leverPower(lever: number): number {
+  const v = lever * 2 - 1;
+  return v < 0 ? MIDDLE * (1 - spread(-v)) : MIDDLE + (1 - MIDDLE) * spread(v);
+}
+
+/** The lever position that keeps the balloon level at height y. */
+export function levelLever(y: number): number {
+  const p = clamp(powerFor(neutralHeat(y)), 0, 1);
+  return 0.5 + (p < MIDDLE ? -unspread(1 - p / MIDDLE) : unspread((p - MIDDLE) / (1 - MIDDLE))) / 2;
+}
+
 const REST = 0.1; // the basket stands this far above the ground
 
 export function stepFlight(b: Balloon, input: FlightInput, wind: Vec2, surface: (x: number, z: number) => number, dt: number): void {
   const F = CFG.flight;
-  if (input.burn || input.vent) b.hovering = false;
-  b.burning = input.burn;
+  if (input.burn || input.vent || input.lever) b.hovering = false;
+  b.lever = clamp(b.lever + input.lever * F.leverSpeed * dt, 0, 1);
+  b.power = input.burn ? 1 : leverPower(b.lever);
   b.venting = input.vent;
   b.heat = clamp(
-    b.heat + ((input.burn ? F.heatUp : 0) - (input.vent ? F.ventOut : 0) - (b.heat - F.minHeat) * F.cool) * dt,
+    b.heat + (b.power * F.heatUp - (input.vent ? F.ventOut : 0) - (b.heat - F.minHeat) * F.cool) * dt,
     F.minHeat, F.maxHeat,
   );
   if (b.hovering) b.heat += (neutralHeat(b.y) - b.heat) * Math.min(1, dt);

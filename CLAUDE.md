@@ -25,7 +25,7 @@ Browser game: a hot air balloon over an endless seeded low poly land. TypeScript
 - Randomness: each system draws from its own `new Stream(seed, 'name')`. A new system gets a new name and never draws from another's. Only decoration may use `Math.random()`.
 - Everything that depends on time uses `sim.time` (seconds since the world began), never wall clock. Hour and day come from `sim/time.ts`.
 - Changing what a seed generates (noise, streams, land, biomes, sites, plants) breaks existing worlds: raise `GENERATOR_VERSION` in `sim/save.ts` and update the snapshot in `tests/simulation.test.ts`.
-- `tests/poc-parity.test.ts` keeps the formulas equal to the POC. When a phase changes a formula on purpose, retire that part of the test.
+- `tests/poc-parity.test.ts` keeps the land and wind formulas equal to the POC; flight has moved on. When a phase changes a formula on purpose, retire that part of the test.
 - Browser storage keys start with `gone-ballooning/`. Go through `SaveStore`, which never throws. When `SaveData` changes, raise `SAVE_FORMAT` and keep reading older saves.
 - Plant, water and animal geometry is shared. On chunk unload dispose only the chunk's terrain geometry and its instanced meshes.
 - World positions are plain numbers; drawn positions are relative to `origin`.
