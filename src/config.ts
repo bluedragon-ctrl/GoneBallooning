@@ -9,6 +9,8 @@ export const CFG = {
     view: 1130,
     near: 400,
     mid: 700,
+    /** Shadows fade out at this distance from the camera. */
+    shadows: 900,
     /** Milliseconds per frame spent on building new land. */
     buildMs: 5,
   },

@@ -18,9 +18,11 @@ export function terrain(land: Land, cells: CellRandom, cx: number, cz: number, l
   const P = new Float32Array(N * N * 3), K = new Float32Array(N * N * 3), mount = new Float32Array(N * N), snowLine = new Float32Array(N * N);
   let low = Infinity;
   for (let b = 0; b < N; b++) for (let a = 0; a < N; a++) {
-    // corners are moved by a hash of their global index, so neighbouring chunks meet
+    // Corners are moved by a hash of their global index, so neighbouring chunks meet. Corners on a border only
+    // slide along it: chunks of different detail then share one straight edge, and no gap opens between them.
     const gi = cx * GRID + a * step, gj = cz * GRID + b * step, v = b * N + a, i = v * 3;
-    const lx = a * step * u + (cells.cell(gi, gj, 0) - 0.5) * u * 0.6, lz = b * step * u + (cells.cell(gi, gj, 1) - 0.5) * u * 0.6;
+    const sideX = a === 0 || a === n, sideZ = b === 0 || b === n;
+    const lx = a * step * u + (sideX ? 0 : (cells.cell(gi, gj, 0) - 0.5) * u * 0.6), lz = b * step * u + (sideZ ? 0 : (cells.cell(gi, gj, 1) - 0.5) * u * 0.6);
     const x = cx * S + lx, z = cz * S + lz, l = land.at(x, z);
     P[i] = lx;
     P[i + 1] = l.h;

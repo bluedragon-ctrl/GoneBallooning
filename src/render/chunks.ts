@@ -20,6 +20,8 @@ interface Chunk {
 }
 
 const S = CFG.world.chunk;
+/** Holds all plants of a chunk, in chunk coordinates. Lets each shadow zone skip chunks outside it. */
+const PLANT_BOUNDS = new THREE.Sphere(new THREE.Vector3(S / 2, 50, S / 2), S * 0.72 + 45);
 const lodAt = (d: number) => (d < CFG.world.near ? 0 : d < CFG.world.mid ? 1 : 2);
 
 /** The land that is drawn: built ahead of the balloon and forgotten behind it. */
@@ -121,9 +123,9 @@ export class Chunks {
     const plants: THREE.InstancedMesh[] = [], { dummy, tint } = this;
     for (const [kind, all] of byKind) {
       const m = new THREE.InstancedMesh(PLANT_GEOMETRY[kind][lod ? 'far' : 'near'], material, all.length);
-      m.frustumCulled = false;
-      m.receiveShadow = lod === 0;
-      m.castShadow = lod === 0 && kind !== 'bloom';
+      m.boundingSphere = PLANT_BOUNDS;
+      m.receiveShadow = true;
+      m.castShadow = kind !== 'bloom';
       all.forEach((p, i) => {
         dummy.position.set(p.lx, p.y - (kind === 'rock' ? 0 : 0.15), p.lz);
         dummy.rotation.set(0, p.turn, 0);

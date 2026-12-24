@@ -47,11 +47,6 @@ export class CameraRig {
     this.zoom = clamp(this.zoom * factor, 0.5, 4);
   }
 
-  /** The point that sharp shadows should surround. */
-  focus(f: Frame): { x: number; z: number } {
-    return this.view === 'animals' ? this.look : f;
-  }
-
   update(f: Frame): void {
     const { eye, look, wantEye, wantLook, camera, sim } = this, { land } = sim;
     const animal = this.view === 'animals' ? this.nearestAnimal(this.jump ? f : look) : null;

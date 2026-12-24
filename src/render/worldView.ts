@@ -62,7 +62,7 @@ export class WorldView {
     f.x = x;
     f.y = mix(before.y, b.y, alpha);
     f.z = z;
-    if (Math.hypot(x - origin.x, z - origin.z) > 700) this.recentre();
+    if (Math.hypot(x - origin.x, z - origin.z) > 200) this.recentre(); // close, or shadow edges crawl as the sun moves
     if (this.count++ % 4 === 0) this.chunks.grow(x, z, CFG.world.buildMs);
 
     sky.update(sim.hour, sim.weather);
@@ -73,8 +73,7 @@ export class WorldView {
     this.animals.update(f);
     rig.update(f);
     this.balloon.pilot.visible = rig.view !== 'basket';
-    const at = rig.focus(f), sx = Math.round(at.x / 6) * 6, sz = Math.round(at.z / 6) * 6; // whole steps keep shadow edges still
-    sky.follow(stage.camera, sx - origin.x, sim.land.surface(sx, sz), sz - origin.z);
+    sky.follow(stage.camera);
     this.weather.update(f, rig.eye, stage.camera, sky);
     this.streaks.update(f);
     this.chunks.cull(stage.camera);

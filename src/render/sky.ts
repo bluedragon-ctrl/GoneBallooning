@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { SunLight } from 'three/addons/lights/SunLight.js';
 import { CFG } from '../config';
 import { SKY, SUNRISE, SUNSET } from '../data/sky';
 import type { WeatherState } from '../data/weather';
@@ -17,7 +18,7 @@ export class Sky {
   daylight = 1;
   private readonly group = new THREE.Group();
   private readonly hemi = new THREE.HemisphereLight('#ffffff', '#7d7a63', 1);
-  private readonly sun = new THREE.DirectionalLight('#ffffff', 1);
+  private readonly sun = new SunLight('#ffffff', 1);
   private readonly sunDir = new THREE.Vector3(0, 1, 0);
   private readonly lightDir = new THREE.Vector3(0, 1, 0);
   private readonly grey = new THREE.Color();
@@ -30,10 +31,10 @@ export class Sky {
     const { sun } = this;
     sun.castShadow = true;
     sun.shadow.mapSize.set(4096, 4096);
-    sun.shadow.bias = -0.0006;
-    sun.shadow.normalBias = 0.16;
-    Object.assign(sun.shadow.camera, { left: -170, right: 170, top: 170, bottom: -170, near: 10, far: 1000 });
-    scene.add(this.hemi, sun, sun.target, this.group);
+    sun.shadow.bias = -0.0004;
+    sun.shadow.normalBias = 0.2;
+    sun.shadow.camera.far = CFG.world.shadows;
+    scene.add(this.hemi, sun, this.group);
     this.group.add(this.dome());
 
     const pos: number[] = [];
@@ -67,6 +68,7 @@ export class Sky {
     lightDir.copy(sunDir);
     lightDir.y = Math.max(lightDir.y, 0.2);
     lightDir.normalize();
+    sun.position.copy(lightDir); // only its direction counts
     this.daylight = smooth(5, 7, hour) * (1 - smooth(18.8, 20.6, hour));
 
     sun.color.copy(tone.light);
@@ -87,11 +89,9 @@ export class Sky {
     this.fog.near = this.fog.far * mix(0.05, 0.2, weather.fog);
   }
 
-  /** Keeps the sky around the camera, and the sharp shadows around the point of interest. */
-  follow(camera: THREE.Camera, x: number, y: number, z: number): void {
+  /** Keeps the sky around the camera. */
+  follow(camera: THREE.Camera): void {
     this.group.position.copy(camera.position);
-    this.sun.target.position.set(x, y, z);
-    this.sun.position.copy(this.lightDir).multiplyScalar(480).add(this.sun.target.position);
   }
 
   private disc(r: number, color: string) {
