@@ -6,7 +6,8 @@ export const CFG = {
     chunk: 180,
     /** Terrain cells along one side of a chunk at the finest detail. */
     grid: 36,
-    view: 1130,
+    /** How far the land reaches on a clear day. */
+    view: 2500,
     near: 400,
     mid: 700,
     /** Shadows fade out at this distance from the camera. */
