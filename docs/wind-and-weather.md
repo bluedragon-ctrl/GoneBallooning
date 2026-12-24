@@ -1,0 +1,120 @@
+# Wind and weather: the rules
+
+The one place that says how wind and weather behave, for development and for everything the player is told (help text, hints, a later guide).
+
+**How to keep it true**
+
+- A change to a rule changes this file in the same commit. A new effect gets a section with the same four parts: rule, how the player sees it, how to use it, where it lives.
+- Exact numbers live only in the code. This file names the setting, for example `sunLift.most` in `src/config.ts`. Weather numbers are in `src/data/weather.ts`.
+- "Player" lines are written in plain words, so that they can be used in the game as they are.
+- Rules that are not built yet stand under "Planned" and nowhere else.
+
+## The effects at a glance
+
+| Effect | Where | When | Player |
+|---|---|---|---|
+| Wind layers | everywhere | always | Every height has its own wind. Choose a height to choose a direction. |
+| Valley wind | low in valleys | always | Low down, the wind follows the valley. Narrow passes are fast. |
+| Slope lift | near slopes | when wind blows at them | Air rises where wind meets a slope and sinks behind it. |
+| Sun lift | near slopes facing the sun | clear days, most in the early afternoon | Sunny slopes lift you. Large birds circle there. |
+| Wind rivers | narrow streams high up | always, always in the same place | Pale ribbons are fast wind. Match their height to ride along. |
+| Weather | everywhere | changes every few minutes | Storms blow harder, mist is slow, and clouds weaken the sun's lift. |
+
+## How they combine
+
+`Simulation.windAt()` works this out for any place and height, in this order:
+
+1. The free wind of the layers, times the weather's wind factor.
+2. A valley turns it, and speeds it up or calms it.
+3. Slopes make this wind rise or sink. Sun lift is added on top.
+4. Inside a wind river, the river replaces all of it, softly towards its edges.
+
+Everything that shows wind reads `windAt()`, never one effect alone. Only the circling birds pick their places by sun lift.
+
+The balloon eases towards the wind around it (`flight.windGrip`), and rising or sinking air carries it up or down.
+
+## Names in the wind panel
+
+The bold line under the wind rows names what shapes the wind at the balloon now. Several can apply at once. The names are in `src/data/windEffects.ts`, and `src/sim/effects.ts` decides which apply.
+
+| Name | Meaning |
+|---|---|
+| Free wind | Only the wind layer of this height. |
+| Valley wind | A valley turns the wind along itself. |
+| Narrow pass | A valley turns the wind and makes it faster. |
+| Sheltered valley | The wind blows across the valley, so it is weak down here. |
+| Slope lift, slope sink | Wind blows up a slope, or down behind one. |
+| Sun lift | A sunny slope warms the air, and it rises. |
+| Wind river | The balloon is in a river. No other effect counts there. |
+
+## Wind layers
+
+- **Rule:** layers lie `wind.layer` metres apart, measured from water level and not from the ground. Each is turned against the one below by about `wind.veer`, and higher ones are usually faster. Between two layers the wind blends. Direction and speed also shift slowly over land and time.
+- **Seen by:** the wind panel, streaks, clouds, flocks, camp smoke, leaning plants, rain and snow.
+- **Use:** climb or sink until the wind blows your way.
+- **Code:** `src/sim/wind.ts`
+
+## Valley wind
+
+- **Rule:** in a valley the wind turns along it (`relief.follow`). Wind that blows along the valley keeps its speed, and narrow passes add up to `relief.pass`. Wind straight across leaves the valley nearly calm. The effect fades out above the valley walls.
+- **Seen by:** streaks, plants, smoke, and the low rows of the wind panel.
+- **Use:** drop into a valley to follow it, or climb out to leave it.
+- **Code:** `src/sim/relief.ts`
+
+## Slope lift
+
+- **Rule:** air rises where wind blows up a slope and sinks, more gently, where it blows down one (`relief.lift`, `relief.sink`, at most `relief.maxLift` and `relief.maxSink`). Slopes flatter than `relief.gentle` do nothing. It fades with height above the ground and ends at `relief.liftNone`. It needs wind, not sun, so it also works at night.
+- **Seen by:** "Air rising" or "Air sinking" in the wind panel, the level mark on the burner lever, streaks and smoke.
+- **Use:** let the windward side carry you over a mountain, and heat early before the far side.
+- **Code:** `src/sim/relief.ts`
+
+## Sun lift
+
+- **Rule:** air rises over slopes that face the sun: east in the morning, south around noon, west later. North slopes and flat land get none. It never makes air sink.
+- **Hours:** it begins at `sunLift.from`, is full from `sunLift.full` to `sunLift.fading`, and is over at `sunLift.over`. A stronger sun lifts faster (up to `sunLift.most`) and higher (from `sunLift.low` to `sunLift.high` above the ground).
+- **Weather:** clouds weaken it (`sunLift.clouds`), rain nearly stops it, a storm stops it.
+- **Slopes:** gentler ones count than for slope lift (`sunLift.gentle`, `sunLift.steep`), so plain hills work too.
+- **Seen by:** large birds circling on still wings, only where it is strong, and everything that shows slope lift.
+- **Use:** climb with little burner in the afternoon, and expect to need more heat at night.
+- **Code:** `src/sim/sun.ts`, `src/sim/relief.ts`, `src/render/soarers.ts`
+
+## Wind rivers
+
+- **Rule:** narrow streams of about `rivers.speed`, fixed in place by the seed. They never end or loop. Two sets cross each other at different heights (`rivers.heights`), and both rise over mountains. Neighbours in one set flow in opposite directions.
+- **Holding on:** air drifts towards the middle (`rivers.pull`), so a river keeps the balloon in sideways. Only height decides whether it stays in.
+- **Weather:** rivers feel the weather's wind factor only partly (`rivers.weather`).
+- **Seen by:** pale ribbons, gaps in the clouds, and a coloured mark at the nearest river's height in the wind panel. The panel does not say where the river is: the player finds it by its ribbons.
+- **Use:** drift in at the right height, follow its rises and falls, and climb or sink to leave.
+- **Code:** `src/sim/rivers.ts`, `src/render/riverView.ts`
+
+## Weather
+
+- **Rule:** the seed decides the weather and its order. Each kind lasts for a time within `weather.minutes` and blends into the next.
+- **Effect on flight today:** only the wind factor (`wind`), and lost sunlight (`dark`), which weakens sun lift.
+- **Other effects:** cloud cover, viewing distance and rain. Rain falls as snow where it is cold, with the same effect on flight.
+
+| Kind | Wind | Sun lift | View |
+|---|---|---|---|
+| Clear | normal | full | full |
+| Cloudy | a little stronger | weaker | shorter |
+| Rain, snow | stronger | nearly none | short |
+| Storm, snowstorm | strongest | none | very short |
+| Mist | weak | much weaker | shortest |
+
+- **Seen by:** the sky, and the time and weather line in the panel on the left.
+- **Code:** `src/data/weather.ts`, `src/sim/weather.ts`
+
+## Rules for every effect
+
+- It moves the air, never the balloon directly. There is no steering.
+- It is readable in the world before the player is in it, not only in the panel.
+- It is forgiving: a mistake costs time, never the flight.
+- It follows from the seed and `sim.time`, so the same world behaves the same way.
+
+## Planned
+
+Ideas for the steps in [backlog.md](backlog.md). Details are decided when each step begins.
+
+- **Daily wind rhythm (step 7).** From evening to early morning, cold air slides down slopes and flows out along valleys, often against the wind above. Flying out at one height and back at another returns the balloon to where it began ("the box"). By day the valley wind turns and blows uphill. Near the ground, dawn and dusk are calm and midday is lively.
+- **Weather that changes the flight (step 8).** Among others, gusts that spread out ahead of a storm.
+- **Calmer air close to the ground (step 9),** for softer landings.

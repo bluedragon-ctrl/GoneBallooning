@@ -1,9 +1,10 @@
 import * as THREE from 'three';
 import { SunLight } from 'three/addons/lights/SunLight.js';
 import { CFG } from '../config';
-import { SKY, SUNRISE, SUNSET } from '../data/sky';
+import { SKY } from '../data/sky';
 import type { WeatherState } from '../data/weather';
-import { mix, mod, smooth, TAU } from '../sim/math';
+import { mix, smooth, TAU } from '../sim/math';
+import { SOUTH, skyPath } from '../sim/sun';
 import { modelRandom } from './geometry';
 import { LIGHT, SKY_RADIUS } from './stage';
 
@@ -65,8 +66,8 @@ export class Sky {
       const l = v.r * 0.35 + v.g * 0.5 + v.b * 0.15;
       v.lerp(grey.setRGB(l * 0.82, l * 0.87, l * 0.92), dark * 0.85);
     }
-    const day = SUNSET - SUNRISE, up = hour > SUNRISE && hour < SUNSET, p = up ? (hour - SUNRISE) / day : mod(hour - SUNSET, 24) / (24 - day);
-    sunDir.set(Math.cos(p * Math.PI), Math.sin(p * Math.PI) * 0.85, 0.5).normalize();
+    const { up, along: p } = skyPath(hour);
+    sunDir.set(Math.cos(p * Math.PI), Math.sin(p * Math.PI) * 0.85, SOUTH).normalize();
     const fade = smooth(0, 0.16, Math.sin(p * Math.PI));
     lightDir.copy(sunDir);
     lightDir.y = Math.max(lightDir.y, 0.2);
