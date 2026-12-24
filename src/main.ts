@@ -8,9 +8,23 @@ import { Simulation } from './sim/simulation';
 import type { createDebug, DebugState } from './ui/debug';
 import { $, Hud } from './ui/hud';
 import { Input } from './ui/input';
-import { seedFromAddress, setUpWorlds } from './ui/worlds';
+import { Messages } from './ui/messages';
+import { Autosave, browserStorage, SaveStore, type Opening, type SaveResult } from './ui/saves';
+import { openWorld, setUpWorlds } from './ui/worlds';
 
 const HELP = 'Space heats the balloon, Shift vents it. Climb or sink to a height where the wind blows your way. Drag to look around, C changes the view, H hides the wind panel.';
+
+const SAVE_PROBLEM: Record<Exclude<SaveResult, 'saved'>, string> = {
+  failed: 'This browser does not let the game save. To keep this journey, choose World, then Save to file.',
+  behind: 'You flew further in this world in another tab, so this tab has stopped saving by itself.',
+};
+
+function greeting({ save, unreadable, landChanged }: Opening): string {
+  if (unreadable) return 'Your saved journey in this world is damaged and could not be opened, so a new one begins. ' + HELP;
+  if (!save) return HELP;
+  const back = `Welcome back, ${(save.balloon.distance / 1000).toFixed(1)} km into your journey. `;
+  return back + (landChanged ? 'The game now builds its worlds differently, so the land here may have changed since you last flew.' : HELP);
+}
 
 function openStage(canvas: HTMLCanvasElement): Stage | null {
   try {
@@ -26,13 +40,34 @@ async function start(): Promise<void> {
     msg.textContent = 'This browser has WebGL turned off, so the 3D scene cannot be drawn.';
     return;
   }
-  const sim = new Simulation(seedFromAddress());
+  const messages = new Messages(msg), store = new SaveStore(browserStorage()), opening = openWorld(store);
+  const sim = new Simulation(opening.seed, opening.save);
   const view = new WorldView(stage, sim, matchMedia('(prefers-reduced-motion:reduce)').matches);
   const hud = new Hud(sim, view.rig);
   const press: Record<string, () => void> = { KeyC: () => view.rig.nextView(), KeyH: () => hud.toggleWind() };
-  const input = new Input(canvas, press, () => setTimeout(() => msg.classList.add('gone'), 14000));
+  const input = new Input(canvas, press, () => setTimeout(() => messages.dismiss(), 14000));
   input.attach(view.rig);
-  setUpWorlds(sim.seed, () => input.release());
+  const autosave = new Autosave(sim, store, !!opening.save, (problem) => {
+    if (problem !== 'saved') messages.flash(SAVE_PROBLEM[problem], 12);
+  });
+  setUpWorlds(sim, store, autosave, () => input.release());
+  const saveNow = () => {
+    if (autosave.now() === 'saved') messages.flash('Saved');
+    else messages.flash(SAVE_PROBLEM.failed, 12);
+  };
+  $('save').onclick = () => {
+    saveNow();
+    $('save').blur();
+  };
+  addEventListener('keydown', (e) => {
+    if (!(e.ctrlKey || e.metaKey) || e.altKey || e.key.toLowerCase() !== 's') return;
+    e.preventDefault(); // the browser would save the page
+    if (!e.repeat) saveNow();
+  });
+  addEventListener('pagehide', () => autosave.auto());
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) autosave.auto();
+  });
   $('cam').onclick = () => {
     view.rig.nextView();
     $('cam').blur();
@@ -44,7 +79,7 @@ async function start(): Promise<void> {
     debug = (await import('./ui/debug')).createDebug(sim, view, stage, state, press);
     Object.assign(window, { game: debug });
   }
-  msg.textContent = HELP;
+  messages.keep(greeting(opening));
 
   // The simulation always moves in equal steps; drawing blends between the last two.
   const before = { x: sim.balloon.x, y: sim.balloon.y, z: sim.balloon.z };
@@ -68,6 +103,7 @@ async function start(): Promise<void> {
     input.look(view.rig, dt);
     view.draw(dt, gameDt, owed / CFG.step, before);
     hud.update(dt);
+    autosave.update(dt);
     debug?.update(dt, performance.now() - now);
   });
 }
