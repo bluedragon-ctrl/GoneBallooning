@@ -64,7 +64,7 @@ export function createDebug(sim: Simulation, view: WorldView, stage: Stage, stat
     stage.scene.add(a);
     return a;
   });
-  const dir = new THREE.Vector3(), w = { x: 0, z: 0 };
+  const dir = new THREE.Vector3(), w = { x: 0, y: 0, z: 0 };
   let wait = 0, frames = 0, time = 0, worst = 0;
   return {
     sim, view, stage, setWeather, goTo,
@@ -73,10 +73,10 @@ export function createDebug(sim: Simulation, view: WorldView, stage: Stage, stat
       arrows.forEach((a, i) => {
         a.visible = layers.checked;
         if (!a.visible) return;
-        sim.windLayer(i, b.x, b.z, w);
-        const speed = Math.hypot(w.x, w.z) || 1;
+        sim.windAt(b.x, b.z, Math.max(i * CFG.wind.layer, sim.land.surface(b.x, b.z)), w);
+        const speed = Math.hypot(w.x, w.y, w.z) || 1;
         a.position.set(b.x - view.origin.x, Math.max(i * CFG.wind.layer, 2), b.z - view.origin.z);
-        a.setDirection(dir.set(w.x / speed, 0, w.z / speed));
+        a.setDirection(dir.set(w.x / speed, w.y / speed, w.z / speed));
         a.setLength(speed * 4, 6, 4);
       });
       frames++;

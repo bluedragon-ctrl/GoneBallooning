@@ -33,7 +33,7 @@ export class WeatherView {
   private readonly pos = new Float32Array(DROPS * 6);
   private readonly drops: THREE.LineSegments<THREE.BufferGeometry, THREE.LineBasicMaterial>;
   private readonly fallen = { x: 0, y: 0, z: 0 };
-  private readonly w = { x: 0, z: 0 };
+  private readonly w = { x: 0, y: 0, z: 0 };
   private readonly white = new THREE.Color('#ffffff');
 
   constructor(scene: THREE.Scene, private readonly sim: Simulation) {

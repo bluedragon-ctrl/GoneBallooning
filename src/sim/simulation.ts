@@ -7,24 +7,27 @@ import { Land } from './land';
 import { createNoise } from './noise';
 import { Plants } from './plants';
 import { mulberry, normalizeSeed, Stream } from './random';
+import { Relief, type Air } from './relief';
 import type { SaveData } from './save';
 import { findStart } from './start';
 import { hourAt } from './time';
 import { blendWeather, WeatherPlan, weatherStateOf } from './weather';
-import { Wind, type Vec2 } from './wind';
+import { Wind } from './wind';
 
 /** The whole game without any drawing. Always advanced by CFG.step. */
 export class Simulation {
   readonly seed: string;
   readonly land: Land;
+  /** The free wind, before the land bends it. Use windAt() for what really blows. */
   readonly wind: Wind;
+  readonly relief: Relief;
   readonly plants: Plants;
   readonly wildlife: Wildlife;
   readonly camps: Camps;
   readonly balloon: Balloon;
   readonly weather: WeatherState;
   /** Wind at the balloon in the last step. */
-  readonly windHere: Vec2 = { x: 0, z: 0 };
+  readonly windHere: Air = { x: 0, y: 0, z: 0 };
   readonly startYaw: number;
   /** Seconds since the world began. */
   time = 0;
@@ -38,6 +41,7 @@ export class Simulation {
     const stream = (name: string) => new Stream(this.seed, name);
     this.land = new Land(createNoise(stream('land').rng()), stream('sites'));
     this.wind = new Wind(createNoise(stream('wind').rng()));
+    this.relief = new Relief(this.land);
     this.plants = new Plants(this.land, stream('plants'));
     this.wildlife = new Wildlife(this.land, this.plants, stream('herds'), mulberry(stream('animal motion').seed));
     this.plan = new WeatherPlan(stream('weather'));
@@ -68,12 +72,10 @@ export class Simulation {
     return this.weatherOverride ?? this.plan.at(this.time);
   }
 
-  windAt(x: number, z: number, y: number, out: Vec2): Vec2 {
-    return this.wind.at(x, z, y, this.time, this.weather.wind, out);
-  }
-
-  windLayer(i: number, x: number, z: number, out: Vec2): Vec2 {
-    return this.wind.layer(i, x, z, this.time, this.weather.wind, out);
+  /** The wind at a place, bent by the land. strength is the weather's wind factor. */
+  windAt(x: number, z: number, y: number, out: Air, strength = this.weather.wind): Air {
+    this.wind.at(x, z, y, this.time, strength, out);
+    return this.relief.shape(out, x, z, y);
   }
 
   step(input: FlightInput): void {

@@ -24,6 +24,8 @@ button.main{background:var(--red);color:#fff}
 #wind h2{font-size:14px;margin:0 0 4px}
 #rows{position:relative}
 .row{display:grid;grid-template-columns:44px 26px 1fr;align-items:center;height:29px;font-size:13px;font-variant-numeric:tabular-nums}
+#air{margin:4px 0 0;font-size:13px;font-variant-numeric:tabular-nums}
+.row.under{opacity:.3}
 .row svg{width:24px;height:24px}
 .row b{text-align:right;font-weight:600}
 #me{position:absolute;left:-14px;width:9px;height:18px;margin-top:-9px;background:var(--red);border-radius:0 9px 9px 0}
@@ -44,7 +46,7 @@ button.main{background:var(--red);color:#fff}
 #journeys span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #worlds input:not([hidden]){display:block;width:100%;font:inherit;color:inherit;background:#fff;border:2px solid #3a223033;border-radius:12px;padding:9px 12px;margin:4px 0 16px}
 #worlds .buttons{display:flex;gap:10px;flex-wrap:wrap}
-#debug{right:14px;top:272px;width:236px;pointer-events:auto;font-size:13px}
+#debug{right:14px;top:294px;width:236px;pointer-events:auto;font-size:13px}
 #debug h2{font-size:14px;margin:0 0 6px}
 #debug label{display:grid;grid-template-columns:70px 1fr;align-items:center;gap:6px;margin:4px 0}
 #debug label.check{grid-template-columns:auto 1fr;justify-content:start}

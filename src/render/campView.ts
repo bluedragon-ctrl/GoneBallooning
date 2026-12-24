@@ -35,8 +35,9 @@ export class CampView {
   private readonly smoke = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1).toNonIndexed(), this.smokeMaterial, MAX * PUFFS);
   private readonly dummy = new THREE.Object3D();
   private readonly pathX = new Float32Array(KNOTS + 1);
+  private readonly pathY = new Float32Array(KNOTS + 1);
   private readonly pathZ = new Float32Array(KNOTS + 1);
-  private readonly w = { x: 0, z: 0 };
+  private readonly w = { x: 0, y: 0, z: 0 };
   /** Follows the weather's wind factor slowly, or the whole plume would swing when the weather turns. */
   private strength: number;
   private wait = 0;
@@ -79,14 +80,16 @@ export class CampView {
     for (const m of [tents, fires, smoke]) m.instanceMatrix.needsUpdate = true;
   }
 
-  /** Where the wind of each height carries smoke that rises evenly: also the way a balloon would take, climbing as fast. */
+  /** Where the wind of each height carries smoke that rises evenly through the air: also the way a balloon would take, climbing as fast. */
   private plume(c: Camp, f: Frame): void {
-    const { sim, w, pathX, pathZ, smoke, dummy } = this, up = TOP / KNOTS, time = up / RISE;
+    const { sim, w, pathX, pathY, pathZ, smoke, dummy } = this, time = TOP / RISE / KNOTS;
     pathX[0] = c.x;
+    pathY[0] = c.y + 1.2;
     pathZ[0] = c.z;
     for (let k = 0; k < KNOTS; k++) {
-      sim.wind.at(pathX[k], pathZ[k], c.y + (k + 0.5) * up, sim.time, this.strength, w);
+      sim.windAt(pathX[k], pathZ[k], pathY[k] + 0.5 * RISE * time, w, this.strength);
       pathX[k + 1] = pathX[k] + w.x * time;
+      pathY[k + 1] = pathY[k] + (RISE + w.y) * time;
       pathZ[k + 1] = pathZ[k] + w.z * time;
     }
     const born = Math.floor(sim.time / GAP), part = sim.time / GAP - born;
@@ -98,7 +101,7 @@ export class CampView {
       const loose = size * 0.45;
       dummy.position.set(
         mix(pathX[k], pathX[k + 1], q) + Math.cos(a) * loose - f.origin.x,
-        c.y + 1.2 + age * TOP,
+        mix(pathY[k], pathY[k + 1], q),
         mix(pathZ[k], pathZ[k + 1], q) + Math.sin(a) * loose - f.origin.z,
       );
       dummy.rotation.set(a, id, 0);
