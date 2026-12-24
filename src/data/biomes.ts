@@ -1,0 +1,108 @@
+export type PlantKind =
+  | 'pine' | 'snowpine' | 'leafy' | 'acacia' | 'shrub' | 'dead' | 'reed' | 'tuft' | 'bloom' | 'rock';
+
+export interface PlantEntry {
+  kind: PlantKind;
+  /** How many per chunk where this biome is pure. */
+  count: number;
+  size: readonly [number, number];
+  tints?: readonly string[];
+}
+
+export interface Cover {
+  /** Trees and rocks: drawn at every distance, and solid. At most TRIES_BIG in total. */
+  big: readonly PlantEntry[];
+  /** Grass and flowers: drawn close by only. At most TRIES_SMALL in total. */
+  small: readonly PlantEntry[];
+  /** Species ids of a typical herd, see animals.ts. */
+  herd: readonly string[];
+}
+
+export interface Biome extends Cover {
+  name: string;
+  /** Position in (warmth, wetness); neighbours blend by distance. */
+  at: readonly [number, number];
+  hill: number;
+  ground: readonly [string, string];
+}
+
+/** Placement attempts per chunk. */
+export const TRIES_BIG = 270;
+export const TRIES_SMALL = 240;
+
+const p = (kind: PlantKind, count: number, min: number, max: number, tints?: readonly string[]): PlantEntry =>
+  ({ kind, count, size: [min, max], tints });
+
+export const BIOMES: readonly Biome[] = [
+  {
+    name: 'Meadow', at: [0.52, 0.42], hill: 9, ground: ['#8fa544', '#6d9440'],
+    big: [p('leafy', 40, 0.8, 1.5, ['#8fae3f', '#a9b348', '#769c3c']), p('pine', 12, 0.8, 1.3), p('rock', 7, 0.4, 1.8)],
+    small: [p('tuft', 90, 0.6, 1.3, ['#a9bb4e', '#c9b551', '#87a745']), p('bloom', 45, 0.7, 1.2, ['#ffffff', '#ffd84f', '#f08a9a'])],
+    herd: ['buck', 'doe', 'doe', 'fawn'],
+  },
+  {
+    name: 'Autumn wood', at: [0.64, 0.68], hill: 13, ground: ['#a99a43', '#b98a3d'],
+    big: [p('leafy', 170, 0.8, 1.6, ['#e2873a', '#d9602f', '#e9b044', '#c94b34', '#a9b348']), p('pine', 14, 0.8, 1.4), p('rock', 6, 0.5, 1.9)],
+    small: [p('tuft', 60, 0.6, 1.2, ['#c9a551', '#d08a3e']), p('shrub', 14, 0.5, 1, ['#d9602f', '#b98a3d'])],
+    herd: ['doe', 'buck', 'doe', 'fawn'],
+  },
+  {
+    name: 'Pine forest', at: [0.32, 0.7], hill: 18, ground: ['#5f8045', '#4c7044'],
+    big: [p('pine', 225, 0.8, 1.7), p('leafy', 8, 0.8, 1.2, ['#8fa544']), p('rock', 10, 0.5, 2.2)],
+    small: [p('tuft', 50, 0.6, 1.2, ['#6f9148', '#87a745']), p('shrub', 18, 0.5, 1, ['#4f7a45', '#6b8f45'])],
+    herd: ['buck', 'doe', 'fawn'],
+  },
+  {
+    name: 'Heath', at: [0.33, 0.3], hill: 16, ground: ['#96708a', '#87855a'],
+    big: [p('shrub', 60, 0.8, 1.7, ['#a8688f', '#8f5a86', '#7b8450']), p('rock', 22, 0.5, 2.5), p('pine', 5, 0.6, 1)],
+    small: [p('shrub', 70, 0.35, 0.8, ['#b878a0', '#9a6190', '#8a9058']), p('tuft', 40, 0.6, 1.1, ['#b5a566'])],
+    herd: ['doe', 'buck', 'doe'],
+  },
+  {
+    name: 'Dry steppe', at: [0.82, 0.26], hill: 7, ground: ['#d3ae58', '#c99a4d'],
+    big: [p('acacia', 15, 0.9, 1.7, ['#8d9a42', '#a5a048']), p('shrub', 22, 0.6, 1.3, ['#a99245', '#8f8c48']), p('rock', 9, 0.6, 2.6, ['#ffd9b8', '#f4c49c'])],
+    small: [p('tuft', 130, 0.8, 1.6, ['#e6c668', '#d9b355', '#c79c49'])],
+    herd: ['antelope', 'antelope', 'antelope', 'antelope'],
+  },
+  {
+    name: 'Snowfield', at: [0.1, 0.5], hill: 12, ground: ['#eef1f2', '#dfe8ee'],
+    big: [p('snowpine', 80, 0.7, 1.5), p('dead', 5, 0.7, 1.2), p('rock', 9, 0.5, 2)],
+    small: [p('tuft', 14, 0.5, 0.9, ['#c9bd98'])],
+    herd: ['reindeer', 'reindeer', 'reindeer', 'reindeer'],
+  },
+];
+
+/** Small biomes are dropped into the large ones, at most one per map cell of this size. */
+export const SITE_CELL = 620;
+
+export interface Site {
+  name: string;
+  /** Share of map cells that hold one. All shares together must stay below 1. */
+  share: number;
+  radius: readonly [number, number];
+  /** Where the full effect ends, as a part of the radius. */
+  edge: number;
+  /** The land is lowered to floor + ripple * noise. */
+  floor: number;
+  ripple: number;
+  /** Strength from which the place carries this name. */
+  nameFrom: number;
+  /** Ground colour, and plants and animals that replace those of the large biome. */
+  ground?: string;
+  cover?: Cover;
+}
+
+export const SITES: readonly Site[] = [
+  { name: 'Lake', share: 0.42, radius: [45, 115], edge: 0.5, floor: -7, ripple: 0, nameFrom: 0.6 },
+  {
+    name: 'Marsh', share: 0.3, radius: [95, 180], edge: 0.65, floor: 0.25, ripple: 1.5, nameFrom: 0.5,
+    ground: '#6d7443',
+    cover: {
+      big: [p('dead', 16, 0.7, 1.4), p('shrub', 16, 0.6, 1.2, ['#6f7f45', '#7d8a48'])],
+      small: [p('reed', 230, 0.7, 1.4, ['#9aa04e', '#b59b55', '#7f9148'])],
+      herd: ['crane', 'crane', 'crane'],
+    },
+  },
+];
+
+export const LAKE = SITES.findIndex((s) => s.name === 'Lake');
