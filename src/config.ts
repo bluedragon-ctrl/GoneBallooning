@@ -40,6 +40,8 @@ export const CFG = {
     windGrip: 0.55,
     groundFriction: 2.2,
   },
+  /** One map cell of this size holds a camp with this chance. Its smoke rises this fast (m/s), this far above the ground. */
+  camps: { cell: 1200, share: 0.5, smokeRise: 4, smokeTop: 190 },
   animals: { appear: 300, vanish: 420, herdChance: 0.5 },
   debugFastForward: 6,
 };

@@ -1,6 +1,7 @@
 import { CFG } from '../config';
 import { FIRST_WEATHER, type WeatherId, type WeatherState } from '../data/weather';
 import { Wildlife } from './animals';
+import { Camps } from './camps';
 import { levelLever, newBalloon, stepFlight, type Balloon, type FlightInput } from './flight';
 import { Land } from './land';
 import { createNoise } from './noise';
@@ -19,6 +20,7 @@ export class Simulation {
   readonly wind: Wind;
   readonly plants: Plants;
   readonly wildlife: Wildlife;
+  readonly camps: Camps;
   readonly balloon: Balloon;
   readonly weather: WeatherState;
   /** Wind at the balloon in the last step. */
@@ -42,6 +44,7 @@ export class Simulation {
 
     const start = findStart(this.land);
     this.startYaw = start.yaw;
+    this.camps = new Camps(this.land, this.plants, stream('camps'), start);
     this.balloon = newBalloon(start.x, this.land.surface(start.x, start.z) + 13, start.z);
     this.levelLever();
     this.weather = weatherStateOf(FIRST_WEATHER);

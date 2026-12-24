@@ -1,0 +1,77 @@
+import * as THREE from 'three';
+import { CFG } from '../config';
+import { mix, smooth, TAU } from '../sim/math';
+import type { Simulation } from '../sim/simulation';
+import type { Frame } from './frame';
+
+const FLOCKS = 4, BIRDS = 9, FAR = 480;
+/** Speed of the birds through the air. */
+const FLY = 6;
+/** Highest and lowest flight of the flocks. */
+const LOW = 25, HIGH = CFG.wind.layer * (CFG.wind.layers - 1);
+
+/** Flocks at different heights. Each flies the way the wind blows where it is. Only decoration. */
+export class Flocks {
+  private readonly all: Flock[];
+
+  constructor(scene: THREE.Scene, sim: Simulation) {
+    this.all = Array.from({ length: FLOCKS }, (_, i) => new Flock(scene, sim, i));
+  }
+
+  update(f: Frame): void {
+    for (const flock of this.all) flock.update(f);
+  }
+}
+
+class Flock {
+  private x = Infinity;
+  private y = 0;
+  private z = 0;
+  private readonly w = { x: 0, z: 0 };
+  private readonly birds: { root: THREE.Group; left: THREE.Mesh; right: THREE.Mesh; row: number; side: number }[] = [];
+
+  constructor(scene: THREE.Scene, private readonly sim: Simulation, private readonly band: number) {
+    const wing = new THREE.BufferGeometry();
+    wing.setAttribute('position', new THREE.Float32BufferAttribute([-0.35, 0, 0, 0.35, 0, 0, -0.2, 0, 1.5], 3));
+    const look = new THREE.MeshBasicMaterial({ color: '#4a3b46', side: THREE.DoubleSide }), body = new THREE.ConeGeometry(0.16, 1.3, 4).rotateZ(-Math.PI / 2);
+    for (let i = 0; i < BIRDS; i++) {
+      const root = new THREE.Group(), left = new THREE.Mesh(wing, look), right = new THREE.Mesh(wing, look);
+      right.scale.z = -1;
+      root.add(left, right, new THREE.Mesh(body, look));
+      scene.add(root);
+      this.birds.push({ root, left, right, row: Math.ceil(i / 2), side: i % 2 ? 1 : -1 });
+    }
+  }
+
+  update(f: Frame): void {
+    const { sim, w } = this, { land, weather } = sim;
+    if (!(Math.hypot(this.x - f.x, this.z - f.z) <= FAR)) this.arrive(f);
+    sim.windAt(this.x, this.z, this.y, w);
+    const speed = Math.hypot(w.x, w.z) || 1, c = w.x / speed, s = w.z / speed;
+    this.x += c * (speed + FLY) * f.gameDt;
+    this.z += s * (speed + FLY) * f.gameDt;
+    this.y = Math.max(this.y, land.surface(this.x + c * 60, this.z + s * 60) + 18);
+    const size = 1.25 * (1 - smooth(0.8 * FAR, FAR, Math.hypot(this.x - f.x, this.z - f.z))), shown = size > 0.02 && f.daylight > 0.25 && weather.wet < 0.5;
+    for (const b of this.birds) {
+      b.root.visible = shown;
+      if (!shown) continue;
+      const flap = Math.sin(f.t * 7 + b.row + this.band) * 0.6, back = b.row * 3.2, out = b.row * b.side * 2.8;
+      b.root.position.set(this.x - c * back - s * out - f.origin.x, this.y + Math.sin(f.t + b.row) * 0.4, this.z - s * back + c * out - f.origin.z);
+      b.root.rotation.y = -Math.atan2(s, c);
+      b.root.scale.setScalar(size);
+      b.left.rotation.x = -flap;
+      b.right.rotation.x = flap;
+    }
+  }
+
+  /** Comes in from the side that lets it pass close to the balloon. */
+  private arrive(f: Frame): void {
+    const { sim, w } = this, { land, balloon } = sim, ground = land.surface(f.x, f.z);
+    this.y = Math.max(ground + 20, mix(LOW, HIGH, (this.band + Math.random()) / FLOCKS));
+    sim.windAt(f.x, f.z, this.y, w);
+    const speed = Math.hypot(w.x, w.z) || 1, boost = 1 + FLY / speed;
+    const a = Math.atan2(w.z * boost - balloon.vz, w.x * boost - balloon.vx), aside = Math.random() * TAU, r = 40 + Math.random() * 130, d = 0.9 * FAR - r;
+    this.x = f.x + Math.cos(aside) * r - Math.cos(a) * d;
+    this.z = f.z + Math.sin(aside) * r - Math.sin(a) * d;
+  }
+}

@@ -6,8 +6,9 @@ import { TAU } from '../sim/math';
 import type { Plant, Plants } from '../sim/plants';
 import type { CellRandom } from '../sim/random';
 import type { Frame, Origin } from './frame';
-import { PLANT_GEOMETRY } from './plantModels';
+import { FLEX, PLANT_GEOMETRY } from './plantModels';
 import { material } from './stage';
+import { swaying, type SwayMaterial } from './sway';
 import { terrain } from './terrain';
 
 interface Chunk {
@@ -22,6 +23,7 @@ interface Chunk {
 const S = CFG.world.chunk;
 /** Holds all plants of a chunk, in chunk coordinates. Lets each shadow zone skip chunks outside it. */
 const PLANT_BOUNDS = new THREE.Sphere(new THREE.Vector3(S / 2, 50, S / 2), S * 0.72 + 45);
+const SWAY = Object.fromEntries(Object.entries(FLEX).map(([kind, flex]) => [kind, swaying(flex)])) as Partial<Record<PlantKind, SwayMaterial>>;
 const lodAt = (d: number) => (d < CFG.world.near ? 0 : d < CFG.world.mid ? 1 : 2);
 
 /** The land that is drawn: built ahead of the balloon and forgotten behind it. */
@@ -122,7 +124,8 @@ export class Chunks {
     }
     const plants: THREE.InstancedMesh[] = [], { dummy, tint } = this;
     for (const [kind, all] of byKind) {
-      const m = new THREE.InstancedMesh(PLANT_GEOMETRY[kind][lod ? 'far' : 'near'], material, all.length);
+      const sway = lod ? undefined : SWAY[kind], m = new THREE.InstancedMesh(PLANT_GEOMETRY[kind][lod ? 'far' : 'near'], sway?.look ?? material, all.length);
+      if (sway) m.customDepthMaterial = sway.shadow;
       m.boundingSphere = PLANT_BOUNDS;
       m.receiveShadow = true;
       m.castShadow = kind !== 'bloom';
