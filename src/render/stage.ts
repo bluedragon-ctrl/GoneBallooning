@@ -1,0 +1,41 @@
+import * as THREE from 'three';
+
+/*
+ * The POC was tuned on three.js r128: colours were used as they are, without colour management,
+ * and lights were a factor of pi brighter. Both are kept here, so its palette still applies.
+ * Must run before any THREE.Color is made, which is why main.ts imports this file first.
+ */
+THREE.ColorManagement.enabled = false;
+export const LIGHT = Math.PI;
+
+export interface Stage {
+  renderer: THREE.WebGLRenderer;
+  scene: THREE.Scene;
+  camera: THREE.PerspectiveCamera;
+  fog: THREE.Fog;
+  resize(): void;
+}
+
+/** Shared by land, plants, animals and the balloon. */
+export const material = new THREE.MeshLambertMaterial({ vertexColors: true });
+
+export function createStage(canvas: HTMLCanvasElement): Stage {
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+  renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFShadowMap;
+  const scene = new THREE.Scene(), fog = new THREE.Fog('#ffd9a6', 200, 1000);
+  scene.fog = fog;
+  const camera = new THREE.PerspectiveCamera(50, 1, 0.3, 2600);
+  const resize = () => {
+    const w = innerWidth, h = innerHeight;
+    if (!w || !h) return;
+    renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+    renderer.setSize(w, h, false);
+    camera.aspect = w / h;
+    camera.updateProjectionMatrix();
+  };
+  addEventListener('resize', resize);
+  resize();
+  return { renderer, scene, camera, fog, resize };
+}

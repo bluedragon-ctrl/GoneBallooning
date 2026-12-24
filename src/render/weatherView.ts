@@ -1,0 +1,91 @@
+import * as THREE from 'three';
+import { mix, mod, smooth } from '../sim/math';
+import type { Simulation } from '../sim/simulation';
+import type { Frame } from './frame';
+import { merge, modelRandom, part } from './geometry';
+import type { Sky } from './sky';
+
+const CLOUDS = 64, DROPS = 1700, BOX_W = 90, BOX_H = 60;
+const between = (a: number, b: number) => a + modelRandom() * (b - a);
+
+interface Cloud {
+  mesh: THREE.Mesh;
+  x: number;
+  y: number;
+  z: number;
+  size: number;
+  shown: number;
+  /** Appears once the cloud cover is above this. */
+  at: number;
+}
+
+/** Clouds drifting with the wind, and rain or snow around the camera. */
+export class WeatherView {
+  private readonly cloudMaterial = new THREE.MeshLambertMaterial({ vertexColors: true });
+  private readonly clouds: Cloud[] = [];
+  private readonly seeds = Float32Array.from({ length: DROPS * 3 }, Math.random);
+  private readonly pos = new Float32Array(DROPS * 6);
+  private readonly drops: THREE.LineSegments<THREE.BufferGeometry, THREE.LineBasicMaterial>;
+  private readonly fallen = { x: 0, y: 0, z: 0 };
+  private readonly w = { x: 0, z: 0 };
+  private readonly white = new THREE.Color('#ffffff');
+
+  constructor(scene: THREE.Scene, private readonly sim: Simulation) {
+    for (let i = 0; i < CLOUDS; i++) {
+      const n = 3 + Math.floor(modelRandom() * 3);
+      const mesh = new THREE.Mesh(merge(Array.from({ length: n }, (_, j) =>
+        part(new THREE.IcosahedronGeometry(between(4, 7) * (1 - Math.abs(j - n / 2) * 0.13), 1), '#fff6ea', {
+          at: [(j - n / 2) * 5.5, between(-0.6, 1), between(-2, 2)], scale: [1, 0.6, 0.9], jitter: 0.5, id: j, vary: 0.05,
+        }))), this.cloudMaterial);
+      scene.add(mesh);
+      const at = (i + 0.5) / CLOUDS;
+      this.clouds.push({ mesh, x: between(-1000, 1000), z: between(-1000, 1000), y: between(190, 330), size: between(1.5, 4.2), shown: at < sim.weather.cover ? 1 : 0, at });
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(this.pos, 3));
+    this.drops = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: '#d5e6ef', transparent: true, opacity: 0.5, fog: false }));
+    this.drops.frustumCulled = false;
+    scene.add(this.drops);
+  }
+
+  update(f: Frame, eye: THREE.Vector3, camera: THREE.Camera, sky: Sky): void {
+    const { sim, w } = this, { cover, dark } = sim.weather;
+    this.cloudMaterial.emissive.copy(sky.tone.horizon).multiplyScalar(0.36 * (1 - dark * 0.3));
+    sim.windAt(f.x, f.z, 240, w);
+    for (const c of this.clouds) {
+      c.x += w.x * f.gameDt;
+      c.z += w.z * f.gameDt;
+      const rx = mod(c.x - f.x + 1000, 2000) - 1000, rz = mod(c.z - f.z + 1000, 2000) - 1000;
+      c.shown += ((c.at < cover ? 1 : 0) - c.shown) * Math.min(1, f.gameDt * 0.4);
+      const s = c.size * c.shown * (1 - smooth(820, 1000, Math.hypot(rx, rz)));
+      c.mesh.visible = s > 0.05;
+      c.mesh.scale.setScalar(Math.max(s, 0.01));
+      c.mesh.position.set(f.x + rx - f.origin.x, c.y, f.z + rz - f.origin.z);
+    }
+    this.fall(f, eye, camera, sky);
+  }
+
+  private fall(f: Frame, eye: THREE.Vector3, camera: THREE.Camera, sky: Sky): void {
+    const { sim, w, drops, pos, seeds, fallen } = this, { wet } = sim.weather;
+    drops.visible = wet > 0.04;
+    if (!drops.visible) return;
+    const cold = 1 - smooth(0.18, 0.28, sim.land.at(eye.x, eye.z).warm), snow = cold > 0.5, speed = mix(48, 5, cold), len = mix(1.5, 0.16, cold);
+    sim.windAt(eye.x, eye.z, eye.y, w);
+    fallen.x += w.x * f.gameDt;
+    fallen.y += speed * f.gameDt;
+    fallen.z += w.z * f.gameDt;
+    const n = Math.floor(DROPS * wet), sx = (w.x / speed) * len * 0.8, sz = (w.z / speed) * len * 0.8;
+    for (let i = 0; i < n; i++) {
+      const x = mod(seeds[i * 3] * BOX_W + fallen.x - eye.x, BOX_W) - BOX_W / 2 + (snow ? Math.sin(f.t + i) * 0.5 : 0);
+      const y = mod(seeds[i * 3 + 1] * BOX_H - fallen.y - eye.y, BOX_H) - BOX_H / 2;
+      const z = mod(seeds[i * 3 + 2] * BOX_W + fallen.z - eye.z, BOX_W) - BOX_W / 2, o = i * 6;
+      pos[o] = x; pos[o + 1] = y; pos[o + 2] = z;
+      pos[o + 3] = x - sx + (snow ? 0.1 : 0); pos[o + 4] = y + len; pos[o + 5] = z - sz;
+    }
+    drops.geometry.setDrawRange(0, n * 2);
+    drops.geometry.attributes.position.needsUpdate = true;
+    drops.position.copy(camera.position);
+    drops.material.opacity = mix(0.42, 0.95, cold);
+    drops.material.color.copy(sky.tone.horizon).lerp(this.white, snow ? 0.8 : 0.45);
+  }
+}
