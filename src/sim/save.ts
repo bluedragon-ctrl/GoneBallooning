@@ -1,4 +1,5 @@
 import { WEATHER, type WeatherState } from '../data/weather';
+import { normalizeSeed } from './random';
 import type { Simulation } from './simulation';
 
 /**
@@ -25,8 +26,10 @@ export function toSave(sim: Simulation): SaveData {
   };
 }
 
+/** Far beyond any real flight. Larger numbers would keep the land and weather loops busy forever. */
+const LIMIT = 1e9;
 const numbers = (o: unknown, keys: readonly string[]) =>
-  typeof o === 'object' && o !== null && keys.every((k) => Number.isFinite((o as Record<string, unknown>)[k]));
+  typeof o === 'object' && o !== null && keys.every((k) => Math.abs(Number.isFinite((o as Record<string, unknown>)[k]) ? (o as Record<string, number>)[k] : Infinity) <= LIMIT);
 
 /** Returns null for anything that is not a complete save of this format. The caller compares the generator version. */
 export function parseSave(text: string): SaveData | null {
@@ -37,7 +40,7 @@ export function parseSave(text: string): SaveData | null {
     return null;
   }
   if (!numbers(d, ['format', 'generator', 'time']) || d.format !== SAVE_FORMAT || d.time < 0) return null;
-  if (typeof d.seed !== 'string' || !d.seed) return null;
+  if (typeof d.seed !== 'string' || !(d.seed = normalizeSeed(d.seed))) return null;
   if (!numbers(d.balloon, ['x', 'y', 'z', 'vx', 'vy', 'vz', 'heat', 'distance']) || typeof d.balloon.hovering !== 'boolean') return null;
   if (!numbers(d.weather, Object.keys(WEATHER.clear).filter((k) => typeof WEATHER.clear[k as keyof WeatherState] === 'number'))) return null;
   return d;
