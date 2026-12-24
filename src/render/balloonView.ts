@@ -4,10 +4,13 @@ import type { Simulation } from '../sim/simulation';
 import type { Frame } from './frame';
 import { loft, merge, part, type Part } from './geometry';
 import { LIGHT, material } from './stage';
+import { VentView } from './ventView';
 
 /** Envelope outline: radius and height. */
 const PROFILE = [[0.75, 0], [1.6, 1.2], [3, 3.1], [4.15, 5.3], [4.5, 7.2], [4.05, 9.1], [2.7, 10.6], [1.1, 11.35], [0, 11.5]];
 const SIDES = 16;
+/** Height of the envelope's top above the bottom of the basket. */
+const CROWN = 14.3;
 const RED = '#e04a33', CREAM = '#fff0d2', TEAL = '#2d7f86';
 const GLOW = 1.6;
 
@@ -44,6 +47,8 @@ export class BalloonView {
   private readonly body: THREE.Mesh<THREE.BufferGeometry, THREE.MeshLambertMaterial>;
   private readonly flame: THREE.Mesh;
   private readonly light = new THREE.PointLight('#ffa040', 0, 46, 1);
+  private readonly vent: VentView;
+  private readonly crown = new THREE.Vector3();
   private glow = 0;
 
   constructor(scene: THREE.Scene, private readonly sim: Simulation) {
@@ -65,12 +70,15 @@ export class BalloonView {
     this.light.position.y = 4.5;
     this.group.add(this.body, this.pilot, this.flame, this.light);
     scene.add(this.group);
+    this.vent = new VentView(scene, sim);
   }
 
   update(f: Frame): void {
     const { balloon: b, windHere: w } = this.sim, { group, body, flame } = this;
     group.position.set(f.x - f.origin.x, f.y, f.z - f.origin.z);
     group.rotation.set(clamp((w.z - b.vz) * 0.012, -0.18, 0.18), 0, clamp((b.vx - w.x) * 0.012, -0.18, 0.18));
+    this.crown.set(0, CROWN, 0).applyEuler(group.rotation);
+    this.vent.update(f, this.crown.set(this.crown.x + f.x, this.crown.y + f.y, this.crown.z + f.z));
     body.rotation.y = f.calm ? 0 : f.t * 0.03;
     const flicker = f.calm ? 1 : 0.85 + 0.15 * Math.sin(f.t * 43) * Math.sin(f.t * 29);
     flame.visible = b.burning;

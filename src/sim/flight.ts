@@ -15,6 +15,7 @@ export interface Balloon {
   distance: number;
   landed: boolean;
   burning: boolean;
+  venting: boolean;
   /** Holds its height until the player first burns or vents. */
   hovering: boolean;
 }
@@ -26,7 +27,7 @@ export interface FlightInput {
 }
 
 export const newBalloon = (x: number, y: number, z: number): Balloon => ({
-  x, y, z, vx: 0, vy: 0, vz: 0, heat: CFG.flight.startHeat, distance: 0, landed: false, burning: false, hovering: true,
+  x, y, z, vx: 0, vy: 0, vz: 0, heat: CFG.flight.startHeat, distance: 0, landed: false, burning: false, venting: false, hovering: true,
 });
 
 /** Heat that keeps the balloon level. Thinner air higher up needs a hotter balloon. */
@@ -38,6 +39,7 @@ export function stepFlight(b: Balloon, input: FlightInput, wind: Vec2, surface: 
   const F = CFG.flight;
   if (input.burn || input.vent) b.hovering = false;
   b.burning = input.burn;
+  b.venting = input.vent;
   b.heat = clamp(
     b.heat + ((input.burn ? F.heatUp : 0) - (input.vent ? F.ventOut : 0) - (b.heat - F.minHeat) * F.cool) * dt,
     F.minHeat, F.maxHeat,
