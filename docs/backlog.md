@@ -18,8 +18,9 @@ What is done and what comes next, in order. The full description of each phase i
 - [ ] **4. Valleys that channel wind:** near the ground it follows the valley and speeds up in narrow passes.
 - [ ] **5. Wind rivers:** narrow, fast, visible streams at a certain height, for long distances.
 - [ ] **6. Rising air over sunny slopes,** depending on sun, slope and hour.
-- [ ] **7. Landing and take-off,** with collisions for trees and rocks.
-- [ ] **8. Sound:** burner, wind, ambience by biome.
+- [ ] **7. Weather that changes the flight.** Each weather affects the winds and how the balloon behaves, for example strong, dramatic winds in a storm. Today weather only scales the wind speed (storm 1.75 times, mist 0.55 times). It has to stay forgiving: bad weather costs time, never the flight.
+- [ ] **8. Landing and take-off,** with collisions for trees and rocks.
+- [ ] **9. Sound:** burner, wind, ambience by biome.
 
 Phase 1 is done when the user can pick a visible spot a few kilometres away, reach it using only height, and enjoy doing it.
 
@@ -28,6 +29,10 @@ Phase 1 is done when the user can pick a visible spot a few kilometres away, rea
 - [ ] **Phase 2: fantasy land and landmarks.** Rare small biomes, and landmarks with silhouettes visible from far away. Starts with a list of ideas for the user.
 - [ ] **Phase 3: animals.** Data-driven species, from common to very rare.
 - [ ] **Phase 4: photos.** Photo mode, star rating, journal, records.
+
+- [ ] **More weather,** place in the order still open:
+  - New kinds: snowing as a weather of its own (today it is only what rain turns into where it is cold), hail.
+  - Effects: lightning and the like.
 
 ## Not scheduled
 
