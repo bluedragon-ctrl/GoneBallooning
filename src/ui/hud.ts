@@ -10,6 +10,8 @@ export const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.g
 const HEADINGS = ['east', 'south-east', 'south', 'south-west', 'west', 'north-west', 'north', 'north-east'];
 const VIEW_BUTTON: Record<View, string> = { balloon: 'View from basket', basket: 'Watch the animals', animals: 'Back to balloon' };
 const ROW = 29;
+/** The panel tells of a wind river up to this many metres away. */
+const RIVER_NEAR = 2000;
 
 /** Instruments on the left, wind by height on the right. */
 export class Hud {
@@ -49,7 +51,7 @@ export class Hud {
     const rise = sim.windHere.y;
     text('air', Math.abs(rise) < 0.25 ? 'Air level' : `Air ${rise > 0 ? 'rising' : 'sinking'} ${Math.abs(rise).toFixed(1)} m/s`);
     text('climb', b.landed ? 'Landed' : Math.abs(b.vy) < 0.25 ? 'Level' : `${b.vy > 0 ? 'Climbing' : 'Sinking'} ${Math.abs(b.vy).toFixed(1)} m/s`);
-    text('speed', speed < 0.5 ? 'Not moving' : `${Math.round(speed * 3.6)} km/h ${HEADINGS[Math.round((mod(Math.atan2(b.vz, b.vx), TAU) / TAU) * 8) % 8]}`);
+    text('speed', speed < 0.5 ? 'Not moving' : `${Math.round(speed * 3.6)} km/h ${heading(b.vx, b.vz)}`);
     text('dist', (b.distance / 1000).toFixed(1) + ' km flown');
     text('place', land.nameAt(b.x, b.z));
     const hour = sim.hour, kind = WEATHER[sim.weatherId], two = (n: number) => String(n).padStart(2, '0');
@@ -65,9 +67,18 @@ export class Hud {
       r.arrow.style.transform = `rotate(${Math.atan2(w.x * c - w.z * s, -w.x * s - w.z * c)}rad)`;
       r.speed.textContent = String(Math.round(Math.hypot(w.x, w.z) * 3.6));
     }
-    $('me').style.top = ROW / 2 + (CFG.wind.layers - 1 - clamp(b.y / CFG.wind.layer, 0, CFG.wind.layers - 1)) * ROW + 'px';
+    const top = (y: number) => ROW / 2 + (CFG.wind.layers - 1 - clamp(y / CFG.wind.layer, 0, CFG.wind.layers - 1)) * ROW + 'px';
+    $('me').style.top = top(b.y);
+    // the coloured mark shows the height of the nearest wind river
+    const river = sim.rivers.near(b.x, b.z, RIVER_NEAR)[0], inside = sim.rivers.at(b.x, b.z, b.y) > 0.3;
+    $('river').hidden = !river;
+    if (river) $('river').style.top = top(river.y);
+    text('stream', inside ? 'In a wind river' : !river ? '' : river.distance < CFG.rivers.halfWidth ? `Wind river ${river.y > b.y ? 'above' : 'below'} you`
+      : `Wind river ${Math.round(river.distance / 50) * 50} m ${heading(river.x - b.x, river.z - b.z)}, flows ${heading(river.dx, river.dz)}`);
   }
 }
+
+const heading = (x: number, z: number) => HEADINGS[Math.round((mod(Math.atan2(z, x), TAU) / TAU) * 8) % 8];
 
 function text(id: string, s: string): void {
   const el = $(id);

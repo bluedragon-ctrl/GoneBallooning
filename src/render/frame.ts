@@ -1,3 +1,5 @@
+import { mix } from '../sim/math';
+
 /** World positions are plain numbers; what is drawn is moved close to zero, so it never jitters far from the start. */
 export interface Origin {
   x: number;
@@ -26,3 +28,6 @@ export interface Frame {
   /** Fewer moving details, by system setting. */
   calm: boolean;
 }
+
+/** Clouds and the ribbons of wind rivers are equally see-through. */
+export const airOpacity = (daylight: number) => mix(0.28, 0.36, daylight);

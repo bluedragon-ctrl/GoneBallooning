@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { CFG } from '../config';
 import { mix, mod, smooth } from '../sim/math';
 import type { Simulation } from '../sim/simulation';
-import type { Frame } from './frame';
+import { airOpacity, type Frame } from './frame';
 import { merge, modelRandom, part } from './geometry';
 import type { Sky } from './sky';
 
@@ -24,7 +24,7 @@ interface Cloud {
 
 /** Clouds, each drifting with the wind at its own height and trailing a tail, and rain or snow around the camera. */
 export class WeatherView {
-  private readonly cloudMaterial = new THREE.MeshLambertMaterial({ vertexColors: true });
+  private readonly cloudMaterial = new THREE.MeshLambertMaterial({ vertexColors: true, transparent: true, depthWrite: false });
   private readonly shapes: THREE.InstancedMesh[] = [];
   private readonly clouds: Cloud[] = [];
   private readonly place = new THREE.Matrix4();
@@ -60,6 +60,7 @@ export class WeatherView {
 
   update(f: Frame, eye: THREE.Vector3, camera: THREE.Camera, sky: Sky): void {
     const { sim, w, place } = this, { cover, dark } = sim.weather;
+    this.cloudMaterial.opacity = airOpacity(f.daylight);
     this.cloudMaterial.emissive.copy(sky.tone.horizon).multiplyScalar(0.36 * (1 - dark * 0.3));
     for (const m of this.shapes) m.count = 0;
     for (const c of this.clouds) {
@@ -77,7 +78,8 @@ export class WeatherView {
       }
       const rx = c.x - f.x, rz = c.z - f.z;
       c.shown += ((c.at < cover ? 1 : 0) - c.shown) * Math.min(1, f.gameDt * 0.4);
-      const s = c.size * c.shown * (1 - smooth(0.82 * REACH, REACH, Math.hypot(rx, rz)));
+      // wind rivers tear clouds apart, so the way along them stays clear
+      const s = c.size * c.shown * (1 - smooth(0, 0.4, sim.rivers.at(c.x, c.z, c.y))) * (1 - smooth(0.82 * REACH, REACH, Math.hypot(rx, rz)));
       if (s < 0.05) continue;
       c.mesh.setMatrixAt(c.mesh.count++, place.makeRotationY(-Math.atan2(w.z, w.x)).scale(this.size.setScalar(s)).setPosition(f.x + rx - f.origin.x, c.y, f.z + rz - f.origin.z));
     }

@@ -4,9 +4,12 @@ import { BIOMES, SITES } from '../data/biomes';
 import { WEATHER, type WeatherId } from '../data/weather';
 import type { Stage } from '../render/stage';
 import type { WorldView } from '../render/worldView';
+import type { RiverPoint } from '../sim/rivers';
 import { nextTimeAt } from '../sim/time';
 import type { Simulation } from '../sim/simulation';
 import { weatherStateOf } from '../sim/weather';
+
+const BESIDE = 'Beside a wind river', INSIDE = 'In a wind river';
 
 export interface DebugState {
   /** Simulation steps per normal step. */
@@ -20,7 +23,7 @@ export function createDebug(sim: Simulation, view: WorldView, stage: Stage, stat
   box.className = 'hud card';
   const options = (names: string[]) => names.map((n) => `<option>${n}</option>`).join('');
   box.innerHTML = `<h2>Debug</h2>
-    <label>Go to<select id="d-place"><option value="">…</option>${options([...BIOMES, ...SITES].map((b) => b.name).concat('Mountains', 'River'))}</select></label>
+    <label>Go to<select id="d-place"><option value="">…</option>${options([...BIOMES, ...SITES].map((b) => b.name).concat('Mountains', 'River', BESIDE, INSIDE))}</select></label>
     <label>Weather<select id="d-weather"><option value="">by seed</option>${options(Object.keys(WEATHER))}</select></label>
     <label>Hour<input id="d-hour" type="range" min="0" max="23.75" step="0.25"></label>
     <label class="check"><input id="d-layers" type="checkbox">Show wind layers</label>
@@ -34,8 +37,26 @@ export function createDebug(sim: Simulation, view: WorldView, stage: Stage, stat
     if (id) Object.assign(sim.weather, weatherStateOf(id as WeatherId));
     weather.value = id;
   };
+  /** To the nearest wind river, at its height. Beside it means where the wind then blows the balloon into it. */
+  const goToRiver = (inside: boolean) => {
+    const { x, z } = sim.balloon, [near] = sim.rivers.near(x, z, 2 * CFG.rivers.spacing), free = { x: 0, z: 0 };
+    let p: RiverPoint = near, across = 0;
+    for (let i = 0; i < 80; i++) {
+      sim.wind.at(p.x, p.z, p.y, sim.time, sim.weather.wind, free);
+      across = free.z * p.dx - free.x * p.dz;
+      if (inside || Math.abs(across) > 5) break;
+      p = sim.rivers.along(near.river, p, 40);
+    }
+    const off = inside ? 0 : -Math.sign(across) * 260, px = p.x - p.dz * off, pz = p.z + p.dx * off;
+    sim.teleport(px, pz, p.y - sim.land.surface(px, pz));
+    const lookX = p.dx + (p.x - px) / 200, lookZ = p.dz + (p.z - pz) / 200;
+    view.rig.setView('balloon');
+    view.rig.yaw = Math.atan2(-lookX, -lookZ);
+    view.settle();
+  };
   const goTo = (name: string) => {
     const { x, z } = sim.balloon;
+    if (name === BESIDE || name === INSIDE) return goToRiver(name === INSIDE);
     for (let i = 1; i < 40000; i++) {
       const a = i * 2.4, r = 60 * Math.sqrt(i), px = x + Math.cos(a) * r, pz = z + Math.sin(a) * r;
       if (sim.land.nameAt(px, pz) !== name) continue;
