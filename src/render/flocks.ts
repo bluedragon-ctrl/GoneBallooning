@@ -27,7 +27,7 @@ class Flock {
   private x = Infinity;
   private y = 0;
   private z = 0;
-  private readonly w = { x: 0, z: 0 };
+  private readonly w = { x: 0, y: 0, z: 0 };
   private readonly birds: { root: THREE.Group; left: THREE.Mesh; right: THREE.Mesh; row: number; side: number }[] = [];
 
   constructor(scene: THREE.Scene, private readonly sim: Simulation, private readonly band: number) {
@@ -50,7 +50,7 @@ class Flock {
     const speed = Math.hypot(w.x, w.z) || 1, c = w.x / speed, s = w.z / speed;
     this.x += c * (speed + FLY) * f.gameDt;
     this.z += s * (speed + FLY) * f.gameDt;
-    this.y = Math.max(this.y, land.surface(this.x + c * 60, this.z + s * 60) + 18);
+    this.y = Math.max(Math.min(HIGH, this.y + w.y * f.gameDt), land.surface(this.x + c * 60, this.z + s * 60) + 18);
     const size = 1.25 * (1 - smooth(0.8 * FAR, FAR, Math.hypot(this.x - f.x, this.z - f.z))), shown = size > 0.02 && f.daylight > 0.25 && weather.wet < 0.5;
     for (const b of this.birds) {
       b.root.visible = shown;

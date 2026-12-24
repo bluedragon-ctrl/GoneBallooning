@@ -1,24 +1,34 @@
 import * as THREE from 'three';
 import { CFG } from '../config';
-import { mod } from '../sim/math';
+import { clamp, mod } from '../sim/math';
 import type { Simulation } from '../sim/simulation';
 import type { Frame } from './frame';
 
 const { layer: LAYER, layers: LAYERS } = CFG.wind;
 /** The pattern of gusts repeats after this many metres. */
 const REPEAT = 600;
+/** Wind near the ground around the balloon, as a map of CELLS by CELLS points that wraps around. */
+const CELLS = 32, CELL = 40, SPAN = CELLS * CELL;
+/** Map points worked out again per frame. */
+const FRESH = 64;
+const map = new THREE.DataTexture(new Uint16Array(CELLS * CELLS * 2), CELLS, CELLS, THREE.RGFormat, THREE.HalfFloatType);
+map.wrapS = map.wrapT = THREE.RepeatWrapping;
+map.magFilter = map.minFilter = THREE.LinearFilter;
 const vectors = () => Array.from({ length: LAYERS }, () => new THREE.Vector2());
 
-/** Shared by all plants. Wind of each height layer, and how far its gusts have travelled. */
+/** Shared by all plants. Wind at the ground, and how far the gusts of each height layer have travelled. */
 const uniforms = {
-  swayWind: { value: vectors() },
+  swayMap: { value: map },
+  /** Turns drawn positions into places on the map. */
+  swayOrigin: { value: new THREE.Vector2() },
   swayGust: { value: vectors() },
   swayTime: { value: 0 },
   swayPlay: { value: 1 },
 };
 
 const HEAD = `
-uniform vec2 swayWind[${LAYERS}], swayGust[${LAYERS}];
+uniform sampler2D swayMap;
+uniform vec2 swayOrigin, swayGust[${LAYERS}];
 uniform float swayTime, swayPlay, swayFlex;
 float gustAt(vec2 p) { // whole numbers of waves, so the pattern repeats without a seam
   p *= ${((Math.PI * 2) / REPEAT).toFixed(8)};
@@ -32,7 +42,7 @@ const BEND = `
   float size = length(instanceMatrix[0].xyz), level = clamp((foot.y + 4.) / ${LAYER.toFixed(1)}, 0., ${(LAYERS - 1.001).toFixed(3)});
   int i = int(level);
   float k = smoothstep(.15, .85, fract(level)), h = max(0., position.y * size);
-  vec2 wind = mix(swayWind[i], swayWind[i + 1], k);
+  vec2 wind = texture2D(swayMap, (foot.xz + swayOrigin) / ${SPAN.toFixed(1)}).rg;
   float gust = swayPlay * mix(gustAt(foot.xz + swayGust[i]), gustAt(foot.xz + swayGust[i + 1]), k);
   float speed = length(wind);
   wind *= min(1., 16. / max(speed, .01));
@@ -67,18 +77,34 @@ export const swaying = (flex: number): SwayMaterial => ({
 /** Moves the gusts along. Reads the wind around the balloon, because swaying is only seen close by. */
 export class Sway {
   private readonly drift = vectors();
-  private readonly w = { x: 0, z: 0 };
+  private next = 0;
+  private readonly w = { x: 0, y: 0, z: 0 };
 
   constructor(private readonly sim: Simulation) {}
 
   update(f: Frame): void {
     uniforms.swayPlay.value = f.calm ? 0 : 1;
     uniforms.swayTime.value = f.t;
+    uniforms.swayOrigin.value.set(mod(f.origin.x, SPAN), mod(f.origin.z, SPAN));
+    this.refresh(f);
+    const { sim } = this, ground = sim.land.surface(f.x, f.z);
     this.drift.forEach((d, i) => {
-      const w = this.sim.windLayer(i, f.x, f.z, this.w);
+      const w = sim.windAt(f.x, f.z, Math.max(ground, i * LAYER), this.w);
       d.set(mod(d.x + w.x * f.gameDt, REPEAT), mod(d.y + w.z * f.gameDt, REPEAT));
-      uniforms.swayWind.value[i].set(w.x, w.z);
       uniforms.swayGust.value[i].set(mod(f.origin.x - d.x, REPEAT), mod(f.origin.z - d.y, REPEAT));
     });
+  }
+
+  /** Each map point stands for the place nearest to the balloon among all that share it. */
+  private refresh(f: Frame): void {
+    const { sim, w } = this, data = map.image.data as Uint16Array, half = THREE.DataUtils.toHalfFloat;
+    for (let n = 0; n < FRESH; n++, this.next = (this.next + 1) % (CELLS * CELLS)) {
+      const near = (at: number, i: number) => at + mod((i + 0.5) * CELL - at + SPAN / 2, SPAN) - SPAN / 2;
+      const x = near(f.x, this.next % CELLS), z = near(f.z, Math.floor(this.next / CELLS));
+      sim.windAt(x, z, sim.land.surface(x, z) + 4, w);
+      data[this.next * 2] = half(clamp(w.x, -60, 60));
+      data[this.next * 2 + 1] = half(clamp(w.z, -60, 60));
+    }
+    map.needsUpdate = true;
   }
 }

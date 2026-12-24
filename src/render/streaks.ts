@@ -13,7 +13,7 @@ export class Streaks {
   private readonly pos = new Float32Array(COUNT * 18);
   private readonly all = Array.from({ length: COUNT }, () => ({ age: 9, life: 0, x: 0, y: 0, z: 0 }));
   private readonly mesh: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
-  private readonly w = { x: 0, z: 0 };
+  private readonly w = { x: 0, y: 0, z: 0 };
 
   constructor(scene: THREE.Scene, private readonly sim: Simulation) {
     const g = new THREE.BufferGeometry(), colour = new Float32Array(COUNT * 24);
@@ -38,19 +38,20 @@ export class Streaks {
       }
       sim.windAt(s.x, s.z, s.y, w);
       s.x += w.x * f.dt;
+      s.y += w.y * f.dt;
       s.z += w.z * f.dt;
-      const speed = Math.hypot(w.x, w.z) || 1, ex = s.x - eye.x, ey = s.y - eye.y, ez = s.z - eye.z, far = Math.hypot(ex, ey, ez);
+      const speed = Math.hypot(w.x, w.y, w.z) || 1, ex = s.x - eye.x, ey = s.y - eye.y, ez = s.z - eye.z, far = Math.hypot(ex, ey, ez);
       // across the wind and the line of sight, so the ribbon always shows its width
-      let nx = -ey * w.z, ny = ex * w.z - ez * w.x, nz = ey * w.x;
+      let nx = ez * w.y - ey * w.z, ny = ex * w.z - ez * w.x, nz = ey * w.x - ex * w.y;
       const grow = Math.sin((s.age / s.life) * Math.PI), half = (grow * Math.max(0.05, far * 0.0011)) / (Math.hypot(nx, ny, nz) || 1);
       nx *= half;
       ny *= half;
       nz *= half;
       const k = grow * TRAIL, x = s.x - f.x, z = s.z - f.z, tip = Math.min(0.6, 0.1 * speed * k) / speed, o = i * 18;
-      pos[o] = x - w.x * k; pos[o + 1] = s.y; pos[o + 2] = z - w.z * k;
+      pos[o] = x - w.x * k; pos[o + 1] = s.y - w.y * k; pos[o + 2] = z - w.z * k;
       pos[o + 3] = pos[o + 12] = x + nx; pos[o + 4] = pos[o + 13] = s.y + ny; pos[o + 5] = pos[o + 14] = z + nz;
       pos[o + 6] = pos[o + 9] = x - nx; pos[o + 7] = pos[o + 10] = s.y - ny; pos[o + 8] = pos[o + 11] = z - nz;
-      pos[o + 15] = x + w.x * tip; pos[o + 16] = s.y; pos[o + 17] = z + w.z * tip;
+      pos[o + 15] = x + w.x * tip; pos[o + 16] = s.y + w.y * tip; pos[o + 17] = z + w.z * tip;
     });
     this.mesh.position.set(f.x - f.origin.x, 0, f.z - f.origin.z);
     this.mesh.geometry.attributes.position.needsUpdate = true;

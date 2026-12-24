@@ -14,7 +14,7 @@ Browser game: a hot air balloon over an endless seeded low poly land. TypeScript
 - `src/config.ts`: main tuning numbers. `src/data/`: biomes, small biomes, species, weather, sky colours. Add content there, not as code branches.
 - `src/sim/`: the whole game without drawing. **Never import three.js or touch the DOM here.** `Simulation.step()` always advances `CFG.step` seconds.
 - `src/render/`: draws a `Simulation`, reads it and never changes it. `Frame` carries what modules need per frame.
-- Wind cues in `src/render/` (`streaks`, `flocks`, `campView` smoke, clouds in `weatherView`, plants in `sway`) always show the simulation's wind at their own height. A change to the wind must reach all of them; `sway` reads it per layer around the balloon.
+- Wind cues in `src/render/` (`streaks`, `flocks`, `campView` smoke, clouds in `weatherView`, plants in `sway`) always show the simulation's wind at their own height. Read it with `sim.windAt()`, which includes what the land does to it (`src/sim/relief.ts`: valleys, passes, lift); `sim.wind` is only the free wind. `sway` keeps a map of the wind at the ground around the balloon.
 - `src/ui/`: HTML panels, input, seed dialog, debug panel (loaded in development, or with `?debug`).
 - `src/ui/saves.ts`: one journey per world in browser storage, autosave, and which world to open. The format is in `src/sim/save.ts`.
 - `src/main.ts`: fixed-step loop; drawing blends between the last two steps.

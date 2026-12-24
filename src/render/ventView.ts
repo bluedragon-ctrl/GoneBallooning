@@ -22,7 +22,7 @@ interface Wisp {
 /** Faint wisps of hot air that rise out of the balloon's top while venting, then drift off with the wind. */
 export class VentView {
   private readonly wisps: Wisp[] = [];
-  private readonly w = { x: 0, z: 0 };
+  private readonly w = { x: 0, y: 0, z: 0 };
   private owed = 0;
   private next = 0;
 
@@ -61,7 +61,7 @@ export class VentView {
       const k = p.age / p.life, s = p.size * (1 + 1.6 * k);
       sim.windAt(p.x, p.z, p.y, w);
       p.x += mix(p.vx, w.x, k) * f.dt;
-      p.y += p.rise * (1 - 0.6 * k) * f.dt;
+      p.y += (p.rise * (1 - 0.6 * k) + w.y * k) * f.dt;
       p.z += mix(p.vz, w.z, k) * f.dt;
       p.mesh.position.set(p.x - f.origin.x, p.y, p.z - f.origin.z);
       p.mesh.scale.set(s, s * 7, s);

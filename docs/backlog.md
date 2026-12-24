@@ -11,7 +11,7 @@ What is done and what comes next, in order. The full description of each phase i
 - [x] **1. Saving and the 2.5 km view.** One journey per world, autosave, files. Only clear days show the full distance; mist and storm close in, sky included.
 - [x] **2. Tunable burner and flight feel.** W/S move a lever that stays where it is set, Space gives a full blast, Shift vents. Each lever position belongs to a height, and a line on the gauge marks the one that keeps level. Heat fades fast: the balloon climbs another 55 m after an 11 s burn, where it was 128 m. Chosen by the user from four versions.
 - [x] **3. Wind readable in the world.** Clouds, four flocks of birds, leaning plants with gusts, and streaks each show the wind at their own height. Smoke from lone camps bends at every wind layer; the user chose to keep the camps.
-- [ ] **4. Valleys that channel wind:** near the ground it follows the valley and speeds up in narrow passes.
+- [x] **4. Valleys that channel wind.** Near the ground it follows the valley and speeds up in narrow passes. Added at the user's wish: air rises up mountain sides facing the wind and sinks, more gently, behind them. The user flew it and kept the strength of the lift.
 - [ ] **5. Wind rivers:** narrow, fast, visible streams at a certain height, for long distances.
 - [ ] **6. Rising air over sunny slopes,** depending on sun, slope and hour.
 - [ ] **7. Weather that changes the flight.** Each weather affects the winds and how the balloon behaves, for example strong, dramatic winds in a storm. Today weather only scales the wind speed (storm 1.75 times, mist 0.55 times). It has to stay forgiving: bad weather costs time, never the flight.

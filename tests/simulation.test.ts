@@ -15,8 +15,8 @@ const run = (sim: Simulation, seconds: number, input = idle) => {
 const fingerprint = (sim: Simulation) => {
   const out: unknown[] = [];
   for (let i = 0; i < 60; i++) {
-    const x = Math.cos(i) * i * 150, z = Math.sin(i) * i * 150, w = { x: 0, z: 0 };
-    out.push(sim.land.ground(x, z), sim.land.nameAt(x, z), { ...sim.wind.at(x, z, i * 4, i * 30, 1, w) });
+    const x = Math.cos(i) * i * 150, z = Math.sin(i) * i * 150, w = { x: 0, y: 0, z: 0 };
+    out.push(sim.land.ground(x, z), sim.land.nameAt(x, z), { ...sim.windAt(x, z, i * 4, w) });
   }
   out.push(sim.plants.list(3, -7, 'big'), sim.plants.list(3, -7, 'small'));
   return out;
@@ -88,11 +88,11 @@ describe('seeds', () => {
 
 describe('wind', () => {
   test('nearly every direction is reachable by choosing a height', () => {
-    const s = new Simulation('reach'), w = { x: 0, z: 0 }, gaps: number[] = [];
+    const s = new Simulation('reach'), w = { x: 0, y: 0, z: 0 }, gaps: number[] = [];
     for (let p = 0; p < 200; p++) {
       const a: number[] = [];
-      for (let y = 5; y <= 270; y += 5) {
-        s.wind.at(p * 700, p * 300, y, 0, 1, w);
+      for (let y = s.land.surface(p * 700, p * 300) + 5; y <= 270; y += 5) {
+        s.windAt(p * 700, p * 300, y, w);
         a.push(Math.atan2(w.z, w.x));
       }
       a.sort((q, r) => q - r);
@@ -105,7 +105,7 @@ describe('wind', () => {
 });
 
 describe('flight', () => {
-  const calm = { x: 0, z: 0 }, flat = () => 0;
+  const calm = { x: 0, y: 0, z: 0 }, flat = () => 0;
   test('burning climbs, venting sinks, and nothing pushes sideways without wind', () => {
     const b = newBalloon(0, 100, 0);
     for (let i = 0; i < 600; i++) stepFlight(b, { burn: true, vent: false, lever: 0 }, calm, flat, CFG.step);
@@ -122,7 +122,7 @@ describe('flight', () => {
     expect(Math.abs(b.y - 100)).toBeLessThan(3);
     for (let i = 0; i < 6000; i++) stepFlight(b, { burn: true, vent: false, lever: 0 }, calm, flat, CFG.step);
     expect(b.y).toBe(CFG.flight.ceiling);
-    for (let i = 0; i < 12000; i++) stepFlight(b, { burn: false, vent: true, lever: 0 }, { x: 8, z: 0 }, flat, CFG.step);
+    for (let i = 0; i < 12000; i++) stepFlight(b, { burn: false, vent: true, lever: 0 }, { x: 8, y: 0, z: 0 }, flat, CFG.step);
     expect(b.landed).toBe(true);
     expect(Math.abs(b.vx)).toBeLessThan(0.01);
   });

@@ -1,6 +1,6 @@
 import { CFG } from '../config';
 import { clamp } from './math';
-import type { Vec2 } from './wind';
+import type { Air } from './relief';
 
 export interface Balloon {
   x: number;
@@ -54,15 +54,18 @@ export function leverPower(lever: number): number {
   return v < 0 ? MIDDLE * (1 - spread(-v)) : MIDDLE + (1 - MIDDLE) * spread(v);
 }
 
-/** The lever position that keeps the balloon level at height y. */
-export function levelLever(y: number): number {
-  const p = clamp(powerFor(neutralHeat(y)), 0, 1);
+/** Heat that keeps the balloon level in air that rises this fast. */
+const levelHeat = (y: number, rise: number) => neutralHeat(y) - (rise * CFG.flight.climbDrag) / CFG.flight.lift;
+
+/** The lever position that keeps the balloon level at height y, in air that rises this fast. */
+export function levelLever(y: number, rise = 0): number {
+  const p = clamp(powerFor(levelHeat(y, rise)), 0, 1);
   return 0.5 + (p < MIDDLE ? -unspread(1 - p / MIDDLE) : unspread((p - MIDDLE) / (1 - MIDDLE))) / 2;
 }
 
 const REST = 0.1; // the basket stands this far above the ground
 
-export function stepFlight(b: Balloon, input: FlightInput, wind: Vec2, surface: (x: number, z: number) => number, dt: number): void {
+export function stepFlight(b: Balloon, input: FlightInput, wind: Air, surface: (x: number, z: number) => number, dt: number): void {
   const F = CFG.flight;
   if (input.burn || input.vent || input.lever) b.hovering = false;
   b.lever = clamp(b.lever + input.lever * F.leverSpeed * dt, 0, 1);
@@ -72,8 +75,8 @@ export function stepFlight(b: Balloon, input: FlightInput, wind: Vec2, surface: 
     b.heat + (b.power * F.heatUp - (input.vent ? F.ventOut : 0) - (b.heat - F.minHeat) * F.cool) * dt,
     F.minHeat, F.maxHeat,
   );
-  if (b.hovering) b.heat += (neutralHeat(b.y) - b.heat) * Math.min(1, dt);
-  b.vy += ((b.heat - neutralHeat(b.y)) * F.lift - b.vy * F.climbDrag) * dt;
+  if (b.hovering) b.heat += (levelHeat(b.y, wind.y) - b.heat) * Math.min(1, dt);
+  b.vy += ((b.heat - neutralHeat(b.y)) * F.lift - (b.vy - wind.y) * F.climbDrag) * dt;
 
   b.landed = b.y <= surface(b.x, b.z) + REST + 0.15 && b.vy <= 0.3;
   if (b.landed) {

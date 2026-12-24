@@ -19,6 +19,30 @@ export const CFG = {
   weather: { minutes: [2.5, 5] as const, firstSeconds: 150, blendSeconds: 5 },
   /** layer = height of one wind layer, veer = turn between layers in radians. */
   wind: { layer: 45, layers: 7, veer: 1.25 },
+  /** How the land bends the wind. */
+  relief: {
+    /** Distance between map points, and how far around each one it looks for valley walls. */
+    cell: 45,
+    rings: [75, 160] as const,
+    /** Share of the wind that a deep valley turns along itself. */
+    follow: 0.92,
+    /** Higher means slanting winds lose more speed when they turn into a valley. */
+    calm: 0.12,
+    /** Extra speed in the narrowest passes: 0.6 is 1.6 times as fast. */
+    pass: 0.6,
+    /** Part of the climb (or drop) of the slope that the air follows. Less sink than lift keeps mountains forgiving. */
+    lift: 0.9,
+    sink: 0.5,
+    /** Most the air rises or sinks, m/s. */
+    maxLift: 4,
+    maxSink: 2,
+    /** Slopes below gentle do nothing, from steep on they work fully. 1 is 45 degrees. */
+    gentle: 0.08,
+    steep: 0.3,
+    /** Full lift up to this far above the ground, none from there on. */
+    liftFull: 25,
+    liftNone: 170,
+  },
   flight: {
     ceiling: 290,
     /** Heat gained at full burner, and lost through the open vent, per second. */

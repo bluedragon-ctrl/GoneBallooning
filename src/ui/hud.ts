@@ -13,8 +13,8 @@ const ROW = 29;
 
 /** Instruments on the left, wind by height on the right. */
 export class Hud {
-  private readonly rows: { layer: number; arrow: HTMLElement; speed: HTMLElement }[] = [];
-  private readonly w = { x: 0, z: 0 };
+  private readonly rows: { layer: number; row: HTMLElement; arrow: HTMLElement; speed: HTMLElement }[] = [];
+  private readonly w = { x: 0, y: 0, z: 0 };
   private wait = 0;
 
   constructor(private readonly sim: Simulation, private readonly rig: CameraRig) {
@@ -23,7 +23,7 @@ export class Hud {
       d.className = 'row';
       d.innerHTML = `<span>${layer * CFG.wind.layer} m</span><svg viewBox="-12 -12 24 24" aria-hidden="true"><path d="M0-10 7 1H2.5V10h-5V1H-7Z" fill="currentColor"/></svg><b></b>`;
       $('rows').append(d);
-      this.rows.push({ layer, arrow: d.children[1] as HTMLElement, speed: d.children[2] as HTMLElement });
+      this.rows.push({ layer, row: d, arrow: d.children[1] as HTMLElement, speed: d.children[2] as HTMLElement });
     }
   }
 
@@ -33,7 +33,7 @@ export class Hud {
     $('knob').style.bottom = percent(b.lever);
     $('fire').style.height = percent(full ? 1 : b.lever);
     $('fire').classList.toggle('full', full);
-    $('level').style.bottom = percent(levelLever(b.y));
+    $('level').style.bottom = percent(levelLever(b.y, this.sim.windHere.y));
   }
 
   toggleWind(): void {
@@ -46,6 +46,8 @@ export class Hud {
     this.wait = 0.15;
     const { sim, rig, w } = this, { land, balloon: b } = sim, speed = Math.hypot(b.vx, b.vz);
     text('alt', Math.max(0, Math.round(b.y - land.surface(b.x, b.z))) + ' m');
+    const rise = sim.windHere.y;
+    text('air', Math.abs(rise) < 0.25 ? 'Air level' : `Air ${rise > 0 ? 'rising' : 'sinking'} ${Math.abs(rise).toFixed(1)} m/s`);
     text('climb', b.landed ? 'Landed' : Math.abs(b.vy) < 0.25 ? 'Level' : `${b.vy > 0 ? 'Climbing' : 'Sinking'} ${Math.abs(b.vy).toFixed(1)} m/s`);
     text('speed', speed < 0.5 ? 'Not moving' : `${Math.round(speed * 3.6)} km/h ${HEADINGS[Math.round((mod(Math.atan2(b.vz, b.vx), TAU) / TAU) * 8) % 8]}`);
     text('dist', (b.distance / 1000).toFixed(1) + ' km flown');
@@ -55,8 +57,11 @@ export class Hud {
     text('sky', `${two(Math.floor(hour))}:${two(Math.floor(((hour * 60) % 60) / 10) * 10)}, ${name}`);
     text('cam', VIEW_BUTTON[rig.view]);
     const c = Math.cos(rig.yaw), s = Math.sin(rig.yaw);
+    const ground = land.surface(b.x, b.z);
     for (const r of this.rows) { // arrows are relative to the direction of view
-      sim.windLayer(r.layer, b.x, b.z, w);
+      const y = r.layer * CFG.wind.layer;
+      r.row.classList.toggle('under', y < ground - CFG.wind.layer / 2);
+      sim.windAt(b.x, b.z, Math.max(y, ground), w);
       r.arrow.style.transform = `rotate(${Math.atan2(w.x * c - w.z * s, -w.x * s - w.z * c)}rad)`;
       r.speed.textContent = String(Math.round(Math.hypot(w.x, w.z) * 3.6));
     }
