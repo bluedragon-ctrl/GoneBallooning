@@ -1,0 +1,91 @@
+import * as THREE from 'three';
+import { clamp, mix } from '../sim/math';
+import type { Simulation } from '../sim/simulation';
+import type { Frame } from './frame';
+import { loft, merge, part, type Part } from './geometry';
+import { LIGHT, material } from './stage';
+import { VentView } from './ventView';
+
+/** Envelope outline: radius and height. */
+const PROFILE = [[0.75, 0], [1.6, 1.2], [3, 3.1], [4.15, 5.3], [4.5, 7.2], [4.05, 9.1], [2.7, 10.6], [1.1, 11.35], [0, 11.5]];
+const SIDES = 16;
+/** Height of the envelope's top above the bottom of the basket. */
+const CROWN = 14.3;
+const RED = '#e04a33', CREAM = '#fff0d2', TEAL = '#2d7f86';
+const GLOW = 1.6;
+
+function balloonParts(): Part[] {
+  const parts: Part[] = [];
+  const at = (i: number, j: number) => {
+    const w = (j / SIDES) * Math.PI * 2;
+    return [Math.cos(w) * PROFILE[i][0], PROFILE[i][1] + 2.9, Math.sin(w) * PROFILE[i][0]];
+  };
+  for (let i = 0; i < PROFILE.length - 1; i++) for (let j = 0; j < SIDES; j++) {
+    const q = new THREE.BufferGeometry(), a = at(i, j), b = at(i, j + 1), c = at(i + 1, j), d = at(i + 1, j + 1);
+    q.setAttribute('position', new THREE.BufferAttribute(new Float32Array([...a, ...c, ...b, ...b, ...c, ...d]), 3));
+    const belt = i === 3, crown = i === 7;
+    parts.push(part(q, belt ? (j % 2 ? TEAL : CREAM) : crown ? TEAL : j % 2 ? CREAM : RED, { vary: 0.05 }));
+  }
+  parts.push(
+    part(new THREE.CylinderGeometry(0.85, 0.68, 1.15, 8), '#b57a44', { at: [0, 0.58, 0], vary: 0.2 }),
+    part(new THREE.CylinderGeometry(0.95, 0.95, 0.16, 8), '#7a4630', { at: [0, 1.2, 0] }),
+    part(new THREE.CylinderGeometry(0.2, 0.26, 0.35, 6), '#5a5560', { at: [0, 2.85, 0] }),
+  );
+  for (let i = 0; i < 4; i++) {
+    const w = (i / 4) * Math.PI * 2 + 0.4, c = Math.cos(w), z = Math.sin(w);
+    parts.push(
+      part(loft([[c * 0.82, 1.2, 0.035, z * 0.82], [c * 0.78, 2.95, 0.035, z * 0.78]], 4), '#6b4334'),
+      part(new THREE.IcosahedronGeometry(0.17, 0), '#e9c07a', { at: [c * 0.98, 0.75, z * 0.98], scale: [1, 1.4, 1] }),
+    );
+  }
+  return parts;
+}
+
+export class BalloonView {
+  readonly pilot: THREE.Mesh;
+  private readonly group = new THREE.Group();
+  private readonly body: THREE.Mesh<THREE.BufferGeometry, THREE.MeshLambertMaterial>;
+  private readonly flame: THREE.Mesh;
+  private readonly light = new THREE.PointLight('#ffa040', 0, 46, 1);
+  private readonly vent: VentView;
+  private readonly crown = new THREE.Vector3();
+  private glow = 0;
+
+  constructor(scene: THREE.Scene, private readonly sim: Simulation) {
+    this.pilot = new THREE.Mesh(merge([
+      part(new THREE.CylinderGeometry(0.2, 0.27, 0.75, 6), '#2d5f86', { at: [0.2, 1.45, 0] }),
+      part(new THREE.IcosahedronGeometry(0.23, 1), '#f0bd92', { at: [0.2, 2, 0] }),
+      part(new THREE.ConeGeometry(0.27, 0.34, 6), RED, { at: [0.2, 2.26, 0] }),
+    ]), material);
+    const own = material.clone();
+    own.side = THREE.DoubleSide;
+    this.body = new THREE.Mesh(merge(balloonParts()), own);
+    this.body.castShadow = this.body.receiveShadow = true;
+    const fire = (r: number, h: number, n: number, color: string) => new THREE.Mesh(new THREE.ConeGeometry(r, h, n), new THREE.MeshBasicMaterial({ color, fog: false }));
+    this.flame = fire(0.3, 1.9, 6, '#ffb52e');
+    this.flame.position.y = 3.4;
+    const core = fire(0.15, 1.1, 5, '#fff6cf');
+    core.position.y = -0.35;
+    this.flame.add(core);
+    this.light.position.y = 4.5;
+    this.group.add(this.body, this.pilot, this.flame, this.light);
+    scene.add(this.group);
+    this.vent = new VentView(scene, sim);
+  }
+
+  update(f: Frame): void {
+    const { balloon: b, windHere: w } = this.sim, { group, body, flame } = this;
+    group.position.set(f.x - f.origin.x, f.y, f.z - f.origin.z);
+    group.rotation.set(clamp((w.z - b.vz) * 0.012, -0.18, 0.18), 0, clamp((b.vx - w.x) * 0.012, -0.18, 0.18));
+    this.crown.set(0, CROWN, 0).applyEuler(group.rotation);
+    this.vent.update(f, this.crown.set(this.crown.x + f.x, this.crown.y + f.y, this.crown.z + f.z));
+    body.rotation.y = f.calm ? 0 : f.t * 0.03;
+    const flicker = f.calm ? 1 : 0.85 + 0.15 * Math.sin(f.t * 43) * Math.sin(f.t * 29);
+    flame.visible = b.burning;
+    flame.scale.set(1, flicker, 1);
+    this.glow += ((b.burning ? GLOW * flicker : 0) - this.glow) * Math.min(1, f.dt * 12);
+    // light now fades by distance from the source; the factor makes the ground under the basket about as bright as before
+    this.light.intensity = this.glow * LIGHT * 8;
+    body.material.emissive.set('#ff8a3a').multiplyScalar(this.glow * mix(0.34, 0.06, f.daylight));
+  }
+}

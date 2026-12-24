@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Gone Ballooning</title>
+<meta name="description" content="Fly a hot air balloon over an endless low poly land. You only heat and vent; the wind does the rest.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 2a11 11 0 0 0-11 11c0 5 5 9 8 12h6c3-3 8-7 8-12A11 11 0 0 0 16 2Z' fill='%23d8432f'/%3E%3Cpath d='M13 27h6v4h-6z' fill='%23b57a44'/%3E%3C/svg%3E">
+</head>
+<body>
+<canvas id="view" aria-label="3D landscape seen while flying a hot air balloon"></canvas>
+<div class="hud card" id="info">
+  Above ground<div id="alt">0 m</div>
+  <p id="climb"></p><p id="speed"></p><p id="dist"></p><hr><p id="place"></p><p id="sky"></p>
+</div>
+<div class="hud card" id="wind"><h2>Wind, km/h</h2><div id="rows"><div id="me"></div></div></div>
+<div class="hud" id="tools">
+  <button id="cam" type="button">View from basket</button>
+  <button id="world" type="button" title="Share this world or start another"></button>
+</div>
+<div class="hud card" id="msg" role="status">Growing the landscape…</div>
+<dialog id="worlds" class="card">
+  <form method="dialog">
+    <h2>Worlds</h2>
+    <p>The same seed always gives the same world. You are in <b id="seed"></b>.</p>
+    <label for="seed-input">Seed, a number or any text</label>
+    <input id="seed-input" maxlength="40" autocomplete="off" spellcheck="false" placeholder="Leave empty for a random world">
+    <div class="buttons"><button value="go" class="main">Start new world</button><button value="cancel" formnovalidate>Keep flying</button></div>
+  </form>
+</dialog>
+<script type="module" src="/src/main.ts"></script>
+</body>
+</html>

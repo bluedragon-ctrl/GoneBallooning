@@ -1,0 +1,39 @@
+:root{color-scheme:light;--ink:#3a2230;--cream:#fff4df;--red:#d8432f}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none}
+body{background:linear-gradient(#5fa9bd,#ffdcaa 60%,#a9a94f);color:var(--ink);font:600 15px/1.3 "Baloo 2",ui-rounded,system-ui,sans-serif;user-select:none}
+#view{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+.hud{position:fixed;z-index:2;pointer-events:none}
+.card{background:var(--cream);border-radius:16px;padding:10px 14px}
+button{font:inherit;color:var(--ink);background:var(--cream);border:0;border-radius:14px;min-height:44px;padding:6px 14px;pointer-events:auto;cursor:pointer;box-shadow:0 3px 0 #3a223040}
+button:focus-visible,input:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+button:active{transform:translateY(2px);box-shadow:none}
+button.main{background:var(--red);color:#fff}
+#info{left:14px;top:14px;width:176px}
+#alt{font-size:36px;line-height:1;font-weight:700;font-variant-numeric:tabular-nums}
+#info p{margin:4px 0 0;font-variant-numeric:tabular-nums}
+#info hr{border:0;border-top:2px solid #3a223022;margin:8px 0 4px}
+#wind{right:14px;top:14px;width:136px}
+#wind h2{font-size:14px;margin:0 0 4px}
+#rows{position:relative}
+.row{display:grid;grid-template-columns:44px 26px 1fr;align-items:center;height:29px;font-size:13px;font-variant-numeric:tabular-nums}
+.row svg{width:24px;height:24px}
+.row b{text-align:right;font-weight:600}
+#me{position:absolute;left:-14px;width:9px;height:18px;margin-top:-9px;background:var(--red);border-radius:0 9px 9px 0}
+#tools{left:14px;bottom:18px;display:flex;flex-direction:column;gap:9px;align-items:flex-start}
+#msg{left:50%;transform:translateX(-50%);bottom:18px;width:max-content;max-width:min(560px,calc(100% - 400px));text-align:center;transition:opacity .6s}
+#msg.gone{opacity:0}
+#worlds{border:0;color:var(--ink);width:min(400px,calc(100% - 28px));padding:18px 22px;box-shadow:0 12px 40px #3a223066}
+#worlds::backdrop{background:#3a223055}
+#worlds h2{margin:0;font-size:22px}
+#worlds p{margin:6px 0 14px;overflow-wrap:anywhere}
+#worlds b{user-select:text}
+#worlds input{display:block;width:100%;font:inherit;color:inherit;background:#fff;border:2px solid #3a223033;border-radius:12px;padding:9px 12px;margin:4px 0 16px}
+#worlds .buttons{display:flex;gap:10px;flex-wrap:wrap}
+#debug{right:14px;top:272px;width:236px;pointer-events:auto;font-size:13px}
+#debug h2{font-size:14px;margin:0 0 6px}
+#debug label{display:grid;grid-template-columns:70px 1fr;align-items:center;gap:6px;margin:4px 0}
+#debug label.check{grid-template-columns:auto 1fr;justify-content:start}
+#debug select,#debug input[type=range]{width:100%;font:inherit}
+#debug pre{margin:6px 0 0;font:11px/1.4 ui-monospace,monospace;white-space:pre-wrap}
+@media(max-width:760px){#msg{bottom:130px;max-width:calc(100% - 28px)}}

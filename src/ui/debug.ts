@@ -1,0 +1,93 @@
+import * as THREE from 'three';
+import { CFG } from '../config';
+import { BIOMES, SITES } from '../data/biomes';
+import { WEATHER, type WeatherId } from '../data/weather';
+import type { Stage } from '../render/stage';
+import type { WorldView } from '../render/worldView';
+import { nextTimeAt } from '../sim/time';
+import type { Simulation } from '../sim/simulation';
+import { weatherStateOf } from '../sim/weather';
+
+export interface DebugState {
+  /** Simulation steps per normal step. */
+  speed: number;
+}
+
+/** Development tools. Loaded in development builds, and on the hosted game with ?debug in the address. */
+export function createDebug(sim: Simulation, view: WorldView, stage: Stage, state: DebugState, press: Record<string, () => void>) {
+  const box = document.createElement('div');
+  box.id = 'debug';
+  box.className = 'hud card';
+  const options = (names: string[]) => names.map((n) => `<option>${n}</option>`).join('');
+  box.innerHTML = `<h2>Debug</h2>
+    <label>Go to<select id="d-place"><option value="">…</option>${options([...BIOMES, ...SITES].map((b) => b.name).concat('Mountains', 'River'))}</select></label>
+    <label>Weather<select id="d-weather"><option value="">by seed</option>${options(Object.keys(WEATHER))}</select></label>
+    <label>Hour<input id="d-hour" type="range" min="0" max="23.75" step="0.25"></label>
+    <label class="check"><input id="d-layers" type="checkbox">Show wind layers</label>
+    <div>F fast, T +2 hours, N weather</div><pre></pre>`;
+  document.body.append(box);
+  const get = <T extends HTMLElement>(id: string) => box.querySelector<T>('#' + id)!;
+  const place = get<HTMLSelectElement>('d-place'), weather = get<HTMLSelectElement>('d-weather'), hour = get<HTMLInputElement>('d-hour'), layers = get<HTMLInputElement>('d-layers'), info = box.querySelector('pre')!;
+
+  const setWeather = (id: string) => {
+    sim.weatherOverride = (id || null) as WeatherId | null;
+    if (id) Object.assign(sim.weather, weatherStateOf(id as WeatherId));
+    weather.value = id;
+  };
+  const goTo = (name: string) => {
+    const { x, z } = sim.balloon;
+    for (let i = 1; i < 40000; i++) {
+      const a = i * 2.4, r = 60 * Math.sqrt(i), px = x + Math.cos(a) * r, pz = z + Math.sin(a) * r;
+      if (sim.land.nameAt(px, pz) !== name) continue;
+      sim.teleport(px, pz, 40);
+      view.settle();
+      return;
+    }
+  };
+  place.onchange = () => { goTo(place.value); place.value = ''; place.blur(); };
+  weather.onchange = () => { setWeather(weather.value); weather.blur(); };
+  hour.oninput = () => { sim.time = nextTimeAt(sim.time, +hour.value); };
+  hour.onchange = () => hour.blur();
+  layers.onchange = () => layers.blur();
+  press.KeyT = () => { sim.time = nextTimeAt(sim.time, (sim.hour + 2) % 24); };
+  press.KeyN = () => {
+    const ids = Object.keys(WEATHER);
+    setWeather(ids[(ids.indexOf(sim.weatherId) + 1) % ids.length]);
+  };
+  addEventListener('keydown', (e) => { if (e.code === 'KeyF' && !e.ctrlKey && !(document.activeElement instanceof HTMLInputElement)) state.speed = CFG.debugFastForward; });
+  addEventListener('keyup', (e) => { if (e.code === 'KeyF') state.speed = 1; });
+  addEventListener('blur', () => { state.speed = 1; });
+
+  const arrows = Array.from({ length: CFG.wind.layers }, (_, i) => {
+    const a = new THREE.ArrowHelper(undefined, undefined, 1, new THREE.Color().setHSL(i / CFG.wind.layers, 0.8, 0.5));
+    a.visible = false;
+    stage.scene.add(a);
+    return a;
+  });
+  const dir = new THREE.Vector3(), w = { x: 0, z: 0 };
+  let wait = 0, frames = 0, time = 0, worst = 0;
+  return {
+    sim, view, stage, setWeather, goTo,
+    update(dt: number, workMs: number): void {
+      const b = sim.balloon;
+      arrows.forEach((a, i) => {
+        a.visible = layers.checked;
+        if (!a.visible) return;
+        sim.windLayer(i, b.x, b.z, w);
+        const speed = Math.hypot(w.x, w.z) || 1;
+        a.position.set(b.x - view.origin.x, Math.max(i * CFG.wind.layer, 2), b.z - view.origin.z);
+        a.setDirection(dir.set(w.x / speed, 0, w.z / speed));
+        a.setLength(speed * 4, 6, 4);
+      });
+      frames++;
+      time += dt;
+      worst = Math.max(worst, workMs);
+      if ((wait -= dt) > 0) return;
+      const { render, memory } = stage.renderer.info;
+      info.textContent = `${Math.round(frames / time)} fps, worst frame ${worst.toFixed(1)} ms\n${render.calls} draws, ${(render.triangles / 1000).toFixed(0)}k triangles\n${view.chunks.count} chunks, ${memory.geometries} geometries\n${sim.wildlife.herds.size} herds, heat ${b.heat.toFixed(2)}\nat ${Math.round(b.x)}, ${Math.round(b.z)}`;
+      if (document.activeElement !== hour) hour.value = String(sim.hour);
+      wait = 0.5;
+      frames = time = worst = 0;
+    },
+  };
+}

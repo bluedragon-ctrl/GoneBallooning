@@ -1,0 +1,95 @@
+import * as THREE from 'three';
+import { CFG } from '../config';
+import { BIOMES, SITES } from '../data/biomes';
+import type { Land } from '../sim/land';
+import { mix, smooth } from '../sim/math';
+import type { CellRandom } from '../sim/random';
+
+const C = (c: string) => new THREE.Color(c);
+const ground = BIOMES.map((b) => b.ground.map(C));
+const siteGround = SITES.map((s) => (s.ground ? C(s.ground) : null));
+const sand = C('#e6c98c'), rock = C('#98867f'), snow = C('#f6f4f0'), bed = C('#587a6c');
+const c = new THREE.Color(), t = new THREE.Color();
+
+/** Terrain of one chunk, in chunk coordinates. lod 0 is the finest. */
+export function terrain(land: Land, cells: CellRandom, cx: number, cz: number, lod: number): { geometry: THREE.BufferGeometry; low: number } {
+  const S = CFG.world.chunk, GRID = CFG.world.grid;
+  const step = 1 << lod, n = GRID / step, u = S / GRID, N = n + 1;
+  const P = new Float32Array(N * N * 3), K = new Float32Array(N * N * 3), mount = new Float32Array(N * N), snowLine = new Float32Array(N * N);
+  let low = Infinity;
+  for (let b = 0; b < N; b++) for (let a = 0; a < N; a++) {
+    // Corners are moved by a hash of their global index, so neighbouring chunks meet. Corners on a border only
+    // slide along it: chunks of different detail then share one straight edge, and no gap opens between them.
+    const gi = cx * GRID + a * step, gj = cz * GRID + b * step, v = b * N + a, i = v * 3;
+    const sideX = a === 0 || a === n, sideZ = b === 0 || b === n;
+    const lx = a * step * u + (sideX ? 0 : (cells.cell(gi, gj, 0) - 0.5) * u * 0.6), lz = b * step * u + (sideZ ? 0 : (cells.cell(gi, gj, 1) - 0.5) * u * 0.6);
+    const x = cx * S + lx, z = cz * S + lz, l = land.at(x, z);
+    P[i] = lx;
+    P[i + 1] = l.h;
+    P[i + 2] = lz;
+    low = Math.min(low, l.h);
+    const m = 0.5 + 0.5 * land.noise(x / 70 + 4, z / 70);
+    c.setRGB(0, 0, 0);
+    for (let k = 0; k < BIOMES.length; k++) {
+      const w = l.biome[k];
+      if (w < 0.01) continue;
+      t.copy(ground[k][0]).lerp(ground[k][1], m);
+      c.r += t.r * w;
+      c.g += t.g * w;
+      c.b += t.b * w;
+    }
+    let covered = 0;
+    siteGround.forEach((g, k) => {
+      if (!g || !l.site[k]) return;
+      c.lerp(g, l.site[k] * 0.75);
+      covered = Math.max(covered, l.site[k]);
+    });
+    if (l.h < 1.6 && covered < 0.4) c.lerp(sand, 0.8 * smooth(1.6, 0.6, l.h));
+    if (l.h < -0.6) c.lerp(bed, 0.7);
+    c.toArray(K, i);
+    mount[v] = l.mount;
+    snowLine[v] = mix(40, 112, smooth(0.12, 0.5, l.warm)) + 10 * land.noise(x / 60, z / 60);
+  }
+
+  const size = (n * n * 2 + n * 8) * 9, pos = new Float32Array(size), nor = new Float32Array(size), col = new Float32Array(size);
+  let o = 0;
+  const vertex = (i: number, drop: number, nx: number, ny: number, nz: number, r: number, g: number, b: number) => {
+    pos[o] = P[i]; pos[o + 1] = P[i + 1] - drop; pos[o + 2] = P[i + 2];
+    nor[o] = nx; nor[o + 1] = ny; nor[o + 2] = nz;
+    col[o] = r; col[o + 1] = g; col[o + 2] = b;
+    o += 3;
+  };
+  const tri = (A: number, B: number, D: number) => {
+    const a = A * 3, b = B * 3, d = D * 3;
+    const e1x = P[b] - P[a], e1y = P[b + 1] - P[a + 1], e1z = P[b + 2] - P[a + 2], e2x = P[d] - P[a], e2y = P[d + 1] - P[a + 1], e2z = P[d + 2] - P[a + 2];
+    let nx = e1y * e2z - e1z * e2y, ny = e1z * e2x - e1x * e2z, nz = e1x * e2y - e1y * e2x;
+    const q = Math.hypot(nx, ny, nz) || 1;
+    nx /= q; ny /= q; nz /= q;
+    c.setRGB((K[a] + K[b] + K[d]) / 3, (K[a + 1] + K[b + 1] + K[d + 1]) / 3, (K[a + 2] + K[b + 2] + K[d + 2]) / 3);
+    const y = (P[a + 1] + P[b + 1] + P[d + 1]) / 3;
+    if (mount[A] > 0.05 && ny < 0.86 && y > 14) c.lerp(rock, 0.85);
+    if (y > snowLine[A] && ny > 0.55) c.copy(snow);
+    c.multiplyScalar(0.95 + 0.1 * cells.cell(A + cx * 71, D + cz * 73, 2));
+    for (const v of [a, b, d]) vertex(v, 0, nx, ny, nz, c.r, c.g, c.b);
+  };
+  const wall = (A: number, B: number) => { // hides the seam between coarse and fine neighbours
+    const a = A * 3, b = B * 3, D = 5 * step;
+    for (const [v, drop] of [[a, 0], [b, 0], [a, D], [b, 0], [b, D], [a, D]]) vertex(v, drop, 0, 1, 0, K[v], K[v + 1], K[v + 2]);
+  };
+  for (let b = 0; b < n; b++) for (let a = 0; a < n; a++) {
+    const i = b * N + a;
+    tri(i, i + N, i + 1);
+    tri(i + 1, i + N, i + N + 1);
+  }
+  for (let a = 0; a < n; a++) {
+    wall(a + 1, a);
+    wall(n * N + a, n * N + a + 1);
+    wall(a * N, (a + 1) * N);
+    wall((a + 1) * N + n, a * N + n);
+  }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  geometry.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
+  geometry.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  return { geometry, low };
+}

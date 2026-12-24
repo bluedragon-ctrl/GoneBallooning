@@ -1,0 +1,59 @@
+import { CFG } from '../config';
+import { WEATHER } from '../data/weather';
+import type { CameraRig, View } from '../render/cameraRig';
+import { clamp, mod, TAU } from '../sim/math';
+import type { Simulation } from '../sim/simulation';
+
+export const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
+
+const HEADINGS = ['east', 'south-east', 'south', 'south-west', 'west', 'north-west', 'north', 'north-east'];
+const VIEW_BUTTON: Record<View, string> = { balloon: 'View from basket', basket: 'Watch the animals', animals: 'Back to balloon' };
+const ROW = 29;
+
+/** Instruments on the left, wind by height on the right. */
+export class Hud {
+  private readonly rows: { layer: number; arrow: HTMLElement; speed: HTMLElement }[] = [];
+  private readonly w = { x: 0, z: 0 };
+  private wait = 0;
+
+  constructor(private readonly sim: Simulation, private readonly rig: CameraRig) {
+    for (let layer = CFG.wind.layers - 1; layer >= 0; layer--) {
+      const d = document.createElement('div');
+      d.className = 'row';
+      d.innerHTML = `<span>${layer * CFG.wind.layer} m</span><svg viewBox="-12 -12 24 24" aria-hidden="true"><path d="M0-10 7 1H2.5V10h-5V1H-7Z" fill="currentColor"/></svg><b></b>`;
+      $('rows').append(d);
+      this.rows.push({ layer, arrow: d.children[1] as HTMLElement, speed: d.children[2] as HTMLElement });
+    }
+  }
+
+  toggleWind(): void {
+    $('wind').hidden = !$('wind').hidden;
+  }
+
+  update(dt: number): void {
+    if ((this.wait -= dt) > 0) return;
+    this.wait = 0.15;
+    const { sim, rig, w } = this, { land, balloon: b } = sim, speed = Math.hypot(b.vx, b.vz);
+    text('alt', Math.max(0, Math.round(b.y - land.surface(b.x, b.z))) + ' m');
+    text('climb', b.landed ? 'Landed' : Math.abs(b.vy) < 0.25 ? 'Level' : `${b.vy > 0 ? 'Climbing' : 'Sinking'} ${Math.abs(b.vy).toFixed(1)} m/s`);
+    text('speed', speed < 0.5 ? 'Not moving' : `${Math.round(speed * 3.6)} km/h ${HEADINGS[Math.round((mod(Math.atan2(b.vz, b.vx), TAU) / TAU) * 8) % 8]}`);
+    text('dist', (b.distance / 1000).toFixed(1) + ' km flown');
+    text('place', land.nameAt(b.x, b.z));
+    const hour = sim.hour, kind = WEATHER[sim.weatherId], two = (n: number) => String(n).padStart(2, '0');
+    const name = land.at(b.x, b.z).warm < 0.22 ? kind.coldName ?? kind.name : kind.name;
+    text('sky', `${two(Math.floor(hour))}:${two(Math.floor(((hour * 60) % 60) / 10) * 10)}, ${name}`);
+    text('cam', VIEW_BUTTON[rig.view]);
+    const c = Math.cos(rig.yaw), s = Math.sin(rig.yaw);
+    for (const r of this.rows) { // arrows are relative to the direction of view
+      sim.windLayer(r.layer, b.x, b.z, w);
+      r.arrow.style.transform = `rotate(${Math.atan2(w.x * c - w.z * s, -w.x * s - w.z * c)}rad)`;
+      r.speed.textContent = String(Math.round(Math.hypot(w.x, w.z) * 3.6));
+    }
+    $('me').style.top = ROW / 2 + (CFG.wind.layers - 1 - clamp(b.y / CFG.wind.layer, 0, CFG.wind.layers - 1)) * ROW + 'px';
+  }
+}
+
+function text(id: string, s: string): void {
+  const el = $(id);
+  if (el.textContent !== s) el.textContent = s;
+}

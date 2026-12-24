@@ -1,0 +1,46 @@
+import { CFG } from '../config';
+import { FIRST_WEATHER, WEATHER, type WeatherId, type WeatherState } from '../data/weather';
+import { mix } from './math';
+import type { Stream } from './random';
+
+export const weatherStateOf = (id: WeatherId): WeatherState => {
+  const { cover, dark, fog, wet, wind } = WEATHER[id];
+  return { cover, dark, fog, wet, wind };
+};
+
+/** The weather of a world follows from its seed and the game time alone. */
+export class WeatherPlan {
+  private index = 0;
+  private id: WeatherId = FIRST_WEATHER;
+  private start = 0;
+  private end: number = CFG.weather.firstSeconds;
+
+  constructor(private readonly stream: Stream) {}
+
+  at(time: number): WeatherId {
+    if (time < this.start) {
+      this.index = 0;
+      this.id = FIRST_WEATHER;
+      this.start = 0;
+      this.end = CFG.weather.firstSeconds;
+    }
+    while (time >= this.end) {
+      this.index++;
+      const next = WEATHER[this.id].next, [min, max] = CFG.weather.minutes;
+      this.id = next[Math.floor(this.stream.cell(this.index, 0) * next.length)];
+      this.start = this.end;
+      this.end += 60 * mix(min, max, this.stream.cell(this.index, 1));
+    }
+    return this.id;
+  }
+}
+
+/** Eases the current state towards a kind of weather. */
+export function blendWeather(now: WeatherState, id: WeatherId, dt: number): void {
+  const k = 1 - Math.exp(-dt / CFG.weather.blendSeconds), to = WEATHER[id];
+  now.cover += (to.cover - now.cover) * k;
+  now.dark += (to.dark - now.dark) * k;
+  now.fog += (to.fog - now.fog) * k;
+  now.wet += (to.wet - now.wet) * k;
+  now.wind += (to.wind - now.wind) * k;
+}

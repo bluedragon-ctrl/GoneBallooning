@@ -1,0 +1,57 @@
+# Gone Ballooning
+
+Browser game: a hot air balloon over an endless seeded low poly land. TypeScript, Vite, three.js, Vitest. Full brief: `docs/brief.md`. Work goes phase by phase, one branch per phase; stop after each and wait for the user's go-ahead.
+
+## Commands
+
+- `npm run dev`: game with debug panel; `window.game` exposes the simulation and view
+- `npm test`: all tests; `npx vitest run tests/simulation.test.ts` for one file
+- `npm run typecheck`, `npm run build`, `npm run preview`
+- `npm run record-poc`: records reference numbers from the POC again (only if the script changes)
+
+## Architecture
+
+- `src/config.ts`: main tuning numbers. `src/data/`: biomes, small biomes, species, weather, sky colours. Add content there, not as code branches.
+- `src/sim/`: the whole game without drawing. **Never import three.js or touch the DOM here.** `Simulation.step()` always advances `CFG.step` seconds.
+- `src/render/`: draws a `Simulation`, reads it and never changes it. `Frame` carries what modules need per frame.
+- `src/ui/`: HTML panels, input, seed dialog, debug panel (loaded in development, or with `?debug`).
+- `src/main.ts`: fixed-step loop; drawing blends between the last two steps.
+
+## Conventions
+
+- 1 unit = 1 m. Water lies at height 0 everywhere; lakes exist because the land dips below it.
+- `Land.at()` returns one reused object. Read what you need before calling it again.
+- Randomness: each system draws from its own `new Stream(seed, 'name')`. A new system gets a new name and never draws from another's. Only decoration may use `Math.random()`.
+- Everything that depends on time uses `sim.time` (seconds since the world began), never wall clock. Hour and day come from `sim/time.ts`.
+- Changing what a seed generates (noise, streams, land, biomes, sites, plants) breaks existing worlds: raise `GENERATOR_VERSION` in `sim/save.ts` and update the snapshot in `tests/simulation.test.ts`.
+- `tests/poc-parity.test.ts` keeps the formulas equal to the POC. When a phase changes a formula on purpose, retire that part of the test.
+- Plant, water and animal geometry is shared. On chunk unload dispose only the chunk's terrain geometry and its instanced meshes.
+- World positions are plain numbers; drawn positions are relative to `origin`.
+- Colours are used without colour management and lights carry a factor of pi, see `render/stage.ts`. Import that file before anything that makes a colour.
+- Look at the result in a real browser after visual changes.
+- Leave `poc/` untouched.
+
+## Decided: do not change without asking the user
+
+- No direct steering. The player only heats and vents; sideways movement comes only from the wind.
+- Wind streams by altitude; choosing a height is how you steer.
+- Low poly look: flat-shaded facets, models generated in code.
+- Endless world from a seed, in chunks. A flight of 60 minutes or more in one direction must work.
+- One world per seed. A new game gets a random seed, or the player types one. The seed is shown.
+- Trees and animals may despawn behind the player and be generated fresh.
+- Large biomes plus small ones inside them: lakes and marshes now, villages later.
+- One endless journey: save at any time, also in mid-air. Landing does not end the game.
+- Pull onward: journal, landmarks, distance and records. No quests or photo requests.
+- Day and night cycle, and weather.
+- Grounded land with rare wonders.
+- Calm but skilful flight, not a strict simulation. Flight feel wins over other features.
+- Rare animals depend on place, time, weather and chance. No clue trails, no stealth mechanic.
+- PC first: keyboard and mouse.
+- Clear-day view range of about 2.5 km, from Phase 1 on.
+- Tunable burner: the player raises and lowers its strength gradually (Phase 1).
+- Full wind panel by default; a key hides it.
+- Skipping time comes later, while landed. Until then time controls are debug only.
+- Performance and visuals are tuned later, when they become an issue.
+- First hosting: GitHub Pages, so static files only and saves in the browser.
+
+Ask the user when a choice affects how the game feels. Decide technical details yourself and say so briefly.

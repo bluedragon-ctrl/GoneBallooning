@@ -1,0 +1,92 @@
+import { CFG } from '../config';
+import { FIRST_WEATHER, type WeatherId, type WeatherState } from '../data/weather';
+import { Wildlife } from './animals';
+import { newBalloon, stepFlight, type Balloon, type FlightInput } from './flight';
+import { Land } from './land';
+import { createNoise } from './noise';
+import { Plants } from './plants';
+import { mulberry, normalizeSeed, Stream } from './random';
+import type { SaveData } from './save';
+import { findStart } from './start';
+import { hourAt } from './time';
+import { blendWeather, WeatherPlan, weatherStateOf } from './weather';
+import { Wind, type Vec2 } from './wind';
+
+/** The whole game without any drawing. Always advanced by CFG.step. */
+export class Simulation {
+  readonly seed: string;
+  readonly land: Land;
+  readonly wind: Wind;
+  readonly plants: Plants;
+  readonly wildlife: Wildlife;
+  readonly balloon: Balloon;
+  readonly weather: WeatherState;
+  /** Wind at the balloon in the last step. */
+  readonly windHere: Vec2 = { x: 0, z: 0 };
+  readonly startYaw: number;
+  /** Seconds since the world began. */
+  time = 0;
+  /** Set by the debug panel; null follows the world's own weather. */
+  weatherOverride: WeatherId | null = null;
+  private readonly plan: WeatherPlan;
+  private steps = 0;
+
+  constructor(seed: string | number, save?: SaveData) {
+    this.seed = normalizeSeed(save?.seed ?? seed);
+    const stream = (name: string) => new Stream(this.seed, name);
+    this.land = new Land(createNoise(stream('land').rng()), stream('sites'));
+    this.wind = new Wind(createNoise(stream('wind').rng()));
+    this.plants = new Plants(this.land, stream('plants'));
+    this.wildlife = new Wildlife(this.land, this.plants, stream('herds'), mulberry(stream('animal motion').seed));
+    this.plan = new WeatherPlan(stream('weather'));
+
+    const start = findStart(this.land);
+    this.startYaw = start.yaw;
+    this.balloon = newBalloon(start.x, this.land.surface(start.x, start.z) + 13, start.z);
+    this.weather = weatherStateOf(FIRST_WEATHER);
+    if (save) {
+      this.time = save.time;
+      Object.assign(this.weather, save.weather);
+      Object.assign(this.balloon, save.balloon);
+    } else {
+      // a first herd in view of the starting place
+      const s = Math.sin(start.yaw), c = Math.cos(start.yaw);
+      this.wildlife.add(start.x - s * 26 - c * 17, start.z - c * 26 + s * 17, ['buck', 'doe', 'fawn', 'doe'], stream('first herd').rng());
+    }
+    this.wildlife.populate(this.balloon);
+  }
+
+  get hour(): number {
+    return hourAt(this.time);
+  }
+
+  get weatherId(): WeatherId {
+    return this.weatherOverride ?? this.plan.at(this.time);
+  }
+
+  windAt(x: number, z: number, y: number, out: Vec2): Vec2 {
+    return this.wind.at(x, z, y, this.time, this.weather.wind, out);
+  }
+
+  windLayer(i: number, x: number, z: number, out: Vec2): Vec2 {
+    return this.wind.layer(i, x, z, this.time, this.weather.wind, out);
+  }
+
+  step(input: FlightInput): void {
+    const dt = CFG.step, b = this.balloon;
+    this.time += dt;
+    blendWeather(this.weather, this.weatherId, dt);
+    stepFlight(b, input, this.windAt(b.x, b.z, b.y, this.windHere), this.surface, dt);
+    if (this.steps++ % 15 === 0) this.wildlife.populate(b);
+    this.wildlife.step(b, dt);
+  }
+
+  /** For the debug panel. */
+  teleport(x: number, z: number, above: number): void {
+    const b = this.balloon;
+    Object.assign(b, { x, z, y: this.land.surface(x, z) + above, vx: 0, vy: 0, vz: 0 });
+    this.wildlife.populate(b);
+  }
+
+  private readonly surface = (x: number, z: number) => this.land.surface(x, z);
+}

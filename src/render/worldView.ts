@@ -1,0 +1,89 @@
+import * as THREE from 'three';
+import { CFG } from '../config';
+import { mix } from '../sim/math';
+import { Stream } from '../sim/random';
+import type { Simulation } from '../sim/simulation';
+import { AnimalView } from './animalView';
+import { BalloonView } from './balloonView';
+import { CameraRig } from './cameraRig';
+import { Chunks } from './chunks';
+import type { Frame, Origin } from './frame';
+import { Sky } from './sky';
+import type { Stage } from './stage';
+import { Streaks } from './streaks';
+import { WeatherView } from './weatherView';
+
+/** Draws a simulation. Reads from it, never changes it. */
+export class WorldView {
+  readonly rig: CameraRig;
+  readonly chunks: Chunks;
+  readonly origin: Origin = { x: 0, z: 0 };
+  private readonly sky: Sky;
+  private readonly weather: WeatherView;
+  private readonly streaks: Streaks;
+  private readonly balloon: BalloonView;
+  private readonly animals: AnimalView;
+  private readonly waterBase = new THREE.Color('#4fa3a8');
+  private readonly frame: Frame;
+  private count = 0;
+
+  constructor(private readonly stage: Stage, private readonly sim: Simulation, calm: boolean) {
+    const { scene, camera, fog } = stage, b = sim.balloon;
+    this.sky = new Sky(scene, fog);
+    this.chunks = new Chunks(scene, sim.land, sim.plants, new Stream(sim.seed, 'terrain'), this.origin);
+    this.weather = new WeatherView(scene, sim);
+    this.streaks = new Streaks(scene, sim);
+    this.balloon = new BalloonView(scene, sim);
+    this.animals = new AnimalView(scene, sim);
+    this.rig = new CameraRig(camera, sim);
+    this.frame = { dt: 0, t: 0, gameDt: 0, alpha: 1, x: b.x, y: b.y, z: b.z, dx: 0, dz: 0, origin: this.origin, daylight: 1, calm };
+    this.settle();
+  }
+
+  /** Builds everything in view at once, at the start and after a jump. */
+  settle(): void {
+    const b = this.sim.balloon;
+    Object.assign(this.frame, { x: b.x, y: b.y, z: b.z });
+    this.recentre();
+    this.chunks.grow(b.x, b.z, Infinity);
+    this.rig.cut();
+  }
+
+  /** before = where the balloon was one simulation step earlier. */
+  draw(dt: number, gameDt: number, alpha: number, before: { x: number; y: number; z: number }): void {
+    const { frame: f, sim, stage, rig, sky, origin } = this, b = sim.balloon;
+    const x = mix(before.x, b.x, alpha), z = mix(before.z, b.z, alpha);
+    f.dt = dt;
+    f.t += dt;
+    f.gameDt = gameDt;
+    f.alpha = alpha;
+    f.dx = x - f.x;
+    f.dz = z - f.z;
+    f.x = x;
+    f.y = mix(before.y, b.y, alpha);
+    f.z = z;
+    if (Math.hypot(x - origin.x, z - origin.z) > 200) this.recentre(); // close, or shadow edges crawl as the sun moves
+    if (this.count++ % 4 === 0) this.chunks.grow(x, z, CFG.world.buildMs);
+
+    sky.update(sim.hour, sim.weather);
+    f.daylight = sky.daylight;
+    this.chunks.waterMaterial.color.copy(this.waterBase).lerp(sky.tone.horizon, 0.22);
+    this.chunks.ripple(f);
+    this.balloon.update(f);
+    this.animals.update(f);
+    rig.update(f);
+    this.balloon.pilot.visible = rig.view !== 'basket';
+    sky.follow(stage.camera);
+    this.weather.update(f, rig.eye, stage.camera, sky);
+    this.streaks.update(f);
+    this.chunks.cull(stage.camera);
+    stage.renderer.render(stage.scene, stage.camera);
+  }
+
+  private recentre(): void {
+    const S = CFG.world.chunk;
+    this.origin.x = Math.round(this.frame.x / S) * S;
+    this.origin.z = Math.round(this.frame.z / S) * S;
+    this.chunks.place();
+  }
+}
