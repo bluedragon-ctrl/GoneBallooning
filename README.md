@@ -13,8 +13,15 @@ Play: https://bluedragon-ctrl.github.io/GoneBallooning/ (published from `main`)
 | Drag, arrow left / right, wheel | Look around, zoom |
 | C | Change the view: balloon, basket, animals |
 | H | Hide or show the wind panel |
+| Ctrl+S | Save now |
 
-The **World** button shows the seed and starts another world. The seed is also in the address, so sharing the link shares the world.
+The **World** button shows the seed and opens other worlds. The seed is also in the address, so sharing the link shares the world, never your journey.
+
+## Saving
+
+The game saves by itself every 10 seconds and when you leave, from your first burn or vent on. Each world keeps one journey in the browser, and opening that world continues it. Without a seed in the address, the world you played last goes on.
+
+Clearing browser data deletes journeys. **World** can also save one to a file and load it again, on another computer too.
 
 ## Development
 
@@ -31,4 +38,4 @@ The debug panel is always on in development. On the hosted game, add `?debug` (o
 
 Every push to `main` is tested, built and published to GitHub Pages by `.github/workflows/deploy.yml`.
 
-The original proof of concept is in `poc/`, the game brief in `docs/brief.md`, and notes for contributors in `CLAUDE.md`.
+The original proof of concept is in `poc/`, the game brief in `docs/brief.md`, the steps done and planned in `docs/backlog.md`, and notes for contributors in `CLAUDE.md`.
