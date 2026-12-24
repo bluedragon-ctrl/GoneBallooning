@@ -23,12 +23,19 @@ button.main{background:var(--red);color:#fff}
 #tools{left:14px;bottom:18px;display:flex;flex-direction:column;gap:9px;align-items:flex-start}
 #msg{left:50%;transform:translateX(-50%);bottom:18px;width:max-content;max-width:min(560px,calc(100% - 400px));text-align:center;transition:opacity .6s}
 #msg.gone{opacity:0}
-#worlds{border:0;color:var(--ink);width:min(400px,calc(100% - 28px));padding:18px 22px;box-shadow:0 12px 40px #3a223066}
+#worlds{border:0;color:var(--ink);width:min(440px,calc(100% - 28px));padding:18px 22px;box-shadow:0 12px 40px #3a223066}
 #worlds::backdrop{background:#3a223055}
 #worlds h2{margin:0;font-size:22px}
 #worlds p{margin:6px 0 14px;overflow-wrap:anywhere}
 #worlds b{user-select:text}
-#worlds input{display:block;width:100%;font:inherit;color:inherit;background:#fff;border:2px solid #3a223033;border-radius:12px;padding:9px 12px;margin:4px 0 16px}
+#worlds h3{margin:18px 0 4px;font-size:16px}
+#worlds #file-note{margin:10px 0}
+#worlds #file-note:empty{display:none}
+#others{margin-bottom:14px}
+#journeys{display:grid;gap:7px;max-height:190px;overflow:auto;padding-bottom:4px}
+#journeys button{display:flex;justify-content:space-between;gap:12px;text-align:left}
+#journeys span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#worlds input:not([hidden]){display:block;width:100%;font:inherit;color:inherit;background:#fff;border:2px solid #3a223033;border-radius:12px;padding:9px 12px;margin:4px 0 16px}
 #worlds .buttons{display:flex;gap:10px;flex-wrap:wrap}
 #debug{right:14px;top:272px;width:236px;pointer-events:auto;font-size:13px}
 #debug h2{font-size:14px;margin:0 0 6px}

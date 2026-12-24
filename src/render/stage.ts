@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { CFG } from '../config';
 
 /*
  * The POC was tuned on three.js r128: colours were used as they are, without colour management,
@@ -7,6 +8,9 @@ import * as THREE from 'three';
  */
 THREE.ColorManagement.enabled = false;
 export const LIGHT = Math.PI;
+
+/** Sky dome, stars, sun and moon lie behind the farthest land, which stays until one chunk past the view. */
+export const SKY_RADIUS = CFG.world.view + 3 * CFG.world.chunk;
 
 export interface Stage {
   renderer: THREE.WebGLRenderer;
@@ -26,7 +30,7 @@ export function createStage(canvas: HTMLCanvasElement): Stage {
   renderer.shadowMap.type = THREE.PCFShadowMap;
   const scene = new THREE.Scene(), fog = new THREE.Fog('#ffd9a6', 200, 1000);
   scene.fog = fog;
-  const camera = new THREE.PerspectiveCamera(50, 1, 0.3, 2600);
+  const camera = new THREE.PerspectiveCamera(50, 1, 0.3, SKY_RADIUS * 1.1);
   const resize = () => {
     const w = innerWidth, h = innerHeight;
     if (!w || !h) return;

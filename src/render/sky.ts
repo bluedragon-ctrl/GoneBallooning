@@ -5,8 +5,9 @@ import { SKY, SUNRISE, SUNSET } from '../data/sky';
 import type { WeatherState } from '../data/weather';
 import { mix, mod, smooth, TAU } from '../sim/math';
 import { modelRandom } from './geometry';
-import { LIGHT } from './stage';
+import { LIGHT, SKY_RADIUS } from './stage';
 
+const STARS = SKY_RADIUS * 0.97, DISCS = SKY_RADIUS * 0.95; // sun and moon in front of the stars
 const COLOURS = ['top', 'middle', 'horizon', 'light', 'above', 'below'] as const;
 type ColourName = (typeof COLOURS)[number];
 const KEYS = SKY.map((k) => ({ ...k, colour: Object.fromEntries(COLOURS.map((c) => [c, new THREE.Color(k[c])])) as Record<ColourName, THREE.Color> }));
@@ -23,6 +24,8 @@ export class Sky {
   private readonly lightDir = new THREE.Vector3(0, 1, 0);
   private readonly grey = new THREE.Color();
   private readonly glow = new THREE.Color();
+  /** 0 = open sky, 1 = nothing but haze overhead. */
+  private readonly closed = { value: 0 };
   private readonly stars: THREE.Points<THREE.BufferGeometry, THREE.PointsMaterial>;
   private readonly sunDisc: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
   private readonly moonDisc: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
@@ -40,7 +43,7 @@ export class Sky {
     const pos: number[] = [];
     for (let i = 0; i < 900; i++) {
       const y = modelRandom(), a = modelRandom() * TAU, r = Math.sqrt(1 - y * y);
-      pos.push(Math.cos(a) * r * 1900, y * 1900, Math.sin(a) * r * 1900);
+      pos.push(Math.cos(a) * r * STARS, y * STARS, Math.sin(a) * r * STARS);
     }
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
@@ -48,8 +51,8 @@ export class Sky {
     this.stars.renderOrder = -8;
     this.stars.frustumCulled = false;
     this.group.add(this.stars);
-    this.sunDisc = this.disc(85, '#fff3cf');
-    this.moonDisc = this.disc(52, '#e8ecff');
+    this.sunDisc = this.disc(DISCS * 0.046, '#fff3cf');
+    this.moonDisc = this.disc(DISCS * 0.028, '#e8ecff');
   }
 
   update(hour: number, weather: WeatherState): void {
@@ -69,6 +72,7 @@ export class Sky {
     lightDir.y = Math.max(lightDir.y, 0.2);
     lightDir.normalize();
     sun.position.copy(lightDir); // only its direction counts
+    const closed = this.closed.value = smooth(0.4, 0.05, weather.fog); // full in mist, most of it in a storm, a hint in rain
     this.daylight = smooth(5, 7, hour) * (1 - smooth(18.8, 20.6, hour));
 
     sun.color.copy(tone.light);
@@ -76,14 +80,14 @@ export class Sky {
     hemi.color.copy(tone.above);
     hemi.groundColor.copy(tone.below);
     hemi.intensity = LIGHT * mix(a.softPower, b.softPower, k) * (1 - dark * 0.22);
-    this.glow.copy(tone.light).multiplyScalar((1 - dark) * (up ? 0.9 : 0.16));
+    this.glow.copy(tone.light).multiplyScalar((1 - dark) * (1 - closed) * (up ? 0.9 : 0.16));
     this.sunDisc.visible = up;
     this.moonDisc.visible = !up;
     const d = up ? this.sunDisc : this.moonDisc;
-    d.position.copy(sunDir).multiplyScalar(1850);
+    d.position.copy(sunDir).multiplyScalar(DISCS);
     d.lookAt(this.group.position);
-    d.material.opacity = smooth(0, 0.1, sunDir.y) * (1 - dark);
-    this.stars.material.opacity = (1 - this.daylight) * (1 - dark * 0.95);
+    d.material.opacity = smooth(0, 0.1, sunDir.y) * (1 - dark) * (1 - closed);
+    this.stars.material.opacity = (1 - this.daylight) * (1 - dark * 0.95) * (1 - closed);
     this.fog.color.copy(tone.horizon);
     this.fog.far = (CFG.world.view - 90) * weather.fog;
     this.fog.near = this.fog.far * mix(0.05, 0.2, weather.fog);
@@ -103,7 +107,7 @@ export class Sky {
   }
 
   private dome(): THREE.Mesh {
-    const g = new THREE.IcosahedronGeometry(2000, 16), p = g.attributes.position, face = new Float32Array(p.count * 3), v = new THREE.Vector3(), q = new THREE.Vector3();
+    const g = new THREE.IcosahedronGeometry(SKY_RADIUS, 16), p = g.attributes.position, face = new Float32Array(p.count * 3), v = new THREE.Vector3(), q = new THREE.Vector3();
     for (let i = 0; i < p.count; i += 3) { // one direction per facet keeps the sky low poly too
       v.set(0, 0, 0);
       for (let j = 0; j < 3; j++) v.add(q.fromBufferAttribute(p, i + j));
@@ -113,13 +117,14 @@ export class Sky {
     g.setAttribute('face', new THREE.BufferAttribute(face, 3));
     const { top, middle, horizon } = this.tone;
     const m = new THREE.Mesh(g, new THREE.ShaderMaterial({
-      uniforms: { top: { value: top }, mid: { value: middle }, hor: { value: horizon }, sun: { value: this.sunDir }, glow: { value: this.glow } },
+      uniforms: { top: { value: top }, mid: { value: middle }, hor: { value: horizon }, sun: { value: this.sunDir }, glow: { value: this.glow }, closed: this.closed },
       side: THREE.BackSide, depthWrite: false, depthTest: false,
       vertexShader: 'attribute vec3 face;varying vec3 f;void main(){f=face;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-      fragmentShader: `varying vec3 f;uniform vec3 top,mid,hor,sun,glow;
+      fragmentShader: `varying vec3 f;uniform vec3 top,mid,hor,sun,glow;uniform float closed;
         void main(){
           vec3 c=mix(hor,mid,smoothstep(.03,.24,f.y));
           c=mix(c,top,smoothstep(.2,.75,f.y));
+          c=mix(c,hor,closed);
           float d=max(dot(f,sun),0.);
           c+=glow*(pow(d,5.)*.35+pow(d,40.)*.4);
           gl_FragColor=vec4(c,1.);

@@ -3,7 +3,7 @@ export interface WeatherState {
   cover: number;
   /** Lost sunlight. */
   dark: number;
-  /** How far you see, 1 = full view distance. */
+  /** How far you see, 1 = the clear-day view. Cloudy, rain, storm and mist: about 1450, 800, 310 and 120 m. */
   fog: number;
   /** Rain, or snow where it is cold. */
   wet: number;
@@ -24,8 +24,8 @@ export const FIRST_WEATHER: WeatherId = 'clear';
 
 export const WEATHER: Readonly<Record<WeatherId, WeatherKind>> = {
   clear: { name: 'clear', cover: 0.22, dark: 0, fog: 1, wet: 0, wind: 1, next: ['cloudy', 'cloudy', 'mist'] },
-  cloudy: { name: 'cloudy', cover: 0.65, dark: 0.25, fog: 0.92, wet: 0, wind: 1.15, next: ['clear', 'clear', 'rain'] },
-  rain: { name: 'rain', coldName: 'snow', cover: 1, dark: 0.6, fog: 0.6, wet: 0.7, wind: 1.25, next: ['cloudy', 'storm', 'mist'] },
-  storm: { name: 'storm', coldName: 'snowstorm', cover: 1, dark: 0.82, fog: 0.45, wet: 1, wind: 1.75, next: ['rain'] },
-  mist: { name: 'mist', cover: 0.35, dark: 0.4, fog: 0.27, wet: 0, wind: 0.55, next: ['clear', 'cloudy'] },
+  cloudy: { name: 'cloudy', cover: 0.65, dark: 0.25, fog: 0.6, wet: 0, wind: 1.15, next: ['clear', 'clear', 'rain'] },
+  rain: { name: 'rain', coldName: 'snow', cover: 1, dark: 0.6, fog: 0.33, wet: 0.7, wind: 1.25, next: ['cloudy', 'storm', 'mist'] },
+  storm: { name: 'storm', coldName: 'snowstorm', cover: 1, dark: 0.82, fog: 0.13, wet: 1, wind: 1.75, next: ['rain'] },
+  mist: { name: 'mist', cover: 0.35, dark: 0.4, fog: 0.05, wet: 0, wind: 0.55, next: ['clear', 'cloudy'] },
 };

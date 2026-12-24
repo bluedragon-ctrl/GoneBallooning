@@ -16,16 +16,24 @@
 <div class="hud card" id="wind"><h2>Wind, km/h</h2><div id="rows"><div id="me"></div></div></div>
 <div class="hud" id="tools">
   <button id="cam" type="button">View from basket</button>
-  <button id="world" type="button" title="Share this world or start another"></button>
+  <button id="save" type="button" title="Ctrl+S. The game also saves by itself.">Save</button>
+  <button id="world" type="button" title="Share this world, open another, or keep your journey in a file"></button>
 </div>
 <div class="hud card" id="msg" role="status">Growing the landscape…</div>
 <dialog id="worlds" class="card">
   <form method="dialog">
     <h2>Worlds</h2>
-    <p>The same seed always gives the same world. You are in <b id="seed"></b>.</p>
+    <p>You are in <b id="seed"></b>. The same seed always gives the same world, so sharing the address shares the world. Your journey in each world is kept in this browser and goes on where you stopped.</p>
+    <div id="others"><h3>Your other worlds</h3><div id="journeys"></div></div>
     <label for="seed-input">Seed, a number or any text</label>
     <input id="seed-input" maxlength="40" autocomplete="off" spellcheck="false" placeholder="Leave empty for a random world">
-    <div class="buttons"><button value="go" class="main">Start new world</button><button value="cancel" formnovalidate>Keep flying</button></div>
+    <div class="buttons"><button value="go" class="main">Open world</button><button value="cancel" formnovalidate>Keep flying</button></div>
+    <h3>This journey in a file</h3>
+    <p>Clearing browser data deletes your journeys. A file is safe, and can be opened on another computer.</p>
+    <div class="buttons"><button id="save-file" type="button">Save to file</button><button id="load-file" type="button">Load from file</button></div>
+    <input id="file" type="file" accept=".json,application/json" hidden>
+    <p id="file-note" role="status"></p>
+    <button id="replace" type="button" class="main" hidden>Replace my journey</button>
   </form>
 </dialog>
 <script type="module" src="/src/main.ts"></script>

@@ -1,0 +1,41 @@
+# Backlog
+
+What is done and what comes next, in order. The full description of each phase is in [brief.md](brief.md). Each step is flown and approved by the user before the next one begins.
+
+## Phase 0: repo and port
+
+- [x] Port of the proof of concept, tests, publishing to GitHub Pages
+
+## Phase 1: flight, the core
+
+- [x] **1. Saving and the 2.5 km view.** One journey per world, autosave, files. Only clear days show the full distance; mist and storm close in, sky included.
+- [ ] **2. Tunable burner and flight feel.** Proposal, not final:
+  - W/S move a lever that stays where it is set, Space gives a full blast, Shift vents.
+  - The lever's scale puts hovering near the middle. Today hovering needs only about 7 to 11% power.
+  - Heat fades faster. Today the balloon climbs another 129 m over 28 s after an 11 s burn.
+  - A few versions to switch between in flight, for the user to choose from.
+- [ ] **3. Wind readable in the world:** clouds, birds, treetops, smoke, streaks.
+- [ ] **4. Valleys that channel wind:** near the ground it follows the valley and speeds up in narrow passes.
+- [ ] **5. Wind rivers:** narrow, fast, visible streams at a certain height, for long distances.
+- [ ] **6. Rising air over sunny slopes,** depending on sun, slope and hour.
+- [ ] **7. Weather that changes the flight.** Each weather affects the winds and how the balloon behaves, for example strong, dramatic winds in a storm. Today weather only scales the wind speed (storm 1.75 times, mist 0.55 times). It has to stay forgiving: bad weather costs time, never the flight.
+- [ ] **8. Landing and take-off,** with collisions for trees and rocks.
+- [ ] **9. Sound:** burner, wind, ambience by biome.
+
+Phase 1 is done when the user can pick a visible spot a few kilometres away, reach it using only height, and enjoy doing it.
+
+## Later phases
+
+- [ ] **Phase 2: fantasy land and landmarks.** Rare small biomes, and landmarks with silhouettes visible from far away. Starts with a list of ideas for the user.
+- [ ] **Phase 3: animals.** Data-driven species, from common to very rare.
+- [ ] **Phase 4: photos.** Photo mode, star rating, journal, records.
+
+- [ ] **More weather,** place in the order still open:
+  - New kinds: snowing as a weather of its own (today it is only what rain turns into where it is cold), hail.
+  - Effects: lightning and the like.
+
+## Not scheduled
+
+- Skipping time while landed. Until then time controls are debug only.
+- Tuning performance and visuals, when they become an issue.
+- Fuel, balloon health, villages, events on landing. Do not build yet, only avoid blocking them.

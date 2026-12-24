@@ -15,6 +15,7 @@ Browser game: a hot air balloon over an endless seeded low poly land. TypeScript
 - `src/sim/`: the whole game without drawing. **Never import three.js or touch the DOM here.** `Simulation.step()` always advances `CFG.step` seconds.
 - `src/render/`: draws a `Simulation`, reads it and never changes it. `Frame` carries what modules need per frame.
 - `src/ui/`: HTML panels, input, seed dialog, debug panel (loaded in development, or with `?debug`).
+- `src/ui/saves.ts`: one journey per world in browser storage, autosave, and which world to open. The format is in `src/sim/save.ts`.
 - `src/main.ts`: fixed-step loop; drawing blends between the last two steps.
 
 ## Conventions
@@ -25,6 +26,7 @@ Browser game: a hot air balloon over an endless seeded low poly land. TypeScript
 - Everything that depends on time uses `sim.time` (seconds since the world began), never wall clock. Hour and day come from `sim/time.ts`.
 - Changing what a seed generates (noise, streams, land, biomes, sites, plants) breaks existing worlds: raise `GENERATOR_VERSION` in `sim/save.ts` and update the snapshot in `tests/simulation.test.ts`.
 - `tests/poc-parity.test.ts` keeps the formulas equal to the POC. When a phase changes a formula on purpose, retire that part of the test.
+- Browser storage keys start with `gone-ballooning/`. Go through `SaveStore`, which never throws. When `SaveData` changes, raise `SAVE_FORMAT` and keep reading older saves.
 - Plant, water and animal geometry is shared. On chunk unload dispose only the chunk's terrain geometry and its instanced meshes.
 - World positions are plain numbers; drawn positions are relative to `origin`.
 - Colours are used without colour management and lights carry a factor of pi, see `render/stage.ts`. Import that file before anything that makes a colour.
