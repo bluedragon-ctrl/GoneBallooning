@@ -18,14 +18,23 @@ interface Chunk {
   cz: number;
   lod: number;
   /** Missing for the coarsest detail, which FarLand draws. */
-  near?: { group: THREE.Group; geometry: THREE.BufferGeometry; many: THREE.InstancedMesh[] };
+  near?: Near;
+}
+
+interface Near {
+  group: THREE.Group;
+  geometry: THREE.BufferGeometry;
+  many: THREE.InstancedMesh[];
+  /** Those of many that have a version for the middle distance, and whether it is shown. */
+  trees: { mesh: THREE.InstancedMesh; kind: PlantKind }[];
+  plain: boolean;
 }
 
 const S = CFG.world.chunk;
-/** Holds all plants of a chunk, in chunk coordinates. Lets each shadow zone skip chunks outside it. */
-const PLANT_BOUNDS = new THREE.Sphere(new THREE.Vector3(S / 2, 50, S / 2), S * 0.72 + 45);
 const SWAY = Object.fromEntries(Object.entries(FLEX).map(([kind, flex]) => [kind, swaying(flex)])) as Partial<Record<PlantKind, SwayMaterial>>;
 const FAR = 2;
+/** Metres to the middle of a chunk from where its trees have fewer facets. */
+const PLAIN = 230;
 const lodAt = (d: number) => (d < CFG.world.near ? 0 : d < CFG.world.mid ? 1 : FAR);
 
 /** The land that is drawn: built ahead of the balloon and forgotten behind it. */
@@ -98,9 +107,18 @@ export class Chunks {
       if (!near) continue;
       const p = near.group.position;
       this.sphere.center.set(p.x + S / 2, 50, p.z + S / 2);
+      if (near.trees.length) this.simplify(near, Math.hypot(this.sphere.center.x - camera.position.x, this.sphere.center.z - camera.position.z));
       near.group.visible = this.sphere.center.distanceTo(camera.position) < 330 || this.frustum.intersectsSphere(this.sphere);
     }
     this.far.cull(camera, this.frustum);
+  }
+
+  /** Trees some way off are drawn with fewer facets. */
+  private simplify(near: Near, d: number): void {
+    const plain = d > PLAIN + (near.plain ? -10 : 10);
+    if (plain === near.plain) return;
+    near.plain = plain;
+    for (const { mesh, kind } of near.trees) mesh.geometry = PLANT_GEOMETRY[kind][plain ? 'mid' : 'near'];
   }
 
   /** Lets every material pick its shader again, also those of plants that are not in sight now. */
@@ -120,15 +138,16 @@ export class Chunks {
     mesh.receiveShadow = true;
     mesh.frustumCulled = false;
     const many = plants.map((p) => {
-      const sway = lod ? undefined : SWAY[p.kind], m = plantMesh(p, PLANT_GEOMETRY[p.kind][lod ? 'far' : 'near'], sway?.look ?? plantMaterial, PLANT_BOUNDS);
+      const sway = lod ? undefined : SWAY[p.kind], m = plantMesh(p, PLANT_GEOMETRY[p.kind][lod ? 'far' : 'near'], sway?.look ?? plantMaterial);
       if (sway) m.customDepthMaterial = sway.shadow;
       return m;
     });
+    const trees = lod ? [] : plants.map(({ kind }, i) => ({ mesh: many[i], kind })).filter(({ kind }) => PLANT_GEOMETRY[kind].mid !== PLANT_GEOMETRY[kind].near);
     if (wet) many.push(this.water.mesh([[0, 0]]));
     group.add(mesh, ...many);
     group.position.set(cx * S - this.origin.x, 0, cz * S - this.origin.z);
     this.scene.add(group);
-    return { cx, cz, lod, near: { group, geometry, many } };
+    return { cx, cz, lod, near: { group, geometry, many, trees, plain: false } };
   }
 
   /** Frees only what belongs to this chunk; plant and water geometry is shared. */

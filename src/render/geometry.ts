@@ -57,20 +57,25 @@ export function moved(parts: Part[], x: number, y: number, z: number): Part[] {
   return parts;
 }
 
-/** Joins parts into one model and shades its facets. Each model starts the same sequence of shades, so a change in one never shows in another. */
-export function merge(parts: readonly Part[]): THREE.BufferGeometry {
-  const n = parts.reduce((a, b) => a + b.pos.length, 0), pos = new Float32Array(n), col = new Float32Array(n), c = new THREE.Color(), random = mulberry(11);
-  let k = 0;
+/**
+ * Joins parts into one model and shades its facets. Each model starts the same sequence of shades, so a change in one never shows in another.
+ * Facets marked in without, counted part after part, are left out; the others keep their shades.
+ */
+export function merge(parts: readonly Part[], without?: readonly boolean[]): THREE.BufferGeometry {
+  const n = parts.reduce((a, b) => a + b.pos.length, 0) - 9 * (without?.filter(Boolean).length ?? 0), pos = new Float32Array(n), col = new Float32Array(n), c = new THREE.Color(), random = mulberry(11);
+  let k = 0, facet = 0;
   for (const q of parts) {
-    pos.set(q.pos, k);
     c.set(q.color);
-    for (const end = k + q.pos.length; k < end; k += 9) {
+    for (let from = 0; from < q.pos.length; from += 9) {
       const shade = 1 + (random() - 0.5) * q.vary;
+      if (without?.[facet++]) continue;
+      pos.set(q.pos.subarray(from, from + 9), k);
       for (let j = k; j < k + 9; j += 3) {
         col[j] = c.r * shade;
         col[j + 1] = c.g * shade;
         col[j + 2] = c.b * shade;
       }
+      k += 9;
     }
   }
   const g = new THREE.BufferGeometry();
