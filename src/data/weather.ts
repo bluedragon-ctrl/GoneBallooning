@@ -20,6 +20,9 @@ export interface WeatherKind extends WeatherState {
 
 export type WeatherId = 'clear' | 'cloudy' | 'rain' | 'storm' | 'mist';
 
+/** Clouds turn from one to the other as the weather gets darker, some sooner than others. */
+export const CLOUD_COLORS = { fair: '#fff6ea', storm: '#59616e' };
+
 export const FIRST_WEATHER: WeatherId = 'clear';
 
 export const WEATHER: Readonly<Record<WeatherId, WeatherKind>> = {
