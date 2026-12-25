@@ -48,7 +48,7 @@ test('air rises up a slope, sinks less behind it, and both fade with height', ()
 test('the marked lever position also holds the height in rising air', () => {
   const b = newBalloon(0, 100, 0);
   Object.assign(b, { lever: levelLever(100, 1.5), heat: neutralHeat(100) - 0.06, hovering: false });
-  for (let i = 0; i < 3600; i++) stepFlight(b, { burn: false, vent: false, lever: 0 }, { x: 0, y: 1.5, z: 0 }, () => 0, CFG.step);
+  for (let i = 0; i < 3600; i++) stepFlight(b, { burn: false, vent: false, lever: 0 }, { x: 0, y: 1.5, z: 0 }, { height: () => 0 }, CFG.step);
   expect(b.y).toBeCloseTo(100, 2);
 });
 
@@ -72,6 +72,7 @@ test('real mountains: valleys, lift and sink all occur, change smoothly, and pla
     }
     const old = { ...w };
     s.windAt(x + 3, z, y, w);
+    if (y - s.land.surface(x + 3, z) < CFG.groundCalm.top - 4) continue; // up a cliff into the calm air at the ground
     jump = Math.max(jump, Math.hypot(w.x - old.x, w.y - old.y, w.z - old.z));
   }
   const share = { high, plain, turned: turned / high, lift: lift / high, sink: sink / high, fast: fast / high, plainChanged: plainChanged / plain, jump };

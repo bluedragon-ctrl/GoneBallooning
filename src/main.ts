@@ -12,7 +12,7 @@ import { Messages } from './ui/messages';
 import { Autosave, browserStorage, SaveStore, type Opening, type SaveResult } from './ui/saves';
 import { openWorld, setUpWorlds } from './ui/worlds';
 
-const HELP = 'W and S set the burner, Space gives a full blast, Shift vents. The line on the lever marks where you stay level. Climb or sink to a height where the wind blows your way: smoke, clouds and birds show it. Pale ribbons in the sky are wind rivers, fast and good for long trips. On clear days air rises over slopes that face the sun, most in the afternoon; large birds circle there. Drag to look around, C changes the view, H hides the wind panel.';
+const HELP = 'W and S set the burner, Space gives a full blast, Shift vents. The line on the lever marks where you stay level. Climb or sink to a height where the wind blows your way: smoke, clouds and birds show it. Pale ribbons in the sky are wind rivers, fast and good for long trips. On clear days air rises over slopes that face the sun, most in the afternoon; large birds circle there. To land, sink slowly to a clear spot and press E to anchor. Drag to look around, C changes the view, H hides the wind panel.';
 
 const SAVE_PROBLEM: Record<Exclude<SaveResult, 'saved'>, string> = {
   failed: 'This browser does not let the game save. To keep this journey, choose World, then Save to file.',
@@ -44,7 +44,15 @@ async function start(): Promise<void> {
   const sim = new Simulation(opening.seed, opening.save);
   const view = new WorldView(stage, sim, matchMedia('(prefers-reduced-motion:reduce)').matches);
   const hud = new Hud(sim, view.rig);
-  const press: Record<string, () => void> = { KeyC: () => view.rig.nextView(), KeyH: () => hud.toggleWind() };
+  const press: Record<string, () => void> = {
+    KeyC: () => view.rig.nextView(),
+    KeyH: () => hud.toggleWind(),
+    KeyE: () => {
+      const { balloon } = sim;
+      if (!sim.toggleAnchor()) messages.flash(balloon.floating ? 'The anchor does not hold in water. Drift ashore, or burn to rise.' : 'The anchor only holds on the ground. Land first.');
+      else messages.flash(balloon.anchored ? 'Anchored. Press E to let go.' : 'Anchor up. Burn to rise.');
+    },
+  };
   const input = new Input(canvas, press, () => setTimeout(() => messages.dismiss(), 14000));
   input.attach(view.rig);
   const autosave = new Autosave(sim, store, !!opening.save, (problem) => {
@@ -83,7 +91,7 @@ async function start(): Promise<void> {
 
   // The simulation always moves in equal steps; drawing blends between the last two.
   const before = { x: sim.balloon.x, y: sim.balloon.y, z: sim.balloon.z };
-  let last = performance.now(), owed = 0;
+  let last = performance.now(), owed = 0, toldAnchor = sim.balloon.anchored;
   stage.renderer.setAnimationLoop(() => {
     const now = performance.now(), dt = Math.min(0.1, (now - last) / 1000);
     last = now;
@@ -99,6 +107,10 @@ async function start(): Promise<void> {
         sim.step(input.flight);
         gameDt += CFG.step;
       }
+    }
+    if (!toldAnchor && sim.balloon.landed) {
+      toldAnchor = true;
+      messages.flash('You are on the ground. Shift lets out heat and settles the balloon, E drops the anchor.', 8);
     }
     input.look(view.rig, dt);
     view.draw(dt, gameDt, owed / CFG.step, before);

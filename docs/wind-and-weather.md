@@ -17,6 +17,7 @@ The one place that says how wind and weather behave, for development and for eve
 | Valley wind | low in valleys | always | Low down, the wind follows the valley. Narrow passes are fast. |
 | Slope lift | near slopes | when wind blows at them | Air rises where wind meets a slope and sinks behind it. |
 | Sun lift | near slopes facing the sun | clear days, most in the early afternoon | Sunny slopes lift you. Large birds circle there. |
+| Calm near the ground | lowest metres | always | Close to the ground the wind is weak. That makes landing gentle. |
 | Wind rivers | narrow streams high up | always, always in the same place | Pale ribbons are fast wind. Match their height to ride along. |
 | Weather | everywhere | changes every few minutes | Storms blow harder, mist is slow, and clouds weaken the sun's lift. |
 
@@ -27,7 +28,8 @@ The one place that says how wind and weather behave, for development and for eve
 1. The free wind of the layers, times the weather's wind factor.
 2. A valley turns it, and speeds it up or calms it.
 3. Slopes make this wind rise or sink. Sun lift is added on top.
-4. Inside a wind river, the river replaces all of it, softly towards its edges.
+4. Close to the ground all of it gets weaker.
+5. Inside a wind river, the river replaces all of it, softly towards its edges.
 
 Everything that shows wind reads `windAt()`, never one effect alone. Only the circling birds pick their places by sun lift.
 
@@ -45,6 +47,7 @@ The bold line under the wind rows names what shapes the wind at the balloon now.
 | Sheltered valley | The wind blows across the valley, so it is weak down here. |
 | Slope lift, slope sink | Wind blows up a slope, or down behind one. |
 | Sun lift | A sunny slope warms the air, and it rises. |
+| Calm near the ground | The ground slows the wind, so it is weak here. |
 | Wind river | The balloon is in a river. No other effect counts there. |
 
 ## Wind layers
@@ -67,6 +70,13 @@ The bold line under the wind rows names what shapes the wind at the balloon now.
 - **Seen by:** "Air rising" or "Air sinking" in the wind panel, the level mark on the burner lever, streaks and smoke.
 - **Use:** let the windward side carry you over a mountain, and heat early before the far side.
 - **Code:** `src/sim/relief.ts`
+
+## Calm near the ground
+
+- **Rule:** at the ground, and at the water, only `groundCalm.left` of the wind is left, rising and sinking air included. It grows back to full strength at `groundCalm.top` above the ground.
+- **Seen by:** the lowest row of the wind panel, and streaks and smoke close to the ground. Plants lean as the wind blows at the height of a treetop.
+- **Use:** come down early and let the last metres slow you before the basket touches. After take-off, expect the wind to pick up again.
+- **Code:** `Simulation.groundCalm()`
 
 ## Sun lift
 
@@ -117,4 +127,3 @@ Ideas for the steps in [backlog.md](backlog.md). Details are decided when each s
 
 - **Daily wind rhythm (step 7).** From evening to early morning, cold air slides down slopes and flows out along valleys, often against the wind above. Flying out at one height and back at another returns the balloon to where it began ("the box"). By day the valley wind turns and blows uphill. Near the ground, dawn and dusk are calm and midday is lively.
 - **Weather that changes the flight (step 8).** Among others, gusts that spread out ahead of a storm.
-- **Calmer air close to the ground (step 9),** for softer landings.

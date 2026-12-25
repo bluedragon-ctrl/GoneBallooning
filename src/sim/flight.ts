@@ -1,5 +1,6 @@
 import { CFG } from '../config';
 import { clamp } from './math';
+import type { Obstacles } from './obstacles';
 import type { Air } from './relief';
 
 export interface Balloon {
@@ -13,7 +14,19 @@ export interface Balloon {
   heat: number;
   /** Metres travelled over the ground. */
   distance: number;
+  /** The basket touches the ground (or a rock), maybe still skidding. */
   landed: boolean;
+  /** The basket floats on water. This never counts as landed. */
+  floating: boolean;
+  /** Holds the landed balloon in any wind, and holds it down. */
+  anchored: boolean;
+  /** Drag of the branches around the balloon, per second. */
+  branches: number;
+  /** Speed of the last hit against ground, trunk or rock, m/s. Fades within a moment. */
+  jolt: number;
+  /** How ground, water, branches and trunks change the speed right now, m/s per second. */
+  pullX: number;
+  pullZ: number;
   /** Where the burner lever stands, 0 to 1. It stays where it is set. */
   lever: number;
   /** What the burner gives right now, 0 to 1. */
@@ -33,7 +46,8 @@ export interface FlightInput {
 }
 
 export const newBalloon = (x: number, y: number, z: number): Balloon => ({
-  x, y, z, vx: 0, vy: 0, vz: 0, heat: CFG.flight.startHeat, distance: 0, landed: false, lever: 0.5, power: 0, venting: false, hovering: true,
+  x, y, z, vx: 0, vy: 0, vz: 0, heat: CFG.flight.startHeat, distance: 0, landed: false, floating: false, anchored: false, branches: 0, jolt: 0, pullX: 0, pullZ: 0,
+  lever: 0.5, power: 0, venting: false, hovering: true,
 });
 
 /** Heat that keeps the balloon level. Thinner air higher up needs a hotter balloon. */
@@ -63,10 +77,21 @@ export function levelLever(y: number, rise = 0): number {
   return 0.5 + (p < MIDDLE ? -unspread(1 - p / MIDDLE) : unspread((p - MIDDLE) / (1 - MIDDLE))) / 2;
 }
 
-const REST = 0.1; // the basket stands this far above the ground
+/** What the balloon can touch. */
+export interface Ground {
+  /** Height of the land. Below 0 it lies under water. */
+  height(x: number, z: number): number;
+  obstacles?: Obstacles;
+}
 
-export function stepFlight(b: Balloon, input: FlightInput, wind: Air, surface: (x: number, z: number) => number, dt: number): void {
-  const F = CFG.flight;
+const REST = 0.1; // the basket stands this far above the ground
+const AFLOAT = -0.05; // and floats this far above the water
+const WADE = -0.2; // shallower water still counts as ground
+/** Nothing that grows reaches higher than this above the land around it. */
+const CLEAR = 30;
+
+export function stepFlight(b: Balloon, input: FlightInput, wind: Air, ground: Ground, dt: number): void {
+  const F = CFG.flight, L = CFG.landing;
   if (input.burn || input.vent || input.lever) b.hovering = false;
   b.lever = clamp(b.lever + input.lever * F.leverSpeed * dt, 0, 1);
   b.power = input.burn ? 1 : leverPower(b.lever);
@@ -78,28 +103,59 @@ export function stepFlight(b: Balloon, input: FlightInput, wind: Air, surface: (
   if (b.hovering) b.heat += (levelHeat(b.y, wind.y) - b.heat) * Math.min(1, dt);
   b.vy += ((b.heat - neutralHeat(b.y)) * F.lift - (b.vy - wind.y) * F.climbDrag) * dt;
 
-  b.landed = b.y <= surface(b.x, b.z) + REST + 0.15 && b.vy <= 0.3;
-  if (b.landed) {
-    const f = Math.exp(-dt * F.groundFriction);
-    b.vx *= f;
-    b.vz *= f;
-  } else {
+  const height = ground.height(b.x, b.z), things = b.y < Math.max(0, height) + CLEAR ? ground.obstacles : undefined;
+  const touching = b.vy <= 0.3 && b.y <= floorAt(b, height, things) + 0.15 || b.anchored;
+  b.floating = touching && !b.anchored && height < WADE && b.y < 1;
+  b.landed = touching && !b.floating;
+
+  if (!b.anchored) {
     const k = 1 - Math.exp(-dt * F.windGrip);
     b.vx += (wind.x - b.vx) * k;
     b.vz += (wind.z - b.vz) * k;
   }
+  const { vx, vz } = b;
+  b.branches = things ? things.branches(b) : 0;
+  let drag = b.branches, grip = 0;
+  if (b.floating) drag += L.waterDrag;
+  if (b.landed) {
+    drag += L.scrape;
+    grip = b.anchored ? L.anchorGrip : L.friction * Math.max(0, (neutralHeat(b.y) - b.heat) * F.lift - wind.y * F.climbDrag);
+  }
+  const speed = Math.hypot(vx, vz);
+  if (speed > 0) {
+    const keep = Math.max(0, speed * Math.exp(-dt * drag) - grip * dt) / speed;
+    b.vx *= keep;
+    b.vz *= keep;
+  }
+  b.vy *= Math.exp(-dt * b.branches);
+  if (b.anchored) b.vy = Math.min(0, b.vy);
+
   b.x += b.vx * dt;
   b.y += b.vy * dt;
   b.z += b.vz * dt;
+  b.jolt = b.jolt < 0.01 ? 0 : b.jolt * Math.exp(-dt * 4);
+  if (things) b.jolt = Math.max(b.jolt, things.stop(b));
+  b.pullX = (b.vx - vx) / dt;
+  b.pullZ = (b.vz - vz) / dt;
   b.distance += Math.hypot(b.vx, b.vz) * dt;
 
-  const rest = surface(b.x, b.z) + REST;
-  if (b.y < rest) {
-    b.y = rest;
-    b.vy = b.vy < -2 ? -b.vy * 0.2 : Math.max(0, b.vy);
+  const land = ground.height(b.x, b.z), floor = floorAt(b, land, things);
+  if (b.y < floor) {
+    const hit = -b.vy;
+    b.y = floor;
+    b.vy = Math.max(0, b.vy);
+    if (hit > L.soft) {
+      b.jolt = Math.max(b.jolt, hit);
+      if (!b.anchored) b.vy = hit * (land < WADE ? L.waterBounce : L.bounce);
+    }
   }
   if (b.y > F.ceiling) {
     b.y = F.ceiling;
     b.vy = Math.min(0, b.vy);
   }
+}
+
+/** Where the bottom of the basket comes to rest: ground, water or the top of a rock. */
+function floorAt(b: Balloon, height: number, things: Obstacles | undefined): number {
+  return Math.max(height < WADE ? AFLOAT : Math.max(0, height) + REST, things ? things.rockUnder(b) : -Infinity);
 }

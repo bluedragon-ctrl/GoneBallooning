@@ -4,6 +4,8 @@ import type { Simulation } from '../sim/simulation';
 import type { Frame } from './frame';
 import { loft, merge, part, type Part } from './geometry';
 import { LIGHT, material } from './stage';
+import { AnchorView } from './anchorView';
+import { LeafView } from './leafView';
 import { VentView } from './ventView';
 
 /** Envelope outline: radius and height. */
@@ -49,7 +51,13 @@ export class BalloonView {
   private readonly light = new THREE.PointLight('#ffa040', 0, 46, 1);
   private readonly vent: VentView;
   private readonly crown = new THREE.Vector3();
+  private readonly anchor: AnchorView;
+  private readonly leaves: LeafView;
   private glow = 0;
+  /** Drawn lean and slow turn; both follow softly. */
+  private leanX = 0;
+  private leanZ = 0;
+  private turning = 1;
 
   constructor(scene: THREE.Scene, private readonly sim: Simulation) {
     this.pilot = new THREE.Mesh(merge([
@@ -70,15 +78,24 @@ export class BalloonView {
     this.group.add(this.body, this.pilot, this.flame, this.light);
     scene.add(this.group);
     this.vent = new VentView(scene, sim);
+    this.anchor = new AnchorView(scene, sim);
+    this.leaves = new LeafView(scene, sim);
   }
 
   update(f: Frame): void {
     const { balloon: b, windHere: w } = this.sim, { group, body, flame } = this;
     group.position.set(f.x - f.origin.x, f.y, f.z - f.origin.z);
-    group.rotation.set(clamp((w.z - b.vz) * 0.012, -0.18, 0.18), 0, clamp((b.vx - w.x) * 0.012, -0.18, 0.18));
+    // the wind leans it, more so when the ground holds the basket; when the basket is braked, the envelope swings on
+    const held = b.landed ? 0.03 : 0.012, soft = Math.min(1, f.dt * 5), wobble = f.calm ? 0 : b.jolt * 0.012 * Math.sin(f.t * 11);
+    this.leanX += (clamp((w.z - b.vz) * held - b.pullZ * 0.025, -0.25, 0.25) - this.leanX) * soft;
+    this.leanZ += (clamp((b.vx - w.x) * held + b.pullX * 0.025, -0.25, 0.25) - this.leanZ) * soft;
+    group.rotation.set(this.leanX, 0, this.leanZ + wobble);
+    this.anchor.update(f);
+    this.leaves.update(f);
     this.crown.set(0, CROWN, 0).applyEuler(group.rotation);
     this.vent.update(f, this.crown.set(this.crown.x + f.x, this.crown.y + f.y, this.crown.z + f.z));
-    body.rotation.y = f.calm ? 0 : f.t * 0.03;
+    this.turning += ((b.landed || f.calm ? 0 : 1) - this.turning) * Math.min(1, f.dt * 2);
+    body.rotation.y += this.turning * f.dt * 0.03;
     const flicker = f.calm ? 1 : 0.85 + 0.15 * Math.sin(f.t * 43) * Math.sin(f.t * 29);
     flame.visible = b.power > 0.02;
     const size = mix(0.3, 1, b.power);

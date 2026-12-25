@@ -1,6 +1,28 @@
 export type PlantKind =
   | 'pine' | 'snowpine' | 'leafy' | 'acacia' | 'shrub' | 'dead' | 'reed' | 'tuft' | 'bloom' | 'rock';
 
+/** Outline of the solid plants at size 1, as in render/plantModels.ts. Branches slow the balloon, trunks and rocks stop it. */
+export interface PlantShape {
+  top: number;
+  /** Widest radius of the branches (or of the rock), and the height at which they begin. */
+  wide: number;
+  from: number;
+  /** Radius of the trunk; 0 for none. */
+  trunk: number;
+  /** Branches narrow evenly to a point; otherwise they are round. */
+  pointed?: boolean;
+}
+
+export const PLANT_SHAPES: Partial<Record<PlantKind, PlantShape>> = {
+  pine: { top: 6.95, wide: 2.1, from: 1.25, trunk: 0.3, pointed: true },
+  snowpine: { top: 6.95, wide: 2.1, from: 1.25, trunk: 0.3, pointed: true },
+  leafy: { top: 5.9, wide: 1.9, from: 2, trunk: 0.25 },
+  acacia: { top: 4.8, wide: 2.4, from: 2.9, trunk: 0.22 },
+  dead: { top: 4.6, wide: 1, from: 1.8, trunk: 0.2 },
+  shrub: { top: 1.15, wide: 1, from: 0, trunk: 0 },
+  rock: { top: 0.95, wide: 1.25, from: 0, trunk: 0 },
+};
+
 export interface PlantEntry {
   kind: PlantKind;
   /** How many per chunk where this biome is pure. */

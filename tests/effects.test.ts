@@ -8,7 +8,7 @@ test('the named effects match the wind that blows, and each of them occurs', () 
   const s = new Simulation(11), seen = new Set<WindEffect>(), w = { x: 0, y: 0, z: 0 }, free = { x: 0, z: 0 };
   s.time = nextTimeAt(0, 14);
   for (let i = 0; i < 30000; i++) {
-    const x = (i % 150) * 60 - 4500, z = Math.floor(i / 150) * 45 - 4500, y = s.land.surface(x, z) + 15 + (i % 4) * 40;
+    const x = (i % 150) * 60 - 4500, z = Math.floor(i / 150) * 45 - 4500, y = s.land.surface(x, z) + (i % 5 ? 15 + (i % 4) * 40 : 2);
     const effects = windEffects(s, x, z, y);
     effects.forEach((e) => seen.add(e));
     s.windAt(x, z, y, w);

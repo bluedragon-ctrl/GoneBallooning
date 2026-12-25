@@ -43,6 +43,11 @@ export class Relief {
     return air;
   }
 
+  /** The ground as this map knows it, a few metres off between its points. */
+  ground(x: number, z: number): number {
+    return this.at(x, z)[0];
+  }
+
   /** How fast sun-warmed air rises at a place, m/s. Never sinks. */
   sunLift(x: number, z: number, y: number, sun: Sun): number {
     const [ground, slopeX, slopeZ] = this.at(x, z);

@@ -43,6 +43,8 @@ export const CFG = {
     liftFull: 25,
     liftNone: 170,
   },
+  /** Close to the ground the wind is calmer: share of it left at the ground, and the height from which it blows fully. */
+  groundCalm: { left: 0.35, top: 15 },
   /** Sun-warmed air that rises over slopes facing the sun. */
   sunLift: {
     /** Fastest rise, m/s: on a steep slope that faces the sun, in the early afternoon under a clear sky. */
@@ -100,7 +102,22 @@ export const CFG = {
     leverHeight: 100,
     /** How fast the difference to the wind dies out, per second. */
     windGrip: 0.55,
-    groundFriction: 2.2,
+  },
+  /** Touching ground, water, trees and rocks. Slowing down is in m/s per second, drag is a share per second. */
+  landing: {
+    /** The heavier (colder) the balloon, the harder the ground holds the basket. */
+    friction: 0.8,
+    /** Even a weightless basket scrapes a little. */
+    scrape: 0.4,
+    anchorGrip: 8,
+    waterDrag: 1,
+    /** Hits slower than soft do not bounce; faster ones give back this share of their speed. */
+    soft: 2,
+    bounce: 0.35,
+    waterBounce: 0.1,
+    /** Drag while the basket is deep in a treetop, and while the envelope brushes one. */
+    branches: 2.5,
+    brush: 0.5,
   },
   /** One map cell of this size holds a camp with this chance. Its smoke rises this fast (m/s), this far above the ground. */
   camps: { cell: 1200, share: 0.5, smokeRise: 4, smokeTop: 190 },

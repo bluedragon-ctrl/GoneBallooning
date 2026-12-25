@@ -11,6 +11,7 @@ Play: https://bluedragon-ctrl.github.io/GoneBallooning/ (published from `main`)
 | W / S | Raise or lower the burner lever; it stays where you set it |
 | Space | Full burner |
 | Shift | Vent |
+| E | Drop or raise the anchor, on the ground |
 | Drag, arrow left / right, wheel | Look around, zoom |
 | C | Change the view: balloon, basket, animals |
 | H | Hide or show the wind panel |

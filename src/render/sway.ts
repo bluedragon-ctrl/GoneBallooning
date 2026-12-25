@@ -75,6 +75,9 @@ export const swaying = (flex: number): SwayMaterial => ({
 });
 
 /** Moves the gusts along. Reads the wind around the balloon, because swaying is only seen close by. */
+/** Plants lean as the wind blows at the height of a treetop; right at the ground it is calmer. */
+const CROWN = 10;
+
 export class Sway {
   private readonly drift = vectors();
   private next = 0;
@@ -101,7 +104,7 @@ export class Sway {
     for (let n = 0; n < FRESH; n++, this.next = (this.next + 1) % (CELLS * CELLS)) {
       const near = (at: number, i: number) => at + mod((i + 0.5) * CELL - at + SPAN / 2, SPAN) - SPAN / 2;
       const x = near(f.x, this.next % CELLS), z = near(f.z, Math.floor(this.next / CELLS));
-      sim.windAt(x, z, sim.land.surface(x, z) + 4, w);
+      sim.windAt(x, z, sim.land.surface(x, z) + CROWN, w);
       data[this.next * 2] = half(clamp(w.x, -60, 60));
       data[this.next * 2 + 1] = half(clamp(w.z, -60, 60));
     }

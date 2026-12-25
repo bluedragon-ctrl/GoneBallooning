@@ -7,6 +7,7 @@ export const WIND_EFFECTS = {
   slopeLift: 'Slope lift',
   slopeSink: 'Slope sink',
   sunLift: 'Sun lift',
+  calm: 'Calm near the ground',
   river: 'Wind river',
 } as const;
 

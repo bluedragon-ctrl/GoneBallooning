@@ -105,7 +105,7 @@ describe('wind', () => {
 });
 
 describe('flight', () => {
-  const calm = { x: 0, y: 0, z: 0 }, flat = () => 0;
+  const calm = { x: 0, y: 0, z: 0 }, flat = { height: () => 0 };
   test('burning climbs, venting sinks, and nothing pushes sideways without wind', () => {
     const b = newBalloon(0, 100, 0);
     for (let i = 0; i < 600; i++) stepFlight(b, { burn: true, vent: false, lever: 0 }, calm, flat, CFG.step);
@@ -132,7 +132,7 @@ describe('flight', () => {
       expect(Math.abs(lever - 0.5)).toBeLessThan(0.2);
       expect(leverPower(lever)).toBeCloseTo(((neutralHeat(y) - CFG.flight.minHeat) * CFG.flight.cool) / CFG.flight.heatUp, 9);
       Object.assign(b, { lever, heat: neutralHeat(y), hovering: false });
-      for (let i = 0; i < 7200; i++) stepFlight(b, idle, calm, () => -50, CFG.step);
+      for (let i = 0; i < 7200; i++) stepFlight(b, idle, calm, { height: () => -50 }, CFG.step);
       expect(b.y).toBeCloseTo(y, 3);
     }
   });
