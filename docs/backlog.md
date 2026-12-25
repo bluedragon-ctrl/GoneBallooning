@@ -77,9 +77,13 @@ Done when filling the journal makes the player want to fly on.
 
 - [ ] **7. Daily wind rhythm.** At night and in the early morning cold air slides down slopes and flows out along valleys, often against the wind above, so a flight can go out at one height and come back at another ("the box"). By day the valley wind turns and blows uphill. Near the ground, dawn and dusk are calm and midday is lively. Builds on the sun and valley code of steps 4 and 6.
 - [ ] **8. Weather that changes the flight.** Each weather affects the winds and how the balloon behaves, for example strong, dramatic winds in a storm. Today weather only scales the wind speed (storm 1.75 times, mist 0.55 times). It has to stay forgiving: bad weather costs time, never the flight. One idea: gusts that spread out ahead of a storm.
-- [ ] **Mist and moving light,** at the user's wish: morning mist that fills the valleys and thins as the sun climbs, mist over cold lakes, cloud shadows crossing the land, sunbeams through gaps, a rainbow after rain, moonlight on the water. Mist and cloud shadows come first, because they change every view and need no new models.
+- [ ] **Mist and moving light,** at the user's wish: cloud shadows crossing the land, sunbeams through gaps, moonlight on the water. Built: low mist over lakes and low land from evening to morning, and haze that glows towards the sun. Cloud shadows come next, because they change every view and need no new models.
 - [ ] **Wind on open ground,** at the user's wish: waves through tall grass, ripples on lakes, blown leaves, seeds and petals. Like all wind cues, they show the simulation's wind at their place.
-- [ ] **Night sky,** at the user's wish: constellations, planets and comets. Today the stars are scattered at random. The looking glass of phase 4 can show them closer. Rare sights belong here too: northern lights and meteor showers.
+- [ ] **Night sky,** at the user's wish: constellations, planets and comets. Today the stars are scattered at random. The looking glass of phase 4 can show them closer. Rare sights belong here too. Built: northern lights on some clear nights over cold land. Still to come: meteor showers, and northern lights mirrored in lakes.
+- [ ] **Rainbow.** A faint arc in clear colour bands opposite the sun, when rain gives way to sun; none after snow. A low sun lifts it high, a high sun puts it below the horizon, where it shows only from the air, and high up it can close to a full circle. It needs dark clouds behind it to show. Rare kinds with the same model: a pale moonbow, and a white fogbow in mist. Pictures for the user first.
+- [ ] **Storm and rain from afar.** Distant lightning: the sky and the soft light brighten briefly, stronger in one direction; soft, rare, and with a setting to turn it off, because flashes can harm some people. Rain curtains: a few large, faint sheets under dark clouds.
+- [x] **Snow over snowy land,** at the user's wish: wherever the land below is white, it snows instead of raining, with a gradual change between the two.
+- [ ] **More frost,** besides the frost at the edges of the picture high up, which is built: pale frost on the ropes, the basket rim and the top of the envelope, and frost lower down in cold land and snowstorms.
 
 Done when morning, noon, night and storm each fly differently, and none of them ends a flight.
 
@@ -96,7 +100,8 @@ Done when a stranger can play for an hour without problems.
 ## After 1.0
 
 - Star rating of photos, and records.
-- New weather: snowing as a weather of its own (today it is only what rain turns into where it is cold), hail, lightning and the like.
+- New weather: snowing as a weather of its own (today it is only what rain turns into where it is cold), hail and the like.
+- **One combined post-processing pass,** only if the weather still lacks something without it: colours by weather, subtle raindrops on the lens, sunbeams through gaps if they cannot be done more cheaply. All in one shader, because the pass itself is the main cost; measure it on a 4K screen, and give it a setting. No bloom, ambient occlusion, depth of field, motion blur or film grain: they cost much or work against the crisp, wide view.
 - Cities, at the user's wish, as a late step after the villages of phase 3. They change what a seed generates, so existing worlds need a thought then.
 - Skipping time while landed. Until then time controls are debug only.
 - **Events in the world,** at the user's wish: larger scenes the player happens to drift over, such as a ship that arrives, loads and leaves, hunters who bring a deer to the village, or, rarely, orcs at a village. They are ambience: no tasks, markers or rewards, and no combat for the player. Needs the villages of phase 3 and the species of phase 4.

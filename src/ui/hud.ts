@@ -82,7 +82,7 @@ export class Hud {
     text('dist', (b.distance / 1000).toFixed(1) + ' km flown');
     text('place', land.nameAt(b.x, b.z));
     const hour = sim.hour, kind = WEATHER[sim.weatherId], two = (n: number) => String(n).padStart(2, '0');
-    const name = land.at(b.x, b.z).warm < 0.22 ? kind.coldName ?? kind.name : kind.name;
+    const name = sim.snow > 0.5 ? kind.coldName ?? kind.name : kind.name;
     text('sky', `${two(Math.floor(hour))}:${two(Math.floor(((hour * 60) % 60) / 10) * 10)}, ${name}`);
     const cam = $('cam'), next = VIEW_BUTTON[rig.view];
     if (cam.ariaLabel !== next) {

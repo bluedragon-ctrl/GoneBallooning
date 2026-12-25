@@ -6,6 +6,7 @@ import type { WeatherState } from '../data/weather';
 import { mix, smooth, TAU } from '../sim/math';
 import { SOUTH, skyPath } from '../sim/sun';
 import { mulberry } from '../sim/random';
+import { GLOW, setHaze } from './haze';
 import { LIGHT, SKY_RADIUS } from './stage';
 
 const STARS = SKY_RADIUS * 0.97, DISCS = SKY_RADIUS * 0.95; // sun and moon in front of the stars
@@ -18,6 +19,8 @@ export class Sky {
   /** Current colours; the horizon is also the colour of the haze. */
   readonly tone = Object.fromEntries(COLOURS.map((c) => [c, new THREE.Color()])) as Record<ColourName, THREE.Color>;
   daylight = 1;
+  /** How clearly the stars show, 0 to 1. */
+  starlight = 0;
   private readonly group = new THREE.Group();
   private readonly hemi = new THREE.HemisphereLight('#ffffff', '#7d7a63', 1);
   private readonly sun = new SunLight('#ffffff', 1);
@@ -25,6 +28,8 @@ export class Sky {
   private readonly lightDir = new THREE.Vector3(0, 1, 0);
   private readonly grey = new THREE.Color();
   private readonly glow = new THREE.Color();
+  /** Low mist is paler than the haze. */
+  private readonly mist = new THREE.Color();
   /** 0 = open sky, 1 = nothing but haze overhead. */
   private readonly closed = { value: 0 };
   private readonly stars: THREE.Points<THREE.BufferGeometry, THREE.PointsMaterial>;
@@ -90,17 +95,23 @@ export class Sky {
     hemi.color.copy(tone.above);
     hemi.groundColor.copy(tone.below);
     hemi.intensity = LIGHT * mix(a.softPower, b.softPower, k) * (1 - dark * 0.22);
-    this.glow.copy(tone.light).multiplyScalar((1 - dark) * (1 - closed) * (up ? 0.9 : 0.16));
+    this.glow.copy(tone.light).multiplyScalar((1 - dark) * (1 - closed) * (up ? 0.9 : 0.16) * smooth(0, 0.06, Math.sin(p * Math.PI))); // none while sun and moon take turns
+    setHaze(sunDir, this.glow, this.mist.copy(tone.horizon).lerp(tone.above, 0.4), hour, weather);
     this.sunDisc.visible = up;
     this.moonDisc.visible = !up;
     const d = up ? this.sunDisc : this.moonDisc;
     d.position.copy(sunDir).multiplyScalar(DISCS);
     d.lookAt(this.group.position);
     d.material.opacity = smooth(0, 0.1, sunDir.y) * (1 - dark) * (1 - closed);
-    this.stars.material.opacity = (1 - this.daylight) * (1 - dark * 0.95) * (1 - closed);
+    this.stars.material.opacity = this.starlight = (1 - this.daylight) * (1 - dark * 0.95) * (1 - closed);
     this.fog.color.copy(tone.horizon);
     this.fog.far = Math.min((CFG.world.view - 90) * weather.fog, seen - 90); // a shorter view does not thicken mist and rain
     this.fog.near = this.fog.far * mix(0.05, 0.2, weather.fog);
+  }
+
+  /** Colours the soft light from above by a share, until the next update. */
+  shineOnLand(color: THREE.Color, share: number): void {
+    this.hemi.color.lerp(color, share);
   }
 
   /** Keeps the sky around the camera. */
@@ -131,12 +142,12 @@ export class Sky {
       side: THREE.BackSide, depthWrite: false, depthTest: false,
       vertexShader: 'attribute vec3 face;varying vec3 f;void main(){f=face;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
       fragmentShader: `varying vec3 f;uniform vec3 top,mid,hor,sun,glow;uniform float closed;
+        ${GLOW}
         void main(){
           vec3 c=mix(hor,mid,smoothstep(.03,.24,f.y));
           c=mix(c,top,smoothstep(.2,.75,f.y));
           c=mix(c,hor,closed);
-          float d=max(dot(f,sun),0.);
-          c+=glow*(pow(d,5.)*.35+pow(d,40.)*.4);
+          c+=glowAround(f,sun,glow);
           gl_FragColor=vec4(c,1.);
         }`,
     }));

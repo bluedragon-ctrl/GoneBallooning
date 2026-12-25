@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { CFG } from '../config';
+import { installHaze } from './haze';
 import { installSoftShadows } from './softShadows';
 
 /*
@@ -29,13 +30,14 @@ export const material = lambert(), plantMaterial = lambert(), crowdMaterial = la
 /** For parts of crowds that shine. */
 export const crowdShine = new THREE.MeshBasicMaterial({ vertexColors: true });
 /** Light in the air. Each kind gets one of its own, because its strength changes. */
-export const airLight = (color: string) => new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending });
+export const airLight = (color: string) => Object.assign(new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }), { defines: { LIGHT_IN_AIR: '' } });
 
 export function createStage(canvas: HTMLCanvasElement): Stage {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
   renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
   renderer.shadowMap.enabled = true;
   installSoftShadows();
+  installHaze();
   const scene = new THREE.Scene(), fog = new THREE.Fog('#ffd9a6', 200, 1000);
   scene.fog = fog;
   const camera = new THREE.PerspectiveCamera(50, 1, 0.3, SKY_RADIUS * 1.1);

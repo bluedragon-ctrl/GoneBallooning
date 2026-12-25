@@ -5,6 +5,7 @@ import { mix } from '../sim/math';
 import { Stream } from '../sim/random';
 import type { Simulation } from '../sim/simulation';
 import { AnimalView } from './animalView';
+import { AuroraView } from './auroraView';
 import { BalloonView } from './balloonView';
 import { BirdView } from './birdView';
 import { ButterflyView } from './butterflyView';
@@ -32,6 +33,7 @@ export class WorldView {
   readonly chunks: Chunks;
   readonly origin: Origin = { x: 0, z: 0 };
   private readonly sky: Sky;
+  private readonly aurora: AuroraView;
   private readonly weather: WeatherView;
   private readonly streaks: Streaks;
   private readonly rivers: RiverView;
@@ -57,6 +59,7 @@ export class WorldView {
   constructor(private readonly stage: Stage, private readonly sim: Simulation, calm: boolean, reach: number = CFG.world.view, shadows: Shadows = 'medium') {
     const { scene, camera, fog } = stage, b = sim.balloon;
     this.sky = new Sky(scene, fog);
+    this.aurora = new AuroraView(scene, sim);
     this.useShadows(shadows);
     this.chunks = new Chunks(scene, sim.land, sim.plants, new Stream(sim.seed, 'terrain'), this.origin);
     this.weather = new WeatherView(scene, sim);
@@ -146,6 +149,7 @@ export class WorldView {
     rig.update(f);
     this.balloon.pilot.visible = rig.view !== 'basket';
     sky.follow(stage.camera);
+    this.aurora.update(f, stage.camera, sky);
     this.weather.update(f, rig.eye, stage.camera, sky);
     this.streaks.update(f, rig.eye);
     this.rivers.update(f, rig.eye, sky);
