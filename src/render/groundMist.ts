@@ -1,0 +1,117 @@
+import * as THREE from 'three';
+import { BIOMES } from '../data/biomes';
+import type { Land } from '../sim/land';
+import { mod } from '../sim/math';
+import type { Frame } from './frame';
+
+/** The map has CELLS by CELLS points and wraps around. It is wider than the farthest view to both sides. */
+export const CELLS = 64, CELL = 80;
+export const SPAN = CELLS * CELL;
+/** The mist lies level with the mean height of the ground this many points around, so it fills hollows and hills stand out. */
+const AROUND = 2, SHARE = 1 / (2 * AROUND + 1) ** 2;
+/** Map points looked at per frame. Land is measured only for those that came into reach. */
+const FRESH = 64;
+
+/** Materials copy textures among their uniforms. This one stays shared, so an update reaches them all. */
+class SharedTexture extends THREE.DataTexture {
+  override clone(): this {
+    return this;
+  }
+}
+
+const map = new SharedTexture(new Uint16Array(CELLS * CELLS * 2), CELLS, CELLS, THREE.RGFormat, THREE.HalfFloatType);
+map.wrapS = map.wrapT = THREE.RepeatWrapping;
+map.magFilter = map.minFilter = THREE.LinearFilter;
+
+/** What the haze shader reads, see haze.ts. Plain objects for the same reason as there. */
+export const groundMist = {
+  /** At each place, the height where the mist lies, and how thick it is there: 1 = as over lakes. */
+  map,
+  /** Turns drawn positions into places on the map. */
+  origin: { x: 0, y: 0 },
+  /** The same two numbers as in the map, at the eye. */
+  eye: { x: 0, y: 1 },
+};
+
+/** Height of the mist and its strength at one place, before they are evened out. In most biomes it lies at water level. */
+export function mistOn(land: Land, x: number, z: number): [level: number, strength: number] {
+  const l = land.at(x, z);
+  let level = 0, strength = 0;
+  BIOMES.forEach(({ mist }, k) => {
+    if (mist) level += l.biome[k] * Math.max(0, l.h);
+    strength += l.biome[k] * (mist ?? 1);
+  });
+  return [level, strength];
+}
+
+/** Keeps the map of low mist around the balloon. */
+export class GroundMist {
+  /** Which place each point was measured at, and what was found there. */
+  private readonly atX = new Float64Array(CELLS * CELLS).fill(NaN);
+  private readonly atZ = new Float64Array(CELLS * CELLS).fill(NaN);
+  private readonly found = new Float32Array(CELLS * CELLS * 2);
+  /** The same, evened out. */
+  private readonly even = new Float32Array(CELLS * CELLS * 2);
+  private next = 0;
+
+  constructor(private readonly land: Land) {}
+
+  /** Works out the whole map at once, at the start and after a jump. */
+  fill(x: number, z: number): void {
+    for (let n = 0; n < CELLS * CELLS; n++) this.measure(n, x, z);
+    for (let n = 0; n < CELLS * CELLS; n++) this.smooth(n);
+    map.needsUpdate = true;
+  }
+
+  update(f: Frame, eye: { x: number; z: number }): void {
+    let changed = false;
+    for (let i = 0; i < FRESH; i++, this.next = (this.next + 1) % (CELLS * CELLS)) {
+      this.measure(this.next, f.x, f.z);
+      changed = this.smooth(this.next) || changed;
+    }
+    if (changed) map.needsUpdate = true;
+    groundMist.origin.x = mod(f.origin.x, SPAN);
+    groundMist.origin.y = mod(f.origin.z, SPAN);
+    this.at(eye.x, eye.z, groundMist.eye);
+  }
+
+  /** Height and strength at a place, blended between the points just as the graphics card does it. */
+  at(x: number, z: number, out: { x: number; y: number }): void {
+    const { even } = this, a = x / CELL - 0.5, b = z / CELL - 0.5, i = Math.floor(a), j = Math.floor(b), u = a - i, v = b - j;
+    out.x = out.y = 0;
+    for (let q = 0; q < 2; q++) for (let p = 0; p < 2; p++) {
+      const n = 2 * (mod(j + q, CELLS) * CELLS + mod(i + p, CELLS)), k = (p ? u : 1 - u) * (q ? v : 1 - v);
+      out.x += even[n] * k;
+      out.y += even[n + 1] * k;
+    }
+  }
+
+  /** Each point stands for the place nearest to the balloon among all that share it. */
+  private measure(n: number, aroundX: number, aroundZ: number): void {
+    const near = (at: number, i: number) => (i + 0.5 + CELLS * Math.round((at / CELL - i - 0.5) / CELLS)) * CELL;
+    const x = near(aroundX, n % CELLS), z = near(aroundZ, Math.floor(n / CELLS));
+    if (x === this.atX[n] && z === this.atZ[n]) return;
+    this.atX[n] = x;
+    this.atZ[n] = z;
+    this.found.set(mistOn(this.land, x, z), n * 2);
+  }
+
+  /** Returns whether the point changed. */
+  private smooth(n: number): boolean {
+    const { found, even } = this, i = n % CELLS, j = Math.floor(n / CELLS), data = map.image.data as Uint16Array;
+    let level = 0, strength = 0;
+    for (let b = -AROUND; b <= AROUND; b++) for (let a = -AROUND; a <= AROUND; a++) {
+      const m = 2 * (((j + b + CELLS) % CELLS) * CELLS + ((i + a + CELLS) % CELLS));
+      level += found[m];
+      strength += found[m + 1];
+    }
+    level = Math.fround(level * SHARE);
+    strength = Math.fround(strength * SHARE);
+    if (level === even[n * 2] && strength === even[n * 2 + 1]) return false;
+    even[n * 2] = level;
+    even[n * 2 + 1] = strength;
+    data[n * 2] = THREE.DataUtils.toHalfFloat(level);
+    data[n * 2 + 1] = THREE.DataUtils.toHalfFloat(strength);
+    return true;
+  }
+}

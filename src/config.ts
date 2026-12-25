@@ -120,7 +120,7 @@ export const CFG = {
     full: 3,
     thinning: 7,
     over: 10,
-    /** Per metre, at water level. */
+    /** Per metre, where it lies: at water level, or on the ground in biomes with a `mist` of their own. */
     density: 0.02,
     /** Metres of height over which it thins to about a third. */
     depth: 12,

@@ -96,6 +96,8 @@ export interface Biome extends Cover {
   ground: readonly [string, string];
   /** Splits the land into patches with a cover and a ground of their own. */
   patches?: Patches;
+  /** Low mist lies on the ground here instead of at water level, and is this many times as thick as over lakes. */
+  mist?: number;
   /** How well northern lights show from here, 0 (left out) to 1. Below about 0.45 only the strong ones do. */
   north?: number;
 }
@@ -128,7 +130,7 @@ export const BIOMES: readonly Biome[] = [
     herds: HERDS.meadow,
   },
   {
-    name: 'Wild wood', at: [0.64, 0.68], hill: 13, ground: ['#466838', '#3a5832'],
+    name: 'Wild wood', at: [0.64, 0.68], hill: 13, ground: ['#466838', '#3a5832'], mist: 1.6,
     big: [
       { ...p('beech', 250, 0.8, 1.2, LEAVES), instead: p('lime', 0, 0.75, 1.2, LEAVES) }, p('lime', 48, 0.75, 1.15, LEAVES), p('copper', 3, 0.85, 1.15), { ...p('cherry', 45, 0.75, 1.1), edge: true },
       p('elder', 1.6, 0.85, 1.05), p('fallen', 3, 0.7, 1.1), p('rock', 5, 0.5, 1.7),
@@ -138,7 +140,7 @@ export const BIOMES: readonly Biome[] = [
     herds: HERDS.wild,
   },
   {
-    name: 'Pine forest', at: [0.32, 0.7], hill: 18, ground: ['#55733f', '#456339'], north: 0.3,
+    name: 'Pine forest', at: [0.32, 0.7], hill: 18, ground: ['#55733f', '#456339'], mist: 1.6, north: 0.3,
     big: [
       { ...p('spruce', 205, 0.7, 1.2, LEAVES), company: 2 }, p('pine', 40, 0.9, 1.6), { ...p('spruce', 45, 0.35, 0.55), edge: true }, { ...p('scots', 36, 0.8, 1.1), rise: true }, p('scots', 3, 0.85, 1.1),
       p('leafy', 5, 0.8, 1.2, ['#8fa544']), p('boulder', 13, 0.5, 2.1),
@@ -148,7 +150,7 @@ export const BIOMES: readonly Biome[] = [
     herds: HERDS.pine,
   },
   {
-    name: 'Heath', at: [0.33, 0.3], hill: 16, ground: ['#956a83', '#77704c'],
+    name: 'Heath', at: [0.33, 0.3], hill: 16, ground: ['#956a83', '#77704c'], mist: 1.3,
     // blooming heather, old heather and golden grass
     patches: { size: 190, levels: [0.02, -0.3], grounds: [['#8a6581', '#7a5774'], ['#77704d', '#676242'], ['#ab9a5b', '#998d51']] },
     big: [{ ...p('gorse', 150, 0.6, 1.25), grove: true }, p('gorse', 5, 0.6, 1.1), { ...p('granite', 45, 0.5, 2.2), rise: true }, p('granite', 9, 0.4, 1.5), { ...p('graniteStack', 5, 0.7, 1.35), rise: true }, { ...p('windPine', 6, 0.75, 1.1), rise: true, leans: true }],

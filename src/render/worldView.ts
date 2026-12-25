@@ -15,6 +15,7 @@ import { Chunks } from './chunks';
 import { Flocks } from './flocks';
 import type { Frame, Origin } from './frame';
 import { FrostView } from './frostView';
+import { GroundMist } from './groundMist';
 import { LandmarkView } from './landmarkView';
 import { Sky } from './sky';
 import { RiverView } from './riverView';
@@ -50,6 +51,7 @@ export class WorldView {
   private readonly wisps: Wisps;
   private readonly sway: Sway;
   private readonly frost: FrostView;
+  private readonly mist: GroundMist;
   private readonly waterBase = new THREE.Color('#4fa3a8');
   private readonly frame: Frame;
   private count = 0;
@@ -78,6 +80,7 @@ export class WorldView {
     this.wisps = new Wisps(scene, sim);
     this.sway = new Sway(sim);
     this.frost = new FrostView(scene, sim);
+    this.mist = new GroundMist(sim.land);
     this.rig = new CameraRig(camera, sim);
     this.frame = { dt: 0, t: 0, gameDt: 0, alpha: 1, x: b.x, y: b.y, z: b.z, dx: 0, dz: 0, origin: this.origin, daylight: 1, reach, calm };
     this.seen = reach;
@@ -107,6 +110,7 @@ export class WorldView {
     Object.assign(this.frame, { x: b.x, y: b.y, z: b.z });
     this.recentre();
     this.chunks.grow(b.x, b.z, Infinity, this.frame.reach);
+    this.mist.fill(b.x, b.z);
     this.seen = this.frame.reach;
     this.rig.cut();
   }
@@ -147,6 +151,7 @@ export class WorldView {
     this.starlings.update(f);
     this.wisps.update(f);
     rig.update(f);
+    this.mist.update(f, rig.eye);
     this.balloon.pilot.visible = rig.view !== 'basket';
     sky.follow(stage.camera);
     this.aurora.update(f, stage.camera, sky);
