@@ -14,6 +14,7 @@ The user decides what gets built. Before any code, offer a short list with, for 
 A good idea
 - has an outline no other landmark has: needle, block, bow, dome, comb, cross. Squint test: black on white and 30 pixels tall, is it still clear what it is?
 - belongs to its biome, and each biome keeps at least one common kind;
+- is medieval fantasy, never modern, if it is a building: stone, timber, plaster and tiled roofs; no concrete, steel, large glass or machines (decided by the user);
 - is grounded if common. Wonders are rare or legendary.
 
 | Rarity | About one per | Meant for |
