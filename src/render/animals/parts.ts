@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { loft, part, type Part, type Ring, type Triple } from '../geometry';
+import { loft, merge, part, type Part, type Ring, type Triple } from '../geometry';
 
 /*
  * What all animals are built from. A new animal is a function that returns a Shape, in the file of its kind (hoofed, beasts,
@@ -27,6 +27,22 @@ export const ball = (r: number, c: string, at: Triple, scale?: Triple, detail = 
 /** The same parts for the left and the right side. */
 export const both = (f: (z: number) => Part[]) => [-1, 1].flatMap(f);
 export const EYE = '#20110f';
+/** Four legs at height y, each pair given by x and half the distance between its legs. alike: the back ones look like the front ones. */
+export const fourLegs = (y: number, front: readonly [number, number], back: readonly [number, number], alike = false): { at: Triple; back: boolean }[] =>
+  [front, back].flatMap(([x, z], i) => [z, -z].map((side) => ({ at: [x, y, side] as Triple, back: !!i && !alike })));
+
+/** Two wings that beat, made from one that spreads along +z from its shoulder. */
+export function wingPair(wing: Part[], [x, y, z]: Triple): THREE.Mesh[] {
+  const g = merge(wing);
+  return [1, -1].map((side) => {
+    const m = new THREE.Mesh(g);
+    m.position.set(x, y, side * z);
+    m.scale.z = side;
+    return m;
+  });
+}
+/** Lifts both wings by this angle. */
+export const beat = (wings: readonly THREE.Mesh[], up: number) => wings.forEach((m, i) => { m.rotation.x = i ? up : -up; });
 
 /** A flat wing from the shoulder outwards: chords with [span, front x, back x, y]. Drawn from both sides. */
 export function wing(s: number, chords: readonly (readonly [number, number, number, number])[], color: string): Part {

@@ -5,7 +5,7 @@ import { SKY } from '../data/sky';
 import type { WeatherState } from '../data/weather';
 import { mix, smooth, TAU } from '../sim/math';
 import { SOUTH, skyPath } from '../sim/sun';
-import { modelRandom } from './geometry';
+import { mulberry } from '../sim/random';
 import { LIGHT, SKY_RADIUS } from './stage';
 
 const STARS = SKY_RADIUS * 0.97, DISCS = SKY_RADIUS * 0.95; // sun and moon in front of the stars
@@ -39,9 +39,9 @@ export class Sky {
     scene.add(this.hemi, sun, this.group);
     this.group.add(this.dome());
 
-    const pos: number[] = [];
+    const pos: number[] = [], random = mulberry(12);
     for (let i = 0; i < 900; i++) {
-      const y = modelRandom(), a = modelRandom() * TAU, r = Math.sqrt(1 - y * y);
+      const y = random(), a = random() * TAU, r = Math.sqrt(1 - y * y);
       pos.push(Math.cos(a) * r * STARS, y * STARS, Math.sin(a) * r * STARS);
     }
     const g = new THREE.BufferGeometry();

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { BodyKind, Species } from '../../data/animals';
 import { merge, type Part } from '../geometry';
-import { material } from '../stage';
+import { crowdMaterial } from '../stage';
 import { bear, fox, hare } from './beasts';
 import { crane, stork } from './birds';
 import { antlered, grovewalker, livingTree, moonHare } from './giants';
@@ -30,9 +30,7 @@ const cache = new Map<string, THREE.BufferGeometry>();
 function mesh(key: string, parts: () => Part[]): THREE.Mesh {
   let g = cache.get(key);
   if (!g) cache.set(key, (g = merge(parts())));
-  const m = new THREE.Mesh(g, material);
-  m.castShadow = m.receiveShadow = true;
-  return m;
+  return new THREE.Mesh(g, crowdMaterial);
 }
 
 export const buildAnimal = (id: string, s: Species): AnimalModel => {
@@ -80,8 +78,9 @@ function hareModel(id: string, { coat = '', glows }: Species): AnimalModel {
   return { ...sits, leap: leaps.body, glow };
 }
 
+let tree: ReturnType<typeof livingTree> | undefined;
 function treeModel(id: string): AnimalModel {
-  const shape = livingTree(), m = assemble(id, () => shape), asleep = mesh(id + ' asleep', () => shape.asleep);
+  const shape = (tree ??= livingTree()), m = assemble(id, () => shape), asleep = mesh(id + ' asleep', () => shape.asleep);
   const arms = shape.arms.map(({ at, parts }, i) => {
     const a = mesh(id + ' arm ' + i, () => parts);
     a.position.set(...at);

@@ -1,9 +1,10 @@
 import * as THREE from 'three';
 import { CFG } from '../config';
 import { mix, mod, smooth } from '../sim/math';
+import { mulberry } from '../sim/random';
 import type { Simulation } from '../sim/simulation';
 import { airOpacity, type Frame } from './frame';
-import { merge, modelRandom, part } from './geometry';
+import { merge, part } from './geometry';
 import type { Sky } from './sky';
 
 /** Clouds fill a square this far to each side, with 16 of them per square km. A shorter view keeps fewer, equally dense. */
@@ -11,7 +12,7 @@ const MOST = CFG.world.view, CLOUDS = Math.round((MOST / 500) ** 2 * 16), SHAPES
 const DROPS = 1700, BOX_W = 90, BOX_H = 60;
 /** The wind at a cloud is worked out again after this many frames, a few clouds at a time. */
 const FRESH = 8;
-const between = (a: number, b: number) => a + modelRandom() * (b - a);
+const random = mulberry(13), between = (a: number, b: number) => a + random() * (b - a);
 
 interface Cloud {
   mesh: THREE.InstancedMesh;
@@ -48,7 +49,7 @@ export class WeatherView {
 
   constructor(scene: THREE.Scene, private readonly sim: Simulation) {
     for (let k = 0; k < SHAPES; k++) {
-      const n = 4 + Math.floor(modelRandom() * 2); // the thick end leads
+      const n = 4 + Math.floor(random() * 2); // the thick end leads
       const mesh = new THREE.InstancedMesh(merge(Array.from({ length: n }, (_, j) =>
         part(new THREE.IcosahedronGeometry(between(5.5, 8) * mix(0.35, 1, Math.min(1, j / (n - 2))), 1), '#fff6ea', {
           at: [(j - n / 2) * 5, between(-0.6, 1.2), between(-3.2, 3.2)], scale: [1, 0.6, 0.9], jitter: 0.5, id: j, vary: 0.05,

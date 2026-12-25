@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { PlantKind } from '../data/biomes';
 import { TAU } from '../sim/math';
-import { loft, merge, part, type Part, type Ring, type Triple } from './geometry';
+import { leaves, loft, merge, part, type Part, type Ring, type Triple } from './geometry';
 
 const cone = (r: number, h: number, y: number, c: string, i = 0, n = 7) =>
   part(new THREE.ConeGeometry(r, h, n), c, { at: [0, y, 0], rot: [0, i * 0.7, 0], jitter: 0.1, id: i, vary: 0.14 });
@@ -27,8 +27,6 @@ type Tones = readonly [low: string, mid: string, top: string];
 const GREEN: Tones = ['#2f5a30', '#3c6d36', '#4f8440'], MOSSY: Tones = ['#34552b', '#48702f', '#628a3a'], COPPER: Tones = ['#4a2430', '#64303a', '#7d4044'], LIME: Tones = ['#4c7a33', '#639440', '#82ae4e'];
 const round = <T>(n: number, make: (a: number, i: number) => T) => Array.from({ length: n }, (_, i) => make((i / n) * TAU, i));
 const cos = Math.cos, sin = Math.sin;
-const leaves = (at: Triple, wide: number, tall: number, color: string, detail = 1) =>
-  part(new THREE.IcosahedronGeometry(1, detail), color, { at, scale: [wide, tall, wide], jitter: 0.09, id: at[0] * 3 + at[1] + at[2] * 5, vary: 0.2 });
 /** From afar: a trunk of three sides and two tiers of leaves. Tens of thousands of these are drawn at once. */
 const farTree = (t: Tones, trunk: number, foot: string, low: readonly [y: number, wide: number, tall: number], up: readonly [y: number, wide: number, tall: number]) =>
   [part(new THREE.CylinderGeometry(trunk * 0.7, trunk, low[0], 3, 1, true), foot, { at: [0, low[0] / 2, 0] }), leaves([0, low[0], 0], low[1], low[2], t[0], 0), leaves([0, up[0], 0], up[1], up[2], t[2], 0)];

@@ -9,6 +9,10 @@ export const smooth = (a: number, b: number, v: number) => {
 export const turn = (a: number, b: number, k: number) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * k;
 export const mod = (a: number, n: number) => ((a % n) + n) % n;
 
+/** The n of them closest to a place, closest first. */
+export const nearest = <T extends { x: number; z: number }>(all: readonly T[], to: { x: number; z: number }, n: number): T[] =>
+  [...all].sort((a, b) => Math.hypot(a.x - to.x, a.z - to.z) - Math.hypot(b.x - to.x, b.z - to.z)).slice(0, n);
+
 /** All cells of a square grid that a square around (x, z) touches, reach to each side. */
 export function cellsWithin(x: number, z: number, reach: number, size: number): [number, number][] {
   const out: [number, number][] = [], i1 = Math.floor((x + reach) / size), j1 = Math.floor((z + reach) / size);

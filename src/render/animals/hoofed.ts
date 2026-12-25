@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { part, type Triple } from '../geometry';
-import { ball, both, EYE, tube, type Shape } from './parts';
+import { ball, both, EYE, fourLegs, tube, type Shape } from './parts';
 
 /** Neck and head are drawn a little shorter than they are written. */
 export function deer({ coat, antlers, marked }: { coat: string; antlers?: boolean; marked?: boolean }): Shape {
@@ -28,7 +28,7 @@ export function deer({ coat, antlers, marked }: { coat: string; antlers?: boolea
         ] : []),
       ]),
     ],
-    legs: ([[0.58, 0.17], [0.58, -0.17], [-0.66, 0.17], [-0.66, -0.17]] as const).map(([x, z]) => ({ at: [x, 1.24, z], back: x < 0 })),
+    legs: fourLegs(1.24, [0.58, 0.17], [-0.66, 0.17]),
     leg: (back) => [
       tube(back ? [[-0.02, 0.12, 0.2], [0.06, -0.3, 0.12], [-0.13, -0.66, 0.06], [-0.04, -1.12, 0.05]] : [[0, 0.08, 0.15], [0.03, -0.34, 0.085], [0, -0.62, 0.06], [0, -1.12, 0.048]], coat, 5),
       part(new THREE.CylinderGeometry(0.055, 0.08, 0.13, 5), hoof, { at: [back ? -0.02 : 0.02, -1.17, 0] }),
@@ -60,7 +60,7 @@ export function horse({ coat, mane, marked }: Coat): Shape {
         ball(0.042, EYE, [0.72, 0.97, z * 0.155]), ball(0.025, EYE, [1.24, 0.47, z * 0.06]),
       ]),
     ],
-    leg, legs: ([[0.64, 1], [0.64, -1], [-0.76, 1], [-0.76, -1]] as const).map(([x, z]) => ({ at: [x, 1.44, z * 0.2], back: x < 0 })),
+    leg, legs: fourLegs(1.44, [0.64, 0.2], [-0.76, 0.2]),
   };
 }
 
@@ -77,7 +77,7 @@ export const sheep = (fleece: string, face: string): Shape => ({
     ...both((z) => [part(new THREE.ConeGeometry(0.065, 0.26, 4), face, { at: [0.12, 0.2, z * 0.25], rot: [z * 1.9, 0, 0] }), ball(0.028, '#f1d98a', [0.3, 0.19, z * 0.12])]),
   ],
   leg: () => [tube([[0, 0, 0.085], [0, -0.55, 0.06]], face, 5)],
-  legs: ([[0.36, 0.2], [0.36, -0.2], [-0.4, 0.2], [-0.4, -0.2]] as const).map(([x, z]) => ({ at: [x, 0.55, z], back: false })),
+  legs: fourLegs(0.55, [0.36, 0.2], [-0.4, 0.2], true),
 });
 
 export const boar = (coat: string, piglet: boolean): Shape => ({
@@ -98,6 +98,6 @@ export const boar = (coat: string, piglet: boolean): Shape => ({
       ...(piglet ? [] : [tube([[0.56, -0.32, 0.045, z * 0.1], [0.64, -0.26, 0.04, z * 0.19], [0.62, -0.08, 0.008, z * 0.22]], '#f7efdc', 4)]),
     ]),
   ],
-  legs: ([[0.42, 0.2], [0.42, -0.2], [-0.56, 0.18], [-0.56, -0.18]] as const).map(([x, z]) => ({ at: [x, 0.66, z], back: x < 0 })),
+  legs: fourLegs(0.66, [0.42, 0.2], [-0.56, 0.18]),
   leg: (b) => [tube([[0, 0.1, b ? 0.2 : 0.17], [b ? -0.06 : 0, -0.28, 0.085], [0, -0.58, 0.06]], piglet ? coat : '#46342b', 5), part(new THREE.CylinderGeometry(0.05, 0.075, 0.1, 5), '#241a17', { at: [0.02, -0.61, 0] })],
 });

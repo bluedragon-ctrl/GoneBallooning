@@ -26,6 +26,10 @@ const lambert = () => new THREE.MeshLambertMaterial({ vertexColors: true });
  * own, and with one material for all, three.js would look the shader up again whenever they take turns.
  */
 export const material = lambert(), plantMaterial = lambert(), crowdMaterial = lambert();
+/** For parts of crowds that shine. */
+export const crowdShine = new THREE.MeshBasicMaterial({ vertexColors: true });
+/** Light in the air. Each kind gets one of its own, because its strength changes. */
+export const airLight = (color: string) => new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending });
 
 export function createStage(canvas: HTMLCanvasElement): Stage {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
