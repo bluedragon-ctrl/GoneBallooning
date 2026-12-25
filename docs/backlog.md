@@ -81,6 +81,11 @@ Done when a stranger can play for an hour without problems.
 - New weather: snowing as a weather of its own (today it is only what rain turns into where it is cold), hail, lightning and the like.
 - Cities, at the user's wish, as a late step after the villages of phase 3. They change what a seed generates, so existing worlds need a thought then.
 - Skipping time while landed. Until then time controls are debug only.
+- **Events in the world,** at the user's wish: larger scenes the player happens to drift over, such as a ship that arrives, loads and leaves, hunters who bring a deer to the village, or, rarely, orcs at a village. They are ambience: no tasks, markers or rewards, and no combat for the player. Needs the villages of phase 3 and the species of phase 4.
+  - Each event is looked up from a timetable, not played out: who is where follows from the seed, the place and `sim.time`. So the player can arrive at any moment of it, and saves and skipped time need nothing extra.
+  - First the ship, as a test: it shuttles between two jetties on one lake, so it never has to appear or vanish in view. A lake without a good route gets no ship. Then the hunters, and the orcs last.
+  - Everyday events repeat all day; rare ones last long and leave traces. Each needs a sign that shows from afar, such as sails, smoke or torches.
+  - Still open: how dark the orcs may get, and whether people do more than look up and wave.
 
 ## Not scheduled
 
