@@ -37,14 +37,15 @@ Done when someone new can open the link, fly to a landmark and land there withou
 - [ ] **More plants.** The larger world needs more to discover, at the user's wish: this and the next steps, and the species of phase 4, matter more than new mechanics.
 - [ ] **More landmarks.**
 - [ ] **Waterfalls,** at the user's wish, where rivers run through mountains. All water lies at height 0 today, so rivers first have to be able to drop from one level to another.
-- [ ] **Villages,** as small biomes.
+- [ ] **Villages,** as small biomes. They look lived in before any people exist: chimney smoke in the morning, windows lit at dusk that go out one by one, washing on lines, turning windmills.
 
 Done when every biome feels distinct and something interesting is usually in sight. Changes to what a seed generates belong in phases 2 and 3, so that worlds stay stable afterwards.
 
 ## Phase 4: animals
 
-- [ ] **Species system,** driven by data: biome, hour, weather, herd size, behaviour, shyness, rarity.
+- [ ] **Species system,** driven by data: biome, hour, weather, herd size, behaviour, shyness, rarity. Animals follow the day and the weather: herds go to water at dusk and lie down at night, birds return to their roosts in the evening, and rain sends animals under trees.
 - [ ] **Many more species,** from common to very rare, some of them fantasy.
+- [ ] **Small surprises,** at the user's wish: geese that fly beside the basket for a while, a small bird that rests on its rim, a flock bursting from a tree, fish rings, fireflies over a marsh, and rarely a huge back rising in a large lake.
 - [ ] **Looking glass,** at the user's wish: a close look at distant animals and landmarks from the basket. The photo mode of phase 5 can build on its aim and zoom.
 
 Done when each biome has its own animals and a rare sighting feels special.
@@ -61,14 +62,16 @@ Done when filling the journal makes the player want to fly on.
 
 - [ ] **7. Daily wind rhythm.** At night and in the early morning cold air slides down slopes and flows out along valleys, often against the wind above, so a flight can go out at one height and come back at another ("the box"). By day the valley wind turns and blows uphill. Near the ground, dawn and dusk are calm and midday is lively. Builds on the sun and valley code of steps 4 and 6.
 - [ ] **8. Weather that changes the flight.** Each weather affects the winds and how the balloon behaves, for example strong, dramatic winds in a storm. Today weather only scales the wind speed (storm 1.75 times, mist 0.55 times). It has to stay forgiving: bad weather costs time, never the flight. One idea: gusts that spread out ahead of a storm.
-- [ ] **Night sky,** at the user's wish: constellations, planets and comets. Today the stars are scattered at random. The looking glass of phase 4 can show them closer.
+- [ ] **Mist and moving light,** at the user's wish: morning mist that fills the valleys and thins as the sun climbs, mist over cold lakes, cloud shadows crossing the land, sunbeams through gaps, a rainbow after rain, moonlight on the water. Mist and cloud shadows come first, because they change every view and need no new models.
+- [ ] **Wind on open ground,** at the user's wish: waves through tall grass, ripples on lakes, blown leaves, seeds and petals. Like all wind cues, they show the simulation's wind at their place.
+- [ ] **Night sky,** at the user's wish: constellations, planets and comets. Today the stars are scattered at random. The looking glass of phase 4 can show them closer. Rare sights belong here too: northern lights and meteor showers.
 
 Done when morning, noon, night and storm each fly differently, and none of them ends a flight.
 
 ## Phase 7: release 1.0
 
 - [ ] **Music.** The user provides the tracks as OGG files. They will be publicly downloadable, so their licence has to allow that.
-- [ ] **Ambience by biome.**
+- [ ] **Ambience by biome.** Sounds rise from below as the balloon descends, such as village bells, sheep, surf, wind in the trees, and frogs after rain. High up it is almost silent, so height also changes what the player hears.
 - [ ] **Wind and weather guide** for the player, beyond the first-flight hints. Wording from [wind-and-weather.md](wind-and-weather.md).
 - [ ] **Performance** and visual tuning.
 - [ ] **Bug fixing and a final test with players.**
@@ -86,6 +89,9 @@ Done when a stranger can play for an hour without problems.
   - First the ship, as a test: it shuttles between two jetties on one lake, so it never has to appear or vanish in view. A lake without a good route gets no ship. Then the hunters, and the orcs last.
   - Everyday events repeat all day; rare ones last long and leave traces. Each needs a sign that shows from afar, such as sails, smoke or torches.
   - Still open: how dark the orcs may get, and whether people do more than look up and wave.
+- **Everyday life of people,** at the user's wish, ambience like the events: a shepherd with a flock, a fisher in a rowboat, a cart on the road, children who wave or run along below, a barking dog, a lantern that answers at night. Its people models can serve the events too.
+- **Other balloons,** at the user's wish: now and then a distant one, drifting on the same winds.
+- **Rare wonders,** at the user's wish: mushrooms or water that glow at night, a slow giant walking on the horizon. Glowing places may come earlier, with the small fantasy places of phase 3.
 
 ## Not scheduled
 
