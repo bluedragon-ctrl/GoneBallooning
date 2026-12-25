@@ -17,7 +17,7 @@ interface Chunk {
   cx: number;
   cz: number;
   lod: number;
-  /** Missing for the coarsest detail, which FarLand draws. */
+  /** Only at the finest detail. All other land is drawn by FarLand. */
   near?: Near;
 }
 
@@ -32,10 +32,9 @@ interface Near {
 
 const S = CFG.world.chunk;
 const SWAY = Object.fromEntries(Object.entries(FLEX).map(([kind, flex]) => [kind, swaying(flex)])) as Partial<Record<PlantKind, SwayMaterial>>;
-const FAR = 2;
 /** Metres to the middle of a chunk from where its trees have fewer facets. */
 const PLAIN = 230;
-const lodAt = (d: number) => (d < CFG.world.near ? 0 : d < CFG.world.mid ? 1 : FAR);
+const lodAt = (d: number) => (d < CFG.world.near ? 0 : d < CFG.world.mid ? 1 : 2);
 
 /** The land that is drawn: built ahead of the balloon and forgotten behind it. */
 export class Chunks {
@@ -87,7 +86,7 @@ export class Chunks {
         break;
       }
       const key = i + ',' + j, old = this.chunks.get(key), ch = this.build(i, j, lod);
-      if (old) this.drop(old);
+      if (old && (old.near || ch.near)) this.drop(old); // within FarLand the new one has already taken its place
       this.chunks.set(key, ch);
     }
     this.far.refresh();
@@ -130,7 +129,7 @@ export class Chunks {
     const ground = terrain(this.land, this.cells, cx, cz, lod), wet = ground.low < 0.3, list = this.plants.list(cx, cz, 'big');
     if (lod === 0) list.push(...this.plants.list(cx, cz, 'small'));
     const plants = plantings(list);
-    if (lod === FAR) {
+    if (lod) {
       this.far.put({ cx, cz, terrain: ground, plants, wet });
       return { cx, cz, lod };
     }
@@ -138,11 +137,11 @@ export class Chunks {
     mesh.receiveShadow = true;
     mesh.frustumCulled = false;
     const many = plants.map((p) => {
-      const sway = lod ? undefined : SWAY[p.kind], m = plantMesh(p, PLANT_GEOMETRY[p.kind][lod ? 'far' : 'near'], sway?.look ?? plantMaterial);
+      const sway = SWAY[p.kind], m = plantMesh(p, PLANT_GEOMETRY[p.kind].near, sway?.look ?? plantMaterial);
       if (sway) m.customDepthMaterial = sway.shadow;
       return m;
     });
-    const trees = lod ? [] : plants.map(({ kind }, i) => ({ mesh: many[i], kind })).filter(({ kind }) => PLANT_GEOMETRY[kind].mid !== PLANT_GEOMETRY[kind].near);
+    const trees = plants.map(({ kind }, i) => ({ mesh: many[i], kind })).filter(({ kind }) => PLANT_GEOMETRY[kind].mid !== PLANT_GEOMETRY[kind].near);
     if (wet) many.push(this.water.mesh([[0, 0]]));
     group.add(mesh, ...many);
     group.position.set(cx * S - this.origin.x, 0, cz * S - this.origin.z);
