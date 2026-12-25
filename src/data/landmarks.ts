@@ -1,4 +1,5 @@
 import { TAU } from '../sim/math';
+import type { PlantKind } from './biomes';
 import { SCALE } from './scale';
 
 export type Rarity = 'common' | 'rare' | 'legendary';
@@ -46,8 +47,8 @@ export interface LandmarkKind {
   rarity: Rarity;
   /** Where it stands: names from Land.nameAt(). */
   home: readonly string[];
-  /** On dry ground, on open water, or across a river with the river along its z axis. */
-  place: 'ground' | 'water' | 'across';
+  /** On dry ground, on open water, across a river with the river along its z axis, or on a bank with the river in front (+z). */
+  place: 'ground' | 'water' | 'across' | 'bank';
   /** Room it needs around its middle. */
   radius: number;
   /** Greatest difference in height of the ground inside that room. */
@@ -66,6 +67,37 @@ export interface LandmarkKind {
   fire?: number;
   /** Rocks gently on the water. */
   afloat?: boolean;
+  /** Only on a hillside that falls at least this much over 50 m; its front looks downhill. */
+  slope?: number;
+  /** Only at the bottom of a hollow, where the ground around is higher all around, and by this much on average. */
+  hollow?: number;
+  /** A wheel that turns in the water around an axle along z. */
+  wheel?: { x: number; y: number; z: number; radius: number };
+  /** Parts that shine at night, with light around them in this colour. */
+  glow?: { blocks: readonly Block[]; color: string; y: number; radius: number };
+  /** Strokes drawn on the ground: points with x, metres up the slope, and half width. */
+  chalk?: readonly Stroke[];
+  butterflies?: number;
+  /** A stork sits here by its nest, this far above the foot, and another circles above. */
+  nest?: number;
+  /** A circle where animals are kept, and which. */
+  pen?: { x: number; z: number; r: number; flock: readonly string[] };
+  /** Plants around its middle. */
+  gardens?: readonly Garden[];
+}
+
+export type Stroke = readonly (readonly [number, number, number])[];
+
+export interface Garden {
+  kind: PlantKind;
+  /** How many on a square metre, and between which distances from the middle. */
+  per: number;
+  from: number;
+  to: number;
+  size: readonly [number, number];
+  tints: readonly string[];
+  /** How far its edge wanders, metres. */
+  ragged?: number;
 }
 
 /** Feet reach this far down, so that no gap shows on a slope. */
@@ -275,14 +307,91 @@ const lighthouse: Block[] = [
   door(0, 5.75, 3.2, 'front'), ...[13, 22, 30].map((y) => pane(0, 5.4 - (y - 5) * 0.042, y, 'front')),
 ];
 
+const THATCH = '#c9a660';
+/** Its pen is a ring of low walls around PEN. */
+const PEN = { x: 17, z: 1, r: 7 };
+const shepherd: Block[] = [
+  box(0, 0, DEEP, 1.6, 5.2, 3.7, STONE, { rough: 0.03 }), box(0, 0, 1.6, SCALE.eaves, 5, 3.5, '#efe3cc'),
+  ...[-4.9, -1.7, 1.7, 4.9].map((x) => box(x, 3.5, 1.6, SCALE.eaves, 0.2, 0.14, WOOD, { thin: true })), box(0, 3.5, SCALE.eaves - 0.45, SCALE.eaves, 5.1, 0.16, WOOD, { thin: true }),
+  box(0, 0, SCALE.eaves - 0.3, SCALE.eaves + 4.6, 6, 4.8, THATCH, { taper: [0.86, 0.04] }), box(0, 0, SCALE.eaves + 4.1, SCALE.eaves + 4.8, 5.3, 0.45, '#a98545'),
+  box(3.2, -1.2, SCALE.eaves, SCALE.eaves + 5.9, 0.7, 0.7, OLD, { rough: 0.05 }),
+  box(0, 3.72, 0, SCALE.door, SCALE.doorHalf, 0.16, '#6b4a35', { thin: true }), ...[-3.3, 3.3].map((x) => box(x, 3.56, 2.3, 4, 0.65, 0.14, '#56647a', { thin: true })), box(5.06, 0, 2.3, 4, 0.14, 0.65, '#56647a', { thin: true }),
+  // the pen, with a gap for a gate
+  ...Array.from({ length: 17 }, (_, i) => i).filter((i) => i !== 4).map((i) => { const a = (i / 17) * TAU; return box(17 + cos(a) * 9, 1 + sin(a) * 9, DEEP, 1.35 + (i % 3) * 0.12, 0.5, 1.75, i % 2 ? STONE : OLD, { turn: -a, rough: 0.04 }); }),
+  ...[0, 1, 2].map((i) => box(17 + cos(1.48) * 9, 1 + sin(1.48) * 9, 0.4 + i * 0.4, 0.55 + i * 0.4, 1.4, 0.08, WOOD, { thin: true, turn: 0.09 })),
+  round(-7.8, 1.5, DEEP, 1.8, 1.7, 1.7, 8, THATCH), round(-7.8, 1.5, 1.8, 3.9, 1.8, 0.2, 8, '#d8b56c'),
+];
+
+/** A dead tree, broken off, with a great pile of sticks on top. */
+const NEST = 6.1, BARK = '#8c7a66';
+const storkNest: Block[] = [
+  round(0, 0, DEEP, 0, 0.75, 0.6, 7, BARK), ...limb([[0, 0, 0, 0.6], [0.15, 3, 0.1, 0.42], [0, NEST, 0, 0.34]], 7, BARK, { rough: 0.03 }),
+  ...limb([[0.15, 3.1, 0.1, 0.2], [1.5, 4.5, 0.5, 0.07]], 5, BARK, { thin: true }), ...limb([[0.1, 2.3, 0, 0.18], [-1.1, 3.5, -0.7, 0.06]], 5, BARK, { thin: true }),
+  round(0, 0, NEST - 0.15, NEST + 0.65, 0.8, 1.3, 9, '#8a6a48', { rough: 0.09 }), round(0, 0, NEST + 0.65, NEST + 0.72, 1.05, 0.9, 9, '#a5835a', { thin: true }),
+];
+
+/** Its foot is this far above the water, and the shore this far in front of its middle. */
+export const BANK = { foot: 1.4, shore: 4.6 };
+const waterMill: Block[] = [
+  box(0, 0, DEEP, 2.6, 6.3, 4.6, STONE, { rough: 0.02 }), box(0, 0, 2.6, 10, 6, 4.3, '#efe3cc'),
+  ...[-5.9, -2, 2, 5.9].flatMap((x) => [box(x, 4.3, 2.6, 10, 0.22, 0.14, WOOD, { thin: true }), box(x, -4.3, 2.6, 10, 0.22, 0.14, WOOD, { thin: true })]), ...[4.3, -4.3].map((z) => box(0, z, 5.9, 6.4, 6.1, 0.16, WOOD, { thin: true })),
+  box(0, 0, 9.8, 15, 6.9, 5.4, '#b5523c', { taper: [1, 0.03] }), box(3.8, -1.8, 10, 16.4, 0.7, 0.7, OLD),
+  box(6.36, -1, 0, SCALE.door, 0.16, SCALE.doorHalf, '#6b4a35', { thin: true }),
+  ...[-4, 0, 4].map((x) => box(x, 4.36, 7, 8.8, 0.65, 0.14, '#56647a', { thin: true })), ...[-1.8, 1.8].map((z) => box(6.06, z, 7, 8.8, 0.14, 0.65, '#56647a', { thin: true })),
+  // lean-to for the sacks
+  box(-8.6, -0.8, DEEP, 3.8, 2.6, 3.2, '#d9c7a6'), box(-8.4, -0.8, 3.8, 6.2, 3, 3.7, THATCH, { taper: [0.55, 0.9], lean: [1.2, 0] }),
+  // jetty and the post that carries the axle
+  box(-1, 8.2, DEEP, 3, 0.35, 0.35, WOOD), box(9.6, 5.6, -0.6, -0.2, 3.4, 2.6, '#9a7253'), ...[7, 12.2].map((x) => box(x, 7.8, DEEP, 0.6, 0.18, 0.18, WOOD, { thin: true })),
+];
+
+const CAPS = ['#d9574a', '#e0705a', '#c94a52'];
+/** Eleven mushrooms in a ring. `glow` is what shines at night. */
+function fairyRing(): { blocks: Block[]; glow: Block[] } {
+  const blocks: Block[] = [], glow: Block[] = [];
+  for (let i = 0; i < 11; i++) {
+    const a = (i / 11) * TAU, x = cos(a) * 15, z = sin(a) * 15, h = [7.5, 4.2, 9, 5.5, 3.4, 8, 4.8, 6.6, 3.8, 8.6, 5][i], r = h * 0.48, lx = cos(a * 3) * 0.6, lz = sin(a * 2) * 0.6;
+    blocks.push(
+      round(x, z, DEEP, 0, h * 0.17, h * 0.17, 8, '#efe4cf'), round(x, z, 0, h * 0.68, h * 0.17, h * 0.1, 8, '#f4ead6', { lean: [lx, lz] }),
+      round(x + lx, z + lz, h * 0.6, h * 0.78, r * 0.94, r, 10, CAPS[i % 3]), round(x + lx, z + lz, h * 0.78, h * 0.93, r, r * 0.68, 10, CAPS[i % 3]), round(x + lx, z + lz, h * 0.93, h, r * 0.68, r * 0.2, 10, CAPS[i % 3]),
+    );
+    glow.push(round(x + lx, z + lz, h * 0.55, h * 0.605, r * 0.5, r * 0.9, 10, '#a6f0d8', { thin: true }));
+    for (let j = 0; j < 5; j++) { const b = (j / 5) * TAU + i, q = r * 0.84; glow.push(round(x + lx + cos(b) * q, z + lz + sin(b) * q, h * 0.83, h * 0.9, r * 0.13, r * 0.09, 6, '#fff3cf', { thin: true })); }
+  }
+  return { blocks, glow };
+}
+
+const fairies = fairyRing();
+
+/** Strokes of a horse cut into chalk, in metres across and up the slope, with a half width at each point. */
+const chalkHorse: readonly (readonly [number, number, number][])[] = [
+  [[-26, 9, 2.6], [-20, 8, 5.4], [-10, 6, 5.6], [2, 6, 5.4], [11, 9, 5.6], [17, 15, 4.6], [22, 24, 3.4], [26, 31, 2.7]], // body and neck
+  [[24, 33, 2.4], [29, 32, 3.1], [35, 27, 2.3], [40, 22, 1.9], [41.5, 20.5, 1.5]], [[25, 34, 1], [25.5, 39, 0.3]], // head, ear
+  [[22, 34, 0.7], [16, 32, 1.1], [12, 28, 0.3]], [[19, 28, 0.7], [13, 25, 1.1], [9, 21, 0.3]], // mane
+  [[-25, 10, 1.6], [-33, 15, 1.7], [-41, 12, 2.1], [-47, 4, 0.4]], // tail
+  [[12, 7, 3.4], [22, 4, 2], [31, 5, 1.6], [33, -3, 1.3], [35, -5, 1]], [[9, 4, 3.2], [16, -6, 1.9], [25, -9, 1.5], [24, -18, 1.2], [26, -20, 1]],
+  [[-22, 7, 4], [-29, -3, 2.2], [-38, -6, 1.6], [-44, -14, 1.2], [-43, -16, 1]], [[-19, 5, 3.8], [-19, -6, 2.1], [-28, -13, 1.6], [-30, -21, 1.2], [-28, -23, 1]],
+];
+
 const kind = <T extends Record<string, LandmarkKind>>(kinds: T) => kinds;
 
 /**
- * Two for each large biome, and for mountains, rivers and lakes. A new one only needs an entry here.
+ * At least two for each large biome, and for mountains, rivers and lakes. A new one only needs an entry here.
+ * Some have no blocks and are only drawn, on the ground or above it.
  * Adding or changing entries moves landmarks in existing worlds, but never touches the land itself.
  */
 export const LANDMARKS = kind({
   windmill: { name: 'Windmill', rarity: 'common', home: ['Meadow'], place: 'ground', radius: 20, level: 4, open: 22, high: true, blocks: windmill, sails: { y: 23.6, out: 5.4, length: 14.5 } },
+  shepherd: { name: 'Shepherd\'s hut', rarity: 'common', home: ['Meadow'], place: 'ground', radius: 26, level: 5, open: 28, blocks: shepherd, pen: { ...PEN, flock: ['sheep', 'sheep', 'sheep', 'lamb', 'sheep', 'darkSheep'] } },
+  storkNest: { name: 'Stork nest', rarity: 'common', home: ['Meadow'], place: 'ground', radius: 7, level: 2.5, open: 10, blocks: storkNest, nest: NEST + 0.72 },
+  chalkHorse: { name: 'Chalk horse', rarity: 'rare', home: ['Meadow'], place: 'ground', radius: 48, level: 40, slope: 5, open: 54, blocks: [], chalk: chalkHorse },
+  fairyRing: {
+    name: 'Fairy ring', rarity: 'rare', home: ['Meadow'], place: 'ground', radius: 20, level: 4, open: 22, blocks: fairies.blocks, glow: { blocks: fairies.glow, color: '#5fe0a8', y: 3, radius: 20 },
+    gardens: [{ kind: 'tuft', per: 1.6, from: 11, to: 20, size: [0.9, 1.5], tints: ['#4f8a44', '#5c9850'], ragged: 2 }, { kind: 'bloom', per: 0.4, from: 0, to: 12, size: [0.8, 1.3], tints: ['#f6f1e4', '#b9a4ea'] }],
+  },
+  butterflies: {
+    name: 'Butterfly hollow', rarity: 'rare', home: ['Meadow'], place: 'ground', radius: 30, level: 12, hollow: 1, open: 24, blocks: [], butterflies: 110,
+    gardens: [{ kind: 'bloom', per: 0.45, from: 0, to: 30, size: [1, 1.8], tints: ['#e78fb3', '#b58be0', '#f6f1e4', '#f4c64a', '#e78fb3'], ragged: 9 }],
+  },
   giantTree: { name: 'Giant tree', rarity: 'legendary', home: ['Meadow', 'Autumn wood'], place: 'ground', radius: 17, level: 6, open: 24, blocks: giantTree, crowns: giantCrowns },
   abbey: { name: 'Abbey ruin', rarity: 'common', home: ['Autumn wood'], place: 'ground', radius: 34, level: 7, open: 20, blocks: abbey },
   leaning: { name: 'Leaning tower', rarity: 'rare', home: ['Autumn wood', 'Meadow'], place: 'ground', radius: 11, level: 4, open: 20, blocks: leaning },
@@ -297,6 +406,7 @@ export const LANDMARKS = kind({
   chapel: { name: 'Mountain chapel', rarity: 'common', home: ['Mountains'], place: 'ground', radius: 13, level: 9, open: 15, high: true, blocks: chapel },
   castle: { name: 'Castle ruin', rarity: 'rare', home: ['Mountains'], place: 'ground', radius: 30, level: 24, open: 32, high: true, blocks: castle },
   bridge: { name: 'Stone bridge', rarity: 'common', home: ['River'], place: 'across', radius: 40, level: 0, road: 6.5, open: 0, blocks: bridge },
+  waterMill: { name: 'Water mill', rarity: 'common', home: ['River'], place: 'bank', radius: 13, level: 3.4, open: 11, blocks: waterMill, wheel: { x: -1, y: 2.4, z: 6.4, radius: 4.6 } },
   viaduct: { name: 'Viaduct', rarity: 'rare', home: ['River'], place: 'across', radius: 76, level: 18, open: 0, blocks: viaduct },
   boats: { name: 'Moored boats', rarity: 'common', home: ['Lake', 'Pond', 'River'], place: 'water', radius: 10, level: 0, open: 0, blocks: boats, afloat: true },
   lighthouse: { name: 'Lighthouse', rarity: 'rare', home: ['Lake'], place: 'water', radius: 17, level: 0, open: 0, blocks: lighthouse, fire: 39.3 },

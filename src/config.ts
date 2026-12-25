@@ -140,7 +140,11 @@ export const CFG = {
     apart: 450,
     apartWater: 170,
   },
-  animals: { appear: 300, vanish: 420, herdChance: 0.5 },
+  animals: {
+    appear: 300, vanish: 420, herdChance: 0.5,
+    /** The very rare ones: one map cell of this size, the share of cells of each kind that hold one, and how far away they show. */
+    giants: { cell: 3500, share: 0.6, appear: 1300, vanish: 1600 },
+  },
   sound: {
     volume: 0.8,
     /** Loudness follows power to this exponent: higher makes the everyday flame quieter next to a full blast. */

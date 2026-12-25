@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { CFG } from '../config';
+import { GIANTS, HERDS, SPECIES } from '../data/animals';
 import { BIOMES, SITES } from '../data/biomes';
 import { LANDMARKS, type LandmarkId } from '../data/landmarks';
 import { WEATHER, type WeatherId } from '../data/weather';
@@ -26,6 +27,7 @@ export function createDebug(sim: Simulation, view: WorldView, stage: Stage, stat
   box.innerHTML = `<h2>Debug</h2>
     <label>Go to<select id="d-place"><option value="">…</option>${options([...BIOMES, ...SITES].map((b) => b.name).concat('Lake', 'River', 'Stream', BESIDE, INSIDE, SUNNY))}</select></label>
     <label>Landmark<select id="d-landmark"><option value="">…</option>${Object.entries(LANDMARKS).map(([id, k]) => `<option value="${id}">${k.name} (${k.rarity})</option>`).join('')}</select></label>
+    <label>Animals<select id="d-animals"><option value="">…</option>${options([...GIANTS.map((g) => SPECIES[g.id].name), ...Object.values(HERDS).flat().map((h) => h.name).filter((n, i, all) => all.indexOf(n) === i)])}</select></label>
     <label>Weather<select id="d-weather"><option value="">by seed</option>${options(Object.keys(WEATHER))}</select></label>
     <label>Hour<input id="d-hour" type="range" min="0" max="23.75" step="0.25"></label>
     <label class="check"><input id="d-layers" type="checkbox">Show wind layers</label>
@@ -95,6 +97,32 @@ export function createDebug(sim: Simulation, view: WorldView, stage: Stage, stat
       return l;
     }
   };
+  /** A herd is put beside the balloon. To a giant it travels, at its hour and in its weather. */
+  const goToAnimals = (name: string) => {
+    const b = sim.balloon, n = GIANTS.findIndex((g) => SPECIES[g.id].name === name), S = CFG.animals.giants.cell;
+    if (n < 0) {
+      const kind = Object.values(HERDS).flat().find((h) => h.name === name), a = view.rig.yaw;
+      if (kind) sim.wildlife.add(b.x - Math.sin(a) * 35, b.z - Math.cos(a) * 35, kind.of.flatMap(([id, , most]) => Array<string>(most).fill(id)), Math.random);
+      return;
+    }
+    const i0 = Math.floor(b.x / S), j0 = Math.floor(b.z / S);
+    let best = Infinity, spot = { x: 0, z: 0 };
+    for (let reach = 2; best === Infinity && reach < 40; reach *= 2) for (let i = -reach; i <= reach; i++) for (let j = -reach; j <= reach; j++) {
+      const p = sim.wildlife.giantIn(i0 + i, j0 + j, n), d = p ? Math.hypot(p.x - b.x, p.z - b.z) : Infinity;
+      if (!p || d >= best) continue;
+      best = d;
+      spot = p;
+    }
+    if (best === Infinity) return;
+    if (GIANTS[n].clear) setWeather('clear');
+    sim.time = nextTimeAt(sim.time, (GIANTS[n].hours[0] + 3) % 24);
+    sim.teleport(spot.x, spot.z + 60, 22);
+    view.rig.setView('balloon');
+    view.rig.yaw = 0;
+    view.settle();
+  };
+  const animals = get<HTMLSelectElement>('d-animals');
+  animals.onchange = () => { goToAnimals(animals.value); animals.value = ''; animals.blur(); };
   landmark.onchange = () => { goToLandmark(landmark.value as LandmarkId); landmark.value = ''; landmark.blur(); };
   place.onchange = () => { goTo(place.value); place.value = ''; place.blur(); };
   weather.onchange = () => { setWeather(weather.value); weather.blur(); };
@@ -125,7 +153,7 @@ export function createDebug(sim: Simulation, view: WorldView, stage: Stage, stat
       box.hidden = !on;
       if (!on) state.speed = 1;
     },
-    sim, view, stage, setWeather, goTo, goToLandmark,
+    sim, view, stage, setWeather, goTo, goToLandmark, goToAnimals,
     update(dt: number, workMs: number): void {
       const b = sim.balloon;
       arrows.forEach((a, i) => {

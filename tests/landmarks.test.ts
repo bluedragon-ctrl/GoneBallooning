@@ -28,7 +28,7 @@ describe('places', () => {
       const s = new Simulation(seed), all = s.landmarks.around(0, 0, 7000);
       for (const l of all) {
         const k = landmarkKind(l.kind), top = l.y + heightOf(l.kind);
-        if (k.place !== 'across') expect(k.home, l.id).toContain(s.land.nameAt(l.x, l.z));
+        if (k.place === 'ground' || k.place === 'water') expect(k.home, l.id).toContain(s.land.nameAt(l.x, l.z));
         expect(s.land.ground(l.x, l.z) > 1.9, l.id).toBe(k.place === 'ground');
         expect(s.camps.around(l.x, l.z, k.radius * l.stretch + 5), l.id).toEqual([]);
         for (let y = l.y; y < top; y += 5) expect(s.rivers.at(l.x, l.z, y), l.id).toBe(0);
@@ -77,6 +77,7 @@ describe('places', () => {
 
 test('models stay within the room the search looks at, and match the solid blocks', () => {
   for (const id of IDS) {
+    if (!landmarkKind(id).blocks.length) continue;
     const g = LANDMARK_GEOMETRY[id], k = landmarkKind(id);
     g.computeBoundingBox();
     const { min, max } = g.boundingBox!;

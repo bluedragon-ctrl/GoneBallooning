@@ -68,6 +68,9 @@ export function merge(parts: readonly Part[]): THREE.BufferGeometry {
   return g;
 }
 
+/** Shells one inside another, so that a see-through light fades outwards. Radius 1. The more, the softer: a large light needs many. */
+export const glowShells = (n = 5) => merge(Array.from({ length: n }, (_, i) => 0.2 + (0.8 * i) / (n - 1)).map((r) => part(new THREE.IcosahedronGeometry(r, 2), '#ffffff', { vary: 0 })));
+
 /** x, y, radius, then optionally z and a factor for the width. */
 export type Ring = readonly [number, number, number, number?, number?];
 

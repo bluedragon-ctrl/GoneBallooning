@@ -53,7 +53,7 @@ export class Simulation {
   constructor(seed: string | number, save?: SaveData) {
     this.seed = normalizeSeed(save?.seed ?? seed);
     const stream = (name: string) => new Stream(this.seed, name);
-    this.land = new Land(createNoise(stream('land').rng()), stream('sites'));
+    this.land = new Land(createNoise(stream('land').rng()), stream('sites'), stream('flower fields'));
     this.wind = new Wind(createNoise(stream('wind').rng()));
     this.relief = new Relief(this.land);
     this.rivers = new Rivers(this.land, stream('wind rivers'));
@@ -79,11 +79,15 @@ export class Simulation {
       const s = Math.sin(start.yaw), c = Math.cos(start.yaw);
       this.wildlife.add(start.x - s * 26 - c * 17, start.z - c * 26 + s * 17, ['buck', 'doe', 'fawn', 'doe'], stream('first herd').rng());
     }
-    this.wildlife.populate(this.balloon);
+    this.wildlife.populate(this.balloon, this.moment);
   }
 
   get hour(): number {
     return hourAt(this.time);
+  }
+
+  private get moment() {
+    return { hour: this.hour, dark: this.weather.dark };
   }
 
   get weatherId(): WeatherId {
@@ -137,7 +141,7 @@ export class Simulation {
     this.time += dt;
     blendWeather(this.weather, this.weatherId, dt);
     stepFlight(b, input, this.windAt(b.x, b.z, b.y, this.windHere), this.ground, dt);
-    if (this.steps++ % 15 === 0) this.wildlife.populate(b);
+    if (this.steps++ % 15 === 0) this.wildlife.populate(b, this.moment);
     this.wildlife.step(b, dt);
   }
 
@@ -146,7 +150,7 @@ export class Simulation {
     const b = this.balloon;
     Object.assign(b, { x, z, y: this.land.surface(x, z) + above, vx: 0, vy: 0, vz: 0, anchored: false });
     this.levelLever();
-    this.wildlife.populate(b);
+    this.wildlife.populate(b, this.moment);
   }
 
   private levelLever(): void {

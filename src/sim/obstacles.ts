@@ -9,7 +9,7 @@ import type { Solid } from './plants';
 
 const { radius: RADIUS, top: BASKET_TOP } = BASKET, { low: LOW, middle: MIDDLE, wide: WIDE, crown: CROWN } = ENVELOPE;
 /** Farther away than this nothing can touch, and nothing grows higher than GROWN. */
-const REACH = 9, GROWN = 14;
+const REACH = 14, GROWN = 19;
 /** A basket this little below a rock's top slides up onto it. */
 const STEP = 0.3;
 

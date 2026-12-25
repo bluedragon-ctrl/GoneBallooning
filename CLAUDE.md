@@ -8,6 +8,7 @@ Browser game: a hot air balloon over an endless seeded low poly land. TypeScript
 - `npm test`: all tests; `npx vitest run tests/simulation.test.ts` for one file
 - `npm run typecheck`, `npm run build`, `npm run preview`
 - `node scripts/survey-land.mjs <folder> [seed ...]`: measures the land and draws a map of each world; use it when tuning the generator
+- `/preview/` on the dev server: pictures of draft models from `preview/`, for the user's approval. Never part of the build, and nothing in `src/` may import it.
 - `npm run record-poc`: records reference numbers from the POC again (only if the script changes)
 
 ## Architecture
@@ -18,6 +19,8 @@ Browser game: a hot air balloon over an endless seeded low poly land. TypeScript
 - `src/sim/flight.ts` also handles ground, water and the anchor; `src/sim/obstacles.ts` handles trees and rocks, with shapes from `PLANT_SHAPES` in `src/data/biomes.ts`. Change a plant model and its shape together. The balloon's own size, drawn and felt, is in `src/data/balloon.ts`.
 - `src/render/`: draws a `Simulation`, reads it and never changes it. `Frame` carries what modules need per frame.
 - Wind cues in `src/render/` (`streaks`, `flocks`, `soarers`, `campView` smoke, clouds in `weatherView`, plants in `sway`) always show the simulation's wind at their own height. Read it with `sim.windAt()`, which includes what the land does to it (`src/sim/relief.ts`: valleys, passes, lift, and air warmed by `src/sim/sun.ts` over sunny slopes) and the wind rivers, which win over both (`src/sim/rivers.ts`, drawn by `riverView`); `sim.wind` is only the free wind. `sway` keeps a map of the wind at the ground around the balloon.
+- `src/data/animals.ts`: species, `HERDS` (which herds a biome has, with odds and hours) and `GIANTS`, very rare animals with fixed places in the world that rest until the balloon comes near. Shapes are in `render/animalShapes.ts`, poses in `render/animalView.ts`.
+- `src/sim/flowers.ts`: flower fields, which also tint the ground (`render/terrain.ts`) so that they show from the air. Landmarks can bring plants (`gardens`), animals (`pen`), and things that are only drawn (`chalk`, `glow`, `wheel`, `butterflies`, `nest`), all as fields in `src/data/landmarks.ts`. `render/birdView.ts`: storks at nests, and skylarks that hover against the wind over flower fields.
 - Drawing is limited by the number of draw calls, not triangles. `farLand` joins far chunks into blocks, `crowd` draws moving models (animals, flocks) part by part; add new herds and flocks there. Never give one material to both instanced and single meshes (`render/stage.ts`). Clouds and camp smoke read the wind only every few frames.
 - Shadows come in three steps, `CFG.shadows`. High uses `render/softShadows.ts`, which extends a shader of three.js; look at it after updating three.js.
 - `src/sound/`: burner, vent and wind, made in code from noise, no audio files. Reads a `Simulation` and never changes it. `levels.ts` decides what is heard, `voices.ts` how it sounds; the mix is `CFG.sound`. The wind heard is the simulation's wind at the ear.
@@ -67,5 +70,6 @@ Browser game: a hot air balloon over an endless seeded low poly land. TypeScript
 - Skipping time comes later, while landed. Until then time controls are debug only.
 - Performance and visuals are tuned later, when they become an issue.
 - First hosting: GitHub Pages, so static files only and saves in the browser.
+- Every new animal and landmark is shown to the user as a picture first. It goes into the game only after they approve how it looks.
 
 Ask the user when a choice affects how the game feels. Decide technical details yourself and say so briefly.

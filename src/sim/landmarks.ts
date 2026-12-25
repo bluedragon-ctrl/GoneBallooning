@@ -1,5 +1,5 @@
 import { CFG } from '../config';
-import { landmarkKind, LANDMARKS, type Block, type LandmarkId, type LandmarkKind, type Rarity } from '../data/landmarks';
+import { BANK, landmarkKind, LANDMARKS, type Block, type LandmarkId, type LandmarkKind, type Rarity } from '../data/landmarks';
 import type { Camps } from './camps';
 import { inSite, type Land } from './land';
 import { cellsWithin, clamp, mix, TAU } from './math';
@@ -41,7 +41,7 @@ const LAYERS: readonly Layer[] = [
 const CACHED = 400;
 /** Heights and roughness of a block are drawn a little differently than they are felt; plants keep this far away. */
 const MARGIN = 2.5;
-export const heightOf = (id: LandmarkId) => Math.max(...landmarkKind(id).blocks.map((b) => b.top), ...(landmarkKind(id).crowns ?? []).map((c) => c.y + c.tall));
+export const heightOf = (id: LandmarkId) => Math.max(0, ...landmarkKind(id).blocks.map((b) => b.top), ...(landmarkKind(id).crowns ?? []).map((c) => c.y + c.tall));
 export const TALLEST = Math.max(...IDS.map(heightOf));
 /** No part of a landmark lies farther than this from its middle. */
 export const WIDEST = 100;
@@ -184,10 +184,23 @@ export class Landmarks {
   private settle(id: string, kind: LandmarkId, x: number, z: number, turn: number): Landmark | null {
     const { land } = this, k = landmarkKind(kind);
     if (k.place === 'across') return this.across(id, kind, x, z);
+    if (k.place === 'bank') return this.bank(id, kind, x, z);
     if (k.place === 'water') {
       for (const [r, n] of [[0, 1], [k.radius, 8]]) for (let i = 0; i < n; i++)
         if (land.ground(x + Math.cos((i / n) * TAU) * r, z + Math.sin((i / n) * TAU) * r) > -1.2) return null;
       return { id, kind, x, y: 0, z, turn, stretch: 1 };
+    }
+    if (k.hollow) { // down to the bottom
+      for (let step = 0; step < 14; step++) {
+        let lowest = land.ground(x, z), nx = x, nz = z;
+        for (let i = 0; i < 8; i++) {
+          const px = x + Math.cos((i / 8) * TAU) * 12, pz = z + Math.sin((i / 8) * TAU) * 12, h = land.ground(px, pz);
+          if (h < lowest) [lowest, nx, nz] = [h, px, pz];
+        }
+        if (nx === x && nz === z) break;
+        [x, z] = [nx, nz];
+      }
+      if (!k.home.includes(land.nameAt(x, z))) return null;
     }
     let low = Infinity, high = -Infinity, sum = 0, n = 0;
     for (const r of [0, k.radius / 2, k.radius]) for (let i = 0; i < (r ? 8 : 1); i++) {
@@ -199,6 +212,19 @@ export class Landmarks {
       n++;
     }
     if (high - low > k.level) return null;
+    if (k.hollow || k.slope) {
+      const middle = land.ground(x, z), at = (r: number) => Array.from({ length: 8 }, (_, i) => land.ground(x + Math.cos((i / 8) * TAU) * r, z + Math.sin((i / 8) * TAU) * r));
+      if (k.hollow) {
+        const rim = at(k.radius * 0.8);
+        if (Math.min(...rim) < middle || rim.reduce((a, b) => a + b) / 8 < middle + k.hollow) return null;
+      }
+      if (k.slope) {
+        const h = at(25), fallX = h[4] - h[0], fallZ = h[6] - h[2]; // falling towards +x and +z, over 50 m
+        if (Math.hypot(fallX, fallZ) < k.slope) return null;
+        turn = Math.atan2(fallX, fallZ);
+      }
+      return { id, kind, x, y: middle, z, turn, stretch: 1 };
+    }
     return { id, kind, x, y: Math.min(sum / n, low + 6), z, turn, stretch: 1 };
   }
 
@@ -227,6 +253,27 @@ export class Landmarks {
     if (stretch < 0.5 || stretch > 1.5) return null;
     for (const s of [-1, 1]) if (land.ground(x + Math.cos(turn) * s * k.radius * stretch, z - Math.sin(turn) * s * k.radius * stretch) > road + (k.road ? 5 : k.level)) return null;
     return { id, kind, x, y: 0, z, turn, stretch };
+  }
+
+  /** From a point in a river to the nearest shore, with the water in front. */
+  private bank(id: string, kind: LandmarkId, x: number, z: number): Landmark | null {
+    const { land } = this, k = landmarkKind(kind);
+    let best = Infinity, dir = 0;
+    for (let i = 0; i < 24; i++) {
+      const a = (i / 24) * TAU;
+      for (let d = 2; d < Math.min(best, 160); d += 1) if (land.ground(x + Math.sin(a) * d, z + Math.cos(a) * d) > 0) {
+        best = d;
+        dir = a;
+        break;
+      }
+    }
+    if (best === Infinity) return null;
+    const turn = dir + Math.PI, s = Math.sin(turn), c = Math.cos(turn), px = x - s * (best + BANK.shore), pz = z - c * (best + BANK.shore);
+    /** Ground at a place as the landmark sees it. */
+    const at = (u: number, v: number) => land.ground(px + u * c + v * s, pz - u * s + v * c);
+    if (inSite(land.at(px, pz)) || land.at(px, pz).mount > 0.2) return null;
+    for (const u of [-10, 0, 7]) if (at(u, 14) > -0.8 || at(u, -1) < 0.1 || at(u, -8) < 0.5 || at(u, -8) > k.level) return null;
+    return { id, kind, x: px, y: BANK.foot, z: pz, turn, stretch: 1 };
   }
 
   /** Whether its upper half shows from just above the starting place. */

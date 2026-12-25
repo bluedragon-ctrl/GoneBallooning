@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import type { Species } from '../data/animals';
+import type { BodyKind, Species } from '../data/animals';
+import { boar, grovewalker, hare, horse, moonHare, sheep, stork, type Shape } from './animalShapes';
 import { loft, merge, part, type Part } from './geometry';
 import { material } from './stage';
 
@@ -8,7 +9,11 @@ export interface AnimalModel {
   body: THREE.Group;
   neck: THREE.Group;
   /** Front pair first. */
-  legs: THREE.Group[];
+  legs: THREE.Object3D[];
+  /** Another figure for when it moves, shown instead of the body: hares sit or leap. */
+  leap?: THREE.Group;
+  /** Parts that shine at night, to be drawn with a look of their own. */
+  glow?: THREE.Object3D;
 }
 
 /** Geometry is made once per species and shared by all its animals. */
@@ -22,7 +27,7 @@ function mesh(key: string, parts: () => Part[]): THREE.Mesh {
 }
 
 export const buildAnimal = (id: string, s: Species): AnimalModel => {
-  const m = s.body === 'crane' ? crane(id) : deer(id, s);
+  const m = MAKERS[s.body](id, s);
   m.root.scale.setScalar(s.size);
   return m;
 };
@@ -34,6 +39,45 @@ function skeleton(neckAt: readonly [number, number, number]) {
   neck.position.set(...neckAt);
   return { root, body, neck };
 }
+
+const shapes = new Map<string, Shape>();
+/** Puts an animal of animalShapes.ts together. */
+function assemble(id: string, make: () => Shape): AnimalModel {
+  let shape = shapes.get(id);
+  if (!shape) shapes.set(id, (shape = make()));
+  const { body, neck, neckAt = [0, 0, 0], legs = [], leg, glow } = shape, s = skeleton(neckAt);
+  s.body.add(mesh(id + ' body', () => body));
+  if (neck) s.neck.add(mesh(id + ' neck', () => neck));
+  const all = legs.map(({ at, back }) => {
+    const l = mesh(id + (back ? ' back leg' : ' front leg'), () => leg!(back));
+    l.position.set(...at);
+    s.body.add(l);
+    return l;
+  });
+  return { ...s, legs: all, glow: glow && mesh(id + ' glow', () => glow) };
+}
+
+function hareModel(id: string, { coat = '', glows }: Species): AnimalModel {
+  const make = glows ? moonHare : hare, sits = assemble(id, () => make(coat, true)), leaps = assemble(id + ' leaping', () => make(coat, false));
+  const glow = sits.glow && new THREE.Group();
+  if (glow) {
+    glow.add(sits.glow!);
+    leaps.glow!.visible = false;
+    glow.add(leaps.glow!);
+  }
+  sits.root.add(leaps.body);
+  leaps.body.visible = false;
+  return { ...sits, leap: leaps.body, glow };
+}
+
+const MAKERS: Record<BodyKind, (id: string, s: Species) => AnimalModel> = {
+  deer, crane, hare: hareModel,
+  horse: (id, { coat = '', dark = '', marked }) => assemble(id, () => horse({ coat, mane: dark, marked })),
+  sheep: (id, { coat = '', dark = '' }) => assemble(id, () => sheep(coat, dark)),
+  boar: (id, { coat = '', marked = false }) => assemble(id, () => boar(coat, marked)),
+  tortoise: (id) => assemble(id, grovewalker),
+  stork: (id) => assemble(id, stork),
+};
 
 function crane(id: string): AnimalModel {
   const s = skeleton([0.42, 1.5, 0]), white = '#e9eaee', dark = '#4b4a57';
@@ -66,7 +110,7 @@ function deer(id: string, species: Species): AnimalModel {
       part(new THREE.ConeGeometry(0.13, 0.42, 4), pale, { at: [-1.05, 1.36, 0], rot: [0, 0, 2.6] }),
       part(new THREE.IcosahedronGeometry(0.25, 0), pale, { at: [-0.86, 1.3, 0], scale: [1, 1, 0.85] }),
     ];
-    if (species.spots) for (let i = 0; i < 10; i++)
+    if (species.marked) for (let i = 0; i < 10; i++)
       p.push(part(new THREE.OctahedronGeometry(0.055), '#fff1d6', { at: [-0.65 + (i >> 1) * 0.27, 1.56 + (i % 4 > 1 ? 0.05 : 0), i % 2 ? 0.23 : -0.23] }));
     return p;
   }));

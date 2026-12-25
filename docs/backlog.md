@@ -30,24 +30,39 @@ Done when the user can pick a visible spot a few kilometres away, reach it using
 
 Done when someone new can open the link, fly to a landmark and land there without help.
 
-## Phase 3: the land
+## Phase 3: the land and its animals
 
 - [ ] **World generator review,** at the user's wish: sizes of the biomes, the rules for where each one lies and what borders on it, and the like. Comes first, because the other steps of this phase build on it. Built, waiting for the user to fly it. The world should feel vast: biomes are about three times as large, mountains form long ranges with foothills and are a biome of their own, lakes are kilometres wide and rivers cross the whole land, joined by side rivers and small streams. It is colder near ranges, marshes lie in wet land by the water, and steppe turns green along rivers. Sizes vary by region, with lone mountains, meadows between peaks, and now and then a huge range or marsh. Numbers in `src/data/generator.ts`.
-- [ ] **Biome revision,** with rare small fantasy places. Starts with a list of ideas for the user.
-- [ ] **More plants.** The larger world needs more to discover, at the user's wish: this and the next steps, and the species of phase 4, matter more than new mechanics.
-- [ ] **More landmarks.**
+- [x] **Herds by chance.** Each biome has a list of herds with odds, sizes and hours in `src/data/animals.ts`, and there are seven body shapes. The first part of the species system of phase 4, because the biome steps need it. Built together with the first biome.
+
+### One biome at a time
+
+At the user's wish, instead of one round each for plants, landmarks and animals. The larger world needs more to discover, and that matters more than new mechanics. Each step looks at the whole biome: its land and colours, plants, animals from common to very rare, landmarks, and one or two rare small places, some of them fantasy. Each starts with a list of ideas the user picks from, and ends with a flight. In brackets, what is there today.
+
+- [ ] **Meadow.** Built, waiting for the user's flight: flower fields (sparse, with ragged edges, never round), old oaks, birch groves; hares, sheep, wild horses, wild boar, white stag at dawn; storks (in the grass, on nests, circling) and skylarks over the flower fields; Grovewalker (house-sized tortoise with a meadow on its shell, by day) and Moon hare (giant antlered hare with glowing marks, on clear nights); shepherd's hut, water mill beside rivers, chalk horse, fairy ring, butterfly hollow. Ideas left over: lapwing (draft in `preview/`), orchards, hedgerows, tall grass, foxes, haystacks, aqueduct, sunken garden, flower maze.
+- [ ] **Autumn wood** (leafy trees in red and gold; deer; abbey ruin, leaning tower, giant tree)
+- [ ] **Pine forest** (pines; deer; lookout tower, rock needles)
+- [ ] **Heath** (heather, rocks; deer; stone circle, stone giant)
+- [ ] **Dry steppe** (acacias, dry grass; antelopes; table rock, rock arch)
+- [ ] **Snowfield** (snowy pines; reindeer; ice spires, giant ribs)
+- [ ] **Mountains** and their foothills (rocks, sparse pines; deer; chapel, castle ruin)
+- [ ] **Marshes,** from small ones to the great marsh (reeds, dead trees; cranes; no landmark)
+- [ ] **Lakes, rivers and streams,** with islands and banks (no plants or animals of their own; lighthouse, bridge, viaduct, boats)
+
+### Then
+
 - [ ] **Waterfalls,** at the user's wish, where rivers run through mountains. All water lies at height 0 today, so rivers first have to be able to drop from one level to another.
 - [ ] **Villages,** as small biomes.
 
-Done when every biome feels distinct and something interesting is usually in sight. Changes to what a seed generates belong in phases 2 and 3, so that worlds stay stable afterwards.
+Done when every biome feels distinct, has its own animals, and something interesting is usually in sight. Changes to what a seed generates belong in phases 2 and 3, so that worlds stay stable afterwards.
 
 ## Phase 4: animals
 
-- [ ] **Species system,** driven by data: biome, hour, weather, herd size, behaviour, shyness, rarity.
-- [ ] **Many more species,** from common to very rare, some of them fantasy.
+- [ ] **Living animals:** the rest of the species system, driven by data: behaviour, shyness, and weather. Which animals live where comes with the biomes of phase 3.
+- [ ] **Very rare animals** that belong to no single biome, some of them fantasy. Idea with a draft in `preview/`: a petal dragon drifting on the wind.
 - [ ] **Looking glass,** at the user's wish: a close look at distant animals and landmarks from the basket. The photo mode of phase 5 can build on its aim and zoom.
 
-Done when each biome has its own animals and a rare sighting feels special.
+Done when animals behave in their own ways and a rare sighting feels special.
 
 ## Phase 5: photos and journal
 
