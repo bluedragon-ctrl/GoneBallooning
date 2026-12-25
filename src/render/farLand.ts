@@ -34,6 +34,7 @@ interface Block {
 /**
  * Land far away. Each chunk drawn by itself costs one draw for its ground, its water and every kind of plant,
  * so chunks are put together into blocks that are drawn as one.
+ * The price: a block that only touches a shadow zone is drawn into it whole. The tight bounds from plantMesh keep that rare.
  */
 export class FarLand {
   private readonly blocks = new Map<string, Block>();
@@ -111,7 +112,7 @@ export class FarLand {
         tints.set(of.tints, k * 3);
         k += of.tints.length / 3;
       }
-      made.push(plantMesh({ kind, matrices, tints }, PLANT_GEOMETRY[kind].far, plantMaterial, BOUNDS));
+      made.push(plantMesh({ kind, matrices, tints }, PLANT_GEOMETRY[kind].far, plantMaterial));
     }
     b.group = new THREE.Group();
     b.group.add(ground, ...made);

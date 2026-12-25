@@ -4,7 +4,10 @@ import { SPECIES } from '../src/data/animals';
 import { buildAnimal } from '../src/render/animals/models';
 import { Chunks } from '../src/render/chunks';
 import { Crowd } from '../src/render/crowd';
+import { part } from '../src/render/geometry';
+import { PLANT_GEOMETRY } from '../src/render/plantModels';
 import { withSoftShadows } from '../src/render/softShadows';
+import { unseen } from '../src/render/unseen';
 import { Stream } from '../src/sim/random';
 import { Simulation } from '../src/sim/simulation';
 
@@ -70,4 +73,34 @@ test('soft shadows still fit the shader of three.js', () => {
   const chunk = withSoftShadows(THREE.ShaderChunk.shadowmap_pars_fragment);
   expect(chunk.match(/softSunShadow\(/g)).toHaveLength(2);
   expect(() => withSoftShadows('something else')).toThrow();
+});
+
+test('only facets that lie completely inside a closed part are left out', () => {
+  const cube = (size: number, x = 0) => part(new THREE.BoxGeometry(size, size, size), '#ffffff', { at: [x, 0, 0] }), hidden = (...parts: Parameters<typeof unseen>[0]) => unseen(parts).filter(Boolean).length;
+  expect(hidden(cube(3), cube(1))).toBe(12);
+  expect(hidden(cube(3), cube(1, 5))).toBe(0);
+  expect(hidden(cube(3), cube(1, 1.5))).toBe(2); // the four sides between stick out halfway
+  expect(hidden(part(new THREE.CylinderGeometry(3, 3, 3, 8, 1, true), '#ffffff'), cube(1))).toBe(0);
+});
+
+test('plants keep their outline when they are drawn with fewer facets', () => {
+  const box = (g: THREE.BufferGeometry) => new THREE.Box3().setFromBufferAttribute(g.attributes.position as THREE.BufferAttribute), facets = (g: THREE.BufferGeometry) => g.attributes.position.count / 3;
+  for (const [kind, { near, mid, far }] of Object.entries(PLANT_GEOMETRY)) {
+    expect(facets(far), kind).toBeLessThanOrEqual(108);
+    if (mid === near) continue;
+    expect(facets(mid), kind).toBeLessThan(facets(near) / 2);
+    const a = box(near), b = box(mid);
+    expect(Math.abs(a.max.y - b.max.y), kind + ' top').toBeLessThan(0.5);
+    expect(Math.abs((a.max.x - a.min.x - b.max.x + b.min.x) / 2), kind + ' width').toBeLessThan(0.8);
+  }
+});
+
+test('every plant lies within the bounds of its mesh, wherever the land lies', () => {
+  const sim = new Simulation('bounds'), scene = new THREE.Scene(), { x, z } = sim.balloon, p = new THREE.Vector3(), m = new THREE.Matrix4();
+  new Chunks(scene, sim.land, sim.plants, new Stream(sim.seed, 'terrain'), { x: 0, z: 0 }).grow(x, z, Infinity, 1200);
+  for (const mesh of instanced(scene)) if (mesh.instanceColor) for (let i = 0; i < mesh.count; i++) {
+    mesh.getMatrixAt(i, m);
+    const { min, max } = mesh.geometry.boundingBox!;
+    for (const h of [min.y, max.y]) expect(mesh.boundingSphere!.containsPoint(p.set(0, h, 0).applyMatrix4(m))).toBe(true);
+  }
 });

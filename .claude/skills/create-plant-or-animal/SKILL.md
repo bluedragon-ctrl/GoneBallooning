@@ -1,0 +1,88 @@
+---
+name: create-plant-or-animal
+description: Add, change, review or speed up a plant (tree, bush, flower, reed) or an animal (herd, bird, giant) in Gone Ballooning, or make a biome fuller or emptier. Use for any work on src/render/plantModels.ts, src/render/animals/, src/data/animals.ts, the plants and herds in src/data/biomes.ts, or how many facets such models have.
+---
+
+# Create a plant or an animal
+
+For buildings and wonders use the skill [create-landmark](../create-landmark/SKILL.md).
+
+| What | Where |
+|---|---|
+| Pieces of all models: `part`, `leaves`, `loft`, `merge` | [geometry.ts](../../../src/render/geometry.ts) |
+| Plant models, how far they bend | [plantModels.ts](../../../src/render/plantModels.ts): `MODELS`, `FLEX` |
+| What the balloon feels, and what grows where | [biomes.ts](../../../src/data/biomes.ts): `PLANT_SHAPES`, `ROOM`, `BIOMES`, `SITES` |
+| How plants are placed | [plants.ts](../../../src/sim/plants.ts) |
+| How plants are drawn by distance | [chunks.ts](../../../src/render/chunks.ts), [farLand.ts](../../../src/render/farLand.ts), [planting.ts](../../../src/render/planting.ts) |
+| Animal pieces and models | [parts.ts](../../../src/render/animals/parts.ts), [models.ts](../../../src/render/animals/models.ts) |
+| Species, herds, giants | [animals.ts](../../../src/data/animals.ts) |
+| How animals live, and how they are posed | [sim/animals.ts](../../../src/sim/animals.ts), [animalView.ts](../../../src/render/animalView.ts) |
+| Birds that are only drawn | [birdView.ts](../../../src/render/birdView.ts), [woodBirds.ts](../../../src/render/woodBirds.ts), [flocks.ts](../../../src/render/flocks.ts), [soarers.ts](../../../src/render/soarers.ts) |
+
+## 1. Agree on the look first
+
+The user sees every new animal as a picture and approves it before it goes into the game. Do the same for new plants, and for any change of a model that can be seen.
+
+1. Write the draft in `preview/`, as a function that returns `Part[]`, like those in [preview/animals.ts](../../../preview/animals.ts).
+2. Add a sheet to `sheets` in [preview/main.ts](../../../preview/main.ts), with `person()` for scale and a known tree or animal beside it.
+3. Start the `game` server and open `/preview/?only=name`. Look at it yourself first, then show it to the user and wait.
+4. Once approved, move the model to `src/` and delete the draft. Nothing in `src/` may import from `preview/`.
+
+What makes a good model
+- Its outline says what it is, from the air and against the light. Large, simple shapes and flat facets.
+- Two or three tones of one colour, darker below than above, so that a crown looks deep.
+- Sizes follow [scale.ts](../../../src/data/scale.ts), not real life. Trees of the open land are 4 to 12 m, those of the Wild wood 6.5 to 23 m, elders 33 m. A grown deer has its back at 1.75 m.
+- Common things are grounded. Fantasy is for the rare ones.
+
+## 2. Mind the cost
+
+Plants are most of the triangles drawn: 84 % in a meadow, 96 % in the Wild wood. A near plant is drawn up to three times, once in the view and once in each of two shadow zones.
+
+- **Draws count more than facets.** Every kind of plant in a chunk costs one draw per pass. For another colour, use the tints of a kind that exists.
+- **Do not build what nobody sees.** In crowns of overlapping balls 20 to 35 % of the facets lay inside other parts. [unseen.ts](../../../src/render/unseen.ts) leaves them out of `near` and `mid`, but only inside closed parts, so give tubes their ends. Fewer balls that overlap less are better still. Animals hide only 2 to 16 % and skip this step.
+- **Trees have up to three versions** in `MODELS`, by distance:
+
+| Version | Distance | Facets of a common tree, hidden ones left out |
+|---|---|---|
+| `near` | up to about 230 m (`PLAIN` in chunks.ts) | up to 650 |
+| `mid` | up to 400 m (`CFG.world.near`) | up to 250; only worth it when `near` has more than about 400 |
+| `far` | beyond, tens of thousands at once | 20 to 46 |
+
+- `mid` is the recipe of `near` with `d = 0`: balls of detail 0, fewer sides, no branches. `far` keeps the outline and the average colour. Balls of detail 0 are smaller; make them a little larger where the top or the width shrinks.
+- Small plants (`small` in a biome) show only up to 400 m and need just `near`, up to about 110 facets.
+- Rare plants may cost more: an elder, 1.6 per chunk, has 1,760.
+- An animal has about 150 to 750 facets, a giant up to 5,000. [crowd.ts](../../../src/render/crowd.ts) draws each part of all animals of a species in one go, so fewer moving parts means fewer draws.
+
+## 3. Add a plant
+
+1. Add its name to `PlantKind` in biomes.ts. If it is a tree or a rock, give it a `PLANT_SHAPES` entry: branches slow the balloon, trunks and rocks stop it. **Change shape and model together.**
+2. Add the model to `MODELS`. It stands on y = 0; start trunks 1 to 2 m below, or gaps show on slopes. Give it a `FLEX` if the wind moves it: stiff trees 0.005, thin ones 0.013, grass 0.045.
+3. Let it grow: in `big` (solid, seen from afar) or `small` (close by only) of a biome or a small biome, in `gardens` around a landmark or pool, or in both. An entry can have `grove`, `edge` or `instead`; `ROOM` keeps others away from a lone giant.
+4. Watch the places in a chunk. The counts of `big` together must stay within `TRIES_BIG` (360), those of `small` within `TRIES_SMALL` (240); what comes last is lost otherwise. The Wild wood already uses 356.
+5. Any change of what grows where changes existing worlds: counts, kinds, sizes, order, tries. Raise `GENERATOR_VERSION` in [save.ts](../../../src/sim/save.ts), update the snapshot in [simulation.test.ts](../../../tests/simulation.test.ts), and tell the user. A change of the model alone needs none of this.
+
+## 4. Add an animal
+
+1. Write a function that returns a `Shape`, in the file of its kind: [hoofed.ts](../../../src/render/animals/hoofed.ts), [beasts.ts](../../../src/render/animals/beasts.ts), [birds.ts](../../../src/render/animals/birds.ts) or [giants.ts](../../../src/render/animals/giants.ts). It faces +x and stands on y = 0. Helpers: `tube`, `ball`, `both`, `fourLegs`, `wingPair`.
+2. Add a `BodyKind`, its line in `MAKERS` (models.ts) and in `POSE` (animalView.ts). An animal that only differs in colour, size or marks needs no new body, just a species.
+3. Add it to `SPECIES`: size, `lowest` ground it walks on (below 0 it wades), how fast it walks and runs.
+4. Let it live somewhere:
+   - `HERDS`: `share` is its chance against the other herds of the same land. `hours` if it is met only at some time of day.
+   - `GIANTS`, for the very rare: it also needs `room` and `top` in its species, and rests until the balloon comes near. Add new ones at the end; their places depend on the order.
+5. Changing herds or giants changes which ones the player meets in existing worlds. Tell the user.
+6. Place, time, weather and chance decide who meets it. No clue trails and no stealth.
+
+Birds that fly are only drawn: they belong in `src/render/`, read the wind with `sim.windAt()` at their own height and keep clear of the balloon.
+
+## 5. Check and hand over
+
+- Look at it in the game: `game.goTo('Wild wood')` or `game.goToAnimals('Foxes')` in the console, or the lists in the debug panel. See it near by, at 250 m and at 500 m, by day, at night if it shines, and against the light. Fly towards a tree once and watch its versions change places.
+- When making a model cheaper, build the old and the new version, put both at the same place and time and compare the pictures. Hide everything but land and plants first, because clouds and birds differ by themselves. Measure time per frame, not only facets.
+- Tests for this: [scale](../../../tests/scale.test.ts), [landing](../../../tests/landing.test.ts) (shape against model), [drawing](../../../tests/drawing.test.ts) (versions, bounds), [meadow](../../../tests/meadow.test.ts) and [wildwood](../../../tests/wildwood.test.ts) (groves, herds, giants; every species has a model that stands on the ground):
+
+  ```
+  npx vitest run tests/scale.test.ts tests/landing.test.ts tests/drawing.test.ts tests/meadow.test.ts tests/wildwood.test.ts
+  ```
+
+  Then all tests, `npm run typecheck` and `npm run build`.
+- Update [backlog.md](../../../docs/backlog.md), then stop so that the user can look. Name a seed and the entry in the debug panel.
