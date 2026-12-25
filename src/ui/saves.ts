@@ -4,7 +4,7 @@ import type { Simulation } from '../sim/simulation';
 
 /** All of the author's pages share one origin, so every key carries the game's name. */
 const PREFIX = 'gone-ballooning/';
-const JOURNEY = PREFIX + 'journey/', UNREADABLE = PREFIX + 'unreadable/';
+const SETTING = PREFIX + 'setting/', JOURNEY = PREFIX + 'journey/', UNREADABLE = PREFIX + 'unreadable/';
 const AUTOSAVE_SECONDS = 10;
 
 export interface Journey {
@@ -69,6 +69,21 @@ export class SaveStore {
     } catch {
       return false;
     }
+  }
+
+  /** A choice of the player that holds in every world. */
+  setting(name: string): string | null {
+    try {
+      return this.storage?.getItem(SETTING + name) ?? null;
+    } catch {
+      return null;
+    }
+  }
+
+  keepSetting(name: string, value: string): void {
+    try {
+      this.storage?.setItem(SETTING + name, value);
+    } catch { /* then it holds until the page closes */ }
   }
 
   private read(key: string): Journey | null {

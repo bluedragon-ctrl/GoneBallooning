@@ -25,6 +25,8 @@ export interface Frame {
   origin: Origin;
   /** 1 by day, 0 by night. */
   daylight: number;
+  /** How far the land is drawn, CFG.world.view or less: the player's choice. */
+  reach: number;
   /** Fewer moving details, by system setting. */
   calm: boolean;
 }

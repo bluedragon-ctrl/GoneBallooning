@@ -40,8 +40,8 @@ export class Hud {
     $('level').style.bottom = percent(levelLever(b.y, this.sim.windHere.y));
   }
 
-  toggleWind(): void {
-    $('wind').hidden = !$('wind').hidden;
+  showWind(on: boolean): void {
+    $('wind').hidden = !on;
   }
 
   update(dt: number): void {
@@ -61,7 +61,11 @@ export class Hud {
     const hour = sim.hour, kind = WEATHER[sim.weatherId], two = (n: number) => String(n).padStart(2, '0');
     const name = land.at(b.x, b.z).warm < 0.22 ? kind.coldName ?? kind.name : kind.name;
     text('sky', `${two(Math.floor(hour))}:${two(Math.floor(((hour * 60) % 60) / 10) * 10)}, ${name}`);
-    text('cam', VIEW_BUTTON[rig.view]);
+    const cam = $('cam'), next = VIEW_BUTTON[rig.view];
+    if (cam.ariaLabel !== next) {
+      cam.ariaLabel = next;
+      cam.title = next + ' (C)';
+    }
     const c = Math.cos(rig.yaw), s = Math.sin(rig.yaw);
     const ground = land.surface(b.x, b.z);
     for (const r of this.rows) { // arrows are relative to the direction of view

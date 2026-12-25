@@ -29,6 +29,8 @@ const lodAt = (d: number) => (d < CFG.world.near ? 0 : d < CFG.world.mid ? 1 : 2
 /** The land that is drawn: built ahead of the balloon and forgotten behind it. */
 export class Chunks {
   readonly waterMaterial = new THREE.MeshPhongMaterial({ color: '#4fa3a8', specular: '#a8896a', shininess: 30, flatShading: true, transparent: true, opacity: 0.88 });
+  /** All land up to this distance is built. */
+  ready = 0;
   private readonly waterGeometry: THREE.BufferGeometry;
   private readonly chunks = new Map<string, Chunk>();
   private readonly dummy = new THREE.Object3D();
@@ -53,9 +55,9 @@ export class Chunks {
     return this.chunks.size;
   }
 
-  /** Builds the nearest missing land first, until the time budget is used up. */
-  grow(x: number, z: number, budgetMs: number): void {
-    const t0 = performance.now(), view = CFG.world.view, R = Math.ceil(view / S), c0 = Math.floor(x / S), c1 = Math.floor(z / S);
+  /** Builds the nearest missing land first, as far as view, until the time budget is used up. */
+  grow(x: number, z: number, budgetMs: number, view: number): void {
+    const t0 = performance.now(), R = Math.ceil(view / S), c0 = Math.floor(x / S), c1 = Math.floor(z / S);
     const far = (i: number, j: number) => Math.hypot((i + 0.5) * S - x, (j + 0.5) * S - z);
     for (const [key, ch] of this.chunks) if (far(ch.cx, ch.cz) > view + S) {
       this.drop(ch);
@@ -70,12 +72,17 @@ export class Chunks {
       else if (have.lod !== lod && lodAt(d + (lod < have.lod ? 25 : -25)) === lod) todo.push({ order: d, i, j, lod });
     }
     todo.sort((a, b) => a.order - b.order);
-    for (const { i, j, lod } of todo) {
+    this.ready = view;
+    let built = 0;
+    for (const { order, i, j, lod } of todo) {
+      if (built++ && performance.now() - t0 > budgetMs) { // at least one, or a slow computer would never get on
+        if (order < 0) this.ready = order + 1e6;
+        break;
+      }
       const key = i + ',' + j, old = this.chunks.get(key), ch = this.build(i, j, lod);
       if (old) this.drop(old);
       this.chunks.set(key, ch);
       this.scene.add(ch.group);
-      if (performance.now() - t0 > budgetMs) break;
     }
   }
 

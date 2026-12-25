@@ -21,8 +21,9 @@ Done when the user can pick a visible spot a few kilometres away, reach it using
 ## Phase 2: first playable (now)
 
 - [x] **First landmarks.** 18 kinds: two for each large biome, and for mountains, rivers and lakes. Rarity chosen by the user: common about every 1.5 km, rare every 3 km, legendary every 10 km; more levels can follow. Bridges and moored boats come on top. No names and no extra visibility in haze, also the user's choice. All are solid; the table rock is flat enough to land on. Each world begins with a tall one in view. The land of existing worlds stays as it was. Sizes follow `src/data/scale.ts`; for that the animals shrank to two thirds. New kinds: use the `create-landmark` skill. The user flew it: fine for now.
-- [ ] **10. Sound:** burner and wind. The user's music can join here if the tracks are ready.
-- [ ] **First-flight hints.** Short, and above all that height is how you steer. Wording from [wind-and-weather.md](wind-and-weather.md).
+- [ ] **10. Sound:** burner and wind, and at the user's wish a hiss while venting and occasional gusts. Built, and waits for the user to fly it. All are made in code, without audio files. The burner follows its power and the distance to the eye, the wind its real speed; the gusts are only sound. M turns the sound off. The user's music can join here if the tracks are ready.
+- [ ] **Settings window,** at the user's wish: loudness of burner and wind, wind and debug panels, and a view distance from 0.6 km up to today's 2.5 km for slower computers. Built, and waits for the user. A slider for music joins when there is music.
+- [ ] **First-flight hints.** They replace the long help text at the start. Short, and above all that height is how you steer. Wording from [wind-and-weather.md](wind-and-weather.md).
 - [ ] **Test with a new player,** with the frame rate on a real graphics card and a long flight.
 
 Done when someone new can open the link, fly to a landmark and land there without help.

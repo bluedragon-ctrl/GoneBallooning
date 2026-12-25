@@ -29,7 +29,7 @@ test('a 60 minute flight in one direction keeps memory flat', () => {
       b.x += 20 * CFG.step; // a steady push, only so that the test goes one way
       b.heat = 0.6;
     }
-    if (s % 5 === 0) chunks.grow(b.x, b.z, Infinity);
+    if (s % 5 === 0) chunks.grow(b.x, b.z, Infinity, CFG.world.view);
     if (s % 60 === 59) samples.push({ chunks: chunks.count, geometries: live.size, objects: scene.children.length, cells: sim.wildlife.trackedCells, solids: sim.plants.cached, herds: sim.wildlife.herds.size });
   }
   expect(b.x - startX).toBeGreaterThan(20_000);

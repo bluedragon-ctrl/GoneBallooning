@@ -16,7 +16,9 @@ Browser game: a hot air balloon over an endless seeded low poly land. TypeScript
 - `src/sim/flight.ts` also handles ground, water and the anchor; `src/sim/obstacles.ts` handles trees and rocks, with shapes from `PLANT_SHAPES` in `src/data/biomes.ts`. Change a plant model and its shape together.
 - `src/render/`: draws a `Simulation`, reads it and never changes it. `Frame` carries what modules need per frame.
 - Wind cues in `src/render/` (`streaks`, `flocks`, `soarers`, `campView` smoke, clouds in `weatherView`, plants in `sway`) always show the simulation's wind at their own height. Read it with `sim.windAt()`, which includes what the land does to it (`src/sim/relief.ts`: valleys, passes, lift, and air warmed by `src/sim/sun.ts` over sunny slopes) and the wind rivers, which win over both (`src/sim/rivers.ts`, drawn by `riverView`); `sim.wind` is only the free wind. `sway` keeps a map of the wind at the ground around the balloon.
-- `src/ui/`: HTML panels, input, seed dialog, debug panel (loaded in development, or with `?debug`).
+- `src/sound/`: burner, vent and wind, made in code from noise, no audio files. Reads a `Simulation` and never changes it. `levels.ts` decides what is heard, `voices.ts` how it sounds; the mix is `CFG.sound`. The wind heard is the simulation's wind at the ear.
+- `src/ui/`: HTML panels, input, seed dialog, debug panel (loaded in development, from the settings, or with `?debug`).
+- `src/ui/settings.ts`: the player's choices, the same in every world. How far to draw comes from `Frame.reach`, never straight from `CFG.world.view`, which is the most it can be.
 - `src/ui/saves.ts`: one journey per world in browser storage, autosave, and which world to open. The format is in `src/sim/save.ts`.
 - `src/main.ts`: fixed-step loop; drawing blends between the last two steps.
 
@@ -52,9 +54,10 @@ Browser game: a hot air balloon over an endless seeded low poly land. TypeScript
 - Calm but skilful flight, not a strict simulation. Flight feel wins over other features.
 - Rare animals depend on place, time, weather and chance. No clue trails, no stealth mechanic.
 - PC first: keyboard and mouse.
-- Clear-day view range of about 2.5 km, from Phase 1 on.
+- Clear-day view range of about 2.5 km, from Phase 1 on. The player can lower it in the settings, not raise it.
 - Tunable burner: the player raises and lowers its strength gradually (Phase 1).
-- Full wind panel by default; a key hides it.
+- Keep the screen free for the view: few texts and panels. Buttons are icons with a tooltip and an `aria-label`; anything not needed while flying goes into a window or the settings.
+- Full wind panel by default; a key or the settings hide it.
 - Skipping time comes later, while landed. Until then time controls are debug only.
 - Performance and visuals are tuned later, when they become an issue.
 - First hosting: GitHub Pages, so static files only and saves in the browser.

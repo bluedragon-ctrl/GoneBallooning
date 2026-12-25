@@ -1,0 +1,74 @@
+import { CFG } from '../config';
+import type { CameraRig } from '../render/cameraRig';
+import type { Air } from '../sim/relief';
+import type { Simulation } from '../sim/simulation';
+import type { Settings } from '../ui/settings';
+import { gustAt, levelsOf } from './levels';
+import { Voices } from './voices';
+
+/** The burner sits this far above the bottom of the basket. */
+const BURNER = 3;
+
+/** Plays what the simulation does. Reads it, never changes it. Without audio support the game just stays silent. */
+export class Sound {
+  private ctx: AudioContext | null = null;
+  private voices: Voices | null = null;
+  private broken = false;
+  private t = 0;
+  private readonly w: Air = { x: 0, y: 0, z: 0 };
+
+  constructor(private readonly sim: Simulation, private readonly rig: CameraRig, private readonly settings: Readonly<Settings>) {
+    // browsers only allow sound once the player has pressed something
+    for (const n of ['keydown', 'pointerdown', 'pointerup']) addEventListener(n, () => this.wake(), true);
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) void this.ctx?.suspend().catch(() => {}); // nothing is drawn or flown then either
+      else if (this.ctx) this.wake();
+    });
+  }
+
+  /** Call after the sound was turned on or off. */
+  switched(): void {
+    this.wake();
+    this.voices?.out.gain.setTargetAtTime(this.volume, this.ctx!.currentTime, 0.05);
+  }
+
+  update(dt: number): void {
+    this.t += dt;
+    const { sim, rig, voices, ctx, settings } = this, { balloon: b } = sim, { eye } = rig;
+    if (!voices || !settings.sound || ctx?.state !== 'running') return;
+    // among the animals the ear is far from the balloon; otherwise it flies along
+    const w = rig.view === 'animals' ? sim.windAt(eye.x, eye.z, eye.y, this.w) : sim.windHere;
+    const l = levelsOf({
+      power: b.power,
+      venting: b.venting,
+      away: Math.hypot(eye.x - b.x, eye.y - b.y - BURNER, eye.z - b.z),
+      speed: Math.hypot(w.x, w.y, w.z),
+      gust: gustAt(this.t),
+    });
+    // squared, because ears hear loudness that way
+    l.burner *= settings.burner ** 2;
+    l.vent *= settings.burner ** 2;
+    l.wind *= settings.wind ** 2;
+    voices.set(l);
+  }
+
+  private get volume(): number {
+    return this.settings.sound ? CFG.sound.volume : 0;
+  }
+
+  private wake(): void {
+    if (this.broken || document.hidden || (!this.ctx && !this.settings.sound)) return;
+    try {
+      if (!this.ctx) {
+        this.ctx = new AudioContext();
+        this.voices = new Voices(this.ctx);
+        this.voices.out.gain.value = this.volume;
+        this.voices.out.connect(this.ctx.destination);
+      }
+      if (this.ctx.state !== 'running') void this.ctx.resume().catch(() => {});
+    } catch {
+      this.broken = true;
+      this.voices = null;
+    }
+  }
+}
