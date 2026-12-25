@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { part } from '../geometry';
+import { part, type Part, type Triple } from '../geometry';
 import { ball, both, EYE, fourLegs, tube, type Shape } from './parts';
 
 /** Sitting upright, or stretched out in a leap. */
@@ -73,3 +73,24 @@ export function wolf({ coat, back, pale, eye }: { coat: string; back: string; pa
     leg: (b) => [tube(b ? [[-0.02, 0.12, 0.22], [0.07, -0.28, 0.115], [-0.09, -0.56, 0.06]] : [[0, 0.08, 0.17], [0.01, -0.5, 0.075]], coat, 6), tube([[b ? -0.09 : 0.01, -0.5, 0.068], [0, -0.95, 0.055], [0.13, -0.99, 0.045]], pale, 5)],
   };
 }
+
+const SAND = '#bd9559', CREAM = '#f0dcae', UMBER = '#8a6840';
+/** Ground squirrel, 0.75 m tall when it looks out: larger than life, like all small animals here. */
+export function groundSquirrel(pose: 'look' | 'feed'): Part[] {
+  const up = pose === 'look', h: Triple = up ? [0.05, 0.66, 0] : [0.36, 0.3, 0];
+  return [
+    ...(up ? [tube([[-0.05, 0.02, 0.13], [-0.05, 0.16, 0.19], [-0.01, 0.38, 0.155], [0.03, 0.56, 0.1]], SAND, 8), tube([[0.05, 0.06, 0.11], [0.07, 0.2, 0.14], [0.07, 0.4, 0.105], [0.08, 0.54, 0.06]], CREAM, 6), tube([[-0.13, 0.08, 0.05], [-0.34, 0.04, 0.065], [-0.52, 0.1, 0.05]], UMBER, 5)]
+      : [tube([[-0.34, 0.16, 0.08], [-0.2, 0.2, 0.17], [0.05, 0.22, 0.16], [0.24, 0.24, 0.11]], SAND, 8), tube([[-0.22, 0.1, 0.07], [0.05, 0.12, 0.11], [0.22, 0.17, 0.08]], CREAM, 6), tube([[-0.32, 0.17, 0.05], [-0.52, 0.16, 0.065], [-0.7, 0.2, 0.05]], UMBER, 5), tube([[-0.22, 0.37, 0.02], [0.05, 0.39, 0.03], [0.22, 0.36, 0.02]], UMBER, 4, 1.8)]),
+    ball(0.125, SAND, h, [1.12, 0.95, 0.95], 1), ball(0.08, CREAM, [h[0] + 0.1, h[1] - 0.035, 0], [1.1, 0.75, 0.9], 1), ball(0.026, '#3a2620', [h[0] + 0.19, h[1] - 0.02, 0]),
+    ...both((s) => [
+      ball(0.04, UMBER, [h[0] - 0.05, h[1] + 0.09, s * 0.085], [0.6, 1, 0.9]), ball(0.045, CREAM, [h[0] + 0.058, h[1] + 0.035, s * 0.088], [1, 1, 0.6]), ball(0.032, EYE, [h[0] + 0.068, h[1] + 0.035, s * 0.105], undefined, 1),
+      ...(up ? [ball(0.1, SAND, [0, 0.1, s * 0.12], [1.2, 1, 0.7]), tube([[-0.02, 0.025, 0.035, s * 0.11], [0.2, 0.02, 0.03, s * 0.12]], CREAM, 4), tube([[0.02, 0.48, 0.045, s * 0.11], [0.12, 0.36, 0.035, s * 0.1], [0.19, 0.4, 0.025, s * 0.04]], SAND, 5)]
+        : [ball(0.1, SAND, [-0.2, 0.13, s * 0.1], [1.2, 1, 0.7]), tube([[-0.2, 0.03, 0.03, s * 0.13], [-0.04, 0.025, 0.025, s * 0.14]], CREAM, 4), tube([[0.2, 0.18, 0.045, s * 0.08], [0.25, 0.02, 0.03, s * 0.09]], SAND, 4)]),
+    ]),
+  ];
+}
+/** The heap of earth beside a burrow, with the hole in it. */
+export const burrow = (): Part[] => [
+  part(new THREE.IcosahedronGeometry(1, 1), '#a9825a', { scale: [0.95, 0.3, 0.8], jitter: 0.1, id: 3, vary: 0.18 }), part(new THREE.CylinderGeometry(0.25, 0.25, 0.06, 8), '#2c2019', { rot: [0, 0, -0.75], at: [0.62, 0.2, 0] }),
+  part(new THREE.TorusGeometry(0.27, 0.075, 4, 8).rotateY(Math.PI / 2), '#8f6b49', { rot: [0, 0, 0.8], at: [0.62, 0.2, 0] }),
+];

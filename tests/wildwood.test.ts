@@ -104,7 +104,7 @@ describe('birds of the wood', () => {
   });
   test('ravens perch on old walls', () => {
     const found = worlds.flatMap((s) => s.landmarks.around(0, 0, 13000).map((l) => ({ s, l }))).filter(({ l }) => landmarkKind(l.kind).ravens);
-    expect(new Set(found.map(({ l }) => l.kind)).size).toBe(3);
+    expect(new Set(found.map(({ l }) => l.kind)).size).toBe(4);
     const { s, l } = found.find(({ l: { kind } }) => kind === 'witchHut')!, all = fly(s, l.x + 60, l.y + 30, l.z, 1, 40);
     expect(all.some((p) => Math.hypot(p.x - l.x, p.z - l.z) < 6 && Math.abs(p.y - l.y - landmarkKind(l.kind).ravens![1]) < 1.5)).toBe(true);
   });

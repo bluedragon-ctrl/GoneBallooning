@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { part, type Triple } from '../geometry';
+import { moved, part, type Part, type Triple } from '../geometry';
 import { ball, both, EYE, fourLegs, tube, wing, type Shape } from './parts';
 
 /** Neck and head are drawn a little shorter than they are written. */
@@ -131,3 +131,78 @@ export function moose({ coat, dark, antlers, calf }: { coat: string; dark: strin
     ],
   };
 }
+
+/* The Heath. */
+
+/** Small, round and shaggy, with a mane down to its shoulders. Its back is 1.55 m high. */
+export const pony = ({ coat, mane, light }: { coat: string; mane: string; light: string }): Shape => ({
+  body: [
+    tube([[-1.02, 1.12, 0.14], [-0.9, 1.13, 0.4], [-0.45, 1.06, 0.48], [0.1, 1.02, 0.48], [0.56, 1.1, 0.46], [0.88, 1.18, 0.27]], coat, 8, 0.88),
+    tube([[-0.96, 1.36, 0.1], [-1.2, 1.2, 0.19], [-1.3, 0.74, 0.22], [-1.24, 0.16, 0.05]], mane, 6), tube([[-1.02, 1.28, 0.07], [-1.38, 0.9, 0.12], [-1.44, 0.4, 0.02]], light, 4),
+  ],
+  neckAt: [0.7, 1.2, 0],
+  neck: [
+    tube([[-0.2, -0.12, 0.42], [0.18, 0.28, 0.31], [0.4, 0.62, 0.23], [0.48, 0.8, 0.14]], coat, 7, 0.75),
+    tube([[0.32, 0.82, 0.15], [0.52, 0.79, 0.23], [0.78, 0.57, 0.17], [1.0, 0.36, 0.135]], coat, 7, 0.82), tube([[0.94, 0.42, 0.145], [1.08, 0.28, 0.12], [1.13, 0.22, 0.07]], '#4a3a34', 6, 0.85),
+    tube([[-0.4, 0.2, 0.09], [-0.04, 0.56, 0.17], [0.2, 0.88, 0.16], [0.42, 1.06, 0.1], [0.58, 1.0, 0.04]], mane, 5, 0.6), tube([[0.4, 1.05, 0.09], [0.64, 0.94, 0.09], [0.84, 0.68, 0.02]], mane, 5),
+    ...both((s) => [
+      ...[0, 1, 2, 3].map((i) => tube([[-0.24 + i * 0.17, 0.44 + i * 0.16, 0.1, s * 0.1], [-0.2 + i * 0.17, 0.16 + i * 0.16, 0.12, s * (0.33 - i * 0.03)], [-0.2 + i * 0.15, -0.16 + i * 0.13, 0.02, s * (0.4 - i * 0.04)]], i % 2 ? light : mane, 4)),
+      part(new THREE.ConeGeometry(0.075, 0.24, 4), coat, { at: [0.37, 1.1, s * 0.13], rot: [s * 0.25, 0, 0.1] }), ball(0.042, EYE, [0.66, 0.77, s * 0.165]),
+    ]),
+  ],
+  legs: fourLegs(0.92, [0.56, 0.22], [-0.68, 0.22]),
+  leg: (back) => [
+    tube(back ? [[-0.02, 0.16, 0.27], [0.06, -0.24, 0.16], [-0.08, -0.46, 0.1], [-0.02, -0.72, 0.09]] : [[0, 0.1, 0.22], [0.02, -0.25, 0.135], [0, -0.46, 0.1], [0, -0.72, 0.09]], coat, 6),
+    tube([[back ? -0.06 : -0.01, -0.54, 0.09], [-0.02, -0.82, 0.16]], light, 6), part(new THREE.CylinderGeometry(0.1, 0.13, 0.12, 6), '#33272a', { at: [0.03, -0.86, 0] }),
+  ],
+});
+
+/** Long-haired cattle with wide horns and a fringe over the eyes. Its back is 1.95 m high. */
+export const cattle = ({ coat, dark, light, calf }: { coat: string; dark: string; light: string; calf?: boolean }): Shape => ({
+  body: [
+    tube([[-1.3, 1.42, 0.2], [-1.16, 1.42, 0.52], [-0.5, 1.34, 0.62], [0.3, 1.34, 0.64], [0.82, 1.44, 0.6], [1.12, 1.46, 0.36]], coat, 8, 0.86), tube([[-1.0, 1.84, 0.08], [-0.2, 1.84, 0.16], [0.7, 1.93, 0.17], [1.1, 1.8, 0.1]], light, 5, 1.2),
+    ...both((s) => Array.from({ length: 9 }, (_, i) => part(new THREE.ConeGeometry(0.2, 0.8 + (i % 2) * 0.16, 4), i % 3 === 1 ? light : i % 2 ? dark : coat, { rot: [Math.PI + s * 0.12, 0, 0.08], scale: [1, 1, 0.55], at: [-1.08 + i * 0.26, 0.92 - (i % 2) * 0.05, s * 0.44] }))),
+    tube([[-1.3, 1.62, 0.06], [-1.44, 1.2, 0.05], [-1.42, 0.8, 0.06]], coat, 4), tube([[-1.42, 0.85, 0.06], [-1.45, 0.55, 0.14], [-1.42, 0.25, 0.02]], dark, 5),
+  ],
+  neckAt: [1.0, 1.5, 0],
+  neck: [
+    tube([[-0.25, -0.06, 0.54], [0.2, 0.04, 0.46], [0.46, 0.08, 0.3]], coat, 8, 0.82), ...[0, 1, 2].map((i) => part(new THREE.ConeGeometry(0.16, 0.62, 4), i % 2 ? light : dark, { rot: [Math.PI, 0, 0], at: [0.02 + i * 0.18, -0.5 + i * 0.07, 0] })),
+    tube([[0.32, 0.2, 0.24], [0.56, 0.16, 0.31], [0.86, -0.08, 0.24], [1.08, -0.3, 0.2]], coat, 7, 0.9), tube([[1.02, -0.26, 0.21], [1.16, -0.38, 0.2], [1.2, -0.42, 0.12]], '#d3a390', 7, 0.95),
+    ...[-2, -1, 0, 1, 2].map((i) => tube([[0.5, 0.44, 0.1, i * 0.1], [0.76, 0.26, 0.1, i * 0.13], [0.92 - Math.abs(i) * 0.05, -0.1, 0.015, i * 0.14]], i % 2 ? light : coat, 4)),
+    ...both((s) => [
+      part(new THREE.ConeGeometry(0.13, 0.5, 4), dark, { rot: [s * 1.85, 0, 0], scale: [0.6, 1, 1], at: [0.42, 0.18, s * 0.46] }), ball(0.035, EYE, [1.19, -0.33, s * 0.1]),
+      ...(calf ? [] : [tube([[0.5, 0.36, 0.1, s * 0.18], [0.5, 0.38, 0.095, s * 0.62], [0.6, 0.52, 0.075, s * 1.02], [0.66, 0.76, 0.05, s * 1.2]], '#eee0c2', 6), tube([[0.655, 0.74, 0.052, s * 1.19], [0.68, 1.04, 0.01, s * 1.24]], '#54453f', 5)]),
+    ]),
+  ],
+  legs: fourLegs(0.95, [0.74, 0.3], [-0.92, 0.3]),
+  leg: (back) => [tube([[0, 0.2, 0.3], [back ? 0.05 : 0, -0.25, 0.2], [back ? -0.05 : 0, -0.5, 0.14], [0, -0.78, 0.17]], back ? coat : dark, 6), part(new THREE.CylinderGeometry(0.12, 0.15, 0.15, 6), '#3a2c2a', { at: [0.03, -0.87, 0] })],
+});
+
+
+const NIGHT = '#1f1d29', SMOKE = '#383a52', MIST = '#565b7c';
+/** Hair like smoke that trails off into the air behind it. */
+const wisps = (n: number, from: (k: number) => Triple, long: number) => Array.from({ length: n }, (_, i) => {
+  const [x, y, z] = from(i / (n - 1)), s = i % 2 ? 1 : -1, l = long * (0.75 + (i % 3) * 0.22);
+  return tube([[x, y, 0.1, z], [x - l * 0.4, y + 0.1 + (i % 3) * 0.05, 0.1, z + s * 0.1], [x - l * 0.75, y - 0.02, 0.065, z + s * 0.2], [x - l, y + 0.14, 0.008, z + s * 0.16]], [SMOKE, MIST, NIGHT][i % 3], 4);
+});
+/** The pooka: a horse black as peat with golden eyes, a head taller than the ponies it stands among. */
+export const pooka = (): Shape => {
+  const at: Triple = [0.74, 1.74, 0], head = (parts: Part[]) => moved(parts, -at[0], -at[1], -at[2]);
+  return {
+    body: [
+      tube([[-1.12, 1.6, 0.12], [-0.98, 1.62, 0.38], [-0.5, 1.58, 0.38], [0.1, 1.54, 0.42], [0.62, 1.62, 0.45], [0.98, 1.74, 0.25]], NIGHT, 8, 0.8), ...wisps(8, (k) => [-1.02 - k * 0.1, 1.86 - k * 0.3, 0], 1.7),
+    ],
+    neckAt: at,
+    neck: head([
+      tube([[0.6, 1.6, 0.4], [1.0, 2.1, 0.28], [1.3, 2.56, 0.2], [1.4, 2.76, 0.13]], NIGHT, 7, 0.72), tube([[1.24, 2.78, 0.13], [1.44, 2.76, 0.2], [1.74, 2.5, 0.145], [2.02, 2.22, 0.1], [2.1, 2.14, 0.07]], NIGHT, 7, 0.8),
+      ...wisps(11, (k) => [0.72 + k * 0.72, 2.12 + k * 0.85, 0], 1.05), tube([[1.36, 2.98, 0.07], [1.56, 2.86, 0.07], [1.72, 2.6, 0.015]], SMOKE, 4),
+      ...both((s) => [part(new THREE.ConeGeometry(0.065, 0.32, 4), NIGHT, { rot: [s * 0.15, 0, 0.15], at: [1.28, 3.05, s * 0.11] })]),
+    ]),
+    headGlow: head(both((s) => [ball(0.062, '#ffc540', [1.6, 2.72, s * 0.135], [1.3, 0.8, 0.8], 1)])),
+    legs: fourLegs(1.44, [0.62, 0.2], [-0.8, 0.2]),
+    leg: (back) => [
+      tube(back ? [[0, 0.16, 0.26], [0.1, -0.39, 0.14], [-0.12, -0.76, 0.075], [-0.04, -1.32, 0.06]] : [[0, 0.06, 0.19], [0.03, -0.42, 0.11], [0, -0.76, 0.075], [0, -1.32, 0.055]], NIGHT, 6),
+      tube([[0.02, -1.12, 0.06], [-0.18, -1.2, 0.09], [-0.42, -1.1, 0.01]], MIST, 4), part(new THREE.CylinderGeometry(0.075, 0.115, 0.16, 6), '#3a3542', { at: [0, -1.36, 0] }),
+    ],
+  };
+};

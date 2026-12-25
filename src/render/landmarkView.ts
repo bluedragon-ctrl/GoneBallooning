@@ -129,10 +129,10 @@ export class LandmarkView {
     }
     if (kind.glow) {
       const { blocks, color, lights, strength } = kind.glow;
-      const shine = new THREE.Mesh(this.extra('glow ' + landmark.kind, () => blocksGeometry(blocks)), this.shineMaterial);
+      if (blocks.length) group.add(new THREE.Mesh(this.extra('glow ' + landmark.kind, () => blocksGeometry(blocks)), this.shineMaterial));
       out.light = new THREE.Mesh(this.extra('light ' + landmark.kind, () => lightGeometry(lights)), airLight(color));
       out.strength = strength;
-      group.add(shine, out.light);
+      group.add(out.light);
     }
     if (kind.chalk) {
       const { land } = this.sim, c = Math.cos(landmark.turn), s = Math.sin(landmark.turn);

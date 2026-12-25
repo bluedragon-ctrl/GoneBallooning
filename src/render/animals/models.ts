@@ -2,10 +2,10 @@ import * as THREE from 'three';
 import type { BodyKind, Species } from '../../data/animals';
 import { merge, type Part } from '../geometry';
 import { crowdMaterial } from '../stage';
-import { bear, fox, hare, wolf } from './beasts';
-import { capercaillie, capercaillieWing, crane, stork } from './birds';
+import { bear, burrow, fox, groundSquirrel, hare, wolf } from './beasts';
+import { blackGrouse, blackGrouseWing, capercaillie, capercaillieWing, crane, stork } from './birds';
 import { antlered, grovewalker, livingTree, moonHare, mossback, northernWolf } from './giants';
-import { boar, deer, horse, moose, sheep } from './hoofed';
+import { boar, cattle, deer, horse, moose, pony, pooka, sheep } from './hoofed';
 import { wingPair, type Shape } from './parts';
 
 export interface AnimalModel {
@@ -23,8 +23,11 @@ export interface AnimalModel {
   /** Living trees: arms, left one first, and the figure shown while it rests. */
   arms?: THREE.Object3D[];
   asleep?: THREE.Object3D;
-  /** Capercaillies: the figure with a raised tail, and wings that beat on the flying figure, which is leap. */
+  /** The figure shown while it looks about: capercaillies raise their tails, ground squirrels sit up. */
   shows?: THREE.Object3D;
+  /** Heap of earth where a ground squirrel lives. Stays where it is. */
+  burrow?: THREE.Object3D;
+  /** Beat on the flying figure, which is leap. */
   wings?: THREE.Mesh[];
 }
 
@@ -104,6 +107,21 @@ function grouseModel(id: string): AnimalModel {
   return { ...m, leap, shows, wings };
 }
 
+function blackGrouseModel(id: string, { marked: hen = false }: Species): AnimalModel {
+  const m = assemble(id, () => ({ body: blackGrouse('walk', hen) })), leap = new THREE.Group(), wings = wingPair(mesh(id + ' wing', () => blackGrouseWing(hen)).geometry, [0, 0.08, 0.14]);
+  leap.add(mesh(id + ' flying', () => blackGrouse('fly', hen)), ...wings);
+  m.root.add(leap);
+  leap.visible = false;
+  return { ...m, leap, wings };
+}
+
+function squirrelModel(id: string): AnimalModel {
+  const m = assemble(id, () => ({ body: groundSquirrel('feed') })), shows = mesh(id + ' looking', () => groundSquirrel('look'));
+  m.root.add(shows);
+  shows.visible = false;
+  return { ...m, shows, burrow: mesh(id + ' burrow', burrow) };
+}
+
 const MAKERS: Record<BodyKind, (id: string, s: Species) => AnimalModel> = {
   deer: (id, { coat = '#a9643a', antlers, marked }) => assemble(id, () => deer({ coat, antlers, marked })),
   crane: (id) => assemble(id, crane),
@@ -116,6 +134,11 @@ const MAKERS: Record<BodyKind, (id: string, s: Species) => AnimalModel> = {
   moose: (id, { coat = '', dark = '', antlers, marked }) => assemble(id, () => moose({ coat, dark, antlers, calf: marked })),
   wolf: (id, { coat = '', dark = '', pale = '' }) => assemble(id, () => wolf({ coat, back: dark, pale, eye: '#f0b63e' })),
   grouse: grouseModel,
+  blackGrouse: blackGrouseModel,
+  squirrel: squirrelModel,
+  pony: (id, { coat = '', dark = '', pale = '' }) => assemble(id, () => pony({ coat, mane: dark, light: pale })),
+  cattle: (id, { coat = '', dark = '', pale = '', marked }) => assemble(id, () => cattle({ coat, dark, light: pale, calf: marked })),
+  pooka: (id) => assemble(id, pooka),
   mossback: (id) => assemble(id, mossback),
   northernWolf: (id) => assemble(id, northernWolf),
   tree: treeModel,

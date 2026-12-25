@@ -4,10 +4,12 @@ import { BIOMES, FLOWER_FIELDS, SITES } from '../data/biomes';
 import type { FlowerField } from '../sim/flowers';
 import type { Land } from '../sim/land';
 import { mix, smooth } from '../sim/math';
+import { patchAt } from '../sim/patches';
 import type { CellRandom } from '../sim/random';
 
 const C = (c: string) => new THREE.Color(c);
 const ground = BIOMES.map((b) => b.ground.map(C));
+const patchGround = BIOMES.map((b) => b.patches?.grounds.map((g) => g.map(C)));
 const siteGround = SITES.map((s) => (s.ground ? C(s.ground) : null));
 const sand = C('#e6c98c'), rock = C('#98867f'), snow = C('#f6f4f0'), bed = C('#587a6c');
 const c = new THREE.Color(), t = new THREE.Color();
@@ -78,7 +80,8 @@ export function terrain(land: Land, cells: CellRandom, cx: number, cz: number, l
     for (let k = 0; k < BIOMES.length; k++) {
       const w = l.biome[k];
       if (w < 0.01) continue;
-      t.copy(ground[k][0]).lerp(ground[k][1], m);
+      const { patches } = BIOMES[k], [from, to] = patches ? patchGround[k]![patchAt(land.noise, patches, x, z)] : ground[k];
+      t.copy(from).lerp(to, m);
       c.r += t.r * w;
       c.g += t.g * w;
       c.b += t.b * w;

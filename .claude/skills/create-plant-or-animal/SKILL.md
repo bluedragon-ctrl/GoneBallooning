@@ -55,9 +55,9 @@ Plants are most of the triangles drawn: 84 % in a meadow, 96 % in the Wild wood.
 
 ## 3. Add a plant
 
-1. Add its name to `PlantKind` in biomes.ts. If it is a tree or a rock, give it a `PLANT_SHAPES` entry: branches slow the balloon, trunks and rocks stop it. **Change shape and model together.**
+1. Add its name to `PlantKind` in biomes.ts. If it is a tree or a rock, give it a `PLANT_SHAPES` entry: branches slow the balloon, trunks and rocks stop it. `off` is for a crown that hangs to one side. **Change shape and model together.**
 2. Add the model to `MODELS`. It stands on y = 0; start trunks 1 to 2 m below, or gaps show on slopes. Give it a `FLEX` if the wind moves it: stiff trees 0.005, thin ones 0.013, grass 0.045.
-3. Let it grow: in `big` (solid, seen from afar) or `small` (close by only) of a biome or a small biome, in `gardens` around a landmark or pool, or in both. An entry can have `grove`, `edge`, `rise`, `instead`, or `company`, which brings more of its kind close by where the tries of a chunk are too few (spruces, blueberries); `ROOM` keeps others away from a lone giant.
+3. Let it grow: in `big` (solid, seen from afar) or `small` (close by only) of a biome or a small biome, in `gardens` around a landmark or pool, or in both. An entry can have `grove`, `edge`, `rise`, `leans` (all turned about the same way), `by` (another kind in each patch of a biome with `patches`, like the Heath), `instead`, or `company`, which brings more of its kind close by where the tries of a chunk are too few (spruces, blueberries); `ROOM` keeps others away from a lone giant.
 4. Watch the places in a chunk. The counts of `big` together must stay within `TRIES_BIG` (360), those of `small` within `TRIES_SMALL` (240); what comes last is lost otherwise. The Wild wood already uses 356.
 5. Any change of what grows where changes existing worlds: counts, kinds, sizes, order, tries. Raise `GENERATOR_VERSION` in [save.ts](../../../src/sim/save.ts), update the snapshot in [simulation.test.ts](../../../tests/simulation.test.ts), and tell the user. A change of the model alone needs none of this.
 
@@ -68,6 +68,7 @@ Plants are most of the triangles drawn: 84 % in a meadow, 96 % in the Wild wood.
 3. Add it to `SPECIES`: size, `lowest` ground it walks on (below 0 it wades), how fast it walks and runs.
 4. Let it live somewhere:
    - `HERDS`: `share` is its chance against the other herds of the same land. `hours` if it is met only at some time of day.
+   - `flies` or `digs` in its species if it flees through the air or into a burrow.
    - `GIANTS`, for the very rare: it also needs `room` and `top` in its species, and rests until the balloon comes near. Add new ones at the end; their places depend on the order.
 5. Changing herds or giants changes which ones the player meets in existing worlds. Tell the user.
 6. Place, time, weather and chance decide who meets it. No clue trails and no stealth.

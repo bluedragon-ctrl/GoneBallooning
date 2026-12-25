@@ -28,7 +28,10 @@ export interface Animal {
   speed: number;
   /** Phase of its steps. */
   stride: number;
-  /** Height above the ground or water, for those that fly, and one step earlier. */
+  /** Where it was first met: the burrow of those that dig. */
+  homeX: number;
+  homeZ: number;
+  /** Height above the ground or water, for those that fly, and one step earlier. Below 0 in a burrow. */
   up: number;
   pup: number;
 }
@@ -57,7 +60,7 @@ export function pickHerd(kinds: readonly HerdKind[], hour: number, r: Rng): stri
 
 function newAnimal(id: string, x: number, z: number, i: number, r: Rng): Animal {
   const dir = r() * TAU;
-  return { id, species: SPECIES[id], x, z, dir, px: x, pz: z, pdir: dir, turnTo: dir, state: i % 3 === 0 ? 'look' : 'graze', left: 2 + r() * 6, speed: 0, stride: r() * 6, up: 0, pup: 0 };
+  return { id, species: SPECIES[id], x, z, dir, px: x, pz: z, pdir: dir, turnTo: dir, state: i % 3 === 0 ? 'look' : 'graze', left: 2 + r() * 6, speed: 0, stride: r() * 6, homeX: x, homeZ: z, up: 0, pup: 0 };
 }
 
 const about = (k: GiantKind, now: Moment) => within(k.hours, now.hour) && (!k.clear || now.dark < 0.3);
@@ -186,6 +189,7 @@ export class Wildlife {
       for (const a of h.all) {
         if (h.giant) this.stepGiant(a, h.giant, b, dt);
         else if (a.species.flies && this.stepFlight(a, b, dt)) continue;
+        else if (a.species.digs && this.stepBurrow(a, b, dt)) continue;
         else this.stepAnimal(a, h, b, dt);
       }
     }
@@ -259,6 +263,37 @@ export class Wildlife {
     }
     a.stride += dt * 20;
     if (sinks && a.up === 0) Object.assign(a, { state: 'look', left: 3 + motion() * 3, speed: 0 });
+    return true;
+  }
+
+  /** Runs home and dives into its burrow, and comes out once the balloon has gone. False while it has no need to. */
+  private stepBurrow(a: Animal, b: Balloon, dt: number): boolean {
+    const { shy, below } = a.species.digs!, dx = a.homeX - a.x, dz = a.homeZ - a.z, d = Math.hypot(dx, dz);
+    const near = Math.hypot(a.x - b.x, a.z - b.z) < (a.up < 0 ? shy * 1.4 : shy) && b.y - this.land.surface(a.x, a.z) < below;
+    if (near) {
+      if (a.state !== 'run') a.stride = 0;
+      a.state = 'run';
+      a.left = 3 + this.motion() * 5;
+    } else if (a.state === 'run' && (a.left -= dt) < 0) {
+      a.up = Math.min(0, a.up + dt); // it peeps out first
+      if (a.up === 0) Object.assign(a, { state: 'look', left: 4 + this.motion() * 5, speed: 0 });
+      return true;
+    }
+    if (a.state !== 'run') { // grazes close to home
+      if (d > 6 && a.state === 'walk') a.turnTo = Math.atan2(-dz, dx);
+      return false;
+    }
+    if (d < 0.3) {
+      a.speed = 0;
+      a.up = Math.max(-1, a.up - 2.5 * dt);
+      return true;
+    }
+    a.speed += (a.species.run - a.speed) * Math.min(1, dt * 5);
+    a.dir = turn(a.dir, Math.atan2(-dz, dx), Math.min(1, dt * 10));
+    const k = Math.min(1, (a.speed * dt) / d);
+    a.x += dx * k;
+    a.z += dz * k;
+    a.stride += dt * 16;
     return true;
   }
 
