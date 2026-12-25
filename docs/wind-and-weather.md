@@ -124,8 +124,9 @@ The bold line under the wind rows names what shapes the wind at the balloon now.
 | Mist | weak | much weaker | shortest |
 
 - **Low mist:** mist gathers on low land and over water in calm nights, from `mist.from` on, lies thickest around dawn, and is gone at `mist.over`. It thins with height (`mist.depth`), so hills stand clear above it. Windy weather keeps it away (`mist.calm`, `mist.windy`). It is only a sight and changes nothing in flight. The weather called mist is something else: it closes the view at every height.
+- **Northern lights:** on some nights (`aurora.odds`), chosen by the seed, curtains of light hang in the north from `aurora.from` to `aurora.over`. They need an open sky, so clouds dim them and bad weather hides them. They show over snow and mountains. A strong one can also be seen from the Pine forest, lower and dimmer, and warmer land has none. Most are faint. They colour the snow a little and are only a sight.
 - **Seen by:** the sky, and the time and weather line in the panel on the left.
-- **Code:** `src/data/weather.ts`, `src/sim/weather.ts`, `src/render/haze.ts`
+- **Code:** `src/data/weather.ts`, `src/sim/weather.ts`, `src/render/haze.ts`, `src/sim/aurora.ts`, `src/render/auroraView.ts`
 
 ## Rules for every effect
 

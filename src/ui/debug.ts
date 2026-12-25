@@ -7,11 +7,12 @@ import { WEATHER, type WeatherId } from '../data/weather';
 import type { Stage } from '../render/stage';
 import type { WorldView } from '../render/worldView';
 import type { RiverPoint } from '../sim/rivers';
-import { nextTimeAt } from '../sim/time';
+import { nightAt } from '../sim/aurora';
+import { DAY_SECONDS, nextTimeAt } from '../sim/time';
 import type { Simulation } from '../sim/simulation';
 import { weatherStateOf } from '../sim/weather';
 
-const BESIDE = 'Beside a wind river', INSIDE = 'In a wind river', SUNNY = 'Sunny slope, 14:00';
+const BESIDE = 'Beside a wind river', INSIDE = 'In a wind river', SUNNY = 'Sunny slope, 14:00', LIGHTS = 'Northern lights';
 
 export interface DebugState {
   /** Simulation steps per normal step. */
@@ -25,7 +26,7 @@ export function createDebug(sim: Simulation, view: WorldView, stage: Stage, stat
   box.className = 'hud card';
   const options = (names: string[]) => names.map((n) => `<option>${n}</option>`).join('');
   box.innerHTML = `<h2>Debug</h2>
-    <label>Go to<select id="d-place"><option value="">…</option>${options([...BIOMES, ...SITES].map((b) => b.name).concat('Lake', 'River', 'Stream', BESIDE, INSIDE, SUNNY))}</select></label>
+    <label>Go to<select id="d-place"><option value="">…</option>${options([...BIOMES, ...SITES].map((b) => b.name).concat('Lake', 'River', 'Stream', BESIDE, INSIDE, SUNNY, LIGHTS))}</select></label>
     <label>Landmark<select id="d-landmark"><option value="">…</option>${Object.entries(LANDMARKS).map(([id, k]) => `<option value="${id}">${k.name} (${k.rarity})</option>`).join('')}</select></label>
     <label>Animals<select id="d-animals"><option value="">…</option>${options([...GIANTS.map((g) => SPECIES[g.id].name), ...Object.values(HERDS).flat().map((h) => h.name).filter((n, i, all) => all.indexOf(n) === i)])}</select></label>
     <label>Weather<select id="d-weather"><option value="">by seed</option>${options(Object.keys(WEATHER))}</select></label>
@@ -71,10 +72,22 @@ export function createDebug(sim: Simulation, view: WorldView, stage: Stage, stat
       return;
     }
   };
+  /** To the next night with strong northern lights, over snow. */
+  const goToLights = () => {
+    const strong = (CFG.aurora.faint + CFG.aurora.strong) / 2;
+    setWeather('clear');
+    sim.time = nextTimeAt(sim.time, 23);
+    for (let i = 0; i < 1000 && sim.aurora.strengthOf(nightAt(sim.time)) < strong; i++) sim.time += DAY_SECONDS;
+    goTo('Snowfield');
+    view.rig.yaw = 0; // north
+    view.rig.pitch = -0.1;
+    view.rig.cut();
+  };
   const goTo = (name: string) => {
     const { x, z } = sim.balloon;
     if (name === BESIDE || name === INSIDE) return goToRiver(name === INSIDE);
     if (name === SUNNY) return goToSun();
+    if (name === LIGHTS) return goToLights();
     for (let i = 1; i < 40000; i++) {
       const a = i * 2.4, r = 60 * Math.sqrt(i), px = x + Math.cos(a) * r, pz = z + Math.sin(a) * r;
       if (sim.land.nameAt(px, pz) !== name) continue;

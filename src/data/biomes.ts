@@ -82,6 +82,8 @@ export interface Biome extends Cover {
   at: readonly [number, number] | null;
   hill: number;
   ground: readonly [string, string];
+  /** How well northern lights show from here, 0 (left out) to 1. Below about 0.45 only the strong ones do. */
+  north?: number;
 }
 
 /** Placement attempts per chunk. */
@@ -112,7 +114,7 @@ export const BIOMES: readonly Biome[] = [
     herds: HERDS.wild,
   },
   {
-    name: 'Pine forest', at: [0.32, 0.7], hill: 18, ground: ['#55733f', '#456339'],
+    name: 'Pine forest', at: [0.32, 0.7], hill: 18, ground: ['#55733f', '#456339'], north: 0.3,
     big: [
       { ...p('spruce', 205, 0.7, 1.2, LEAVES), company: 2 }, p('pine', 40, 0.9, 1.6), { ...p('spruce', 45, 0.35, 0.55), edge: true }, { ...p('scots', 36, 0.8, 1.1), rise: true }, p('scots', 3, 0.85, 1.1),
       p('leafy', 5, 0.8, 1.2, ['#8fa544']), p('boulder', 13, 0.5, 2.1),
@@ -134,13 +136,13 @@ export const BIOMES: readonly Biome[] = [
     herds: HERDS.steppe,
   },
   {
-    name: 'Snowfield', at: [0.1, 0.5], hill: 12, ground: ['#eef1f2', '#dfe8ee'],
+    name: 'Snowfield', at: [0.1, 0.5], hill: 12, ground: ['#eef1f2', '#dfe8ee'], north: 1,
     big: [p('snowpine', 80, 0.7, 1.5), p('dead', 5, 0.7, 1.2), p('rock', 9, 0.5, 2)],
     small: [p('tuft', 14, 0.5, 0.9, ['#c9bd98'])],
     herds: HERDS.snow,
   },
   {
-    name: 'Mountains', at: null, hill: 14, ground: ['#7f8a5e', '#8b8672'],
+    name: 'Mountains', at: null, hill: 14, ground: ['#7f8a5e', '#8b8672'], north: 1,
     big: [p('pine', 45, 0.6, 1.2), p('rock', 48, 0.7, 3), p('shrub', 16, 0.5, 1, ['#6b7f4c', '#7d8450']), p('dead', 4, 0.6, 1)],
     small: [p('tuft', 45, 0.5, 1, ['#9aa060', '#aaa070']), p('bloom', 10, 0.6, 1, ['#ffffff', '#b9a5e0'])],
     herds: HERDS.wood,
