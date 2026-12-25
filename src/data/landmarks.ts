@@ -61,8 +61,8 @@ export interface LandmarkKind {
   crowns?: readonly Crown[];
   /** Sails that turn with the wind around a hub, and their length. */
   sails?: { y: number; out: number; length: number };
-  /** Height of a lamp that shines at night. */
-  lamp?: number;
+  /** Height of an open fire, small by day and seen from afar at night. */
+  fire?: number;
   /** Rocks gently on the water. */
   afloat?: boolean;
 }
@@ -257,17 +257,21 @@ const rowboat = (x: number, z: number, turn: number, color: string) => [
   box(x, z, -0.4, 0.75, 1.9, 0.65, color, { turn, taper: [1.25, 1.35] }), box(x, z, 0.75, 0.8, 2.1, 0.7, '#5a4338', { turn, thin: true }),
 ];
 const boats: Block[] = [
-  box(0, 0, -0.7, 1.5, 4.8, 1.5, '#b5523c', { taper: [1.28, 1.3] }), box(0, 0, 1.5, 1.75, 6.2, 2, PLASTER, { thin: true }), box(-2.4, 0, 1.7, 3, 1.7, 1.1, WOOD),
-  box(0.6, 0, 1.6, 16, 0.16, 0.16, WOOD, { thin: true }), box(-2.3, 0, 3.4, 15, 2.6, 0.07, '#fff6e2', { taper: [0.05, 1], lean: [2.6, 0], thin: true }),
-  box(3.1, 0, 2.6, 13, 2.2, 0.07, '#f3dcb8', { taper: [0.05, 1], lean: [-2.2, 0], thin: true }),
-  ...rowboat(-4, 6.5, 0.7, '#4f7f8a'), ...rowboat(5, -6, -0.4, '#d9a24a'),
+  // a small cog: one mast and one square sail, a raised deck at the stern
+  box(0, 0, -0.7, 1.6, 3.6, 1.45, WOOD, { taper: [1.12, 1.35] }), box(4, 0, -0.7, 2.2, 1, 1, '#7d5a47', { turn: Math.PI / 4, taper: [1.4, 1.4], lean: [0.7, 0] }), box(0, 0, 1.6, 1.68, 3.7, 1.7, '#a87a55', { thin: true }),
+  box(-3.9, 0, -0.7, 3.2, 1.2, 1.3, '#7d5a47', { taper: [1.25, 1.5], lean: [-0.5, 0] }), ...[-1, 1].map((s) => box(-4.4, s * 1.85, 3.2, 4, 1.5, 0.1, WOOD, { thin: true })),
+  box(0.4, 0, 1.6, 14, 0.17, 0.17, '#6b4334', { thin: true }), box(0.6, 0, 12.2, 12.5, 0.14, 3.5, '#6b4334', { thin: true }),
+  box(0.95, 0, 4.4, 12.2, 0.07, 3.3, '#f3e6c8', { taper: [1, 0.94], lean: [-0.3, 0], thin: true, bands: ['#f3e6c8', '#b5523c', '#f3e6c8', '#b5523c', '#f3e6c8'] }), box(-0.4, 0, 13.2, 13.9, 0.75, 0.05, '#b5523c', { thin: true }),
+  ...rowboat(-4, 6.5, 0.7, '#8a6248'), ...rowboat(5, -6, -0.4, '#75523f'),
 ];
 
 const lighthouse: Block[] = [
   round(-2.5, 0, -11, 3.2, 17, 13.5, 9, '#94837f', { rough: 0.07 }), round(12, 7, -11, 1.4, 5, 2.5, 6, '#857571', { rough: 0.12 }),
-  round(0, 0, 3.2, 43, 5, 3.4, 10, PLASTER, { bands: [PLASTER, '#c94b34', PLASTER, '#c94b34', PLASTER] }), round(0, 0, 43, 44.4, 4.8, 4.8, 10, DARK),
-  round(0, 0, 49, 53.5, 3.2, 0.3, 10, ROOF), round(0, 0, 44.4, 49, 0.5, 0.5, 5, DARK), ...house(-9.5, -1, 3.2, 3.8, 3.2),
-  door(0, 4.9, 3.2, 'front'), ...[14, 24, 34].map((y) => pane(0, 5.15 - y * 0.04, y, 'front')),
+  round(0, 0, 3.2, 5, 5.9, 5.6, 10, OLD), round(0, 0, 5, 36, 5.3, 4, 10, STONE, { bands: [STONE, '#b3a596', STONE, OLD, '#b3a596', STONE] }), round(0, 0, 36, 38, 4.1, 5.2, 10, OLD),
+  ...ring(8, (a) => box(cos(a) * 4.7, sin(a) * 4.7, 38, 39.3, 0.4, 0.95, STONE, { turn: -a })),
+  round(0, 0, 38, 39.4, 0.8, 1.7, 8, '#4f4745'), ...ring(4, (a) => box(cos(a + 0.4) * 3.5, sin(a + 0.4) * 3.5, 38, 45, 0.28, 0.28, WOOD, { thin: true })), round(0, 0, 45, 51.5, 5, 0.3, 10, ROOF),
+  ...house(-9.5, -1, 3.2, 3.8, 3.2),
+  door(0, 5.75, 3.2, 'front'), ...[13, 22, 30].map((y) => pane(0, 5.4 - (y - 5) * 0.042, y, 'front')),
 ];
 
 const kind = <T extends Record<string, LandmarkKind>>(kinds: T) => kinds;
@@ -294,7 +298,7 @@ export const LANDMARKS = kind({
   bridge: { name: 'Stone bridge', rarity: 'common', home: ['River'], place: 'across', radius: 40, level: 0, road: 6.5, open: 0, blocks: bridge },
   viaduct: { name: 'Viaduct', rarity: 'rare', home: ['River'], place: 'across', radius: 76, level: 18, open: 0, blocks: viaduct },
   boats: { name: 'Moored boats', rarity: 'common', home: ['Lake', 'River'], place: 'water', radius: 10, level: 0, open: 0, blocks: boats, afloat: true },
-  lighthouse: { name: 'Lighthouse', rarity: 'rare', home: ['Lake'], place: 'water', radius: 17, level: 0, open: 0, blocks: lighthouse, lamp: 46.7 },
+  lighthouse: { name: 'Lighthouse', rarity: 'rare', home: ['Lake'], place: 'water', radius: 17, level: 0, open: 0, blocks: lighthouse, fire: 39.3 },
 });
 
 export type LandmarkId = keyof typeof LANDMARKS;

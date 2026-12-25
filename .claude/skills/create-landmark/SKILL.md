@@ -60,7 +60,7 @@ Only `src/data/landmarks.ts` needs a new entry: a list of blocks and a line in `
 - `radius` is the room it needs, `level` the height difference it accepts. Too strict and it hardly appears; loosen `level` and reach deeper with the foot.
 - `place`: `ground`, `water` or `across` a river. `high: true` looks for a high spot. `open` keeps plants away.
 - Stay within `WIDEST` (100 m from the middle). Placement already keeps clear of wind rivers and camps.
-- Moving or glowing parts go in `src/render/landmarkView.ts`, driven by a field in the data, like `sails` and `lamp`. Anything that moves in the wind reads `sim.windAt()` at its own height.
+- Moving or glowing parts go in `src/render/landmarkView.ts`, driven by a field in the data, like `sails` and `fire`. Anything that moves in the wind reads `sim.windAt()` at its own height.
 - Never change the land for a landmark. If an idea needs that, ask the user: it means a new `GENERATOR_VERSION`.
 - No names on the screen, and no exception from the haze (decided by the user).
 

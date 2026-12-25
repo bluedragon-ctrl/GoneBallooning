@@ -2,35 +2,33 @@ import * as THREE from 'three';
 import { CFG } from '../config';
 import { landmarkKind } from '../data/landmarks';
 import type { Landmark } from '../sim/landmarks';
-import { turn } from '../sim/math';
+import { mix, turn } from '../sim/math';
 import type { Simulation } from '../sim/simulation';
 import type { Frame } from './frame';
+import { merge, part } from './geometry';
 import { LANDMARK_GEOMETRY, sailGeometry } from './landmarkModels';
 import { material } from './stage';
 
 const REACH = CFG.world.view + CFG.world.chunk;
-/** Seconds the light of a lighthouse takes for one round, and how far its beams reach. */
-const ROUND = 9, BEAM = 260;
-
 interface Shown {
   landmark: Landmark;
   group: THREE.Group;
   sails?: THREE.Mesh;
   /** Turns with the wind around the tower. */
   cap?: THREE.Group;
-  beams?: THREE.Group;
+  flame?: THREE.Mesh;
+  glow?: THREE.Mesh;
 }
 
 /** Draws landmarks as far as the land is drawn. Sails show the wind at their height. */
 export class LandmarkView {
   private readonly shown = new Map<string, Shown>();
   private readonly sails = new Map<number, THREE.BufferGeometry>();
-  private readonly lampGeometry = new THREE.CylinderGeometry(2.1, 2.1, 4.4, 8);
-  private readonly lampMaterial = new THREE.MeshBasicMaterial({ color: '#ffe08a' });
-  private readonly beamGeometry = new THREE.CylinderGeometry(0.8, 13, BEAM, 8, 1, true).translate(0, -BEAM / 2, 0).rotateZ(Math.PI / 2);
-  private readonly beamMaterial = new THREE.MeshBasicMaterial({ color: '#ffe6a0', transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending });
-  private readonly dark = new THREE.Color('#8f8a78');
-  private readonly bright = new THREE.Color('#ffe08a');
+  private readonly flameGeometry = merge([part(new THREE.ConeGeometry(1.35, 4.2, 6).translate(0, 2.1, 0), '#ff9d2e', { vary: 0.2 }), part(new THREE.ConeGeometry(0.8, 2.6, 5).translate(0.6, 1.3, 0.5), '#ffd95e', { vary: 0.2 })]);
+  private readonly flameMaterial = new THREE.MeshBasicMaterial({ vertexColors: true });
+  /** Shells one inside another, so that the light fades outwards. */
+  private readonly glowGeometry = merge([0.22, 0.4, 0.6, 0.8, 1].map((r) => part(new THREE.IcosahedronGeometry(r, 2), '#ffffff', { vary: 0 })));
+  private readonly glowMaterial = new THREE.MeshBasicMaterial({ color: '#ff9a3c', transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending });
   private readonly w = { x: 0, y: 0, z: 0 };
   private wait = 0;
   private atX = NaN;
@@ -45,9 +43,8 @@ export class LandmarkView {
   update(f: Frame): void {
     if ((this.wait -= f.dt) < 0 || !(Math.hypot(f.x - this.atX, f.z - this.atZ) < 150)) this.refresh(f);
     const { sim, w } = this, night = 1 - f.daylight;
-    this.lampMaterial.color.copy(this.dark).lerp(this.bright, night);
-    this.beamMaterial.opacity = night * 0.13;
-    for (const { landmark: l, group, sails, cap, beams } of this.shown.values()) {
+    this.glowMaterial.opacity = night * 0.07;
+    for (const { landmark: l, group, sails, cap, flame, glow } of this.shown.values()) {
       const kind = landmarkKind(l.kind);
       group.position.set(l.x - f.origin.x, l.y, l.z - f.origin.z);
       if (kind.afloat && !f.calm) {
@@ -60,9 +57,11 @@ export class LandmarkView {
         cap.rotation.y = turn(cap.rotation.y, facing, 1 - Math.exp(-f.gameDt / 8));
         sails.rotation.z -= Math.hypot(w.x, w.z) * 0.13 * f.gameDt;
       }
-      if (beams) {
-        beams.visible = night > 0.05;
-        beams.rotation.y = f.calm ? 0 : ((sim.time % ROUND) / ROUND) * Math.PI * 2;
+      if (flame && glow) {
+        const flicker = f.calm ? 1 : 0.88 + 0.12 * Math.sin(f.t * 9 + l.x) * Math.sin(f.t * 6.1), size = mix(0.6, 1.15, night);
+        flame.scale.set(size, size * flicker, size);
+        glow.visible = night > 0.05;
+        glow.scale.setScalar(12 * flicker);
       }
     }
   }
@@ -99,16 +98,12 @@ export class LandmarkView {
       out.cap.rotation.y = Math.atan2(-this.w.x, -this.w.z) - landmark.turn;
       group.add(out.cap);
     }
-    if (kind.lamp) {
-      const lamp = new THREE.Mesh(this.lampGeometry, this.lampMaterial);
-      out.beams = new THREE.Group();
-      lamp.position.y = out.beams.position.y = kind.lamp;
-      for (const a of [0, Math.PI]) {
-        const beam = new THREE.Mesh(this.beamGeometry, this.beamMaterial);
-        beam.rotation.y = a;
-        out.beams.add(beam);
-      }
-      group.add(lamp, out.beams);
+    if (kind.fire) {
+      out.flame = new THREE.Mesh(this.flameGeometry, this.flameMaterial);
+      out.glow = new THREE.Mesh(this.glowGeometry, this.glowMaterial);
+      out.flame.position.y = kind.fire;
+      out.glow.position.y = kind.fire + 2;
+      group.add(out.flame, out.glow);
     }
     this.scene.add(group);
     return out;
