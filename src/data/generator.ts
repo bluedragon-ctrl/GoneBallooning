@@ -1,0 +1,113 @@
+/**
+ * How the land is made: all numbers of the world generator in one place, for tuning. The formulas are in sim/land.ts.
+ * What grows where, and the lists of ponds and marshes, are in biomes.ts.
+ *
+ * To see what a change does: `node scripts/survey-land.mjs <folder>` draws maps of several worlds and measures them.
+ * Any change here changes existing worlds: raise GENERATOR_VERSION in sim/save.ts and update the snapshot in tests/simulation.test.ts.
+ *
+ * Lengths are in metres. "Level" means a level of a noise that swings between about -1 and 1, mostly within 0.5:
+ * something that needs level 0.2 is common, 0.35 is unusual, 0.5 is rare. [a, b] is a range from least to most,
+ * or, for levels, from where something begins to where it is complete.
+ */
+export const GENERATOR = {
+  /** Warmth and wetness, both 0 to 1. Together they decide the large biome, see `at` in biomes.ts. */
+  climate: {
+    /** Distance over which they change. Higher: larger biomes. */
+    warm: 9000,
+    wet: 7400,
+    /** Higher: more of the extremes (snow, steppe), less of the middle (meadow). */
+    contrast: 0.74,
+    /** Small patches of other biomes: how strong in calm regions and in patchy ones, how large a patch is, and how large such a region. */
+    patches: { strength: [0.04, 0.34], size: 2100, region: 12500, level: [-0.1, 0.55] },
+    /** Higher: sharper borders. Lower: biomes mix over a longer way. */
+    border: 230,
+    /** It is colder near mountains, by up to this much. Higher: more pine and snow around them. */
+    chill: 0.2,
+    /** Dry land turns to meadow up to this far from a river's shore. */
+    greenBanks: 320,
+  },
+
+  /** Borders, lake shores and ranges are pushed to the sides by up to about this much, in bends of this length. Higher: more ragged. */
+  winding: { far: 420, length: 1500 },
+
+  /** The plains: usual height, broad rises and dips and their length, and the lowest dry ground. The hills on top come from `hill` in biomes.ts. */
+  plains: { height: 13, swell: 11, swellLength: 1300, least: 3 },
+
+  mountains: {
+    /** Distance between ranges. Higher: longer ranges, farther apart. */
+    apart: 7500,
+    /** Half their width, as a share of about half that distance: in most regions, and in the rare huge ones. */
+    width: [0.13, 0.42],
+    huge: { region: 15000, level: [0.15, 0.6] },
+    /** Gaps cut the ranges into pieces: length of the pieces. */
+    pieces: 5600,
+    /** Foothills reach this many times as far as the range. They lift the land by height, give or take hills. */
+    foothills: { reach: 2.3, height: 14, hills: 16 },
+    /** Lift at the foot of the steep part, and the peaks on top of that. The wind rivers in config.ts must pass above the highest. */
+    base: 30,
+    peak: 150,
+    /** Distance between the ridges. Lower: steeper. */
+    ridges: 500,
+  },
+
+  /** A single mountain away from any range. size = distance over which it may come up, height = share of a range's. */
+  loneMountain: { size: 2700, level: [0.5, 0.85], height: 0.85 },
+
+  /** Green meadows in between the peaks. */
+  hollow: { size: 1300, level: [0.28, 0.54] },
+
+  /** Marsh over a whole region. Only in wet lowland, which raises its chance by up to wetHelps / 2. */
+  greatMarsh: { size: 6800, level: [0.47, 0.54], wetHelps: 0.4 },
+
+  /** Each one crosses the whole land and never ends. All rivers of a world flow roughly the same way. */
+  rivers: {
+    /** Distance between neighbours. */
+    apart: 6500,
+    /** How far they wander to the sides and over what length, in large bends and small ones. Too much bend for the length makes them loop. */
+    bend: 2500,
+    bendLength: 6000,
+    smallBend: 550,
+    smallBendLength: 1500,
+    /** From the middle to the shore, in the narrows and in the widest places. The largest bridges need narrows below about 40. */
+    width: [24, 90],
+    /** From the shore to the full height of the land: in the narrows, which are gorges, and in the widest places. Twice as far between mountains. */
+    valley: [35, 110],
+    depth: 6,
+  },
+
+  /** Side rivers and streams. They rise in the land between two large rivers, or flow out of a lake, and join a large river downstream at a slant. */
+  branches: {
+    /** Distance between the places where they may join, along a large river. */
+    apart: 2300,
+    /** Share of those places with a side river, and with a mere stream. The rest have nothing. */
+    rivers: 0.55,
+    streams: 0.35,
+    /** Length, as a share of the distance between large rivers. Below 0.47, or they reach over to the next one. */
+    reach: [0.2, 0.46],
+    /** How much they lean upstream: 0 joins at a right angle, 1 at 45 degrees. */
+    slant: 0.7,
+    bend: 380,
+    bendLength: 1500,
+    /** They rise where the foothills reach this strength, 0 to 1. Higher: springs closer to the mountains, in deeper valleys. */
+    spring: 0.45,
+    /** Middle to shore, at the spring and where it joins; shore to the full height of the land; depth. */
+    river: { width: [7, 26], valley: 60, depth: 4 },
+    stream: { width: [5, 9], valley: 32, depth: 2.2 },
+  },
+  /** Streams that join the side rivers: distance between them along the river, share of places that have one, and length as a share of branches.apart. */
+  brooks: { apart: 640, share: 0.68, reach: [0.12, 0.42], slant: 0.6 },
+
+  lakes: {
+    /** Higher: larger and fewer. Half of this is the usual length of one. */
+    size: 4300,
+    /** Lower: more and larger lakes. */
+    level: [0.34, 0.46],
+    /** Wet land has more lakes than dry land. */
+    wetHelps: 0.25,
+    depth: 11,
+    islands: { size: 330, level: [0.5, 0.72], height: 7 },
+  },
+
+  /** Marshes from the list in biomes.ts look for water up to this far from a river's shore. */
+  beside: 520,
+} as const;

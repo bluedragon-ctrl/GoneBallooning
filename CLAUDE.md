@@ -7,11 +7,13 @@ Browser game: a hot air balloon over an endless seeded low poly land. TypeScript
 - `npm run dev`: game with debug panel; `window.game` exposes the simulation and view
 - `npm test`: all tests; `npx vitest run tests/simulation.test.ts` for one file
 - `npm run typecheck`, `npm run build`, `npm run preview`
+- `node scripts/survey-land.mjs <folder> [seed ...]`: measures the land and draws a map of each world; use it when tuning the generator
 - `npm run record-poc`: records reference numbers from the POC again (only if the script changes)
 
 ## Architecture
 
 - `src/config.ts`: main tuning numbers. `src/data/`: biomes, small biomes, species, weather, sky colours. Add content there, not as code branches.
+- `src/data/generator.ts`: all numbers of the world generator, with comments. The formulas are in `src/sim/land.ts`, which works out the large shapes on a 30 m map and adds detail on top. Side rivers and streams (`digBranches`) are found by where they join, and each is walked once to see how far it can reach; `tests/generator.test.ts` checks the rules, such as marshes near water and cold around mountains. Peaks must stay below the wind rivers (`CFG.rivers.heights`).
 - `src/sim/`: the whole game without drawing. **Never import three.js or touch the DOM here.** `Simulation.step()` always advances `CFG.step` seconds.
 - `src/sim/flight.ts` also handles ground, water and the anchor; `src/sim/obstacles.ts` handles trees and rocks, with shapes from `PLANT_SHAPES` in `src/data/biomes.ts`. Change a plant model and its shape together. The balloon's own size, drawn and felt, is in `src/data/balloon.ts`.
 - `src/render/`: draws a `Simulation`, reads it and never changes it. `Frame` carries what modules need per frame.
@@ -32,7 +34,7 @@ Browser game: a hot air balloon over an endless seeded low poly land. TypeScript
 - Randomness: each system draws from its own `new Stream(seed, 'name')`. A new system gets a new name and never draws from another's. Only decoration may use `Math.random()`.
 - Everything that depends on time uses `sim.time` (seconds since the world began), never wall clock. Hour and day come from `sim/time.ts`.
 - Changing what a seed generates (noise, streams, land, biomes, sites, plants) breaks existing worlds: raise `GENERATOR_VERSION` in `sim/save.ts` and update the snapshot in `tests/simulation.test.ts`.
-- `tests/poc-parity.test.ts` keeps the land and wind formulas equal to the POC; flight has moved on. When a phase changes a formula on purpose, retire that part of the test.
+- `tests/poc-parity.test.ts` keeps the wind formulas equal to the POC; land and flight have moved on. When a phase changes a formula on purpose, retire that part of the test.
 - Browser storage keys start with `gone-ballooning/`. Go through `SaveStore`, which never throws. When `SaveData` changes, raise `SAVE_FORMAT` and keep reading older saves.
 - Plant, water and animal geometry is shared. On chunk unload dispose only the chunk's terrain geometry and its instanced meshes.
 - World positions are plain numbers; drawn positions are relative to `origin`.
@@ -48,11 +50,13 @@ Browser game: a hot air balloon over an endless seeded low poly land. TypeScript
 - Endless world from a seed, in chunks. A flight of 60 minutes or more in one direction must work.
 - One world per seed. A new game gets a random seed, or the player types one. The seed is shown.
 - Trees and animals may despawn behind the player and be generated fresh.
-- Large biomes plus small ones inside them: lakes and marshes now, villages later.
+- The world feels vast and open: large biomes that vary in size, long mountain ranges, large lakes, broad rivers, and rare extremes. What lies where follows natural logic.
+- Large biomes plus small ones inside them: ponds and marshes now, villages later.
 - One endless journey: save at any time, also in mid-air. Landing does not end the game.
 - Pull onward: journal, landmarks, distance and records. No quests or photo requests.
 - Day and night cycle, and weather.
 - Grounded land with rare wonders.
+- A relaxing travel game. What keeps the player interested is exploration and discovery, not challenging mechanics. That takes plenty of varied content: land from the generator, plants, animals and landmarks come before new mechanics. This is the general rule for all future work.
 - Calm but skilful flight, not a strict simulation. Flight feel wins over other features.
 - Rare animals depend on place, time, weather and chance. No clue trails, no stealth mechanic.
 - PC first: keyboard and mouse.

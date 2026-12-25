@@ -298,7 +298,7 @@ export const LANDMARKS = kind({
   castle: { name: 'Castle ruin', rarity: 'rare', home: ['Mountains'], place: 'ground', radius: 30, level: 24, open: 32, high: true, blocks: castle },
   bridge: { name: 'Stone bridge', rarity: 'common', home: ['River'], place: 'across', radius: 40, level: 0, road: 6.5, open: 0, blocks: bridge },
   viaduct: { name: 'Viaduct', rarity: 'rare', home: ['River'], place: 'across', radius: 76, level: 18, open: 0, blocks: viaduct },
-  boats: { name: 'Moored boats', rarity: 'common', home: ['Lake', 'River'], place: 'water', radius: 10, level: 0, open: 0, blocks: boats, afloat: true },
+  boats: { name: 'Moored boats', rarity: 'common', home: ['Lake', 'Pond', 'River'], place: 'water', radius: 10, level: 0, open: 0, blocks: boats, afloat: true },
   lighthouse: { name: 'Lighthouse', rarity: 'rare', home: ['Lake'], place: 'water', radius: 17, level: 0, open: 0, blocks: lighthouse, fire: 39.3 },
 });
 

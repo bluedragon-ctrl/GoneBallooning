@@ -86,7 +86,7 @@ export const CFG = {
     bend: 800,
     bendLength: 3500,
     /** The two families keep apart in height. Over plains the height varies by wave, over about waveLength. */
-    heights: [{ plain: 115, wave: 25, mountain: 205 }, { plain: 210, wave: 22, mountain: 255 }],
+    heights: [{ plain: 115, wave: 25, mountain: 230 }, { plain: 210, wave: 22, mountain: 300 }],
     waveLength: 1300,
   },
   flight: {
