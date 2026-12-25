@@ -4,8 +4,9 @@ import { WIND_EFFECTS } from '../data/windEffects';
 import type { CameraRig, View } from '../render/cameraRig';
 import { windEffects } from '../sim/effects';
 import { levelLever } from '../sim/flight';
-import { clamp, mod, TAU } from '../sim/math';
+import { mod, TAU } from '../sim/math';
 import type { Simulation } from '../sim/simulation';
+import { layerAt } from '../sim/wind';
 import { $ } from './dom';
 
 const HEADINGS = ['east', 'south-east', 'south', 'south-west', 'west', 'north-west', 'north', 'north-east'];
@@ -21,10 +22,10 @@ export class Hud {
   private wait = 0;
 
   constructor(private readonly sim: Simulation, private readonly rig: CameraRig) {
-    for (let layer = CFG.wind.layers - 1; layer >= 0; layer--) {
+    for (let layer = CFG.wind.heights.length - 1; layer >= 0; layer--) {
       const d = document.createElement('div');
       d.className = 'row';
-      d.innerHTML = `<span>${layer * CFG.wind.layer} m</span><svg viewBox="-12 -12 24 24" aria-hidden="true"><path d="M0-10 7 1H2.5V10h-5V1H-7Z" fill="currentColor"/></svg><b></b>`;
+      d.innerHTML = `<span>${CFG.wind.heights[layer]} m</span><svg viewBox="-12 -12 24 24" aria-hidden="true"><path d="M0-10 7 1H2.5V10h-5V1H-7Z" fill="currentColor"/></svg><b></b>`;
       $('rows').append(d);
       this.rows.push({ layer, row: d, arrow: d.children[1] as HTMLElement, speed: d.children[2] as HTMLElement });
     }
@@ -70,14 +71,14 @@ export class Hud {
     const c = Math.cos(rig.yaw), s = Math.sin(rig.yaw);
     const arrow = (x: number, z: number) => `rotate(${Math.atan2(x * c - z * s, -x * s - z * c)}rad)`; // relative to the direction of view
     $('now-arrow').style.transform = arrow(windHere.x, windHere.z);
+    const under = layerAt(ground) - 0.5;
     for (const r of this.rows) {
-      const y = r.layer * CFG.wind.layer;
-      r.row.classList.toggle('under', y < ground - CFG.wind.layer / 2);
-      sim.windAt(b.x, b.z, Math.max(y, ground), w);
+      r.row.classList.toggle('under', r.layer < under);
+      sim.windAt(b.x, b.z, Math.max(CFG.wind.heights[r.layer], ground), w);
       r.arrow.style.transform = arrow(w.x, w.z);
       r.speed.textContent = String(Math.round(Math.hypot(w.x, w.z) * 3.6));
     }
-    $('me').style.top = ROW / 2 + (CFG.wind.layers - 1 - clamp(b.y / CFG.wind.layer, 0, CFG.wind.layers - 1)) * ROW + 'px';
+    $('me').style.top = ROW / 2 + (this.rows.length - 1 - layerAt(b.y)) * ROW + 'px';
   }
 }
 

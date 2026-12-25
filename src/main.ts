@@ -9,7 +9,7 @@ import { Simulation } from './sim/simulation';
 import { Sound } from './sound/sound';
 import type { createDebug, DebugState } from './ui/debug';
 import { $ } from './ui/dom';
-import { firstFlightHints } from './ui/hints';
+import { firstFlightHints, thinAirHint } from './ui/hints';
 import { Hud } from './ui/hud';
 import { Input } from './ui/input';
 import { Messages } from './ui/messages';
@@ -166,12 +166,13 @@ async function start(): Promise<void> {
 
   if (import.meta.env.DEV || settings.debug) await showDebug();
   if (import.meta.env.DEV || askedDebug) Object.assign(window, { game: tools });
-  const hint = anchorHint(sim, messages), lesson = firstFlightHints(sim, messages, store), milestone = milestones(sim, messages), hello = greeting(opening);
+  const hint = anchorHint(sim, messages), lesson = firstFlightHints(sim, messages, store), thinAir = thinAirHint(sim, messages, store), milestone = milestones(sim, messages), hello = greeting(opening);
   messages.dismiss();
   if (hello) messages.flash(hello, opening.unreadable || opening.landChanged ? 12 : 5);
 
   runLoop(stage, sim, view, input, state, (dt, began) => {
     hint();
+    thinAir();
     milestone();
     lesson(dt);
     sound.update(dt);

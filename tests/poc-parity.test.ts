@@ -3,7 +3,7 @@ import poc from './fixtures/poc-seed-11.json';
 import { Land } from '../src/sim/land';
 import { createNoise } from '../src/sim/noise';
 import { mulberry, type CellRandom } from '../src/sim/random';
-import { Wind } from '../src/sim/wind';
+import { layerHeight, Wind } from '../src/sim/wind';
 
 // The POC used one noise table and one cell hash for everything. The game uses separate streams,
 // so its maps differ, but with the POC's randomness plugged in every formula must agree.
@@ -34,10 +34,10 @@ test('land matches the POC', () => {
   expect(new Set(poc.land.map((s) => s.name)).size).toBeGreaterThan(6);
 });
 
-test('wind matches the POC', () => {
+test('wind matches the POC, layer by layer: its layers were all 45 m apart', () => {
   const out = { x: 0, z: 0 };
   for (const s of poc.wind) {
-    wind.at(s.x, s.z, s.y, s.time, s.strength, out);
+    wind.at(s.x, s.z, layerHeight(Math.min(s.y / 45, 6)), s.time, s.strength, out);
     expect(out.x).toBeCloseTo(s.wx, 9);
     expect(out.z).toBeCloseTo(s.wz, 9);
   }

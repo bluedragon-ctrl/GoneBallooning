@@ -7,6 +7,21 @@ export interface Vec2 {
   z: number;
 }
 
+/** Which layer blows at this height. Between two layers it is a fraction. */
+export function layerAt(y: number): number {
+  const { heights } = CFG.wind, last = heights.length - 1;
+  if (y >= heights[last]) return last;
+  let i = 0;
+  while (y >= heights[i + 1]) i++;
+  return Math.max(0, i + (y - heights[i]) / (heights[i + 1] - heights[i]));
+}
+
+/** The height of a layer, or of a fraction between two. */
+export function layerHeight(l: number): number {
+  const { heights } = CFG.wind, i = clamp(Math.floor(l), 0, heights.length - 2);
+  return mix(heights[i], heights[i + 1], l - i);
+}
+
 /** Each height layer blows its own way, and shifts slowly over land and time. */
 export class Wind {
   private readonly a: Vec2 = { x: 0, z: 0 };
@@ -25,7 +40,7 @@ export class Wind {
   }
 
   at(x: number, z: number, y: number, time: number, strength: number, out: Vec2): Vec2 {
-    const l = clamp(y / CFG.wind.layer, 0, CFG.wind.layers - 1.001), i = Math.floor(l), k = smooth(0.15, 0.85, l - i);
+    const l = layerAt(y), i = Math.min(Math.floor(l), CFG.wind.heights.length - 2), k = smooth(0.15, 0.85, l - i);
     const a = this.layer(i, x, z, time, strength, this.a), b = this.layer(i + 1, x, z, time, strength, this.b);
     out.x = mix(a.x, b.x, k);
     out.z = mix(a.z, b.z, k);

@@ -5,6 +5,14 @@ import type { Frame } from './frame';
 
 const S = CFG.world.chunk;
 
+/**
+ * Waves lift and lower the shoreline. From far away that makes flat shores, above all marshes, flicker. So with
+ * distance the surface is drawn where still water would be, while its facets keep the light of the waves.
+ */
+const STILL = `#include <project_vertex>
+vec3 still = vec3(transformed.x, transformed.y * (1. - smoothstep(80., 300., -mvPosition.z)), transformed.z);
+gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(still, 1.);`;
+
 /** The surface of all lakes and rivers: one square that is repeated in every chunk with water. */
 export class Water {
   readonly material = new THREE.MeshPhongMaterial({ color: '#4fa3a8', specular: '#a8896a', shininess: 30, flatShading: true, transparent: true, opacity: 0.88 });
@@ -12,6 +20,9 @@ export class Water {
   private readonly place = new THREE.Matrix4();
 
   constructor() {
+    this.material.onBeforeCompile = (shader) => {
+      shader.vertexShader = shader.vertexShader.replace('#include <project_vertex>', STILL);
+    };
     this.geometry = new THREE.PlaneGeometry(S, S, 12, 12).toNonIndexed();
     this.geometry.rotateX(-Math.PI / 2);
     this.geometry.translate(S / 2, 0, S / 2);

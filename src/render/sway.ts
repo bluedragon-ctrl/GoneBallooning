@@ -4,7 +4,9 @@ import { clamp, mod, TAU } from '../sim/math';
 import type { Simulation } from '../sim/simulation';
 import type { Frame } from './frame';
 
-const { layer: LAYER, layers: LAYERS } = CFG.wind;
+const { heights: HEIGHTS } = CFG.wind, LAYERS = HEIGHTS.length;
+/** The same as layerAt() of the simulation, for the shader. */
+const LAYER_AT = HEIGHTS.slice(1).map((h, i) => `clamp((y - ${HEIGHTS[i].toFixed(1)}) / ${(h - HEIGHTS[i]).toFixed(1)}, 0., 1.)`).join(' + ');
 /** The pattern of gusts repeats after this many metres. */
 const REPEAT = 600;
 /** Wind near the ground around the balloon, as a map of CELLS by CELLS points that wraps around. */
@@ -30,6 +32,7 @@ const HEAD = `
 uniform sampler2D swayMap;
 uniform vec2 swayOrigin, swayGust[${LAYERS}];
 uniform float swayTime, swayPlay, swayFlex;
+float layerAt(float y) { return ${LAYER_AT}; }
 float gustAt(vec2 p) { // whole numbers of waves, so the pattern repeats without a seam
   p *= ${(TAU / REPEAT).toFixed(8)};
   return 0.5 * sin(5. * p.x + 3. * p.y + 1.3 * sin(2. * p.y - p.x)) + 0.5 * sin(7. * p.y - 4. * p.x + sin(3. * p.x));
@@ -39,7 +42,7 @@ const BEND = `
 #ifdef USE_INSTANCING
 {
   vec3 foot = (modelMatrix * vec4(instanceMatrix[3].xyz, 1.)).xyz;
-  float size = length(instanceMatrix[0].xyz), level = clamp((foot.y + 4.) / ${LAYER.toFixed(1)}, 0., ${(LAYERS - 1.001).toFixed(3)});
+  float size = length(instanceMatrix[0].xyz), level = min(layerAt(foot.y + 4.), ${(LAYERS - 1.001).toFixed(3)});
   int i = int(level);
   float k = smoothstep(.15, .85, fract(level)), h = max(0., position.y * size);
   vec2 wind = texture2D(swayMap, (foot.xz + swayOrigin) / ${SPAN.toFixed(1)}).rg;
@@ -92,7 +95,7 @@ export class Sway {
     this.refresh(f);
     const { sim } = this, ground = sim.land.surface(f.x, f.z);
     this.drift.forEach((d, i) => {
-      const w = sim.windAt(f.x, f.z, Math.max(ground, i * LAYER), this.w);
+      const w = sim.windAt(f.x, f.z, Math.max(ground, HEIGHTS[i]), this.w);
       d.set(mod(d.x + w.x * f.gameDt, REPEAT), mod(d.y + w.z * f.gameDt, REPEAT));
       uniforms.swayGust.value[i].set(mod(f.origin.x - d.x, REPEAT), mod(f.origin.z - d.y, REPEAT));
     });

@@ -11,6 +11,16 @@ const siteGround = SITES.map((s) => (s.ground ? C(s.ground) : null));
 const sand = C('#e6c98c'), rock = C('#98867f'), snow = C('#f6f4f0'), bed = C('#587a6c');
 const c = new THREE.Color(), t = new THREE.Color();
 
+/**
+ * How far ground near the water level is drawn above or below its real height, by detail. Far away the graphics card
+ * cannot tell heights closer than this apart, and flat shores would flicker. The shoreline stays where it is.
+ */
+const APART = [0, 0.3, 0.8];
+const apart = (h: number, lod: number) => h + Math.sign(h) * APART[lod] * (1 - smooth(1, 4, Math.abs(h)));
+
+/** The border walls reach this far under the neighbour, so that no sky shows through hairline gaps, seen from high up. */
+export const TUCK = 0.5;
+
 /** Triangles of a piece of ground, three numbers for each corner. */
 export interface Ground {
   position: Float32Array;
@@ -45,7 +55,7 @@ export function terrain(land: Land, cells: CellRandom, cx: number, cz: number, l
     const lx = a * step * u + (sideX ? 0 : (cells.cell(gi, gj, 0) - 0.5) * u * 0.6), lz = b * step * u + (sideZ ? 0 : (cells.cell(gi, gj, 1) - 0.5) * u * 0.6);
     const x = cx * S + lx, z = cz * S + lz, l = land.at(x, z);
     P[i] = lx;
-    P[i + 1] = l.h;
+    P[i + 1] = apart(l.h, lod);
     P[i + 2] = lz;
     low = Math.min(low, l.h);
     const m = 0.5 + 0.5 * land.noise(x / 70 + 4, z / 70);
@@ -92,9 +102,14 @@ export function terrain(land: Land, cells: CellRandom, cx: number, cz: number, l
     c.multiplyScalar(0.95 + 0.1 * cells.cell(A + cx * 71, D + cz * 73, 2));
     for (const v of [a, b, d]) vertex(v, 0, nx, ny, nz, c.r, c.g, c.b);
   };
-  const wall = (A: number, B: number) => { // hides the seam between coarse and fine neighbours
+  const wall = (A: number, B: number, outX: number, outZ: number) => { // faces outwards and hides the seam between coarse and fine neighbours
     const a = A * 3, b = B * 3, D = 5 * step;
-    for (const [v, drop] of [[a, 0], [b, 0], [a, D], [b, 0], [b, D], [a, D]]) vertex(v, drop, 0, 1, 0, K[v], K[v + 1], K[v + 2]);
+    for (const [v, drop] of [[a, 0], [a, D], [b, 0], [b, 0], [a, D], [b, D]]) {
+      vertex(v, drop, 0, 1, 0, K[v], K[v + 1], K[v + 2]);
+      if (!drop) continue;
+      pos[o - 3] += outX * TUCK;
+      pos[o - 1] += outZ * TUCK;
+    }
   };
   for (let b = 0; b < n; b++) for (let a = 0; a < n; a++) {
     const i = b * N + a;
@@ -102,10 +117,10 @@ export function terrain(land: Land, cells: CellRandom, cx: number, cz: number, l
     tri(i + 1, i + N, i + N + 1);
   }
   for (let a = 0; a < n; a++) {
-    wall(a + 1, a);
-    wall(n * N + a, n * N + a + 1);
-    wall(a * N, (a + 1) * N);
-    wall((a + 1) * N + n, a * N + n);
+    wall(a + 1, a, 0, -1);
+    wall(n * N + a, n * N + a + 1, 0, 1);
+    wall(a * N, (a + 1) * N, -1, 0);
+    wall((a + 1) * N + n, a * N + n, 1, 0);
   }
   return { position: pos, normal: nor, color: col, low };
 }
