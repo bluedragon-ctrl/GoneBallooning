@@ -44,13 +44,14 @@ Plants are most of the triangles drawn: 84 % in a meadow, 96 % in the Wild wood.
 
 | Version | Distance | Facets of a common tree, hidden ones left out |
 |---|---|---|
-| `near` | up to about 230 m (`PLAIN` in chunks.ts) | up to 650 |
+| `near` | up to about 230 m (`PLAIN` in chunks.ts) | up to 500, a limit set by the user for every plant and checked by a test |
 | `mid` | up to 400 m (`CFG.world.near`) | up to 250; only worth it when `near` has more than about 400 |
 | `far` | beyond, tens of thousands at once | 20 to 46 |
 
 - `mid` is the recipe of `near` with `d = 0`: balls of detail 0, fewer sides, no branches. `far` keeps the outline and the average colour. Balls of detail 0 are smaller; make them a little larger where the top or the width shrinks.
 - Small plants (`small` in a biome) show only up to 400 m and need just `near`, up to about 110 facets.
-- Rare plants may cost more: an elder, 1.6 per chunk, has 1,760.
+- Rare plants keep to the limit too: an elder has 483.
+- Small plants cast no shadows: `FLAT` in planting.ts. Add new ones there.
 - An animal has about 150 to 750 facets, a giant up to 5,000. [crowd.ts](../../../src/render/crowd.ts) draws each part of all animals of a species in one go, so fewer moving parts means fewer draws.
 
 ## 3. Add a plant
