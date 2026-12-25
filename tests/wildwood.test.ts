@@ -111,7 +111,7 @@ describe('birds of the wood', () => {
 });
 
 test('hearts of the wood stand around forest pools, each pool at most once, with the balloon\'s way down open', () => {
-  const found = worlds.flatMap((s) => s.landmarks.around(0, 0, 25000).filter((l) => l.kind === 'heart').map((l) => ({ s, l })));
+  const found = worlds.flatMap((s) => s.landmarks.around(0, 0, 32000).filter((l) => l.kind === 'heart').map((l) => ({ s, l })));
   expect(found.length).toBeGreaterThan(3);
   expect(new Set(found.map(({ s, l }) => `${worlds.indexOf(s)} ${l.x} ${l.z}`)).size).toBe(found.length);
   for (const { s, l } of found) {

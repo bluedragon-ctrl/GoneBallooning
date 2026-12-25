@@ -18,6 +18,8 @@ export const SCALE = {
   storey: 4.5,
   /** Smallest and largest trees of the open land, */
   trees: [4, 12],
+  /** of the Pine forest, with young trees and the small pines of its bogs, */
+  north: [3, 17],
   /** of the Wild wood, */
   forest: [6.5, 23],
   /** and its lone giants. */

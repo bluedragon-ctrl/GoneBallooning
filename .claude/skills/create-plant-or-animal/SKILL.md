@@ -31,7 +31,7 @@ The user sees every new animal as a picture and approves it before it goes into 
 What makes a good model
 - Its outline says what it is, from the air and against the light. Large, simple shapes and flat facets.
 - Two or three tones of one colour, darker below than above, so that a crown looks deep.
-- Sizes follow [scale.ts](../../../src/data/scale.ts), not real life. Trees of the open land are 4 to 12 m, those of the Wild wood 6.5 to 23 m, elders 33 m. A grown deer has its back at 1.75 m.
+- Sizes follow [scale.ts](../../../src/data/scale.ts), not real life. Trees of the open land are 4 to 12 m, those of the Pine forest up to 17 m, those of the Wild wood 6.5 to 23 m, elders 33 m. A grown deer has its back at 1.75 m.
 - Common things are grounded. Fantasy is for the rare ones.
 
 ## 2. Mind the cost
@@ -57,7 +57,7 @@ Plants are most of the triangles drawn: 84 % in a meadow, 96 % in the Wild wood.
 
 1. Add its name to `PlantKind` in biomes.ts. If it is a tree or a rock, give it a `PLANT_SHAPES` entry: branches slow the balloon, trunks and rocks stop it. **Change shape and model together.**
 2. Add the model to `MODELS`. It stands on y = 0; start trunks 1 to 2 m below, or gaps show on slopes. Give it a `FLEX` if the wind moves it: stiff trees 0.005, thin ones 0.013, grass 0.045.
-3. Let it grow: in `big` (solid, seen from afar) or `small` (close by only) of a biome or a small biome, in `gardens` around a landmark or pool, or in both. An entry can have `grove`, `edge` or `instead`; `ROOM` keeps others away from a lone giant.
+3. Let it grow: in `big` (solid, seen from afar) or `small` (close by only) of a biome or a small biome, in `gardens` around a landmark or pool, or in both. An entry can have `grove`, `edge`, `rise`, `instead`, or `company`, which brings more of its kind close by where the tries of a chunk are too few (spruces, blueberries); `ROOM` keeps others away from a lone giant.
 4. Watch the places in a chunk. The counts of `big` together must stay within `TRIES_BIG` (360), those of `small` within `TRIES_SMALL` (240); what comes last is lost otherwise. The Wild wood already uses 356.
 5. Any change of what grows where changes existing worlds: counts, kinds, sizes, order, tries. Raise `GENERATOR_VERSION` in [save.ts](../../../src/sim/save.ts), update the snapshot in [simulation.test.ts](../../../tests/simulation.test.ts), and tell the user. A change of the model alone needs none of this.
 

@@ -32,8 +32,8 @@ export const fourLegs = (y: number, front: readonly [number, number], back: read
   [front, back].flatMap(([x, z], i) => [z, -z].map((side) => ({ at: [x, y, side] as Triple, back: !!i && !alike })));
 
 /** Two wings that beat, made from one that spreads along +z from its shoulder. */
-export function wingPair(wing: Part[], [x, y, z]: Triple): THREE.Mesh[] {
-  const g = merge(wing);
+export function wingPair(wing: Part[] | THREE.BufferGeometry, [x, y, z]: Triple): THREE.Mesh[] {
+  const g = Array.isArray(wing) ? merge(wing) : wing;
   return [1, -1].map((side) => {
     const m = new THREE.Mesh(g);
     m.position.set(x, y, side * z);

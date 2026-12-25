@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { part, type Triple } from '../geometry';
-import { ball, both, EYE, fourLegs, tube, type Shape } from './parts';
+import { ball, both, EYE, fourLegs, tube, wing, type Shape } from './parts';
 
 /** Neck and head are drawn a little shorter than they are written. */
 export function deer({ coat, antlers, marked }: { coat: string; antlers?: boolean; marked?: boolean }): Shape {
@@ -101,3 +101,33 @@ export const boar = (coat: string, piglet: boolean): Shape => ({
   legs: fourLegs(0.66, [0.42, 0.2], [-0.56, 0.18]),
   leg: (b) => [tube([[0, 0.1, b ? 0.2 : 0.17], [b ? -0.06 : 0, -0.28, 0.085], [0, -0.58, 0.06]], piglet ? coat : '#46342b', 5), part(new THREE.CylinderGeometry(0.05, 0.075, 0.1, 5), '#241a17', { at: [0.02, -0.61, 0] })],
 });
+
+/** Long legs, a hump and a hanging nose; bulls carry antlers like shovels. Its back is 2.4 m high, the hump 2.75 m. */
+export function moose({ coat, dark, antlers, calf }: { coat: string; dark: string; antlers?: boolean; calf?: boolean }): Shape {
+  const pale = '#a99480', bone = '#e3cfa8';
+  return {
+    body: [
+      tube([[-1.3, 1.95, 0.1], [-1.14, 1.95, 0.4], [-0.5, 1.9, 0.5], [0.15, 1.9, 0.54], [0.7, 2.02, 0.6], [1.08, 2.06, 0.34]], coat, 8, 0.78),
+      tube([[-0.75, 2.2, 0.1], [-0.1, 2.28, 0.26], [0.45, 2.42, 0.34], [0.85, 2.36, 0.3], [1.2, 2.3, 0.12]], coat, 7, 0.72), ball(0.13, dark, [-1.32, 2.0, 0], [0.8, 1.3, 0.8]),
+    ],
+    neckAt: [0.9, 2.15, 0],
+    neck: [
+      tube([[-0.2, -0.1, 0.48], [0.3, 0.1, 0.34], [0.66, 0.27, 0.25]], coat, 7, 0.75),
+      tube([[0.5, 0.36, 0.16], [0.74, 0.36, 0.25], [1.08, 0.12, 0.19], [1.38, -0.12, 0.19]], coat, 7, 0.82), tube([[1.3, -0.06, 0.19], [1.55, -0.25, 0.23], [1.68, -0.42, 0.15]], dark, 7, 0.82),
+      ...(calf ? [] : [part(new THREE.ConeGeometry(0.13, 0.55, 5), dark, { rot: [Math.PI, 0, 0], at: [0.78, -0.12, 0], scale: [1, 1, 0.6] })]),
+      ...both((s) => [
+        part(new THREE.ConeGeometry(0.11, 0.42, 4), coat, { rot: [s * 1.0, 0, 0.25], at: [0.52, 0.66, s * 0.24] }), ball(0.042, EYE, [0.92, 0.36, s * 0.175]), ball(0.035, EYE, [1.66, -0.27, s * 0.13]),
+        ...(antlers ? [
+          tube([[0.68, 0.55, 0.075, s * 0.1], [0.66, 0.66, 0.07, s * 0.55]], bone, 5),
+          wing(s, [[0.48, 0.76, 0.56, 0.64], [0.8, 1.1, 0.24, 0.78], [1.25, 1.06, 0.02, 1.04], [1.5, 0.72, 0.14, 1.26]], bone),
+          ...([[1.06, 0.76, 0.75, 0.4, 0.1], [1.1, 0.88, 1.0, 0.36, 0.22], [1.02, 1.04, 1.25, 0.26, 0.36], [0.7, 1.24, 1.48, 0.1, 0.42], [0.42, 1.25, 1.5, -0.04, 0.42], [0.14, 1.22, 1.46, -0.18, 0.36], [0.06, 1.02, 1.22, -0.26, 0.26]] as const).map(([x, y, z, dx, dy]) => tube([[x - dx * 0.3, y - dy * 0.2, 0.06, s * (z - 0.06)], [x + dx, y + dy, 0.012, s * (z + 0.1)]], bone, 4)),
+        ] : []),
+      ]),
+    ],
+    legs: fourLegs(1.72, [0.66, 0.24], [-0.92, 0.22]),
+    leg: (back) => [
+      tube(back ? [[-0.02, 0.2, 0.3], [0.08, -0.35, 0.17], [-0.14, -0.85, 0.09]] : [[0, 0.15, 0.24], [0.03, -0.45, 0.14], [0, -0.85, 0.09]], coat, 6),
+      tube([[back ? -0.14 : 0, -0.8, 0.095], [back ? -0.05 : 0, -1.6, 0.07]], pale, 5), part(new THREE.CylinderGeometry(0.075, 0.12, 0.16, 5), '#2c211d', { at: [0.02, -1.64, 0] }),
+    ],
+  };
+}

@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 import { ring } from '../../data/blocks';
 import { leaves, loft, moved, part, type Part, type Triple } from '../geometry';
-import { hare } from './beasts';
-import { deer } from './hoofed';
+import { hare, wolf } from './beasts';
+import { deer, moose } from './hoofed';
 import { ball, both, EYE, fourLegs, tube, type Shape } from './parts';
 
 const BLOOMS = ['#e2574c', '#f4c64a', '#f6f1e4', '#e78fb3', '#7d86d8'];
@@ -132,6 +132,55 @@ export function antlered(coat: string): Shape {
       cap([0.12, 1.53, s * 0.42], 0.075), cap([0.2, 1.36, s * 0.3], 0.05), cap([0.14, 2.02, s * 0.76], 0.08), cap([0.38, 1.66, s * 0.5], 0.055),
       cap([-0.12, 2.03, s * 0.88], 0.065), cap([0.02, 1.76, s * 0.88], 0.05),
       part(new THREE.OctahedronGeometry(0.05), '#d8fff0', { at: [0.56, 0.98, s * 0.14] }),
+    ]),
+  };
+}
+
+/* The Pine forest. */
+
+const MOSS = ['#5f8238', '#73953f', '#4f7032'];
+const sprig = ([x, y, z]: Triple, h: number): Part[] => [
+  tube([[x, y - h * 0.15, h * 0.035, z], [x, y + h * 0.3, h * 0.025, z]], '#5b4336', 4), ...[0, 1, 2].map((i) => part(new THREE.ConeGeometry(h * (0.21 - i * 0.05), h * 0.42, 6), ['#3d7352', '#4d8a5c', '#66a368'][i], { at: [x, y + h * (0.36 + i * 0.22), z], rot: [0, i, 0], vary: 0.16 })),
+];
+/** An old bull moose as high as the trees, with a small forest on its back. Written at a moose's size 1. */
+export function mossback(): Shape {
+  const s = moose({ coat: '#6a5748', dark: '#4a3d35', antlers: true });
+  return {
+    ...s,
+    body: [
+      ...s.body, ...([[-1.0, 2.3], [-0.65, 2.32], [-0.25, 2.36], [0.15, 2.52], [0.5, 2.7], [0.85, 2.58]] as const).map(([x, y], i) => leaves([x, y, 0], 0.36, 0.17, MOSS[i % 3])),
+      ...both((q) => Array.from({ length: 12 }, (_, i) => { const long = 0.3 + ((i * 7 + (q > 0 ? 3 : 0)) % 5) * 0.13; return part(new THREE.ConeGeometry(0.1, long, 4), MOSS[(i * 2) % 3], { rot: [Math.PI - q * 0.12, 0, 0], at: [-1.05 + i * 0.17, (i > 7 ? 2.44 : 2.28) - long / 2, q * 0.4] }); })),
+      ...sprig([-1.0, 2.42, 0.05], 0.8), ...sprig([-0.68, 2.44, -0.16], 1.25), ...sprig([-0.4, 2.44, 0.17], 0.9), ...sprig([-0.08, 2.56, -0.08], 1.5), ...sprig([0.26, 2.7, 0.14], 1.0), ...sprig([0.5, 2.76, -0.12], 0.7),
+      ball(0.14, '#8f9088', [-0.72, 2.45, 0.2], [1.2, 0.8, 1]),
+    ],
+    neck: [
+      ...s.neck!, ...Array.from({ length: 7 }, (_, i) => part(new THREE.ConeGeometry(0.11, 0.75 - Math.abs(i - 3) * 0.1, 4), MOSS[i % 3], { rot: [Math.PI, 0, 0], at: [0.22 + i * 0.11, -0.3 + i * 0.035, (i % 3 - 1) * 0.1] })),
+      leaves([0.66, 0.66, 0], 0.22, 0.09, MOSS[1], 0),
+      ...both((q) => [
+        leaves([0.5, 0.97, q * 1.05], 0.36, 0.09, MOSS[0], 0), leaves([0.42, 1.2, q * 1.36], 0.26, 0.08, MOSS[1], 0), ...sprig([0.42, 1.24, q * 1.32], 0.42), ...sprig([0.72, 1.0, q * 1.08], 0.3),
+        ...[0, 1, 2, 3].map((i) => part(new THREE.ConeGeometry(0.035, 0.34 + (i % 2) * 0.2, 3), '#a9b884', { rot: [Math.PI, 0, 0], at: [0.12 + i * 0.26, 0.74 - (i % 2) * 0.08, q * (1.08 + (i % 2) * 0.12)] })),
+      ]),
+    ],
+  };
+}
+
+/** A pale wolf as high as a house, with marks like northern lights. `glow` hangs on the body, `headGlow` on the neck. */
+export function northernWolf(): Shape {
+  const s = wolf({ coat: '#aab7cc', back: '#7f8fb0', pale: '#e8eef6', eye: '#d6fff0' }), G = '#8dffd0', V = '#b79bff';
+  const line = (path: readonly Triple[], c: string, r = 0.018) => tube(path.map(([x, y, z], i) => [x, y, i && i < path.length - 1 ? r : r * 0.3, z] as const), c, 4);
+  // how far out the flank is, so that the marks lie on the fur
+  const side = (x: number, y: number) => { const r = x < -0.35 ? 0.255 : x < 0.2 ? 0.25 + ((x + 0.35) / 0.55) * 0.1 : 0.35; return 0.79 * Math.sqrt(Math.max(0.01, r * r - (y - 1.08) ** 2)) + 0.02; };
+  const wave = (q: number, from: number, to: number, y: number, high: number, c: string, r: number) => line(Array.from({ length: 15 }, (_, i): Triple => { const x = from + ((to - from) * i) / 14, h = y + sin(i * 0.95) * high; return [x, h, q * side(x, h)]; }), c, r);
+  return {
+    ...s,
+    neck: [...s.neck!, ...both((q) => Array.from({ length: 6 }, (_, i) => part(new THREE.ConeGeometry(0.1, 0.42, 4), i % 2 ? '#aab7cc' : '#e8eef6', { rot: [0, 0, 1.9 + i * 0.12], at: [-0.06 + (i % 2) * 0.06, 0.32 - i * 0.1, q * (0.08 + i * 0.045)] })))],
+    glow: both((q) => [
+      wave(q, -0.86, 0.5, 1.17, 0.045, G, 0.017), wave(q, -0.76, 0.34, 1.07, 0.04, '#7fd8ff', 0.013), wave(q, -0.62, 0.2, 0.98, 0.035, V, 0.011),
+      ...[[-0.7, 1.12, 0.022], [-0.3, 1.13, 0.026], [0.06, 1.13, 0.02], [0.3, 1.03, 0.026], [-0.45, 1.02, 0.018]].map(([x, y, r]) => part(new THREE.OctahedronGeometry(r), '#e6fff6', { at: [x, y, q * side(x, y)] })),
+      line([[-0.94, 1.12, q * 0.12], [-1.14, 0.98, q * 0.17], [-1.34, 0.7, q * 0.18], [-1.45, 0.46, q * 0.1]], G, 0.015),
+    ]),
+    headGlow: both((q) => [
+      line([[0.62, 0.45, q * 0.02], [0.52, 0.55, q * 0.06], [0.42, 0.57, q * 0.13], [0.34, 0.5, q * 0.2], [0.3, 0.4, q * 0.24], [0.33, 0.3, q * 0.245]], G, 0.012), part(new THREE.OctahedronGeometry(0.042), '#d6fff0', { at: [0.575, 0.427, q * 0.125] }),
     ]),
   };
 }

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import type { PlantKind } from '../data/biomes';
+import { isRock, type PlantKind } from '../data/biomes';
 import type { Plant } from '../sim/plants';
 
 /** All plants of one kind in a chunk: a matrix and a tint each, in chunk coordinates. */
@@ -23,7 +23,7 @@ export function plantings(list: readonly Plant[]): Planting[] {
   return Array.from(byKind, ([kind, all]) => {
     const matrices = new Float32Array(all.length * 16), tints = new Float32Array(all.length * 3);
     all.forEach((p, i) => {
-      dummy.position.set(p.lx, kind === 'lily' ? 0.04 : p.y - (kind === 'rock' ? 0 : 0.15), p.lz);
+      dummy.position.set(p.lx, kind === 'lily' ? 0.04 : p.y - (isRock(kind) ? 0 : 0.15), p.lz);
       dummy.rotation.set(0, p.turn, 0);
       dummy.scale.setScalar(p.size);
       dummy.updateMatrix();
