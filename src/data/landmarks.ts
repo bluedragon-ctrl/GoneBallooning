@@ -1,6 +1,7 @@
 import { TAU } from '../sim/math';
 import type { PlantKind } from './biomes';
 import { box, cos, DEEP, limb, ring, round, sin, thin, type Block, type Crown } from './blocks';
+import { sleepingGiant, staveChurch, woodcutters } from './pinewood';
 import { SCALE } from './scale';
 import { charcoal, heart, stairway, treehouses } from './wildwood';
 
@@ -381,9 +382,9 @@ const witchHut: Block[] = [
 
 /* What grows on the floor of the Wild wood around a landmark. */
 const garden = (kind: PlantKind, size: Garden['size'], tints: readonly string[]) => (per: number, from: number, to: number, more: Partial<Garden> = {}): Garden => ({ kind, per, from, to, size, tints, ...more });
-const tufts = garden('tuft', [0.8, 1.4], ['#4f7a3a', '#5d8842', '#446e36']), ferns = garden('fern', [0.8, 1.5], ['#ffffff']), foxgloves = garden('foxglove', [0.8, 1.2], ['#ffffff']);
+const tufts = garden('tuft', [0.8, 1.4], ['#4f7a3a', '#5d8842', '#446e36']), ferns = garden('fern', [0.8, 1.5], ['#ffffff']), foxgloves = garden('foxglove', [0.8, 1.2], ['#ffffff']), berries = garden('blueberry', [0.8, 1.3], ['#ffffff']);
 
-const village = treehouses(), old = heart(), kiln = charcoal(), stairs = stairway();
+const village = treehouses(), old = heart(), kiln = charcoal(), stairs = stairway(), camp = woodcutters(), church = staveChurch(), sleeper = sleepingGiant();
 
 const kind = <T extends Record<string, LandmarkKind>>(kinds: T) => kinds;
 
@@ -439,6 +440,17 @@ export const LANDMARKS = kind({
   },
   lookout: { name: 'Lookout tower', rarity: 'common', home: ['Pine forest'], place: 'ground', radius: 8, level: 5, open: 11, high: true, blocks: lookout },
   needles: { name: 'Rock needles', rarity: 'rare', home: ['Pine forest'], place: 'ground', radius: 28, level: 10, open: 20, blocks: needles },
+  woodcutters: {
+    name: 'Woodcutters\' camp', rarity: 'common', home: ['Pine forest'], place: 'ground', radius: 18, level: 4, open: 27, blocks: camp.blocks, smoke: camp.smoke,
+    glow: { blocks: camp.glow, color: '#ffa04a', lights: camp.lights },
+    gardens: [tufts(0.2, 15, 30, { ragged: 5 }), berries(0.07, 18, 31)],
+  },
+  staveChurch: {
+    name: 'Stave church', rarity: 'rare', home: ['Pine forest'], place: 'ground', radius: 20, level: 4.5, open: 27, high: true, blocks: church.blocks,
+    glow: { blocks: church.glow, color: '#ffb45a', lights: church.lights },
+    gardens: [tufts(0.2, 12, 30), berries(0.06, 21, 31)],
+  },
+  sleeper: { name: 'Sleeping giant', rarity: 'legendary', home: ['Pine forest'], place: 'ground', radius: 74, level: 13, open: 0, blocks: sleeper.blocks, smoke: sleeper.smoke },
   circle: { name: 'Stone circle', rarity: 'common', home: ['Heath'], place: 'ground', radius: 23, level: 6, open: 26, blocks: circle },
   giant: { name: 'Stone giant', rarity: 'legendary', home: ['Heath'], place: 'ground', radius: 27, level: 8, open: 34, blocks: giant },
   table: { name: 'Table rock', rarity: 'common', home: ['Dry steppe'], place: 'ground', radius: 60, level: 12, open: 0, blocks: table },

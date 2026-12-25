@@ -56,7 +56,7 @@ test('houses are higher than any animal, and doors fit people', () => {
 });
 
 test('landmarks to be seen from afar stand clearly above the trees', () => {
-  const low: LandmarkId[] = ['circle', 'bridge', 'boats', 'shepherd', 'waterMill', 'fairyRing', 'storkNest', 'witchHut', 'charcoal', 'stairway']; // for a closer look
+  const low: LandmarkId[] = ['circle', 'bridge', 'boats', 'shepherd', 'waterMill', 'fairyRing', 'storkNest', 'witchHut', 'charcoal', 'stairway', 'woodcutters']; // for a closer look
   for (const id of Object.keys(LANDMARKS) as LandmarkId[]) {
     if (!landmarkKind(id).blocks.length) continue; // lies on the ground
     if (!low.includes(id)) expect(heightOf(id), id).toBeGreaterThan(2 * SCALE.trees[1]);

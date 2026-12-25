@@ -3,9 +3,12 @@ import { describe, expect, test } from 'vitest';
 import { CFG } from '../src/config';
 import { HERDS } from '../src/data/animals';
 import { BIOMES, isRock, PLANT_SHAPES, SITES } from '../src/data/biomes';
+import { landmarkKind } from '../src/data/landmarks';
+import { SCALE } from '../src/data/scale';
 import { AnimalView } from '../src/render/animalView';
 import type { Frame } from '../src/render/frame';
 import { pickHerd } from '../src/sim/animals';
+import { heightOf } from '../src/sim/landmarks';
 import { mulberry } from '../src/sim/random';
 import { Simulation } from '../src/sim/simulation';
 
@@ -115,4 +118,18 @@ describe('capercaillies', () => {
     for (const a of herd.all) Object.assign(a, { state: 'run', up: 12, pup: 12 });
     expect(lowest()).toBeGreaterThan(ground + 11);
   });
+});
+
+test('the camp smokes from its chimney, the church rises far above the forest, and the giant breathes', () => {
+  const camp = landmarkKind('woodcutters'), [chimney] = camp.smoke!;
+  expect(camp.blocks.some((b) => Math.abs(b.top - chimney.y) < 0.01 && b.x === chimney.x && b.z === chimney.z)).toBe(true);
+  expect(camp.glow!.lights.length).toBe(2);
+  expect(heightOf('staveChurch')).toBeGreaterThan(2 * SCALE.north[1]);
+  const giant = landmarkKind('sleeper'), [breath] = giant.smoke!;
+  expect(heightOf('sleeper')).toBeGreaterThan(40);
+  // out of his nose: above stone, close to it, and nothing over it
+  const under = giant.blocks.filter((b) => Math.hypot(b.x - breath.x, b.z - breath.z) < 3);
+  expect(under.length).toBeGreaterThan(0);
+  expect(Math.max(...under.map((b) => b.top)) - breath.y).toBeLessThan(1.5);
+  expect(breath.y).toBeGreaterThan(14);
 });

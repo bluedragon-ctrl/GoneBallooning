@@ -36,7 +36,7 @@ describe('places', () => {
     }
   });
   test('rarer ones are farther apart, about as far as the settings say', () => {
-    const reach = 14000, all = seeds.flatMap((seed) => new Simulation(seed).landmarks.around(0, 0, reach)), area = seeds.length * Math.PI * reach ** 2;
+    const reach = 20000, all = seeds.flatMap((seed) => new Simulation(seed).landmarks.around(0, 0, reach)), area = seeds.length * Math.PI * reach ** 2;
     const spacing = (own: Landmark[]) => Math.sqrt(area / own.length);
     const of = (rarity: string) => all.filter((l) => landmarkKind(l.kind).rarity === rarity && landmarkKind(l.kind).place === 'ground' || (rarity !== 'common' && landmarkKind(l.kind).rarity === rarity));
     for (const rarity of ['common', 'rare', 'legendary'] as const) {
