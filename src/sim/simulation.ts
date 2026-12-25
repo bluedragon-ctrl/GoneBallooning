@@ -1,6 +1,7 @@
 import { CFG } from '../config';
 import { FIRST_WEATHER, type WeatherId, type WeatherState } from '../data/weather';
 import { Wildlife } from './animals';
+import { Aurora } from './aurora';
 import { levelLever, newBalloon, stepFlight, type Balloon, type FlightInput, type Ground } from './flight';
 import { Land } from './land';
 import { Landmarks } from './landmarks';
@@ -32,6 +33,7 @@ export class Simulation {
   readonly plants: Plants;
   readonly wildlife: Wildlife;
   readonly landmarks: Landmarks;
+  readonly aurora: Aurora;
   readonly balloon: Balloon;
   readonly weather: WeatherState;
   /** Wind at the balloon in the last step. */
@@ -62,6 +64,7 @@ export class Simulation {
     this.ground = { height: (x, z) => this.land.ground(x, z), obstacles: new Obstacles((i, j) => this.plants.solidsOf(i, j), this.landmarks) };
     this.wildlife = new Wildlife(this.land, this.plants, this.landmarks, stream('herds'), mulberry(stream('animal motion').seed));
     this.plan = new WeatherPlan(stream('weather'));
+    this.aurora = new Aurora(stream('northern lights'));
 
     this.balloon = newBalloon(start.x, this.land.surface(start.x, start.z) + 13, start.z);
     this.levelLever();

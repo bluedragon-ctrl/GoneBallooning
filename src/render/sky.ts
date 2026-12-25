@@ -19,6 +19,8 @@ export class Sky {
   /** Current colours; the horizon is also the colour of the haze. */
   readonly tone = Object.fromEntries(COLOURS.map((c) => [c, new THREE.Color()])) as Record<ColourName, THREE.Color>;
   daylight = 1;
+  /** How clearly the stars show, 0 to 1. */
+  starlight = 0;
   private readonly group = new THREE.Group();
   private readonly hemi = new THREE.HemisphereLight('#ffffff', '#7d7a63', 1);
   private readonly sun = new SunLight('#ffffff', 1);
@@ -101,10 +103,15 @@ export class Sky {
     d.position.copy(sunDir).multiplyScalar(DISCS);
     d.lookAt(this.group.position);
     d.material.opacity = smooth(0, 0.1, sunDir.y) * (1 - dark) * (1 - closed);
-    this.stars.material.opacity = (1 - this.daylight) * (1 - dark * 0.95) * (1 - closed);
+    this.stars.material.opacity = this.starlight = (1 - this.daylight) * (1 - dark * 0.95) * (1 - closed);
     this.fog.color.copy(tone.horizon);
     this.fog.far = Math.min((CFG.world.view - 90) * weather.fog, seen - 90); // a shorter view does not thicken mist and rain
     this.fog.near = this.fog.far * mix(0.05, 0.2, weather.fog);
+  }
+
+  /** Colours the soft light from above by a share, until the next update. */
+  shineOnLand(color: THREE.Color, share: number): void {
+    this.hemi.color.lerp(color, share);
   }
 
   /** Keeps the sky around the camera. */

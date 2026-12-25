@@ -130,6 +130,24 @@ export const CFG = {
     calm: 1,
     windy: 1.5,
   },
+  /** Northern lights, on some clear nights. */
+  aurora: {
+    /** Share of the nights that have them. */
+    odds: 0.33,
+    /** Strength of the weakest and of the best. The larger rare, the fewer strong ones. */
+    faint: 0.45,
+    strong: 1.2,
+    rare: 2,
+    /** Hours: they begin, are full, get weaker, and are gone. */
+    from: 21,
+    full: 22.5,
+    fading: 3.5,
+    over: 4.6,
+    /** Strength lost over warm land. More than strong, so none show there. */
+    south: 1.25,
+    /** How slowly they follow a change of the land below. */
+    followSeconds: 8,
+  },
   /** Ice at the edges of the picture high up, only drawn. It begins at from, above the wind rivers, and is full at flight.thinAir.high. */
   frost: {
     from: 330,
