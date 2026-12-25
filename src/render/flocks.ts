@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { CFG } from '../config';
 import { mix, smooth, TAU } from '../sim/math';
 import type { Simulation } from '../sim/simulation';
+import { Crowd } from './crowd';
 import type { Frame } from './frame';
 
 const FLOCKS = 4, BIRDS = 9, FAR = 480;
@@ -13,15 +14,23 @@ const LOW = 25, HIGH = CFG.wind.layer * (CFG.wind.layers - 1);
 /** Flocks at different heights. Each flies the way the wind blows where it is. Only decoration. */
 export class Flocks {
   private readonly all: Flock[];
+  private readonly crowd: Crowd;
 
   constructor(scene: THREE.Scene, sim: Simulation) {
-    this.all = Array.from({ length: FLOCKS }, (_, i) => new Flock(scene, sim, i));
+    this.all = Array.from({ length: FLOCKS }, (_, i) => new Flock(sim, i));
+    this.crowd = new Crowd(scene, new THREE.MeshBasicMaterial({ color: '#4a3b46', side: THREE.DoubleSide }), false);
   }
 
   update(f: Frame): void {
-    for (const flock of this.all) flock.update(f);
+    this.crowd.start();
+    for (const flock of this.all) flock.update(f, this.crowd);
+    this.crowd.finish();
   }
 }
+
+/** Shared by all birds. */
+const wing = new THREE.BufferGeometry(), body = new THREE.ConeGeometry(0.16, 1.3, 4).rotateZ(-Math.PI / 2);
+wing.setAttribute('position', new THREE.Float32BufferAttribute([-0.35, 0, 0, 0.35, 0, 0, -0.2, 0, 1.5], 3));
 
 class Flock {
   private x = Infinity;
@@ -30,20 +39,16 @@ class Flock {
   private readonly w = { x: 0, y: 0, z: 0 };
   private readonly birds: { root: THREE.Group; left: THREE.Mesh; right: THREE.Mesh; row: number; side: number }[] = [];
 
-  constructor(scene: THREE.Scene, private readonly sim: Simulation, private readonly band: number) {
-    const wing = new THREE.BufferGeometry();
-    wing.setAttribute('position', new THREE.Float32BufferAttribute([-0.35, 0, 0, 0.35, 0, 0, -0.2, 0, 1.5], 3));
-    const look = new THREE.MeshBasicMaterial({ color: '#4a3b46', side: THREE.DoubleSide }), body = new THREE.ConeGeometry(0.16, 1.3, 4).rotateZ(-Math.PI / 2);
+  constructor(private readonly sim: Simulation, private readonly band: number) {
     for (let i = 0; i < BIRDS; i++) {
-      const root = new THREE.Group(), left = new THREE.Mesh(wing, look), right = new THREE.Mesh(wing, look);
+      const root = new THREE.Group(), left = new THREE.Mesh(wing), right = new THREE.Mesh(wing);
       right.scale.z = -1;
-      root.add(left, right, new THREE.Mesh(body, look));
-      scene.add(root);
+      root.add(left, right, new THREE.Mesh(body));
       this.birds.push({ root, left, right, row: Math.ceil(i / 2), side: i % 2 ? 1 : -1 });
     }
   }
 
-  update(f: Frame): void {
+  update(f: Frame, crowd: Crowd): void {
     const { sim, w } = this, { land, weather } = sim;
     if (!(Math.hypot(this.x - f.x, this.z - f.z) <= FAR)) this.arrive(f);
     sim.windAt(this.x, this.z, this.y, w);
@@ -52,15 +57,14 @@ class Flock {
     this.z += s * (speed + FLY) * f.gameDt;
     this.y = Math.max(Math.min(HIGH, this.y + w.y * f.gameDt), land.surface(this.x + c * 60, this.z + s * 60) + 18);
     const size = 1.25 * (1 - smooth(0.8 * FAR, FAR, Math.hypot(this.x - f.x, this.z - f.z))), shown = size > 0.02 && f.daylight > 0.25 && weather.wet < 0.5;
-    for (const b of this.birds) {
-      b.root.visible = shown;
-      if (!shown) continue;
+    if (shown) for (const b of this.birds) {
       const flap = Math.sin(f.t * 7 + b.row + this.band) * 0.6, back = b.row * 3.2, out = b.row * b.side * 2.8;
       b.root.position.set(this.x - c * back - s * out - f.origin.x, this.y + Math.sin(f.t + b.row) * 0.4, this.z - s * back + c * out - f.origin.z);
       b.root.rotation.y = -Math.atan2(s, c);
       b.root.scale.setScalar(size);
       b.left.rotation.x = -flap;
       b.right.rotation.x = flap;
+      crowd.add(b.root);
     }
   }
 

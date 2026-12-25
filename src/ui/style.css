@@ -6,7 +6,7 @@ body{background:linear-gradient(#5fa9bd,#ffdcaa 60%,#a9a94f);color:var(--ink);fo
 .hud{position:fixed;z-index:2;pointer-events:none}
 .card{background:var(--cream);border-radius:16px;padding:10px 14px}
 button{font:inherit;color:var(--ink);background:var(--cream);border:0;border-radius:14px;min-height:44px;padding:6px 14px;pointer-events:auto;cursor:pointer;box-shadow:0 3px 0 #3a223040}
-button:focus-visible,input:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--red);outline-offset:2px}
 button:active{transform:translateY(2px);box-shadow:none}
 button.main{background:var(--red);color:#fff}
 #info{left:14px;top:14px;width:176px}
@@ -28,7 +28,6 @@ button.main{background:var(--red);color:#fff}
 .row.under{opacity:.3}
 .row svg{width:24px;height:24px}
 .row b{text-align:right;font-weight:600}
-#river{position:absolute;left:-14px;width:9px;height:30px;margin-top:-15px;background:#3fb8b4;border-radius:0 4px 4px 0}
 #me{position:absolute;left:-14px;width:9px;height:18px;margin-top:-9px;background:var(--red);border-radius:0 9px 9px 0}
 #tools{left:14px;bottom:18px;display:flex;gap:9px}
 #tools button{width:44px;padding:0;display:grid;place-items:center}
@@ -60,6 +59,7 @@ dialog h3{font-size:16px}
 #settings label{display:flex;align-items:center;min-height:32px;cursor:pointer}
 #settings .slide{justify-content:space-between}
 #settings output{font-variant-numeric:tabular-nums}
+#settings select{font:inherit;color:inherit;background:#fff;border:2px solid #3a223033;border-radius:10px;padding:2px 8px;accent-color:var(--red);cursor:pointer}
 #settings .check{gap:10px}
 #settings .check input{width:20px;height:20px;margin:0}
 #settings kbd{font:inherit;font-size:13px;line-height:1;padding:3px 7px;border-radius:6px;background:#3a223018}

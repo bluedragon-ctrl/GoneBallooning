@@ -2,39 +2,39 @@ import * as THREE from 'three';
 import { CFG } from '../config';
 import type { PlantKind } from '../data/biomes';
 import type { Land } from '../sim/land';
-import { TAU } from '../sim/math';
-import type { Plant, Plants } from '../sim/plants';
+import type { Plants } from '../sim/plants';
 import type { CellRandom } from '../sim/random';
-import type { Frame, Origin } from './frame';
+import { FarLand } from './farLand';
+import type { Origin } from './frame';
 import { FLEX, PLANT_GEOMETRY } from './plantModels';
-import { material } from './stage';
+import { plantings, plantMesh } from './planting';
+import { material, plantMaterial } from './stage';
 import { swaying, type SwayMaterial } from './sway';
-import { terrain } from './terrain';
+import { terrain, terrainGeometry } from './terrain';
+import { Water } from './water';
 
 interface Chunk {
   cx: number;
   cz: number;
   lod: number;
-  group: THREE.Group;
-  geometry: THREE.BufferGeometry;
-  plants: THREE.InstancedMesh[];
+  /** Missing for the coarsest detail, which FarLand draws. */
+  near?: { group: THREE.Group; geometry: THREE.BufferGeometry; many: THREE.InstancedMesh[] };
 }
 
 const S = CFG.world.chunk;
 /** Holds all plants of a chunk, in chunk coordinates. Lets each shadow zone skip chunks outside it. */
 const PLANT_BOUNDS = new THREE.Sphere(new THREE.Vector3(S / 2, 50, S / 2), S * 0.72 + 45);
 const SWAY = Object.fromEntries(Object.entries(FLEX).map(([kind, flex]) => [kind, swaying(flex)])) as Partial<Record<PlantKind, SwayMaterial>>;
-const lodAt = (d: number) => (d < CFG.world.near ? 0 : d < CFG.world.mid ? 1 : 2);
+const FAR = 2;
+const lodAt = (d: number) => (d < CFG.world.near ? 0 : d < CFG.world.mid ? 1 : FAR);
 
 /** The land that is drawn: built ahead of the balloon and forgotten behind it. */
 export class Chunks {
-  readonly waterMaterial = new THREE.MeshPhongMaterial({ color: '#4fa3a8', specular: '#a8896a', shininess: 30, flatShading: true, transparent: true, opacity: 0.88 });
+  readonly water = new Water();
   /** All land up to this distance is built. */
   ready = 0;
-  private readonly waterGeometry: THREE.BufferGeometry;
+  private readonly far: FarLand;
   private readonly chunks = new Map<string, Chunk>();
-  private readonly dummy = new THREE.Object3D();
-  private readonly tint = new THREE.Color();
   private readonly frustum = new THREE.Frustum();
   private readonly matrix = new THREE.Matrix4();
   private readonly sphere = new THREE.Sphere(new THREE.Vector3(), S * 0.72 + 45);
@@ -46,9 +46,7 @@ export class Chunks {
     private readonly cells: CellRandom,
     private readonly origin: Origin,
   ) {
-    this.waterGeometry = new THREE.PlaneGeometry(S, S, 12, 12).toNonIndexed();
-    this.waterGeometry.rotateX(-Math.PI / 2);
-    this.waterGeometry.translate(S / 2, 0, S / 2);
+    this.far = new FarLand(scene, origin, this.water);
   }
 
   get count(): number {
@@ -82,79 +80,62 @@ export class Chunks {
       const key = i + ',' + j, old = this.chunks.get(key), ch = this.build(i, j, lod);
       if (old) this.drop(old);
       this.chunks.set(key, ch);
-      this.scene.add(ch.group);
     }
+    this.far.refresh();
   }
 
   /** Call after the drawing origin moved. */
   place(): void {
-    for (const ch of this.chunks.values()) ch.group.position.set(ch.cx * S - this.origin.x, 0, ch.cz * S - this.origin.z);
+    for (const { near, cx, cz } of this.chunks.values()) near?.group.position.set(cx * S - this.origin.x, 0, cz * S - this.origin.z);
+    this.far.place();
   }
 
   /** Hides chunks outside the view. Close ones stay, because their shadows may reach into it. */
   cull(camera: THREE.Camera): void {
     camera.updateMatrixWorld();
     this.frustum.setFromProjectionMatrix(this.matrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
-    for (const ch of this.chunks.values()) {
-      const p = ch.group.position;
+    for (const { near } of this.chunks.values()) {
+      if (!near) continue;
+      const p = near.group.position;
       this.sphere.center.set(p.x + S / 2, 50, p.z + S / 2);
-      ch.group.visible = this.sphere.center.distanceTo(camera.position) < 330 || this.frustum.intersectsSphere(this.sphere);
+      near.group.visible = this.sphere.center.distanceTo(camera.position) < 330 || this.frustum.intersectsSphere(this.sphere);
     }
+    this.far.cull(camera, this.frustum);
   }
 
-  ripple(f: Frame): void {
-    if (f.calm) return;
-    const p = this.waterGeometry.attributes.position as THREE.BufferAttribute, k = TAU / S;
-    for (let i = 0; i < p.count; i++) {
-      const x = p.getX(i), z = p.getZ(i);
-      p.setY(i, 0.14 * Math.sin(f.t * 1.2 + (x * 6 + z * 3) * k) + 0.1 * Math.sin(f.t * 1.7 + (z * 8 - x * 2) * k));
-    }
-    p.needsUpdate = true;
+  /** Lets every material pick its shader again, also those of plants that are not in sight now. */
+  renewMaterials(): void {
+    for (const m of [material, plantMaterial, this.water.material, ...Object.values(SWAY).map((s) => s.look)]) m.needsUpdate = true;
   }
 
   private build(cx: number, cz: number, lod: number): Chunk {
-    const group = new THREE.Group(), { geometry, low } = terrain(this.land, this.cells, cx, cz, lod), mesh = new THREE.Mesh(geometry, material);
+    const ground = terrain(this.land, this.cells, cx, cz, lod), wet = ground.low < 0.3, list = this.plants.list(cx, cz, 'big');
+    if (lod === 0) list.push(...this.plants.list(cx, cz, 'small'));
+    const plants = plantings(list);
+    if (lod === FAR) {
+      this.far.put({ cx, cz, terrain: ground, plants, wet });
+      return { cx, cz, lod };
+    }
+    const group = new THREE.Group(), geometry = terrainGeometry(ground), mesh = new THREE.Mesh(geometry, material);
     mesh.receiveShadow = true;
     mesh.frustumCulled = false;
-    group.add(mesh);
-    if (low < 0.3) {
-      const water = new THREE.Mesh(this.waterGeometry, this.waterMaterial);
-      water.frustumCulled = false;
-      group.add(water);
-    }
-    const byKind = new Map<PlantKind, Plant[]>(), list = this.plants.list(cx, cz, 'big');
-    if (lod === 0) list.push(...this.plants.list(cx, cz, 'small'));
-    for (const p of list) {
-      const same = byKind.get(p.kind);
-      if (same) same.push(p);
-      else byKind.set(p.kind, [p]);
-    }
-    const plants: THREE.InstancedMesh[] = [], { dummy, tint } = this;
-    for (const [kind, all] of byKind) {
-      const sway = lod ? undefined : SWAY[kind], m = new THREE.InstancedMesh(PLANT_GEOMETRY[kind][lod ? 'far' : 'near'], sway?.look ?? material, all.length);
+    const many = plants.map((p) => {
+      const sway = lod ? undefined : SWAY[p.kind], m = plantMesh(p, PLANT_GEOMETRY[p.kind][lod ? 'far' : 'near'], sway?.look ?? plantMaterial, PLANT_BOUNDS);
       if (sway) m.customDepthMaterial = sway.shadow;
-      m.boundingSphere = PLANT_BOUNDS;
-      m.receiveShadow = true;
-      m.castShadow = kind !== 'bloom';
-      all.forEach((p, i) => {
-        dummy.position.set(p.lx, p.y - (kind === 'rock' ? 0 : 0.15), p.lz);
-        dummy.rotation.set(0, p.turn, 0);
-        dummy.scale.setScalar(p.size);
-        dummy.updateMatrix();
-        m.setMatrixAt(i, dummy.matrix);
-        m.setColorAt(i, tint.set(p.tint));
-      });
-      group.add(m);
-      plants.push(m);
-    }
+      return m;
+    });
+    if (wet) many.push(this.water.mesh([[0, 0]]));
+    group.add(mesh, ...many);
     group.position.set(cx * S - this.origin.x, 0, cz * S - this.origin.z);
-    return { cx, cz, lod, group, geometry, plants };
+    this.scene.add(group);
+    return { cx, cz, lod, near: { group, geometry, many } };
   }
 
   /** Frees only what belongs to this chunk; plant and water geometry is shared. */
-  private drop(ch: Chunk): void {
-    this.scene.remove(ch.group);
-    ch.geometry.dispose();
-    for (const m of ch.plants) m.dispose();
+  private drop({ cx, cz, near }: Chunk): void {
+    if (!near) return this.far.remove(cx, cz);
+    this.scene.remove(near.group);
+    near.geometry.dispose();
+    for (const m of near.many) m.dispose();
   }
 }

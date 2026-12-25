@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { CFG } from '../config';
+import type { Shadows } from '../data/shadows';
 import { mix } from '../sim/math';
 import { Stream } from '../sim/random';
 import type { Simulation } from '../sim/simulation';
@@ -41,9 +42,10 @@ export class WorldView {
   /** How far the haze lets you see. After the view got longer it opens only as fast as the land is built. */
   private seen: number;
 
-  constructor(private readonly stage: Stage, private readonly sim: Simulation, calm: boolean, reach: number = CFG.world.view) {
+  constructor(private readonly stage: Stage, private readonly sim: Simulation, calm: boolean, reach: number = CFG.world.view, shadows: Shadows = 'medium') {
     const { scene, camera, fog } = stage, b = sim.balloon;
     this.sky = new Sky(scene, fog);
+    this.useShadows(shadows);
     this.chunks = new Chunks(scene, sim.land, sim.plants, new Stream(sim.seed, 'terrain'), this.origin);
     this.weather = new WeatherView(scene, sim);
     this.streaks = new Streaks(scene, sim);
@@ -65,6 +67,17 @@ export class WorldView {
   setReach(reach: number): void {
     this.frame.reach = reach;
     this.seen = Math.min(this.seen, reach);
+  }
+
+  setShadows(quality: Shadows): void {
+    this.useShadows(quality);
+    this.chunks.renewMaterials();
+  }
+
+  private useShadows(quality: Shadows): void {
+    const { size, reach, soft } = CFG.shadows[quality];
+    this.stage.renderer.shadowMap.type = soft ? THREE.BasicShadowMap : THREE.PCFShadowMap;
+    this.sky.setShadows(size, reach);
   }
 
   /** Builds everything in view at once, at the start and after a jump. */
@@ -97,8 +110,8 @@ export class WorldView {
 
     sky.update(sim.hour, sim.weather, this.seen);
     f.daylight = sky.daylight;
-    this.chunks.waterMaterial.color.copy(this.waterBase).lerp(sky.tone.horizon, 0.22);
-    this.chunks.ripple(f);
+    this.chunks.water.material.color.copy(this.waterBase).lerp(sky.tone.horizon, 0.22);
+    this.chunks.water.ripple(f);
     this.balloon.update(f);
     this.sway.update(f);
     this.animals.update(f);

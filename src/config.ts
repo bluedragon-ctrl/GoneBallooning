@@ -11,10 +11,15 @@ export const CFG = {
     viewLeast: 600,
     near: 400,
     mid: 700,
-    /** Shadows fade out at this distance from the camera. */
-    shadows: 900,
     /** Milliseconds per frame spent on building new land. */
     buildMs: 5,
+  },
+  /** The player picks one. size = points of the shadow map to each side, reach = metres from the camera to where shadows end. */
+  shadows: {
+    low: { size: 2048, reach: 500, soft: false },
+    medium: { size: 4096, reach: 900, soft: false },
+    /** Shadows grow softer the farther they fall, see render/softShadows.ts. */
+    high: { size: 4096, reach: 900, soft: true },
   },
   time: { dayMinutes: 20, startHour: 8 },
   weather: { minutes: [2.5, 5] as const, firstSeconds: 150, blendSeconds: 5 },

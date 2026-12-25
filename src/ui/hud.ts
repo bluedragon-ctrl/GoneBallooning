@@ -11,8 +11,6 @@ import { $ } from './dom';
 const HEADINGS = ['east', 'south-east', 'south', 'south-west', 'west', 'north-west', 'north', 'north-east'];
 const VIEW_BUTTON: Record<View, string> = { balloon: 'View from basket', basket: 'Watch the animals', animals: 'Back to balloon' };
 const ROW = 29;
-/** The panel marks the height of a wind river up to this many metres away. */
-const RIVER_NEAR = 2000;
 
 /** Instruments on the left, wind by height on the right. */
 export class Hud {
@@ -73,12 +71,7 @@ export class Hud {
       r.arrow.style.transform = `rotate(${Math.atan2(w.x * c - w.z * s, -w.x * s - w.z * c)}rad)`;
       r.speed.textContent = String(Math.round(Math.hypot(w.x, w.z) * 3.6));
     }
-    const top = (y: number) => ROW / 2 + (CFG.wind.layers - 1 - clamp(y / CFG.wind.layer, 0, CFG.wind.layers - 1)) * ROW + 'px';
-    $('me').style.top = top(b.y);
-    // the coloured mark shows the height of the nearest wind river
-    const river = sim.rivers.near(b.x, b.z, RIVER_NEAR)[0];
-    $('river').hidden = !river;
-    if (river) $('river').style.top = top(river.y);
+    $('me').style.top = ROW / 2 + (CFG.wind.layers - 1 - clamp(b.y / CFG.wind.layer, 0, CFG.wind.layers - 1)) * ROW + 'px';
   }
 }
 

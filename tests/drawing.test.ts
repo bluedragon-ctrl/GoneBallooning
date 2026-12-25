@@ -1,0 +1,73 @@
+import * as THREE from 'three';
+import { expect, test } from 'vitest';
+import { SPECIES } from '../src/data/animals';
+import { buildAnimal } from '../src/render/animalModels';
+import { Chunks } from '../src/render/chunks';
+import { Crowd } from '../src/render/crowd';
+import { withSoftShadows } from '../src/render/softShadows';
+import { Stream } from '../src/sim/random';
+import { Simulation } from '../src/sim/simulation';
+
+const instanced = (scene: THREE.Object3D) => {
+  const out: THREE.InstancedMesh[] = [];
+  scene.traverse((o) => { if (o instanceof THREE.InstancedMesh) out.push(o); });
+  return out;
+};
+
+test('blocks of far land hold every plant exactly once, where it grows', () => {
+  const sim = new Simulation('blocks'), scene = new THREE.Scene(), origin = { x: 0, z: 0 }, { x, z } = sim.balloon;
+  const chunks = new Chunks(scene, sim.land, sim.plants, new Stream(sim.seed, 'terrain'), origin), S = 180, view = 1500;
+  chunks.grow(x, z, Infinity, view);
+  const drawnFar = () => {
+    scene.updateMatrixWorld();
+    const all: [number, number][] = [], m = new THREE.Matrix4(), p = new THREE.Vector3();
+    for (const mesh of instanced(scene)) if (mesh.instanceColor) for (let i = 0; i < mesh.count; i++) {
+      mesh.getMatrixAt(i, m);
+      p.setFromMatrixPosition(m.premultiply(mesh.matrixWorld));
+      const d = Math.hypot((Math.floor(p.x / S) + 0.5) * S - x, (Math.floor(p.z / S) + 0.5) * S - z);
+      if (d < 800 || d > view) continue; // land stays a little past the view
+      all.push([p.x, p.z]);
+    }
+    return all.sort((a, b) => a[0] - b[0]);
+  };
+  const all = drawnFar(), expected: [number, number][] = [];
+  for (let i = -20; i <= 20; i++) for (let j = -20; j <= 20; j++) {
+    const cx = Math.floor(x / S) + i, cz = Math.floor(z / S) + j, d = Math.hypot((cx + 0.5) * S - x, (cz + 0.5) * S - z);
+    if (d < 800 || d > view) continue;
+    for (const q of sim.plants.list(cx, cz, 'big')) expected.push([cx * S + q.lx, cz * S + q.lz]);
+  }
+  expect(expected.length).toBeGreaterThan(500);
+  expect(all.length).toBe(expected.length);
+  const missing = expected.filter(([px, pz]) => !all.some((q) => Math.abs(q[0] - px) < 0.05 && Math.abs(q[1] - pz) < 0.05));
+  expect(missing).toEqual([]);
+
+  // flying away and back leaves the same land, and far fewer things to draw than chunks have kinds of plants
+  for (const d of [400, 900, 300, 0]) chunks.grow(x + d, z, Infinity, view);
+  expect(drawnFar()).toEqual(all);
+  expect(scene.children.length).toBeLessThan(chunks.count / 2);
+});
+
+test('a crowd draws every part of every model, also when it grows', () => {
+  const scene = new THREE.Scene(), crowd = new Crowd(scene, new THREE.MeshBasicMaterial(), true);
+  for (const herd of [40, 3]) {
+    crowd.start();
+    for (let i = 0; i < herd; i++) {
+      const { root } = buildAnimal('doe', SPECIES.doe);
+      root.position.set(i, 0, 0);
+      crowd.add(root);
+    }
+    crowd.finish();
+    const parts = instanced(scene);
+    expect(parts.length).toBe(4); // body, neck, front and back leg
+    expect(parts.reduce((n, m) => n + m.count, 0)).toBe(herd * 6);
+    const m = new THREE.Matrix4();
+    parts.find((p) => p.count === herd)!.getMatrixAt(herd - 1, m);
+    expect(Math.abs(m.elements[12] - (herd - 1))).toBeLessThan(1);
+  }
+});
+
+test('soft shadows still fit the shader of three.js', () => {
+  const chunk = withSoftShadows(THREE.ShaderChunk.shadowmap_pars_fragment);
+  expect(chunk.match(/softSunShadow\(/g)).toHaveLength(2);
+  expect(() => withSoftShadows('something else')).toThrow();
+});

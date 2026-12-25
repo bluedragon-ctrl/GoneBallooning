@@ -1,4 +1,5 @@
 import { CFG } from '../config';
+import type { Shadows } from '../data/shadows';
 import { clamp } from '../sim/math';
 import { $ } from './dom';
 import type { SaveStore } from './saves';
@@ -13,11 +14,12 @@ export interface Settings {
   debug: boolean;
   /** How far the land is drawn, metres. */
   view: number;
+  shadows: Shadows;
 }
 
 export type Changed = <K extends keyof Settings>(name: K, value: Settings[K]) => void;
 
-export const defaults = (): Settings => ({ sound: true, burner: 1, wind: 1, windPanel: true, debug: false, view: CFG.world.view });
+export const defaults = (): Settings => ({ sound: true, burner: 1, wind: 1, windPanel: true, debug: false, view: CFG.world.view, shadows: 'medium' });
 
 const LIMITS = { burner: [0, 1], wind: [0, 1], view: [CFG.world.viewLeast, CFG.world.view] } as const;
 
@@ -31,9 +33,11 @@ export function loadSettings(store: SaveStore, base = defaults()): Settings {
     const text = store.setting(name), v = text ? Number(text) : NaN, [least, most] = LIMITS[name];
     return Number.isFinite(v) ? clamp(v, least, most) : base[name];
   };
+  const shadows = store.setting('shadows') ?? '';
   return {
     sound: flag('sound', base.sound), burner: number('burner'), wind: number('wind'),
     windPanel: flag('windPanel', base.windPanel), debug: flag('debug', base.debug), view: number('view'),
+    shadows: Object.hasOwn(CFG.shadows, shadows) ? (shadows as Shadows) : base.shadows,
   };
 }
 
@@ -70,10 +74,13 @@ export function setUpSettings(settings: Settings, store: SaveStore, changed: Cha
   };
   // land is dropped and built again when the distance changes, so that waits until the slider is let go
   const sliders = [slider('burner', percent, 0.05, true), slider('wind', percent, 0.05, true), slider('view', km, 100, false)];
+  const shadows = $<HTMLSelectElement>('set-shadows');
+  shadows.onchange = () => set('shadows', shadows.value as Shadows);
   button.onclick = () => {
     onOpen();
     button.blur();
     for (const refresh of [...checks, ...sliders]) refresh();
+    shadows.value = settings.shadows;
     dialog.showModal();
   };
   return set;
