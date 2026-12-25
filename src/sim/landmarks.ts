@@ -1,0 +1,248 @@
+import { CFG } from '../config';
+import { landmarkKind, LANDMARKS, type Block, type LandmarkId, type LandmarkKind, type Rarity } from '../data/landmarks';
+import type { Camps } from './camps';
+import type { Land } from './land';
+import { clamp, mix, TAU } from './math';
+import type { Rng, Stream } from './random';
+import type { Rivers } from './rivers';
+import type { Start } from './start';
+
+export interface Landmark {
+  /** The same for the same seed, whichever way you come. */
+  id: string;
+  kind: LandmarkId;
+  x: number;
+  /** Height of its foot. */
+  y: number;
+  z: number;
+  turn: number;
+  /** Lengthens it along its own x axis. */
+  stretch: number;
+}
+
+interface Layer {
+  name: string;
+  rarity: Rarity;
+  kinds: readonly LandmarkId[];
+}
+
+const IDS = Object.keys(LANDMARKS) as LandmarkId[];
+const isWet = (k: LandmarkKind) => k.place !== 'ground';
+const having = (rarity: Rarity, wet?: boolean) => IDS.filter((id) => landmarkKind(id).rarity === rarity && (wet === undefined || isWet(landmarkKind(id)) === wet));
+/** The rarest choose their place first. Common ones on water have a map of their own, so a boat never takes the place of a tower. */
+const LAYERS: readonly Layer[] = [
+  { name: 'legendary', rarity: 'legendary', kinds: having('legendary') },
+  { name: 'rare', rarity: 'rare', kinds: having('rare') },
+  { name: 'common', rarity: 'common', kinds: having('common', false) },
+  { name: 'water', rarity: 'common', kinds: having('common', true) },
+];
+
+const CACHED = 400;
+/** Heights and roughness of a block are drawn a little differently than they are felt; plants keep this far away. */
+const MARGIN = 2.5;
+export const heightOf = (id: LandmarkId) => Math.max(...landmarkKind(id).blocks.map((b) => b.top), ...(landmarkKind(id).crowns ?? []).map((c) => c.y + c.tall));
+export const TALLEST = Math.max(...IDS.map(heightOf));
+/** No part of a landmark lies farther than this from its middle. */
+export const WIDEST = 100;
+
+/** How far a point lies outside a block at height y above the landmark's foot (negative: inside), and which way is out. */
+export interface Gap {
+  distance: number;
+  nx: number;
+  nz: number;
+}
+
+export function gapTo(b: Block, x: number, z: number, y: number, stretch: number, out: Gap): Gap {
+  const k = clamp((y - b.y) / (b.top - b.y), 0, 1), dx = x - (b.x + (b.lean?.[0] ?? 0) * k) * stretch, dz = z - b.z - (b.lean?.[1] ?? 0) * k;
+  const hx = b.half[0] * mix(1, b.taper?.[0] ?? 1, k) * stretch, hz = b.half[1] * mix(1, b.taper?.[1] ?? 1, k);
+  if (b.sides) {
+    const d = Math.hypot(dx, dz);
+    out.distance = d - hz;
+    out.nx = d > 0.001 ? dx / d : 1;
+    out.nz = d > 0.001 ? dz / d : 0;
+    return out;
+  }
+  const c = Math.cos(b.turn ?? 0), s = Math.sin(b.turn ?? 0), u = dx * c - dz * s, v = dx * s + dz * c, qu = Math.abs(u) - hx, qv = Math.abs(v) - hz;
+  let nu = 0, nv = 0;
+  if (qu > 0 || qv > 0) {
+    out.distance = Math.hypot(Math.max(qu, 0), Math.max(qv, 0));
+    nu = (Math.max(qu, 0) / out.distance) * Math.sign(u);
+    nv = (Math.max(qv, 0) / out.distance) * Math.sign(v);
+  } else {
+    out.distance = Math.max(qu, qv);
+    if (qu > qv) nu = u < 0 ? -1 : 1;
+    else nv = v < 0 ? -1 : 1;
+  }
+  out.nx = nu * c + nv * s;
+  out.nz = -nu * s + nv * c;
+  return out;
+}
+
+/** A world place as the landmark sees it, before stretching. */
+export function toLocal(l: Landmark, x: number, z: number): [number, number] {
+  const c = Math.cos(l.turn), s = Math.sin(l.turn), dx = x - l.x, dz = z - l.z;
+  return [dx * c - dz * s, dx * s + dz * c];
+}
+
+/**
+ * Large things worth flying to. Each rarity has a map of its own with at most one landmark per cell, and what stands
+ * there follows from the biome. They stand on the land as it is and never change it.
+ */
+export class Landmarks {
+  /** A tall, common one in view of the starting place. */
+  readonly first: Landmark | null;
+  private readonly cells = new Map<string, Landmark | null>();
+
+  constructor(
+    private readonly land: Land,
+    private readonly camps: Camps,
+    private readonly rivers: Rivers,
+    private readonly stream: Stream,
+    private readonly start: Start,
+  ) {
+    const kinds = IDS.filter((id) => !isWet(landmarkKind(id)) && landmarkKind(id).rarity === 'common' && heightOf(id) > 25);
+    this.first = this.find('first', kinds, stream.rng(), 400, (r, t) => { // beside the balloon as the player first sees it, and close if possible
+      const side = r() < 0.5 ? -1 : 1, a = start.yaw + side * (0.2 + r() * mix(0.2, 0.36, t)), d = 400 + r() * mix(300, 1300, t);
+      return [start.x - Math.sin(a) * d, start.z - Math.cos(a) * d];
+    }, (l) => this.inSight(l));
+  }
+
+  get cached(): number {
+    return this.cells.size;
+  }
+
+  /** All landmarks whose middle lies up to this far from a place. */
+  around(x: number, z: number, reach: number): Landmark[] {
+    const out: Landmark[] = [], add = (l: Landmark | null) => { if (l && Math.hypot(l.x - x, l.z - z) <= reach) out.push(l); };
+    add(this.first);
+    LAYERS.forEach((_, n) => this.visit(n, x, z, reach, add));
+    return out;
+  }
+
+  /** Whether something solid stands here, up to this far away. For plants and animals. */
+  covers(x: number, z: number, near: readonly Landmark[] = this.around(x, z, WIDEST), room = MARGIN): boolean {
+    const gap: Gap = { distance: 0, nx: 0, nz: 0 };
+    return near.some((l) => {
+      const kind = landmarkKind(l.kind);
+      if (Math.hypot(l.x - x, l.z - z) < kind.open) return true;
+      const [lx, lz] = toLocal(l, x, z), y = Math.max(0, this.land.ground(x, z)) - l.y;
+      return kind.blocks.some((b) => b.y < y + 12 && b.top > y && gapTo(b, lx, lz, Math.max(y, b.y), l.stretch, gap).distance < room);
+    });
+  }
+
+  /** Whether a point in the air lies inside a landmark, or this close to it. */
+  inside(x: number, y: number, z: number, room = 0): boolean {
+    const gap: Gap = { distance: 0, nx: 0, nz: 0 };
+    return this.around(x, z, WIDEST).some((l) => {
+      const [lx, lz] = toLocal(l, x, z), h = y - l.y;
+      return landmarkKind(l.kind).blocks.some((b) => !b.thin && h > b.y - room && h < b.top + room && gapTo(b, lx, lz, h, l.stretch, gap).distance < room);
+    });
+  }
+
+  private visit(layer: number, x: number, z: number, reach: number, see: (l: Landmark | null) => void): void {
+    const S = CFG.landmarks.cell[LAYERS[layer].rarity];
+    for (let i = Math.floor((x - reach) / S); i <= Math.floor((x + reach) / S); i++)
+      for (let j = Math.floor((z - reach) / S); j <= Math.floor((z + reach) / S); j++) see(this.inCell(layer, i, j));
+  }
+
+  private inCell(n: number, i: number, j: number): Landmark | null {
+    const key = n + ',' + i + ',' + j, known = this.cells.get(key);
+    if (known !== undefined) return known;
+    const { name, rarity, kinds } = LAYERS[n], S = CFG.landmarks.cell[rarity], { apart, apartWater, tries } = CFG.landmarks, r = this.stream.rngAt(i, j, n);
+    const at = (r: Rng) => 0.1 + 0.8 * r(); // neighbours keep some distance
+    const gap = name === 'water' ? apartWater : apart;
+    const look = (wanted: readonly LandmarkId[]) => this.find(`${name} ${i} ${j}`, wanted, r, tries, () => [(i + at(r)) * S, (j + at(r)) * S], ({ x, z }) => {
+      let free = true;
+      const check = (l: Landmark | null) => { if (l && Math.hypot(l.x - x, l.z - z) < gap) free = false; };
+      check(this.first);
+      for (let m = 0; m < n && free; m++) this.visit(m, x, z, gap, check); // only earlier layers, so this always ends
+      return free;
+    });
+    // in large cells one kind is picked first, or those of the largest biomes would win nearly always
+    const found = (rarity !== 'common' && look([kinds[Math.floor(r() * kinds.length)]])) || look(kinds);
+    if (this.cells.size >= CACHED) this.cells.delete(this.cells.keys().next().value!);
+    this.cells.set(key, found);
+    return found;
+  }
+
+  private find(id: string, kinds: readonly LandmarkId[], r: Rng, tries: number, pick: (r: Rng, t: number) => [number, number], free: (l: Landmark) => boolean): Landmark | null {
+    let best: Landmark | null = null, wanted = 0;
+    for (let t = 0; t < tries && (!best || wanted > 0); t++) {
+      const [x, z] = pick(r, t / tries), turn = r() * TAU, choice = r(), name = this.land.nameAt(x, z);
+      const fits = best ? [best.kind].filter((k) => landmarkKind(k).home.includes(name)) : kinds.filter((k) => landmarkKind(k).home.includes(name));
+      if (!fits.length) continue;
+      const kind = fits[Math.floor(choice * fits.length)], l = this.settle(id, kind, x, z, turn);
+      if (!l || (best && l.y <= best.y) || !this.clear(l) || !free(l)) continue;
+      if (!best && landmarkKind(kind).high) wanted = 5; // a few more looks for a higher place
+      best = l;
+      wanted--;
+    }
+    return best;
+  }
+
+  /** Puts a landmark here if the ground suits it. */
+  private settle(id: string, kind: LandmarkId, x: number, z: number, turn: number): Landmark | null {
+    const { land } = this, k = landmarkKind(kind);
+    if (k.place === 'across') return this.across(id, kind, x, z);
+    if (k.place === 'water') {
+      for (const [r, n] of [[0, 1], [k.radius, 8]]) for (let i = 0; i < n; i++)
+        if (land.ground(x + Math.cos((i / n) * TAU) * r, z + Math.sin((i / n) * TAU) * r) > -1.2) return null;
+      return { id, kind, x, y: 0, z, turn, stretch: 1 };
+    }
+    let low = Infinity, high = -Infinity, sum = 0, n = 0;
+    for (const r of [0, k.radius / 2, k.radius]) for (let i = 0; i < (r ? 8 : 1); i++) {
+      const l = land.at(x + Math.cos((i / 8) * TAU) * r, z + Math.sin((i / 8) * TAU) * r);
+      if (l.h < 2 || l.site.some((v) => v > 0.05)) return null;
+      low = Math.min(low, l.h);
+      high = Math.max(high, l.h);
+      sum += l.h;
+      n++;
+    }
+    if (high - low > k.level) return null;
+    return { id, kind, x, y: Math.min(sum / n, low + 6), z, turn, stretch: 1 };
+  }
+
+  /** From a point in a river to its middle, and square to it. */
+  private across(id: string, kind: LandmarkId, x: number, z: number): Landmark | null {
+    const { land } = this, k = landmarkKind(kind), road = k.road ?? 3;
+    /** Metres until the ground reaches the road. */
+    const bank = (a: number) => {
+      for (let d = 2; d <= 75; d += 2) if (land.ground(x + Math.cos(a) * d, z - Math.sin(a) * d) >= road) return d;
+      return Infinity;
+    };
+    if (land.at(x, z).site.some((v) => v > 0.05)) return null;
+    let turn = 0, width = Infinity, shift = 0;
+    for (let i = 0; i < 12; i++) {
+      const a = (i / 12) * Math.PI, right = bank(a), left = bank(a + Math.PI);
+      if (right + left >= width) continue;
+      width = right + left;
+      turn = a;
+      shift = (right - left) / 2;
+    }
+    if (width === Infinity) return null;
+    x += Math.cos(turn) * shift;
+    z -= Math.sin(turn) * shift;
+    if (land.at(x, z).h > -0.5) return null;
+    const stretch = k.road ? (width / 2 + 3) / k.radius : 1;
+    if (stretch < 0.5 || stretch > 1.5) return null;
+    for (const s of [-1, 1]) if (land.ground(x + Math.cos(turn) * s * k.radius * stretch, z - Math.sin(turn) * s * k.radius * stretch) > road + (k.road ? 5 : k.level)) return null;
+    return { id, kind, x, y: 0, z, turn, stretch };
+  }
+
+  /** Whether its upper half shows from just above the starting place. */
+  private inSight(l: Landmark): boolean {
+    const { land, start } = this, from = land.surface(start.x, start.z) + 16, to = l.y + heightOf(l.kind) / 2;
+    for (let k = 0.05; k < 0.95; k += 0.05) if (land.ground(mix(start.x, l.x, k), mix(start.z, l.z, k)) + 6 > mix(from, to, k)) return false;
+    return true;
+  }
+
+  /** Away from the starting place, camps and wind rivers. */
+  private clear(l: Landmark): boolean {
+    const { start, camps, rivers } = this, { radius } = landmarkKind(l.kind), reach = radius * l.stretch;
+    if (Math.hypot(l.x - start.x, l.z - start.z) < reach + 120) return false;
+    if (camps.around(l.x, l.z, reach + 25).length) return false;
+    const top = l.y + heightOf(l.kind);
+    const { halfHeight, halfWidth } = CFG.rivers;
+    return rivers.near(l.x, l.z, halfWidth + reach).every((p) => p.y - halfHeight > top + 15);
+  }
+}

@@ -4,6 +4,7 @@ import { Wildlife } from './animals';
 import { Camps } from './camps';
 import { levelLever, newBalloon, stepFlight, type Balloon, type FlightInput, type Ground } from './flight';
 import { Land } from './land';
+import { Landmarks } from './landmarks';
 import { mix, smooth } from './math';
 import { createNoise } from './noise';
 import { Obstacles } from './obstacles';
@@ -32,6 +33,7 @@ export class Simulation {
   readonly plants: Plants;
   readonly wildlife: Wildlife;
   readonly camps: Camps;
+  readonly landmarks: Landmarks;
   readonly balloon: Balloon;
   readonly weather: WeatherState;
   /** Wind at the balloon in the last step. */
@@ -55,14 +57,16 @@ export class Simulation {
     this.wind = new Wind(createNoise(stream('wind').rng()));
     this.relief = new Relief(this.land);
     this.rivers = new Rivers(this.land, stream('wind rivers'));
-    this.plants = new Plants(this.land, stream('plants'));
-    this.ground = { height: (x, z) => this.land.ground(x, z), obstacles: new Obstacles((i, j) => this.plants.solidsOf(i, j)) };
-    this.wildlife = new Wildlife(this.land, this.plants, stream('herds'), mulberry(stream('animal motion').seed));
-    this.plan = new WeatherPlan(stream('weather'));
-
     const start = findStart(this.land);
     this.startYaw = start.yaw;
-    this.camps = new Camps(this.land, this.plants, stream('camps'), start);
+    // camps look at the land as it was before landmarks, so they stay where they always were
+    this.camps = new Camps(this.land, new Plants(this.land, stream('plants')), stream('camps'), start);
+    this.landmarks = new Landmarks(this.land, this.camps, this.rivers, stream('landmarks'), start);
+    this.plants = new Plants(this.land, stream('plants'), this.landmarks);
+    this.ground = { height: (x, z) => this.land.ground(x, z), obstacles: new Obstacles((i, j) => this.plants.solidsOf(i, j), this.landmarks) };
+    this.wildlife = new Wildlife(this.land, this.plants, this.landmarks, stream('herds'), mulberry(stream('animal motion').seed));
+    this.plan = new WeatherPlan(stream('weather'));
+
     this.balloon = newBalloon(start.x, this.land.surface(start.x, start.z) + 13, start.z);
     this.levelLever();
     this.weather = weatherStateOf(FIRST_WEATHER);

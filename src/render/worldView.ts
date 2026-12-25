@@ -10,6 +10,7 @@ import { CampView } from './campView';
 import { Chunks } from './chunks';
 import { Flocks } from './flocks';
 import type { Frame, Origin } from './frame';
+import { LandmarkView } from './landmarkView';
 import { Sky } from './sky';
 import { RiverView } from './riverView';
 import { Soarers } from './soarers';
@@ -32,6 +33,7 @@ export class WorldView {
   private readonly flocks: Flocks;
   private readonly soarers: Soarers;
   private readonly camps: CampView;
+  private readonly landmarks: LandmarkView;
   private readonly sway: Sway;
   private readonly waterBase = new THREE.Color('#4fa3a8');
   private readonly frame: Frame;
@@ -49,6 +51,7 @@ export class WorldView {
     this.flocks = new Flocks(scene, sim);
     this.soarers = new Soarers(scene, sim);
     this.camps = new CampView(scene, sim);
+    this.landmarks = new LandmarkView(scene, sim);
     this.sway = new Sway(sim);
     this.rig = new CameraRig(camera, sim);
     this.frame = { dt: 0, t: 0, gameDt: 0, alpha: 1, x: b.x, y: b.y, z: b.z, dx: 0, dz: 0, origin: this.origin, daylight: 1, calm };
@@ -90,6 +93,7 @@ export class WorldView {
     this.flocks.update(f);
     this.soarers.update(f);
     this.camps.update(f, sky);
+    this.landmarks.update(f);
     rig.update(f);
     this.balloon.pilot.visible = rig.view !== 'basket';
     sky.follow(stage.camera);

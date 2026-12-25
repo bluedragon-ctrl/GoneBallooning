@@ -121,6 +121,15 @@ export const CFG = {
   },
   /** One map cell of this size holds a camp with this chance. Its smoke rises this fast (m/s), this far above the ground. */
   camps: { cell: 1200, share: 0.5, smokeRise: 4, smokeTop: 190 },
+  landmarks: {
+    /** One of each rarity per map cell of this size. Bridges and boats come on top, with the cells of the common ones. */
+    cell: { common: 1500, rare: 3000, legendary: 10000 },
+    /** Looks per cell for a place that suits. */
+    tries: 60,
+    /** Least distance to a rarer landmark, and that of bridges and boats to any other. */
+    apart: 450,
+    apartWater: 170,
+  },
   animals: { appear: 300, vanish: 420, herdChance: 0.5 },
   debugFastForward: 6,
 };

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { CFG } from '../config';
 import { BIOMES, SITES } from '../data/biomes';
+import { LANDMARKS, type LandmarkId } from '../data/landmarks';
 import { WEATHER, type WeatherId } from '../data/weather';
 import type { Stage } from '../render/stage';
 import type { WorldView } from '../render/worldView';
@@ -24,13 +25,14 @@ export function createDebug(sim: Simulation, view: WorldView, stage: Stage, stat
   const options = (names: string[]) => names.map((n) => `<option>${n}</option>`).join('');
   box.innerHTML = `<h2>Debug</h2>
     <label>Go to<select id="d-place"><option value="">…</option>${options([...BIOMES, ...SITES].map((b) => b.name).concat('Mountains', 'River', BESIDE, INSIDE, SUNNY))}</select></label>
+    <label>Landmark<select id="d-landmark"><option value="">…</option>${Object.entries(LANDMARKS).map(([id, k]) => `<option value="${id}">${k.name} (${k.rarity})</option>`).join('')}</select></label>
     <label>Weather<select id="d-weather"><option value="">by seed</option>${options(Object.keys(WEATHER))}</select></label>
     <label>Hour<input id="d-hour" type="range" min="0" max="23.75" step="0.25"></label>
     <label class="check"><input id="d-layers" type="checkbox">Show wind layers</label>
     <div>F fast, T +2 hours, N weather</div><pre></pre>`;
   document.body.append(box);
   const get = <T extends HTMLElement>(id: string) => box.querySelector<T>('#' + id)!;
-  const place = get<HTMLSelectElement>('d-place'), weather = get<HTMLSelectElement>('d-weather'), hour = get<HTMLInputElement>('d-hour'), layers = get<HTMLInputElement>('d-layers'), info = box.querySelector('pre')!;
+  const place = get<HTMLSelectElement>('d-place'), landmark = get<HTMLSelectElement>('d-landmark'), weather = get<HTMLSelectElement>('d-weather'), hour = get<HTMLInputElement>('d-hour'), layers = get<HTMLInputElement>('d-layers'), info = box.querySelector('pre')!;
 
   const setWeather = (id: string) => {
     sim.weatherOverride = (id || null) as WeatherId | null;
@@ -79,6 +81,21 @@ export function createDebug(sim: Simulation, view: WorldView, stage: Stage, stat
       return;
     }
   };
+  /** Beside the nearest landmark of a kind, looking at it. */
+  const goToLandmark = (kind: LandmarkId, away = 260, above = 60) => {
+    const b = sim.balloon, far = (l: { x: number; z: number }) => Math.hypot(l.x - b.x, l.z - b.z);
+    for (let reach = 1500; reach < 60000; reach *= 2) {
+      const [l] = sim.landmarks.around(b.x, b.z, reach).filter((v) => v.kind === kind && far(v) > away + 20).sort((p, q) => far(p) - far(q));
+      if (!l) continue;
+      const x = l.x + away * Math.sin(l.turn + 0.5), z = l.z + away * Math.cos(l.turn + 0.5);
+      sim.teleport(x, z, Math.max(20, l.y + above - sim.land.surface(x, z)));
+      view.rig.setView('balloon');
+      view.rig.yaw = l.turn + 0.5;
+      view.settle();
+      return l;
+    }
+  };
+  landmark.onchange = () => { goToLandmark(landmark.value as LandmarkId); landmark.value = ''; landmark.blur(); };
   place.onchange = () => { goTo(place.value); place.value = ''; place.blur(); };
   weather.onchange = () => { setWeather(weather.value); weather.blur(); };
   hour.oninput = () => { sim.time = nextTimeAt(sim.time, +hour.value); };
@@ -102,7 +119,7 @@ export function createDebug(sim: Simulation, view: WorldView, stage: Stage, stat
   const dir = new THREE.Vector3(), w = { x: 0, y: 0, z: 0 };
   let wait = 0, frames = 0, time = 0, worst = 0;
   return {
-    sim, view, stage, setWeather, goTo,
+    sim, view, stage, setWeather, goTo, goToLandmark,
     update(dt: number, workMs: number): void {
       const b = sim.balloon;
       arrows.forEach((a, i) => {
