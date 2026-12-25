@@ -1,23 +1,21 @@
 import { CFG } from '../config';
+import { BASKET, ENVELOPE } from '../data/balloon';
 import { PLANT_SHAPES, type PlantShape } from '../data/biomes';
 import { landmarkKind, type Block } from '../data/landmarks';
 import type { Balloon } from './flight';
-import { gapTo, TALLEST as HIGHEST, toLocal, WIDEST as SPREAD, type Gap, type Landmark, type Landmarks } from './landmarks';
-import { clamp, smooth } from './math';
+import { gapTo, TALLEST, toLocal, WIDEST, type Gap, type Landmark, type Landmarks } from './landmarks';
+import { cellsWithin, clamp, smooth } from './math';
 import type { Solid } from './plants';
 
-/** Basket: radius and height. */
-const BASKET = 0.85, BASKET_TOP = 1.3;
-/** The envelope hangs between these heights above the basket's bottom, and is widest at the middle one. */
-const LOW = 2.9, MIDDLE = 10, WIDEST = 4.5, CROWN = 14.3;
-/** Farther away than this nothing can touch, and nothing grows higher than TALLEST. */
-const REACH = 9, TALLEST = 14;
+const { radius: RADIUS, top: BASKET_TOP } = BASKET, { low: LOW, middle: MIDDLE, wide: WIDE, crown: CROWN } = ENVELOPE;
+/** Farther away than this nothing can touch, and nothing grows higher than GROWN. */
+const REACH = 9, GROWN = 14;
 /** A basket this little below a rock's top slides up onto it. */
 const STEP = 0.3;
 
-const envelopeAt = (h: number) => (h < LOW ? 0 : 0.75 + (WIDEST - 0.75) * Math.sin((Math.PI / 2) * clamp((h - LOW) / (MIDDLE - LOW), 0, 1)));
+const envelopeAt = (h: number) => (h < LOW ? 0 : 0.75 + (WIDE - 0.75) * Math.sin((Math.PI / 2) * clamp((h - LOW) / (MIDDLE - LOW), 0, 1)));
 /** The balloon as landmarks feel it: basket, burner and the envelope, which is round at the top too. */
-const outlineAt = (h: number) => (h < BASKET_TOP ? BASKET : h > MIDDLE ? WIDEST * Math.sqrt(Math.max(0, 1 - ((h - MIDDLE) / (CROWN - MIDDLE)) ** 2)) : Math.max(0.3, envelopeAt(h)));
+export const outlineAt = (h: number) => (h < BASKET_TOP ? RADIUS : h > MIDDLE ? WIDE * Math.sqrt(Math.max(0, 1 - ((h - MIDDLE) / (CROWN - MIDDLE)) ** 2)) : Math.max(0.3, envelopeAt(h)));
 /** Landmarks around a place are looked up again after this many metres. */
 const LOOK_AGAIN = 60;
 
@@ -59,7 +57,7 @@ export class Obstacles {
       const foot = s.y - b.y, top = foot + shape.top * s.size;
       if (top < 0) return;
       const low = foot + shape.from * s.size;
-      for (const h of [0, BASKET_TOP]) basket = Math.max(basket, smooth(0, 1.2, branchesAt(shape, s.size, h - foot) + BASKET - d));
+      for (const h of [0, BASKET_TOP]) basket = Math.max(basket, smooth(0, 1.2, branchesAt(shape, s.size, h - foot) + RADIUS - d));
       if (top < LOW) return;
       const from = Math.max(low, LOW);
       for (const k of [0, 0.35, 0.7, 1]) {
@@ -70,7 +68,7 @@ export class Obstacles {
     for (const l of this.standing(b)) for (const c of landmarkKind(l.kind).crowns ?? []) {
       const [x, z] = toLocal(l, b.x, b.z), d = Math.hypot(x - c.x, z - c.z), foot = l.y + c.y - b.y;
       const leaves = (h: number) => c.wide * Math.sqrt(Math.max(0, 1 - ((h - foot) / c.tall) ** 2));
-      for (const h of [0, BASKET_TOP]) basket = Math.max(basket, smooth(0, 1.2, leaves(h) && leaves(h) + BASKET - d));
+      for (const h of [0, BASKET_TOP]) basket = Math.max(basket, smooth(0, 1.2, leaves(h) && leaves(h) + RADIUS - d));
       for (const h of [LOW, 6, MIDDLE, 13]) envelope = Math.max(envelope, smooth(0, 3, leaves(h) && leaves(h) + envelopeAt(h) - d));
     }
     return basket * CFG.landing.branches + envelope * CFG.landing.brush;
@@ -96,10 +94,10 @@ export class Obstacles {
     this.near(b, (s, shape, d) => {
       const rock = s.kind === 'rock', radius = (rock ? shape.wide : shape.trunk) * s.size;
       const top = s.y + (rock ? shape.top * s.size - STEP : ((shape.from + shape.top) / 2) * s.size);
-      if (!radius || b.y >= top || b.y + BASKET_TOP < s.y || d >= radius + BASKET) return;
+      if (!radius || b.y >= top || b.y + BASKET_TOP < s.y || d >= radius + RADIUS) return;
       const nx = d > 0.001 ? (b.x - s.x) / d : 1, nz = d > 0.001 ? (b.z - s.z) / d : 0;
-      b.x = s.x + nx * (radius + BASKET);
-      b.z = s.z + nz * (radius + BASKET);
+      b.x = s.x + nx * (radius + RADIUS);
+      b.z = s.z + nz * (radius + RADIUS);
       hit = Math.max(hit, bounce(b, nx, nz));
     });
     this.blocks(b, (l, k, x, z) => { hit = Math.max(hit, this.keepOut(b, l, k, x, z)); });
@@ -137,11 +135,11 @@ export class Obstacles {
   private standing(b: Balloon): Landmark[] {
     if (!this.landmarks) return this.built;
     if (!(Math.hypot(b.x - this.builtX, b.z - this.builtZ) < LOOK_AGAIN)) {
-      this.built = this.landmarks.around(b.x, b.z, SPREAD + REACH + LOOK_AGAIN);
+      this.built = this.landmarks.around(b.x, b.z, WIDEST + REACH + LOOK_AGAIN);
       this.builtX = b.x;
       this.builtZ = b.z;
     }
-    return this.built.filter((l) => b.y < l.y + HIGHEST);
+    return this.built.filter((l) => b.y < l.y + TALLEST);
   }
 
   /** Every solid block of the landmarks around, with the balloon's place as that landmark sees it. */
@@ -154,13 +152,10 @@ export class Obstacles {
   }
 
   private near(b: Balloon, visit: (s: Solid, shape: PlantShape, distance: number) => void): void {
-    const S = CFG.world.chunk;
-    for (let i = Math.floor((b.x - REACH) / S); i <= Math.floor((b.x + REACH) / S); i++)
-      for (let j = Math.floor((b.z - REACH) / S); j <= Math.floor((b.z + REACH) / S); j++)
-        for (const s of this.solidsOf(i, j)) {
-          const shape = PLANT_SHAPES[s.kind];
-          if (!shape || Math.abs(s.x - b.x) > REACH || Math.abs(s.z - b.z) > REACH || b.y > s.y + TALLEST) continue;
-          visit(s, shape, Math.hypot(s.x - b.x, s.z - b.z));
-        }
+    for (const [i, j] of cellsWithin(b.x, b.z, REACH, CFG.world.chunk)) for (const s of this.solidsOf(i, j)) {
+      const shape = PLANT_SHAPES[s.kind];
+      if (!shape || Math.abs(s.x - b.x) > REACH || Math.abs(s.z - b.z) > REACH || b.y > s.y + GROWN) continue;
+      visit(s, shape, Math.hypot(s.x - b.x, s.z - b.z));
+    }
   }
 }

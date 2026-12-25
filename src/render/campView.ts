@@ -1,9 +1,9 @@
 import * as THREE from 'three';
 import { CFG } from '../config';
 import type { Camp } from '../sim/camps';
-import { mix, smooth } from '../sim/math';
+import { mix, smooth, TAU } from '../sim/math';
 import type { Simulation } from '../sim/simulation';
-import type { Frame } from './frame';
+import { Refresh, type Frame } from './frame';
 import { merge, part } from './geometry';
 import type { Sky } from './sky';
 import { material } from './stage';
@@ -19,7 +19,7 @@ const campParts = () => [
   part(new THREE.ConeGeometry(2.1, 2.5, 4), '#e8d3a4', { at: [3.4, 1.2, 0], rot: [0, Math.PI / 4, 0], vary: 0.2 }),
   part(new THREE.ConeGeometry(0.55, 1.5, 3), '#7a4630', { at: [2.15, 0.72, 0], rot: [0, -Math.PI / 6, 0.25] }),
   ...Array.from({ length: 7 }, (_, i) => {
-    const a = (i / 7) * Math.PI * 2;
+    const a = (i / 7) * TAU;
     return part(new THREE.IcosahedronGeometry(0.2, 0), '#94837f', { at: [Math.cos(a) * 0.75, 0.08, Math.sin(a) * 0.75] });
   }),
   ...[0, 1.05, 2.1].map((a) => part(new THREE.CylinderGeometry(0.09, 0.09, 1.1, 5), '#6b4334', { rot: [Math.PI / 2, a, 0], at: [0, 0.16, 0] })),
@@ -40,9 +40,7 @@ export class CampView {
   private readonly w = { x: 0, y: 0, z: 0 };
   /** Follows the weather's wind factor slowly, or the whole plume would swing when the weather turns. */
   private strength: number;
-  private wait = 0;
-  private atX = NaN;
-  private atZ = NaN;
+  private readonly look = new Refresh(2, 200);
 
   constructor(scene: THREE.Scene, private readonly sim: Simulation) {
     this.strength = sim.weather.wind;
@@ -57,12 +55,7 @@ export class CampView {
   update(f: Frame, sky: Sky): void {
     const { sim, tents, fires, smoke, dummy } = this;
     this.strength += (sim.weather.wind - this.strength) * (1 - Math.exp(-f.gameDt / 25));
-    if ((this.wait -= f.dt) < 0 || !(Math.hypot(f.x - this.atX, f.z - this.atZ) < 200)) {
-      this.camps = sim.camps.around(f.x, f.z, f.reach).slice(0, MAX);
-      this.wait = 2;
-      this.atX = f.x;
-      this.atZ = f.z;
-    }
+    if (this.look.due(f)) this.camps = sim.camps.around(f.x, f.z, f.reach).slice(0, MAX);
     this.smokeMaterial.emissive.copy(sky.tone.horizon).multiplyScalar(0.5);
     const flicker = f.calm ? 1 : 0.85 + 0.15 * Math.sin(f.t * 11) * Math.sin(f.t * 7.3);
     tents.count = fires.count = smoke.count = 0;

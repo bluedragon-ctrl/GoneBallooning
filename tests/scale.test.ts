@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { expect, test } from 'vitest';
 import { SPECIES } from '../src/data/animals';
+import { ENVELOPE, PROFILE } from '../src/data/balloon';
 import { BIOMES, SITES } from '../src/data/biomes';
 import { LANDMARKS, landmarkKind, type LandmarkId } from '../src/data/landmarks';
 import { SCALE } from '../src/data/scale';
@@ -8,6 +9,7 @@ import { buildAnimal } from '../src/render/animalModels';
 import { BalloonView } from '../src/render/balloonView';
 import { PLANT_GEOMETRY } from '../src/render/plantModels';
 import { heightOf } from '../src/sim/landmarks';
+import { outlineAt } from '../src/sim/obstacles';
 import { Simulation } from '../src/sim/simulation';
 
 const top = (o: THREE.Object3D) => new THREE.Box3().setFromObject(o).max.y;
@@ -19,6 +21,10 @@ test('the reference sizes are those of the models', () => {
   const tall = (p: (typeof trees)[0], i: 0 | 1) => { PLANT_GEOMETRY[p.kind].near.computeBoundingBox(); return PLANT_GEOMETRY[p.kind].near.boundingBox!.max.y * p.size[i]; };
   expect(Math.min(...trees.map((p) => tall(p, 0)))).toBeGreaterThan(SCALE.trees[0]);
   expect(Math.max(...trees.map((p) => tall(p, 1)))).toBeLessThan(SCALE.trees[1]);
+});
+
+test('the balloon is felt where it is drawn', () => {
+  for (const [radius, height] of PROFILE) expect(Math.abs(outlineAt(ENVELOPE.low + height) - radius), `at ${height} m`).toBeLessThan(0.5);
 });
 
 test('houses are higher than any animal, and doors fit people', () => {

@@ -1,8 +1,6 @@
 import * as THREE from 'three';
 import type { PlantKind } from '../data/biomes';
-import { loft, merge, part, type Part } from './geometry';
-
-type Triple = readonly [number, number, number];
+import { loft, merge, part, type Part, type Triple } from './geometry';
 
 const cone = (r: number, h: number, y: number, c: string, i = 0, n = 7) =>
   part(new THREE.ConeGeometry(r, h, n), c, { at: [0, y, 0], rot: [0, i * 0.7, 0], jitter: 0.1, id: i, vary: 0.14 });

@@ -3,6 +3,7 @@ import type { Land } from './land';
 import { clamp, mix, smooth, TAU } from './math';
 import { createNoise, type Noise } from './noise';
 import type { Stream } from './random';
+import { Recent } from './recent';
 import type { Air } from './relief';
 
 /** One endless river: which family it belongs to, and which of its lines it is. */
@@ -39,7 +40,7 @@ const LOOKS = [[0, 1], [350, 6], [750, 8]] as const, LOOKED = 15, CELL = 150, CA
 export class Rivers {
   private readonly noise: Noise;
   private readonly families: { nx: number; nz: number; shift: number }[];
-  private readonly mounts = new Map<number, number>();
+  private readonly mounts = new Recent<number, number>(CACHED);
   /** Value of the family's map, and its rise in x and z. Filled by measure(). */
   private value = 0;
   private gx = 0;
@@ -60,10 +61,9 @@ export class Rivers {
       const hold = this.hold(f, x, z, y);
       if (hold <= 0) continue;
       const line = Math.round(this.value), g = Math.hypot(this.gx, this.gz), side = ((this.value - line) * R.spacing) / g;
-      const flow = line % 2 ? -1 : 1, dx = (-this.gz / g) * flow, dz = (this.gx / g) * flow, speed = Rivers.speed(strength);
+      const { dx, dz, slope } = this.course(f, line, x, z), speed = Rivers.speed(strength);
       // The air drifts towards the middle, or every bend would throw the balloon out, with nothing the player could do.
       const pull = -R.pull * clamp(side / (R.halfWidth * 0.5), -1, 1);
-      const ahead = this.height(f, x + dx * 20, z + dz * 20), slope = (ahead - this.height(f, x, z)) / 20;
       air.x = mix(air.x, dx * speed + (this.gx / g) * pull, hold);
       air.y = mix(air.y, slope * speed, hold);
       air.z = mix(air.z, dz * speed + (this.gz / g) * pull, hold);
@@ -120,9 +120,14 @@ export class Rivers {
       x -= (this.gx * off) / g2;
       z -= (this.gz * off) / g2;
     }
+    return this.course(family, line, x, z);
+  }
+
+  /** How a river runs at a place on it. Call measure() for the same place first. */
+  private course(f: number, line: number, x: number, z: number): RiverPoint {
     const g = Math.hypot(this.gx, this.gz), flow = line % 2 ? -1 : 1, dx = (-this.gz / g) * flow, dz = (this.gx / g) * flow;
-    const y = this.height(family, x, z);
-    return { x, y, z, dx, dz, slope: (this.height(family, x + dx * 20, z + dz * 20) - y) / 20 };
+    const y = this.height(f, x, z);
+    return { x, y, z, dx, dz, slope: (this.height(f, x + dx * 20, z + dz * 20) - y) / 20 };
   }
 
   private hold(f: number, x: number, z: number, y: number): number {
@@ -176,8 +181,6 @@ export class Rivers {
       const a = (k / n) * TAU;
       m += Math.min(1, 6 * this.land.at(i * CELL + Math.cos(a) * r, j * CELL + Math.sin(a) * r).mount) / LOOKED;
     }
-    if (this.mounts.size >= CACHED) this.mounts.delete(this.mounts.keys().next().value!);
-    this.mounts.set(key, m);
-    return m;
+    return this.mounts.set(key, m);
   }
 }

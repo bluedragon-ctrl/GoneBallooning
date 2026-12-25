@@ -1,7 +1,7 @@
 import { normalizeSeed, randomSeed } from '../sim/random';
 import { parseSave, toSave, type SaveData } from '../sim/save';
 import type { Simulation } from '../sim/simulation';
-import { $ } from './hud';
+import { $ } from './dom';
 import { chooseWorld, type Autosave, type Opening, type SaveStore } from './saves';
 
 const addressOf = (seed: string) => {

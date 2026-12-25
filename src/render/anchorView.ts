@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { TAU } from '../sim/math';
 import type { Simulation } from '../sim/simulation';
 import type { Frame } from './frame';
 import { merge, part } from './geometry';
@@ -29,7 +30,7 @@ export class AnchorView {
       const rope = this.ropes[i], peg = this.pegs[i];
       rope.visible = peg.visible = shown;
       if (!shown) continue;
-      const a = (i / LINES) * Math.PI * 2 + 0.6, c = Math.cos(a), s = Math.sin(a), x = f.x + c * OUT, z = f.z + s * OUT;
+      const a = (i / LINES) * TAU + 0.6, c = Math.cos(a), s = Math.sin(a), x = f.x + c * OUT, z = f.z + s * OUT;
       from.set(f.x + c * 0.9 - f.origin.x, f.y + RIM, f.z + s * 0.9 - f.origin.z);
       const ground = sim.land.surface(x, z);
       to.set(x - f.origin.x, (f.y - ground > 5 ? f.y : ground) + 0.2, z - f.origin.z);

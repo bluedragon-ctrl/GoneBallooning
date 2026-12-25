@@ -1,6 +1,6 @@
 import { CFG } from '../config';
 import { clamp } from '../sim/math';
-import { $ } from './hud';
+import { $ } from './dom';
 import type { SaveStore } from './saves';
 
 /** The player's choices. They hold in every world. */

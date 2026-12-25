@@ -16,7 +16,7 @@ const scramble = (h: number) => {
   return h ^ (h >>> 16);
 };
 
-export function hashText(text: string): number {
+function hashText(text: string): number {
   let h = 1779033703 ^ text.length;
   for (let i = 0; i < text.length; i++) {
     h = Math.imul(h ^ text.charCodeAt(i), 3432918353);
@@ -55,6 +55,12 @@ export class Stream implements CellRandom {
   rngAt(i: number, j: number, k = 0): Rng {
     return mulberry(this.hash(i, j, k));
   }
+}
+
+/** Always the same number from 0 to 1 for the same n and k, without a pattern. For looks and sounds only; the world uses streams. */
+export function fixedChance(n: number, k: number): number {
+  const v = Math.sin(n * 127.1 + k * 311.7) * 43758.5453;
+  return v - Math.floor(v);
 }
 
 /** Seeds may be numbers or text. Case and outer spaces do not matter, so they are easy to share. */

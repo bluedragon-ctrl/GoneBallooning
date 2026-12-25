@@ -31,5 +31,23 @@ export interface Frame {
   calm: boolean;
 }
 
+/** Tells when something costly has to be worked out again: after some seconds, or once the balloon is this far from the last place. */
+export class Refresh {
+  private wait = 0;
+  private x = NaN;
+  private z = NaN;
+
+  constructor(private readonly seconds: number, private readonly metres: number) {}
+
+  /** True starts the next wait. Always true the first time. */
+  due(f: Frame): boolean {
+    if ((this.wait -= f.dt) >= 0 && Math.hypot(f.x - this.x, f.z - this.z) < this.metres) return false;
+    this.wait = this.seconds;
+    this.x = f.x;
+    this.z = f.z;
+    return true;
+  }
+}
+
 /** Clouds and the ribbons of wind rivers are equally see-through. */
 export const airOpacity = (daylight: number) => mix(0.28, 0.36, daylight);

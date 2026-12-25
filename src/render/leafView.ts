@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { TAU } from '../sim/math';
 import type { Simulation } from '../sim/simulation';
 import type { Frame } from './frame';
 
@@ -24,7 +25,7 @@ export class LeafView {
     const { balloon: b } = this.sim, { dummy, mesh, leaves } = this, speed = Math.hypot(b.vx, b.vy, b.vz);
     this.owed += f.calm ? 0 : Math.min(1, b.branches) * Math.min(1, speed / 2) * PER_SECOND * f.gameDt;
     for (; this.owed >= 1; this.owed--) {
-      const a = Math.random() * Math.PI * 2, r = 0.8 + Math.random() * 2, l = leaves[this.next++ % COUNT];
+      const a = Math.random() * TAU, r = 0.8 + Math.random() * 2, l = leaves[this.next++ % COUNT];
       Object.assign(l, {
         x: f.x + Math.cos(a) * r, y: f.y + Math.random() * 5, z: f.z + Math.sin(a) * r,
         vx: b.vx * 0.6 + Math.cos(a), vy: 1 + Math.random(), vz: b.vz * 0.6 + Math.sin(a), left: LIFE, spin: Math.random() * 6,

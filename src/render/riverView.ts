@@ -1,17 +1,16 @@
 import * as THREE from 'three';
 import { CFG } from '../config';
-import { mix, mod, smooth, TAU } from '../sim/math';
+import { mix, smooth, TAU } from '../sim/math';
+import { fixedChance as chance } from '../sim/random';
 import { Rivers, type River, type RiverPoint } from '../sim/rivers';
 import type { Simulation } from '../sim/simulation';
-import { airOpacity, type Frame } from './frame';
+import { airOpacity, Refresh, type Frame } from './frame';
 import type { Sky } from './sky';
 
 const MAX = 1300;
 /** Metres between two points of a course, and between two wisps along it. */
 const STEP = 40, GAP = 22, PIECES = 9;
 const key = (r: River) => r.family + ',' + r.line;
-/** Always the same number from 0 to 1 for the same wisp. */
-const chance = (j: number, k: number) => mod(Math.sin(j * 12.9898 + k * 78.233) * 43758.5453, 1);
 
 /** The stretch of a river in view, as points STEP apart. It grows ahead and is dropped behind. */
 class Course {
@@ -82,9 +81,7 @@ export class RiverView {
   private readonly tint = new THREE.Color('#5fd6d2');
   /** How far the wisps have travelled. */
   private flown = 0;
-  private wait = 0;
-  private atX = NaN;
-  private atZ = NaN;
+  private readonly again = new Refresh(1, 60);
 
   constructor(scene: THREE.Scene, private readonly sim: Simulation) {
     this.mesh.frustumCulled = false;
@@ -94,7 +91,7 @@ export class RiverView {
 
   update(f: Frame, eye: THREE.Vector3, sky: Sky): void {
     const { sim, courses, mesh } = this;
-    if ((this.wait -= f.dt) < 0 || !(Math.hypot(f.x - this.atX, f.z - this.atZ) < 60)) this.survey(f);
+    if (this.again.due(f)) this.survey(f);
     this.look.opacity = airOpacity(f.daylight);
     this.look.emissive.copy(sky.tone.horizon).lerp(this.tint, 0.5).multiplyScalar(mix(0.45, 0.42, f.daylight));
     this.flown += Rivers.speed(sim.weather.wind) * f.gameDt;
@@ -111,9 +108,6 @@ export class RiverView {
       if (!c) courses.set(key(n.river), (c = new Course(n.river, n, rivers)));
       c.follow(f.x, f.z, f.reach);
     }
-    this.wait = 1;
-    this.atX = f.x;
-    this.atZ = f.z;
   }
 
   private draw(c: Course, f: Frame, eye: THREE.Vector3): void {

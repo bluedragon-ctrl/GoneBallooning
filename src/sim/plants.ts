@@ -4,6 +4,7 @@ import type { Land } from './land';
 import { WIDEST, type Landmarks } from './landmarks';
 import { mix, TAU } from './math';
 import type { Stream } from './random';
+import { Recent } from './recent';
 
 export interface Plant {
   kind: PlantKind;
@@ -31,7 +32,7 @@ const CACHED_CHUNKS = 64;
 
 /** Plants and rocks of each chunk, always the same for the same seed. */
 export class Plants {
-  private readonly solids = new Map<string, readonly Solid[]>();
+  private readonly solids = new Recent<string, readonly Solid[]>(CACHED_CHUNKS);
 
   /** Nothing grows where landmarks stand. Without them it lists the land as it would be. */
   constructor(private readonly land: Land, private readonly stream: Stream, private readonly landmarks?: Landmarks) {}
@@ -63,14 +64,9 @@ export class Plants {
   /** Trees and rocks of a chunk as circles in world coordinates. */
   solidsOf(cx: number, cz: number): readonly Solid[] {
     const key = cx + ',' + cz;
-    let s = this.solids.get(key);
-    if (!s) {
-      const S = CFG.world.chunk;
-      s = this.list(cx, cz, 'big').map((p) => ({ x: cx * S + p.lx, z: cz * S + p.lz, r: p.kind === 'rock' ? 2.2 : 1, y: p.y, kind: p.kind, size: p.size }));
-      if (this.solids.size >= CACHED_CHUNKS) this.solids.delete(this.solids.keys().next().value!);
-      this.solids.set(key, s);
-    }
-    return s;
+    const S = CFG.world.chunk;
+    return this.solids.get(key) ?? this.solids.set(key, this.list(cx, cz, 'big').map((p) =>
+      ({ x: cx * S + p.lx, z: cz * S + p.lz, r: p.kind === 'rock' ? 2.2 : 1, y: p.y, kind: p.kind, size: p.size })));
   }
 
   get cached(): number {
