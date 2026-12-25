@@ -113,6 +113,23 @@ export const CFG = {
     /** How fast the difference to the wind dies out, per second. */
     windGrip: 0.55,
   },
+  /** Mist on low land, only drawn. It gathers in calm nights and goes as the sun climbs. */
+  mist: {
+    /** Hours: it begins, is full, gets thinner, and is gone. */
+    from: 20,
+    full: 3,
+    thinning: 7,
+    over: 10,
+    /** Per metre, at water level. */
+    density: 0.02,
+    /** Metres of height over which it thins to about a third. */
+    depth: 12,
+    /** Most of the view it can cover. */
+    most: 0.85,
+    /** Wind factors of the weather: up to calm it lies undisturbed, at windy none is left. */
+    calm: 1,
+    windy: 1.5,
+  },
   /** Ice at the edges of the picture high up, only drawn. It begins at from, above the wind rivers, and is full at flight.thinAir.high. */
   frost: {
     from: 330,
