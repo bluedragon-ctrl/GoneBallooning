@@ -6,7 +6,7 @@ import { mix, smooth, turn } from '../sim/math';
 import type { Simulation } from '../sim/simulation';
 import { Refresh, type Frame } from './frame';
 import { glowShells, merge, part } from './geometry';
-import { blocksGeometry, chalkGeometry, LANDMARK_GEOMETRY, sailGeometry, wheelGeometry } from './landmarkModels';
+import { blocksGeometry, chalkGeometry, LANDMARK_GEOMETRY, lightGeometry, sailGeometry, wheelGeometry } from './landmarkModels';
 import { material } from './stage';
 
 interface Shown {
@@ -21,6 +21,8 @@ interface Shown {
   /** Shining parts, and the light around them. */
   shine?: THREE.Mesh;
   light?: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
+  /** How bright that light is, compared with the usual. */
+  strength?: number;
   chalk?: THREE.Mesh;
 }
 
@@ -52,7 +54,7 @@ export class LandmarkView {
     const { sim, w } = this, night = 1 - f.daylight;
     this.glowMaterial.opacity = night * 0.07;
     this.shineMaterial.color.setScalar(mix(1, 0.82, f.daylight));
-    for (const { landmark: l, group, sails, cap, flame, glow, wheel, light, chalk } of this.shown.values()) {
+    for (const { landmark: l, group, sails, cap, flame, glow, wheel, light, strength = 1, chalk } of this.shown.values()) {
       const kind = landmarkKind(l.kind);
       group.position.set(l.x - f.origin.x, l.y, l.z - f.origin.z);
       if (kind.afloat && !f.calm) {
@@ -68,7 +70,7 @@ export class LandmarkView {
       if (wheel) wheel.rotation.z -= WHEEL * f.gameDt;
       if (light) {
         light.visible = night > 0.05;
-        light.material.opacity = night * (f.calm ? 0.022 : 0.022 + 0.004 * Math.sin(f.t * 0.7 + l.x));
+        light.material.opacity = night * strength * (f.calm ? 0.022 : 0.022 + 0.004 * Math.sin(f.t * 0.7 + l.x));
       }
       // far land is drawn with larger facets that may stand above the real ground
       if (chalk) chalk.position.y = mix(0.3, 3.2, smooth(300, 900, Math.hypot(l.x - f.x, l.z - f.z)));
@@ -127,11 +129,10 @@ export class LandmarkView {
       group.add(out.wheel);
     }
     if (kind.glow) {
-      const { blocks, color, y, radius } = kind.glow;
+      const { blocks, color, lights, strength } = kind.glow;
       out.shine = new THREE.Mesh(this.extra('glow ' + landmark.kind, () => blocksGeometry(blocks)), this.shineMaterial);
-      out.light = new THREE.Mesh(this.extra('light', () => glowShells(16)), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }));
-      out.light.position.y = y;
-      out.light.scale.set(radius, radius * 0.6, radius);
+      out.light = new THREE.Mesh(this.extra('light ' + landmark.kind, () => lightGeometry(lights)), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }));
+      out.strength = strength;
       group.add(out.shine, out.light);
     }
     if (kind.chalk) {

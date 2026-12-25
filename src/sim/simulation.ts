@@ -1,7 +1,6 @@
 import { CFG } from '../config';
 import { FIRST_WEATHER, type WeatherId, type WeatherState } from '../data/weather';
 import { Wildlife } from './animals';
-import { Camps } from './camps';
 import { levelLever, newBalloon, stepFlight, type Balloon, type FlightInput, type Ground } from './flight';
 import { Land } from './land';
 import { Landmarks } from './landmarks';
@@ -32,7 +31,6 @@ export class Simulation {
   readonly rivers: Rivers;
   readonly plants: Plants;
   readonly wildlife: Wildlife;
-  readonly camps: Camps;
   readonly landmarks: Landmarks;
   readonly balloon: Balloon;
   readonly weather: WeatherState;
@@ -59,9 +57,7 @@ export class Simulation {
     this.rivers = new Rivers(this.land, stream('wind rivers'));
     const start = findStart(this.land);
     this.startYaw = start.yaw;
-    // camps look at the land as it was before landmarks, so they stay where they always were
-    this.camps = new Camps(this.land, new Plants(this.land, stream('plants')), stream('camps'), start);
-    this.landmarks = new Landmarks(this.land, this.camps, this.rivers, stream('landmarks'), start);
+    this.landmarks = new Landmarks(this.land, this.rivers, stream('landmarks'), start);
     this.plants = new Plants(this.land, stream('plants'), this.landmarks);
     this.ground = { height: (x, z) => this.land.ground(x, z), obstacles: new Obstacles((i, j) => this.plants.solidsOf(i, j), this.landmarks) };
     this.wildlife = new Wildlife(this.land, this.plants, this.landmarks, stream('herds'), mulberry(stream('animal motion').seed));

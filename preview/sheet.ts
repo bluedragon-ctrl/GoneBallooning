@@ -1,6 +1,7 @@
 import { material } from '../src/render/stage'; // first: it sets how colours work
 import * as THREE from 'three';
-import { loft, merge, part, type Part } from '../src/render/geometry';
+import type { PlantKind } from '../src/data/biomes';
+import { glowShells, loft, merge, part, type Part } from '../src/render/geometry';
 import { PLANT_GEOMETRY } from '../src/render/plantModels';
 
 /** One picture: a piece of ground with light, labels and a title. */
@@ -41,13 +42,34 @@ export class Sheet {
     return o;
   }
   look(from: [number, number, number], to: [number, number, number], fov = 32) { this.camera.fov = fov; this.camera.position.set(...from); this.camera.lookAt(...to); this.camera.updateProjectionMatrix(); return this; }
-  plants(kind: 'bloom' | 'tuft', n: number, r: number, colors: string[], inner = 0, size = 1, cx = 0, cz = 0) {
+  plants(kind: PlantKind, n: number, r: number, colors: string[], inner = 0, size = 1, cx = 0, cz = 0) {
     const m = new THREE.InstancedMesh(PLANT_GEOMETRY[kind].near, material.clone(), n), o = new THREE.Object3D(), c = new THREE.Color();
     for (let i = 0; i < n; i++) {
       const a = random() * 6.283, q = Math.sqrt(inner * inner + random() * (r * r - inner * inner)), x = cx + Math.cos(a) * q, z = cz + Math.sin(a) * q;
       o.position.set(x, this.height(x, z), z); o.rotation.y = a * 5; o.scale.setScalar(size * (0.7 + random() * 0.6)); o.updateMatrix(); m.setMatrixAt(i, o.matrix); m.setColorAt(i, c.set(colors[Math.floor(random() * colors.length)]));
     }
     m.frustumCulled = false; m.receiveShadow = true; this.scene.add(m); return this;
+  }
+  /** Trees that keep their distance from each other; free says where they may stand. */
+  trees(kind: PlantKind, n: number, r: number, apart: number, free: (x: number, z: number) => boolean, size = 1) {
+    const spots: [number, number][] = [], o = new THREE.Object3D();
+    for (let i = 0; i < n * 12 && spots.length < n; i++) { const x = (random() * 2 - 1) * r, z = (random() * 2 - 1) * r; if (free(x, z) && this.taken.every(([a, b]) => Math.hypot(a - x, b - z) > apart)) { spots.push([x, z]); this.taken.push([x, z]); } }
+    const m = new THREE.InstancedMesh(PLANT_GEOMETRY[kind].near, material.clone(), spots.length);
+    spots.forEach(([x, z], i) => { o.position.set(x, this.height(x, z), z); o.rotation.y = i * 2.4; o.scale.setScalar(size * (0.8 + random() * 0.4)); o.updateMatrix(); m.setMatrixAt(i, o.matrix); });
+    m.frustumCulled = false; m.castShadow = m.receiveShadow = true; this.scene.add(m); return this;
+  }
+  private taken: [number, number][] = [];
+  /** Shining parts, and at night the light around them, as render/landmarkView.ts draws them. */
+  shine(g: THREE.BufferGeometry, lights: readonly { x: number; y: number; z: number; r: number }[], color: string, strength = 0.022) {
+    const parts = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true })); if (!this.night) (parts.material as THREE.MeshBasicMaterial).color.setScalar(0.82); this.scene.add(parts);
+    if (this.night) for (const l of lights) { const m = new THREE.Mesh(glowShells(16), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: strength, depthWrite: false, blending: THREE.AdditiveBlending })); m.position.set(l.x, l.y, l.z); m.scale.set(l.r, l.r * 0.7, l.r); this.scene.add(m); }
+    return this;
+  }
+/** A still picture of the smoke that render/smokeView.ts moves. */
+  smoke(q: { x: number; y: number; z: number; color: string }) {
+    const m = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1).toNonIndexed(), new THREE.MeshLambertMaterial({ color: q.color, transparent: true, opacity: 0.55, flatShading: true }), 60), o = new THREE.Object3D();
+    for (let i = 0; i < 60; i++) { const k = i / 60, size = 0.5 + 4 * Math.sqrt(k); o.position.set(q.x + 34 * k * k + Math.cos(i * 2.4) * size * 0.4, q.y + 75 * k, q.z - 10 * k * k + Math.sin(i * 2.4) * size * 0.4); o.rotation.set(i, i * 2, 0); o.scale.setScalar(size * (1 - 0.5 * k)); o.updateMatrix(); m.setMatrixAt(i, o.matrix); }
+    m.frustumCulled = false; this.scene.add(m); return this;
   }
   draw(): string {
     renderer.render(this.scene, this.camera);
@@ -61,6 +83,8 @@ export class Sheet {
 }
 
 export const solid = (g: THREE.BufferGeometry) => { const m = new THREE.Mesh(g, material); m.castShadow = m.receiveShadow = true; return m; };
+/** The size of the player's balloon, 14.3 m high and 9 m wide. */
+export const balloon = () => solid(merge([part(loft([[0, 2.9, 0.9], [0, 5, 2.3], [0, 7.5, 3.9], [0, 10, 4.5], [0, 12.4, 3.7], [0, 13.8, 2], [0, 14.3, 0.4]], 14), '#d9573f'), part(loft([[0, 8.6, 4.36], [0, 10, 4.62], [0, 11, 4.42]], 14), '#f4e3b8'), part(new THREE.BoxGeometry(1.6, 1.2, 1.6), '#8a5a3a', { at: [0, 0.6, 0] }), ...[-0.7, 0.7].flatMap((x) => [-0.7, 0.7].map((z) => part(new THREE.BoxGeometry(0.06, 2, 0.06), '#5f4231', { at: [x, 2.1, z] })))]));
 export const person = () => solid(merge([
   part(loft([[0, 1.0, 0.24], [0, 1.45, 0.3], [0, 1.8, 0.14]], 6), '#3f6d8c'), part(new THREE.IcosahedronGeometry(0.23, 1), '#e8b48c', { at: [0, 2.05, 0] }), part(new THREE.CylinderGeometry(0.2, 0.32, 0.12, 7), '#8a5a3a', { at: [0, 2.24, 0] }),
   ...[-0.13, 0.13].map((z) => part(loft([[0, 1.05, 0.13, z], [0, 0, 0.1, z]], 5), '#5a4638')), ...[-0.34, 0.34].map((z) => part(loft([[0, 1.7, 0.09, z * 0.8], [0.06, 1.0, 0.07, z]], 5), '#3f6d8c')),

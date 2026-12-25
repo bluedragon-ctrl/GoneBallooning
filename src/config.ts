@@ -129,8 +129,8 @@ export const CFG = {
     branches: 2.5,
     brush: 0.5,
   },
-  /** One map cell of this size holds a camp with this chance. Its smoke rises this fast (m/s), this far above the ground. */
-  camps: { cell: 1200, share: 0.5, smokeRise: 4, smokeTop: 190 },
+  /** Smoke of landmarks rises this fast (m/s), this far above where it begins. */
+  smoke: { rise: 4, top: 190 },
   landmarks: {
     /** One of each rarity per map cell of this size. Bridges and boats come on top, with the cells of the common ones. */
     cell: { common: 1500, rare: 3000, legendary: 10000 },

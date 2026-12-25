@@ -109,3 +109,35 @@ describe('birds of the wood', () => {
     expect(all.some((p) => Math.hypot(p.x - l.x, p.z - l.z) < 6 && Math.abs(p.y - l.y - landmarkKind(l.kind).ravens![1]) < 1.5)).toBe(true);
   });
 });
+
+test('hearts of the wood stand around forest pools, each pool at most once, with the balloon\'s way down open', () => {
+  const found = worlds.flatMap((s) => s.landmarks.around(0, 0, 25000).filter((l) => l.kind === 'heart').map((l) => ({ s, l })));
+  expect(found.length).toBeGreaterThan(3);
+  expect(new Set(found.map(({ s, l }) => `${worlds.indexOf(s)} ${l.x} ${l.z}`)).size).toBe(found.length);
+  for (const { s, l } of found) {
+    expect(s.land.sitesAround(l.x, l.z).some((p) => p.type === POOL && p.x === l.x && p.z === l.z)).toBe(true);
+    expect(s.land.ground(l.x, l.z)).toBeLessThan(-1);
+    expect(s.land.at(l.x, l.z).biome[WOOD]).toBeGreaterThanOrEqual(0.7);
+    for (let y = 4; y < 60; y += 4) for (let a = 0; a < 6; a++) expect(s.landmarks.inside(l.x + 8 * Math.cos(a), y, l.z + 8 * Math.sin(a))).toBe(false);
+    const water = [0, 1, 2].flatMap((i) => [0, 1, 2].flatMap((j) => { const cx = Math.floor(l.x / S) + i - 1, cz = Math.floor(l.z / S) + j - 1; return s.plants.list(cx, cz, 'small').filter((p) => p.kind === 'lily' && Math.hypot(cx * S + p.lx - l.x, cz * S + p.lz - l.z) < 20); }));
+    expect(water.length, 'lilies').toBeGreaterThan(10);
+  }
+  for (const c of landmarkKind('heart').crowns!) if (c.wide > 2) expect(Math.hypot(c.x, c.z) - c.wide, 'the gap in the leaves').toBeGreaterThan(8);
+});
+
+test('the treehouse village smokes, shines, and its huts have room for people', () => {
+  const { smoke, glow, blocks } = landmarkKind('treehouses');
+  expect(smoke!.length).toBe(3);
+  for (const q of smoke!) expect(blocks.some((b) => Math.abs(b.top - q.y) < 0.01 && Math.hypot(b.x - q.x, b.z - q.z) < 0.01)).toBe(true); // from a chimney
+  expect(glow!.lights.length).toBeGreaterThan(5);
+  expect(worlds.some((s) => s.landmarks.around(0, 0, 13000).some((l) => l.kind === 'treehouses'))).toBe(true);
+});
+
+test('charcoal burners\' kilns smoke in the wood, and sunken stairways lead down to a gate', () => {
+  for (const kind of ['charcoal', 'stairway'] as const) {
+    const found = worlds.flatMap((s) => s.landmarks.around(0, 0, 13000).filter((l) => l.kind === kind).map((l) => ({ s, l })));
+    expect(found.length, kind).toBeGreaterThan(3);
+    if (kind === 'stairway') for (const { s, l } of found) for (let k = -6; k <= 0; k++) expect(s.land.ground(l.x + Math.sin(l.turn) * k, l.z + Math.cos(l.turn) * k), 'no earth on its floor').toBeLessThan(l.y + 1.05);
+  }
+  expect(landmarkKind('charcoal').smoke).toHaveLength(1);
+});

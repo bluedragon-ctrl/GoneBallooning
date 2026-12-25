@@ -1,6 +1,6 @@
 import { CFG } from '../config';
+import { BIOMES, SITES } from '../data/biomes';
 import { BANK, landmarkKind, LANDMARKS, type Block, type LandmarkId, type LandmarkKind, type Rarity } from '../data/landmarks';
-import type { Camps } from './camps';
 import { inSite, type Land } from './land';
 import { cellsWithin, clamp, mix, TAU } from './math';
 import type { Rng, Stream } from './random';
@@ -102,7 +102,6 @@ export class Landmarks {
 
   constructor(
     private readonly land: Land,
-    private readonly camps: Camps,
     private readonly rivers: Rivers,
     private readonly stream: Stream,
     private readonly start: Start,
@@ -159,7 +158,9 @@ export class Landmarks {
     const { name, rarity, kinds } = LAYERS[n], S = CFG.landmarks.cell[rarity], { apart, apartWater, tries } = CFG.landmarks, r = this.stream.rngAt(i, j, n);
     const at = (r: Rng) => 0.1 + 0.8 * r(); // neighbours keep some distance
     const gap = name === 'water' ? apartWater : apart;
-    const look = (wanted: readonly LandmarkId[]) => this.find(`${name} ${i} ${j}`, wanted, r, tries, () => [(i + at(r)) * S, (j + at(r)) * S], ({ x, z }) => {
+    const look = (wanted: readonly LandmarkId[]) => this.find(`${name} ${i} ${j}`, wanted, r, tries, () => [(i + at(r)) * S, (j + at(r)) * S], ({ kind, x, z }) => {
+      // a pool may lie in the next cell, which would then find it too
+      if (landmarkKind(kind).place === 'pool' && [x / S - i, z / S - j].some((k) => k < 0.1 || k > 0.9)) return false;
       let free = true;
       const check = (l: Landmark | null) => { if (l && Math.hypot(l.x - x, l.z - z) < gap) free = false; };
       check(this.first);
@@ -191,6 +192,7 @@ export class Landmarks {
     const { land } = this, k = landmarkKind(kind);
     if (k.place === 'across') return this.across(id, kind, x, z);
     if (k.place === 'bank') return this.bank(id, kind, x, z);
+    if (k.place === 'pool') return this.pool(id, kind, x, z, turn);
     if (k.place === 'water') {
       for (const [r, n] of [[0, 1], [k.radius, 8]]) for (let i = 0; i < n; i++)
         if (land.ground(x + Math.cos((i / n) * TAU) * r, z + Math.sin((i / n) * TAU) * r) > -1.2) return null;
@@ -261,6 +263,20 @@ export class Landmarks {
     return { id, kind, x, y: 0, z, turn, stretch };
   }
 
+  /** From a place in the wood to the nearest forest pool, if that lies deep in the wood and its shore is even enough. */
+  private pool(id: string, kind: LandmarkId, x: number, z: number, turn: number): Landmark | null {
+    const { land } = this, { radius, level } = landmarkKind(kind), far = (p: { x: number; z: number }) => Math.hypot(p.x - x, p.z - z);
+    const [near] = land.sitesAround(x, z).filter((p) => SITES[p.type].name === 'Forest pool').sort((a, b) => far(a) - far(b));
+    if (!near) return null;
+    const middle = land.at(near.x, near.z);
+    if (middle.h > -1 || middle.biome[BIOMES.findIndex((b) => b.name === SITES[near.type].home)] < 0.7) return null;
+    for (let i = 0; i < 18; i++) {
+      const a = (i / 18) * TAU, h = land.ground(near.x + Math.cos(a) * radius, near.z + Math.sin(a) * radius);
+      if (h < -1 || h > level) return null;
+    }
+    return { id, kind, x: near.x, y: 0, z: near.z, turn, stretch: 1 };
+  }
+
   /** From a point in a river to the nearest shore, with the water in front. */
   private bank(id: string, kind: LandmarkId, x: number, z: number): Landmark | null {
     const { land } = this, k = landmarkKind(kind);
@@ -289,11 +305,10 @@ export class Landmarks {
     return true;
   }
 
-  /** Away from the starting place, camps and wind rivers. */
+  /** Away from the starting place and wind rivers. */
   private clear(l: Landmark): boolean {
-    const { start, camps, rivers } = this, { radius } = landmarkKind(l.kind), reach = radius * l.stretch;
+    const { start, rivers } = this, { radius } = landmarkKind(l.kind), reach = radius * l.stretch;
     if (Math.hypot(l.x - start.x, l.z - start.z) < reach + 120) return false;
-    if (camps.around(l.x, l.z, reach + 25).length) return false;
     const top = l.y + heightOf(l.kind);
     const { halfHeight, halfWidth } = CFG.rivers;
     return rivers.near(l.x, l.z, halfWidth + reach).every((p) => p.y - halfHeight > top + 15);

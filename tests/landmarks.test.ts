@@ -23,14 +23,13 @@ describe('places', () => {
     expect(byId(b.landmarks.around(x, z, 6000))).toEqual(byId(all));
     expect(byId(new Simulation('other').landmarks.around(x, z, 6000))).not.toEqual(byId(all));
   });
-  test('every one stands in its own biome, off the ground of others, camps and wind rivers', () => {
+  test('every one stands in its own biome, off the ground of others and wind rivers', () => {
     for (const seed of seeds) {
       const s = new Simulation(seed), all = s.landmarks.around(0, 0, 7000);
       for (const l of all) {
         const k = landmarkKind(l.kind), top = l.y + heightOf(l.kind);
         if (k.place === 'ground' || k.place === 'water') expect(k.home, l.id).toContain(s.land.nameAt(l.x, l.z));
         expect(s.land.ground(l.x, l.z) > 1.9, l.id).toBe(k.place === 'ground');
-        expect(s.camps.around(l.x, l.z, k.radius * l.stretch + 5), l.id).toEqual([]);
         for (let y = l.y; y < top; y += 5) expect(s.rivers.at(l.x, l.z, y), l.id).toBe(0);
         for (const o of all) if (o !== l) expect(Math.hypot(o.x - l.x, o.z - l.z), l.id + ' / ' + o.id).toBeGreaterThan(CFG.landmarks.apartWater);
       }

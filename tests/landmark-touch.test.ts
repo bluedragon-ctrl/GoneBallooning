@@ -15,33 +15,29 @@ describe('touching', () => {
     return { l, ground: { height: () => 0, obstacles: new Obstacles(() => [], { around: () => [l] }) } };
   };
   const flying = (o: Partial<Balloon>) => Object.assign(newBalloon(0, 0, 0), { hovering: false, heat: 0.5 }, o);
-  test('the wind never pushes the balloon through one, from any side or height, and never jerks it', () => {
-    for (const kind of IDS) {
-      const { l, ground } = alone(kind);
-      for (let i = 0; i < 24; i++) {
-        const a = i * 2.4, y = 1 + (i * 0.37 % 1) * heightOf(kind), side = ((i * 0.61) % 1 - 0.5) * 30, w = { x: Math.cos(a) * 9, y: 0, z: Math.sin(a) * 9 };
-        const b = flying({ x: -w.x * 12 - Math.sin(a) * side, z: -w.z * 12 + Math.cos(a) * side, y, vx: w.x, vz: w.z });
-        for (let k = 0; k < 40 * 60; k++) {
-          b.heat = neutralHeat(b.y);
-          const { x, y: py, z } = b;
-          stepFlight(b, idle, w, ground, CFG.step);
-          if (Math.hypot(b.x - x, b.z - z, b.y - py) > 1.2) expect.fail(`${kind} ${i} jumps ${Math.hypot(b.x - x, b.z - z, b.y - py)} at ${b.x}, ${b.y}, ${b.z}`);
-          if (solidGap(l, b.x, b.y + 0.6, b.z) < -0.2) expect.fail(`${kind} ${i} inside at ${b.x}, ${b.y}, ${b.z}`);
-        }
+  test.each(IDS)('the wind never pushes the balloon through one, from any side or height, and never jerks it: %s', (kind) => {
+    const { l, ground } = alone(kind);
+    for (let i = 0; i < 24; i++) {
+      const a = i * 2.4, y = 1 + (i * 0.37 % 1) * heightOf(kind), side = ((i * 0.61) % 1 - 0.5) * 30, w = { x: Math.cos(a) * 9, y: 0, z: Math.sin(a) * 9 };
+      const b = flying({ x: -w.x * 12 - Math.sin(a) * side, z: -w.z * 12 + Math.cos(a) * side, y, vx: w.x, vz: w.z });
+      for (let k = 0; k < 40 * 60; k++) {
+        b.heat = neutralHeat(b.y);
+        const { x, y: py, z } = b;
+        stepFlight(b, idle, w, ground, CFG.step);
+        if (Math.hypot(b.x - x, b.z - z, b.y - py) > 1.2) expect.fail(`${kind} ${i} jumps ${Math.hypot(b.x - x, b.z - z, b.y - py)} at ${b.x}, ${b.y}, ${b.z}`);
+        if (solidGap(l, b.x, b.y + 0.6, b.z) < -0.2) expect.fail(`${kind} ${i} inside at ${b.x}, ${b.y}, ${b.z}`);
       }
     }
   });
-  test('a balloon that drops onto one or rises under one always gets away again', () => {
-    for (const kind of IDS) {
-      const { l, ground } = alone(kind);
-      for (let i = 0; i < 16; i++) {
-        const r = landmarkKind(kind).radius * Math.sqrt(i / 16), b = flying({ x: Math.cos(i * 2.4) * r, z: Math.sin(i * 2.4) * r, y: heightOf(kind) + 5 }), w = { x: 3, y: 0, z: 1 };
-        for (let k = 0; k < 60 * 60; k++) stepFlight(b, vent, w, ground, CFG.step);
-        expect(b.landed, `${kind} ${i} at ${b.y}`).toBe(true);
-        expect(solidGap(l, b.x, b.y + 0.6, b.z), `${kind} ${i}`).toBeGreaterThan(-0.2);
-        for (let k = 0; k < 60 * 60; k++) stepFlight(b, burn, w, ground, CFG.step);
-        expect(b.y, `${kind} ${i} leaves`).toBeGreaterThan(100);
-      }
+  test.each(IDS)('a balloon that drops onto one or rises under one always gets away again: %s', (kind) => {
+    const { l, ground } = alone(kind);
+    for (let i = 0; i < 16; i++) {
+      const r = landmarkKind(kind).radius * Math.sqrt(i / 16), b = flying({ x: Math.cos(i * 2.4) * r, z: Math.sin(i * 2.4) * r, y: heightOf(kind) + 5 }), w = { x: 3, y: 0, z: 1 };
+      for (let k = 0; k < 60 * 60; k++) stepFlight(b, vent, w, ground, CFG.step);
+      expect(b.landed, `${kind} ${i} at ${b.y}`).toBe(true);
+      expect(solidGap(l, b.x, b.y + 0.6, b.z), `${kind} ${i}`).toBeGreaterThan(-0.2);
+      for (let k = 0; k < 60 * 60; k++) stepFlight(b, burn, w, ground, CFG.step);
+      expect(b.y, `${kind} ${i} leaves`).toBeGreaterThan(100);
     }
   });
   test('the balloon can land and anchor on top of the table rock', () => {
