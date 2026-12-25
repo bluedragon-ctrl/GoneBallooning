@@ -1,0 +1,46 @@
+import { expect, test } from 'vitest';
+import { Simulation } from '../src/sim/simulation';
+import { firstFlightHints } from '../src/ui/hints';
+
+function setUp(told: string | null = null) {
+  const sim = new Simulation('hints'), kept: Record<string, string> = {};
+  const messages = { flashing: false, text: '', keep(t: string) { this.text = t; }, dismiss() { this.text = ''; } };
+  const tick = firstFlightHints(sim, messages, { setting: () => told, keepSetting: (k, v) => { kept[k] = v; } });
+  const wait = (seconds: number) => { for (let i = 0; i < seconds * 10; i++) tick(0.1); };
+  return { sim, messages, kept, wait };
+}
+
+test('each hint waits until the player has tried it, and then they are never told again', () => {
+  const { sim: { balloon }, messages, kept, wait } = setUp();
+  wait(100);
+  expect(messages.text).toContain('Hold W');
+  balloon.lever += 0.1;
+  wait(1);
+  expect(messages.text).toContain('steer by height');
+  wait(20);
+  expect(messages.text).toContain('steer by height');
+  balloon.y += 60;
+  wait(1);
+  expect(messages.text).toContain('To land');
+  expect(kept).toEqual({});
+  wait(15);
+  expect(messages.text).toBe('');
+  expect(kept).toEqual({ hintsTold: 'on' });
+});
+
+test('hints wait while a notice covers them', () => {
+  const { sim: { balloon }, messages, wait } = setUp();
+  messages.flashing = true;
+  balloon.venting = true;
+  wait(20);
+  expect(messages.text).toBe('');
+  messages.flashing = false;
+  wait(1);
+  expect(messages.text).toContain('Hold W');
+});
+
+test('a player who has seen the hints gets none', () => {
+  const { messages, wait } = setUp('on');
+  wait(5);
+  expect(messages.text).toBe('');
+});

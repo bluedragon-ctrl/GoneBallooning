@@ -1,26 +1,30 @@
 /** The line at the bottom: one standing message, and short notices that take its place for a moment. */
 export class Messages {
+  /** True while a short notice covers the standing message. */
+  flashing = false;
   private standing = '';
   private timer = 0;
 
   constructor(private readonly el: HTMLElement) {}
 
-  /** Stays until dismissed. */
+  /** Stays until dismissed. Waits for a notice that is showing. */
   keep(text: string): void {
     this.standing = text;
-    clearTimeout(this.timer);
-    this.show(text);
+    if (!this.flashing) this.show(text);
   }
 
   dismiss(): void {
-    if (this.standing && this.el.textContent === this.standing) this.show('');
-    this.standing = '';
+    this.keep('');
   }
 
   flash(text: string, seconds = 3): void {
     clearTimeout(this.timer);
+    this.flashing = true;
     this.show(text);
-    this.timer = window.setTimeout(() => this.show(this.standing), seconds * 1000);
+    this.timer = window.setTimeout(() => {
+      this.flashing = false;
+      this.show(this.standing);
+    }, seconds * 1000);
   }
 
   private show(text: string): void {

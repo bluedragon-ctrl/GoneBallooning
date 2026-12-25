@@ -11,8 +11,10 @@ import { $ } from './dom';
 const HEADINGS = ['east', 'south-east', 'south', 'south-west', 'west', 'north-west', 'north', 'north-east'];
 const VIEW_BUTTON: Record<View, string> = { balloon: 'View from basket', basket: 'Watch the animals', animals: 'Back to balloon' };
 const ROW = 29;
+/** The burner knob turns this far, degrees, half of it to each side of straight up. */
+const TURN = 270;
 
-/** Instruments on the left, wind by height on the right. */
+/** Instruments on the left; on the right the wind at the balloon and by height. */
 export class Hud {
   private readonly rows: { layer: number; row: HTMLElement; arrow: HTMLElement; speed: HTMLElement }[] = [];
   private readonly w = { x: 0, y: 0, z: 0 };
@@ -28,13 +30,13 @@ export class Hud {
     }
   }
 
-  /** Drawn every frame, so the lever moves smoothly. The line across it marks where it holds the present height. */
+  /** Drawn every frame, so the knob turns smoothly. The mark on its rim shows where it holds the present height. */
   private burner(): void {
-    const { balloon: b } = this.sim, percent = (v: number) => (v * 100).toFixed(1) + '%', full = b.power === 1;
-    $('knob').style.bottom = percent(b.lever);
-    $('fire').style.height = percent(full ? 1 : b.lever);
+    const { balloon: b } = this.sim, turn = (v: number) => `rotate(${((v - 0.5) * TURN).toFixed(1)})`, full = b.power === 1;
+    $('knob').setAttribute('transform', turn(b.lever));
+    $('fire').setAttribute('stroke-dasharray', `${(full ? 1 : b.lever).toFixed(3)} 2`);
     $('fire').classList.toggle('full', full);
-    $('level').style.bottom = percent(levelLever(b.y, this.sim.windHere.y));
+    $('level').setAttribute('transform', turn(levelLever(b.y, this.sim.windHere.y)));
   }
 
   showWind(on: boolean): void {
@@ -48,7 +50,9 @@ export class Hud {
     const { sim, rig, w } = this, { land, balloon: b } = sim, speed = Math.hypot(b.vx, b.vz), ground = land.surface(b.x, b.z);
     text('alt', Math.max(0, Math.round(b.y - ground)) + ' m');
     text('effect', windEffects(sim, b.x, b.z, b.y).map((e, i) => (i ? WIND_EFFECTS[e].toLowerCase() : WIND_EFFECTS[e])).join(', '));
-    const rise = sim.windHere.y;
+    const { windHere } = sim, rise = windHere.y, blow = Math.hypot(windHere.x, windHere.z);
+    text('now-speed', `${Math.round(blow * 3.6)} km/h`);
+    text('now-heading', blow < 0.5 ? 'calm' : `to ${heading(windHere.x, windHere.z)}`);
     text('air', Math.abs(rise) < 0.25 ? 'Air level' : `Air ${rise > 0 ? 'rising' : 'sinking'} ${Math.abs(rise).toFixed(1)} m/s`);
     const still = b.anchored ? 'Anchored' : b.floating ? 'Floating' : b.landed ? (speed < 0.5 ? 'Landed' : 'Skidding') : b.branches > 0.6 ? 'In the branches' : '';
     text('climb', still || (Math.abs(b.vy) < 0.25 ? 'Level' : `${b.vy > 0 ? 'Climbing' : 'Sinking'} ${Math.abs(b.vy).toFixed(1)} m/s`));
@@ -64,11 +68,13 @@ export class Hud {
       cam.title = next + ' (C)';
     }
     const c = Math.cos(rig.yaw), s = Math.sin(rig.yaw);
-    for (const r of this.rows) { // arrows are relative to the direction of view
+    const arrow = (x: number, z: number) => `rotate(${Math.atan2(x * c - z * s, -x * s - z * c)}rad)`; // relative to the direction of view
+    $('now-arrow').style.transform = arrow(windHere.x, windHere.z);
+    for (const r of this.rows) {
       const y = r.layer * CFG.wind.layer;
       r.row.classList.toggle('under', y < ground - CFG.wind.layer / 2);
       sim.windAt(b.x, b.z, Math.max(y, ground), w);
-      r.arrow.style.transform = `rotate(${Math.atan2(w.x * c - w.z * s, -w.x * s - w.z * c)}rad)`;
+      r.arrow.style.transform = arrow(w.x, w.z);
       r.speed.textContent = String(Math.round(Math.hypot(w.x, w.z) * 3.6));
     }
     $('me').style.top = ROW / 2 + (CFG.wind.layers - 1 - clamp(b.y / CFG.wind.layer, 0, CFG.wind.layers - 1)) * ROW + 'px';

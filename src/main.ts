@@ -9,25 +9,26 @@ import { Simulation } from './sim/simulation';
 import { Sound } from './sound/sound';
 import type { createDebug, DebugState } from './ui/debug';
 import { $ } from './ui/dom';
+import { firstFlightHints } from './ui/hints';
 import { Hud } from './ui/hud';
 import { Input } from './ui/input';
 import { Messages } from './ui/messages';
+import { milestones } from './ui/milestones';
 import { Autosave, browserStorage, SaveStore, type Opening, type SaveResult } from './ui/saves';
 import { defaults, loadSettings, setUpSettings, type Changed, type Settings } from './ui/settings';
 import { openWorld, setUpWorlds } from './ui/worlds';
-
-const HELP = 'W and S set the burner, Space gives a full blast, Shift vents. The line on the lever marks where you stay level. Climb or sink to a height where the wind blows your way: smoke, clouds and birds show it. Pale ribbons in the sky are wind rivers, fast and good for long trips. On clear days air rises over slopes that face the sun, most in the afternoon; large birds circle there. To land, sink slowly to a clear spot and press E to anchor. Drag to look around, C changes the view, H hides the wind panel, M turns the sound off.';
 
 const SAVE_PROBLEM: Record<Exclude<SaveResult, 'saved'>, string> = {
   failed: 'This browser does not let the game save. To keep this journey, open Worlds (the globe), then choose Save to file.',
   behind: 'You flew further in this world in another tab, so this tab has stopped saving by itself.',
 };
 
+/** Empty for a new journey: there the hints speak first. */
 function greeting({ save, unreadable, landChanged }: Opening): string {
-  if (unreadable) return 'Your saved journey in this world is damaged and could not be opened, so a new one begins. ' + HELP;
-  if (!save) return HELP;
-  const back = `Welcome back, ${(save.balloon.distance / 1000).toFixed(1)} km into your journey. `;
-  return back + (landChanged ? 'The game now builds its worlds differently, so the land here may have changed since you last flew.' : HELP);
+  if (unreadable) return 'Your saved journey in this world is damaged and could not be opened, so a new one begins.';
+  if (!save) return '';
+  const back = `Welcome back, ${(save.balloon.distance / 1000).toFixed(1)} km into your journey.`;
+  return back + (landChanged ? ' The game now builds its worlds differently, so the land here may have changed since you last flew.' : '');
 }
 
 function openStage(canvas: HTMLCanvasElement): Stage | null {
@@ -150,7 +151,7 @@ async function start(): Promise<void> {
     else if (name === 'debug') void showDebug();
   }, () => input.release());
   const press = keyActions(sim, rig, messages, settings, change);
-  const input = new Input(canvas, press, () => setTimeout(() => messages.dismiss(), 14000));
+  const input = new Input(canvas, press);
   input.attach(rig);
   $('cam').onclick = () => {
     rig.nextView();
@@ -165,11 +166,14 @@ async function start(): Promise<void> {
 
   if (import.meta.env.DEV || settings.debug) await showDebug();
   if (import.meta.env.DEV || askedDebug) Object.assign(window, { game: tools });
-  messages.keep(greeting(opening));
+  const hint = anchorHint(sim, messages), lesson = firstFlightHints(sim, messages, store), milestone = milestones(sim, messages), hello = greeting(opening);
+  messages.dismiss();
+  if (hello) messages.flash(hello, opening.unreadable || opening.landChanged ? 12 : 5);
 
-  const hint = anchorHint(sim, messages);
   runLoop(stage, sim, view, input, state, (dt, began) => {
     hint();
+    milestone();
+    lesson(dt);
     sound.update(dt);
     hud.update(dt);
     autosave.update(dt);

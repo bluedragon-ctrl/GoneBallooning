@@ -9,8 +9,7 @@ export class Input {
   private readonly held = new Set<string>();
 
   /** press: single key presses by key code. */
-  constructor(private readonly canvas: HTMLCanvasElement, private readonly press: Record<string, () => void>, onFirstUse: () => void) {
-    let used = false;
+  constructor(private readonly canvas: HTMLCanvasElement, private readonly press: Record<string, () => void>) {
     addEventListener('keydown', (e) => {
       const el = document.activeElement;
       if (e.ctrlKey || e.metaKey || e.altKey || document.querySelector('dialog[open]') || el instanceof HTMLInputElement || el instanceof HTMLSelectElement) return;
@@ -19,10 +18,6 @@ export class Input {
       e.preventDefault();
       this.held.add(e.code);
       this.refresh();
-      if (!used) {
-        used = true;
-        onFirstUse();
-      }
     });
     addEventListener('keyup', (e) => {
       this.held.delete(e.code);

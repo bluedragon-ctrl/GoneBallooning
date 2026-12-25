@@ -13,15 +13,20 @@ button.main{background:var(--red);color:#fff}
 #alt{font-size:36px;line-height:1;font-weight:700;font-variant-numeric:tabular-nums}
 #info p{margin:4px 0 0;font-variant-numeric:tabular-nums}
 #info hr{border:0;border-top:2px solid #3a223022;margin:8px 0 4px}
-#burner{left:200px;top:14px;padding:8px 10px;display:flex;flex-direction:column;align-items:center;gap:7px}
-#burner kbd{font:inherit;font-size:13px;line-height:1}
-#lever{position:relative;width:14px;height:120px;border-radius:7px;background:#3a223022}
-#fire{position:absolute;inset:auto 0 0;border-radius:7px;background:#ffb52e}
-#fire.full{background:var(--red)}
-#level{position:absolute;left:-7px;right:-7px;height:3px;margin-bottom:-1.5px;border-radius:2px;background:#2d7f86}
-#knob{position:absolute;left:-4px;right:-4px;height:10px;margin-bottom:-5px;border-radius:5px;background:var(--ink)}
-#wind{right:14px;top:14px;width:136px}
+#burner{left:200px;top:14px;padding:8px}
+#burner svg{display:block;width:64px;fill:none;stroke-width:8}
+#burner .track{stroke:#3a223022}
+#fire{stroke:#ffb52e}
+#fire.full{stroke:var(--red)}
+#level{stroke:#2d7f86;stroke-width:4;stroke-linecap:round}
+#knob{fill:var(--ink)}
+#knob path{stroke:var(--cream);stroke-width:5;stroke-linecap:round}
+#wind{right:14px;top:14px;width:150px}
 #wind h2{font-size:14px;margin:0 0 4px}
+#now{display:flex;align-items:center;gap:8px;padding-bottom:7px;margin-bottom:5px;border-bottom:2px solid #3a223022;font-variant-numeric:tabular-nums}
+#now svg{width:36px;height:36px;flex:none}
+#now b{display:block;font-size:19px;line-height:1.1;font-weight:700;white-space:nowrap}
+#now span{display:block;font-size:12px;line-height:1.2;white-space:nowrap}
 #rows{position:relative}
 .row{display:grid;grid-template-columns:44px 26px 1fr;align-items:center;height:29px;font-size:13px;font-variant-numeric:tabular-nums}
 #effect,#air{margin:4px 0 0;font-size:13px;font-variant-numeric:tabular-nums}
@@ -57,6 +62,7 @@ dialog h3{font-size:16px}
 #settings input{accent-color:var(--red);cursor:pointer}
 #settings input[type=range]{display:block;width:100%;height:24px;margin:0}
 #settings label{display:flex;align-items:center;min-height:32px;cursor:pointer}
+#settings #flown{margin:4px 0 8px;font-size:15px}
 #settings .slide{justify-content:space-between}
 #settings output{font-variant-numeric:tabular-nums}
 #settings select{font:inherit;color:inherit;background:#fff;border:2px solid #3a223033;border-radius:10px;padding:2px 8px;accent-color:var(--red);cursor:pointer}
@@ -64,8 +70,14 @@ dialog h3{font-size:16px}
 #settings .check input{width:20px;height:20px;margin:0}
 #settings kbd{font:inherit;font-size:13px;line-height:1;padding:3px 7px;border-radius:6px;background:#3a223018}
 #settings .buttons{margin-top:18px}
+#settings summary{min-height:32px;padding-top:6px;font-size:16px;cursor:pointer}
+#settings summary:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+#settings dl{display:grid;grid-template-columns:auto 1fr;gap:9px 14px;align-items:center;margin:6px 0 12px;font-size:14px}
+#settings dd{margin:0}
+#settings ul{margin:4px 0 10px;padding-left:20px;font-size:14px}
+#settings li{margin:4px 0}
 #effect{font-weight:700}
-#debug{right:14px;top:352px;width:236px;pointer-events:auto;font-size:13px}
+#debug{right:14px;top:388px;width:236px;pointer-events:auto;font-size:13px}
 #debug h2{font-size:14px;margin:0 0 6px}
 #debug label{display:grid;grid-template-columns:70px 1fr;align-items:center;gap:6px;margin:4px 0}
 #debug label.check{grid-template-columns:auto 1fr;justify-content:start}
