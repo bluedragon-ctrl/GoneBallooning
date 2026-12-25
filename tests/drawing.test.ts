@@ -86,6 +86,7 @@ test('only facets that lie completely inside a closed part are left out', () => 
 test('plants keep their outline when they are drawn with fewer facets', () => {
   const box = (g: THREE.BufferGeometry) => new THREE.Box3().setFromBufferAttribute(g.attributes.position as THREE.BufferAttribute), facets = (g: THREE.BufferGeometry) => g.attributes.position.count / 3;
   for (const [kind, { near, mid, far }] of Object.entries(PLANT_GEOMETRY)) {
+    expect(facets(near), kind).toBeLessThanOrEqual(500);
     expect(facets(far), kind).toBeLessThanOrEqual(108);
     if (mid === near) continue;
     expect(facets(mid), kind).toBeLessThan(facets(near) / 2);

@@ -28,6 +28,7 @@ type Tones = readonly [low: string, mid: string, top: string];
 const GREEN: Tones = ['#2f5a30', '#3c6d36', '#4f8440'], MOSSY: Tones = ['#34552b', '#48702f', '#628a3a'], COPPER: Tones = ['#4a2430', '#64303a', '#7d4044'], LIME: Tones = ['#4c7a33', '#639440', '#82ae4e'];
 const round = <T>(n: number, make: (a: number, i: number) => T) => Array.from({ length: n }, (_, i) => make((i / n) * TAU, i));
 const cos = Math.cos, sin = Math.sin;
+const tube = (path: readonly Ring[], c: string, sides = 6) => part(loft(path, sides), c);
 /** From afar: a trunk of three sides and two tiers of leaves. Tens of thousands of these are drawn at once. */
 const farTree = (t: Tones, trunk: number, foot: string, low: readonly [y: number, wide: number, tall: number], up: readonly [y: number, wide: number, tall: number]) =>
   [part(new THREE.CylinderGeometry(trunk * 0.7, trunk, low[0], 3, 1, true), foot, { at: [0, low[0] / 2, 0] }), leaves([0, low[0], 0], low[1], low[2], t[0], 0), leaves([0, up[0], 0], up[1], up[2], t[2], 0)];
@@ -36,10 +37,10 @@ const farTree = (t: Tones, trunk: number, foot: string, low: readonly [y: number
 
 /** Beech: the roof of the forest. 19 m. */
 const beech = (t: Tones, d = 1): Part[] => [
-  part(loft([[0, -1.5, 1.3], [0, 1, 0.75], [0.15, 6, 0.6], [0, 11, 0.38], [0.2, 15, 0.12]], d ? 8 : 5), '#8b8478'),
-  ...round(d ? 4 : 0, (a, i) => part(loft([[0.1, 5.4 + i * 0.8, 0.34], [cos(a) * 3.6, 9.6 + (i % 3) * 0.5, 0.12, sin(a) * 3.6]], 4), '#7d766b')),
-  ...round(5, (a, i) => leaves([cos(a) * 3.5, 9.8 + (i % 3) * 0.8, sin(a) * 3.5], 3.2, 2.4, t[0], d)),
-  ...round(4, (a, i) => leaves([cos(a + 0.5) * 2.3, 13 + (i % 2) * 0.7, sin(a + 0.5) * 2.3], 3, 2.4, t[1], d)),
+  tube([[0, -1.5, 1.3], [0, 1, 0.75], [0.15, 6, 0.6], [0.1, 13, 0.3]], '#8b8478', d ? 6 : 5),
+  ...round(d ? 3 : 0, (a, i) => tube([[0.1, 5.4 + i * 0.8, 0.34], [cos(a + 0.8) * 3.4, 9.6 + i * 0.4, 0.12, sin(a + 0.8) * 3.4]], '#7d766b', 4)),
+  ...round(4, (a, i) => leaves([cos(a) * 3.2, 9.9 + (i % 3) * 0.7, sin(a) * 3.2], 3.6, 2.5, t[0], d)),
+  ...round(3, (a, i) => leaves([cos(a + 0.5) * 2.2, 13 + (i % 2) * 0.7, sin(a + 0.5) * 2.2], 3.2, 2.5, t[1], d)),
   leaves([0.2, 16.1, 0], 2.8, 2.5, t[2], d),
 ];
 /** Lime: a tall, narrow crown with lighter leaves. 16 m. */
@@ -52,16 +53,16 @@ const cherry = (): Part[] => [
   part(loft([[0, -1, 0.5], [0.1, 1.4, 0.32], [-0.2, 4, 0.24], [0.2, 7, 0.08]], 6), '#5d4540'),
   ...round(5, (a, i) => leaves([cos(a) * 2.1, 5.2 + (i % 2) * 0.9, sin(a) * 2.1], 1.8, 1.4, ['#f1dfe0', '#f7ecea', '#ead0d6'][i % 3])), leaves([0, 7.8, 0], 2, 1.7, '#fbf4f0'),
 ];
-/** Old giant, alone above the roof, with roots like walls and ivy up its trunk. 33 m. */
+/** Old giant, alone above the roof, with roots like walls and two stems of ivy up its trunk. Plain balls below, finer ones on top. 33 m. */
 const elder = (t: Tones, d = 1): Part[] => [
-  part(loft([[0, -2, 3.4], [0, 1.5, 2.5], [0.3, 8, 1.9], [0.2, 16, 1.5], [-0.2, 23, 0.9], [0, 28, 0.25]], 10), '#6a5445'),
-  ...round(7, (a) => part(loft([[cos(a) * 5.6, -1.2, 0.5, sin(a) * 5.6], [cos(a) * 3.4, 0.9, 0.7, sin(a) * 3.4], [cos(a) * 1.4, 5.2, 0.6, sin(a) * 1.4]], 5), '#5f4b3e')),
-  ...Array.from({ length: d ? 18 : 0 }, (_, i) => { const y = 1.5 + i * 0.7, a = i * 2.4 + sin(i) * 0.6, r = 2.35 - y * 0.055; return leaves([cos(a) * r + 0.2, y, sin(a) * r], 0.8, 0.95, i % 2 ? '#3f6b34' : '#4f7b3a', 0); }),
-  ...round(7, (a, i) => part(loft([[0.2, 11 + i * 1.1, 0.8], [cos(a) * 4.5, 15.5 + i * 0.7, 0.5, sin(a) * 4.5], [cos(a) * 8, 18 + (i % 3) * 1.6, 0.22, sin(a) * 8]], 5), '#6a5445')),
-  ...round(7, (a, i) => leaves([cos(a) * 7.6, 18.6 + (i % 3) * 1.6, sin(a) * 7.6], 4.4, 2.7, t[0], d)), ...round(6, (a, i) => leaves([cos(a + 0.4) * 5, 24 + (i % 2) * 1.2, sin(a + 0.4) * 5], 4.1, 2.8, t[1], d)),
-  ...round(3, (a) => leaves([cos(a) * 1.8, 28.4, sin(a) * 1.8], 3.4, 2.7, t[2], d)), leaves([0, 30.6, 0], 2.5, 2.2, t[2], d),
+  tube([[0, -2, 3.4], [0, 1.5, 2.5], [0.3, 8, 1.9], [0, 23, 0.9]], '#6a5445', d ? 7 : 5),
+  ...round(d ? 5 : 0, (a) => tube([[cos(a) * 5.6, -1.2, 0.6, sin(a) * 5.6], [cos(a) * 3.2, 1.1, 0.75, sin(a) * 3.2], [cos(a) * 1.4, 5.2, 0.5, sin(a) * 1.4]], '#5f4b3e', 3)),
+  ...(d ? [0.9, 3.6] : []).map((turn, n) => tube([0, 1, 2, 3].map((i) => { const y = 1 + i * 3.4, a = turn + i * 0.75, r = 2.45 - y * 0.075; return [cos(a) * r + 0.25, y, [0.75, 0.95, 0.7, 0.15][i], sin(a) * r] as const; }), n ? '#3f6b34' : '#4f7b3a', 3)),
+  ...round(d ? 6 : 0, (a, i) => tube([[0.2, 12 + i, 0.75], [cos(a) * 7, 17.6 + (i % 3) * 1.6, 0.28, sin(a) * 7]], '#6a5445', 3)),
+  ...round(d ? 6 : 5, (a, i) => leaves([cos(a) * 7.2, 18.8 + (i % 3) * 1.6, sin(a) * 7.2], 4.9, 3.1, t[0], 0)),
+  ...round(d ? 5 : 4, (a, i) => leaves([cos(a + 0.4) * 4.6, 24 + (i % 2) * 1.2, sin(a + 0.4) * 4.6], 4.6, 3.3, t[1], 0)),
+  leaves([0, 29, 0], 4.2, d ? 3.6 : 4.1, t[2], d),
 ];
-const tube = (path: readonly Ring[], c: string, sides = 6) => part(loft(path, sides), c);
 /** A fallen trunk with moss on top and its roots in the air. Lies along x. */
 const fallen = (): Part[] => [
   part(loft([[-4.6, 0.7, 0.85], [-1, 0.6, 0.7], [3, 0.5, 0.55], [5.6, 0.45, 0.4]], 8), '#6b5747'), part(loft([[5.55, 0.45, 0.34], [5.68, 0.45, 0.32]], 8), '#c9a77c'),
@@ -91,9 +92,9 @@ const spruce = (): Part[] => [
 ];
 /** Old Scots pine: a bare reddish trunk under a flat, broken crown. 15 m. */
 const scots = (d = 1): Part[] => [
-  part(loft([[0, -1.5, 0.75], [0, 1, 0.48], [0.18, 3.6, 0.41]], d ? 7 : 4), '#6d4a3a'), ...(d ? [part(loft([[0.18, 3.6, 0.41], [0.23, 5.4, 0.36]], 7), '#935439')] : []),
-  part(loft(d ? [[0.23, 5.4, 0.36], [0.1, 8, 0.3], [0.5, 11, 0.22], [0.4, 13.2, 0.1]] : [[0.18, 3.6, 0.41], [0.1, 8, 0.3], [0.4, 13.2, 0.12]], d ? 7 : 4), '#b5683f'),
-  ...([[0.12, 7.6, 2.9, 9.7, 0.6], [0.2, 9, -2.5, 11, -0.9], [0.3, 9.8, 0.9, 11.6, 2.4], [0.1, 6.4, -1.3, 7.4, 0.9]] as const).slice(0, d ? 4 : 2).map(([x, y, tx, ty, z]) => tube([[x, y, 0.17], [tx, ty, 0.06, z]], '#a9603b', d ? 4 : 3)),
+  part(loft([[0, -1.5, 0.75], [0, 1, 0.48], [0.18, 3.6, 0.41]], d ? 5 : 4), '#6d4a3a'), ...(d ? [part(loft([[0.18, 3.6, 0.41], [0.23, 5.4, 0.36]], 5), '#935439')] : []),
+  part(loft(d ? [[0.23, 5.4, 0.36], [0.1, 8, 0.3], [0.5, 11, 0.22], [0.4, 13.2, 0.1]] : [[0.18, 3.6, 0.41], [0.1, 8, 0.3], [0.4, 13.2, 0.12]], d ? 5 : 4), '#b5683f'),
+  ...([[0.12, 7.6, 2.9, 9.7, 0.6], [0.2, 9, -2.5, 11, -0.9], [0.3, 9.8, 0.9, 11.6, 2.4], [0.1, 6.4, -1.3, 7.4, 0.9]] as const).slice(0, d ? 4 : 2).map(([x, y, tx, ty, z]) => tube([[x, y, 0.17], [tx, ty, 0.06, z]], '#a9603b', 3)),
   ...([[3, 10.1, 0.6, 1.9, 0.85, '#48724a'], [-2.7, 11.4, -0.9, 2.1, 0.95, '#4f7c4e'], [0.9, 12, 2.4, 1.7, 0.8, '#48724a'], [0.5, 13.7, -0.3, 2.3, 1.1, '#649058'], [1.7, 12.7, -1.4, 1.5, 0.75, '#58864f']] as const).map(([x, y, z, wide, tall, c]) => leaves([x, y, z], wide, tall * (d ? 1 : 1.12), c, d)),
 ];
 /** Small and crooked, on wet ground. 4.3 m. */
@@ -137,11 +138,11 @@ const gorse = (): Part[] => [
 
 /** A pine that has stood in the wind all its life. It leans and streams towards +x. 8 m. */
 const windPine = (): Part[] => [
-  tube([[-0.5, -1.5, 0.7], [-0.4, 0.6, 0.45], [0.2, 2.6, 0.34], [1.3, 4.6, 0.26], [2.9, 6.2, 0.14], [4.4, 6.9, 0.05]], '#8a5b46', 7),
-  tube([[0.6, 3.4, 0.17], [2, 4.1, 0.1, 0.8], [3.4, 4.4, 0.03, 1]], '#7a4f3d', 4), tube([[1, 4.2, 0.14], [2.2, 5.1, 0.08, -0.9], [3.3, 5.5, 0.03, -1.2]], '#7a4f3d', 4), tube([[0, 2.2, 0.1], [-0.9, 2.9, 0.02, 0.2]], '#7a4f3d', 4),
+  tube([[-0.5, -1.5, 0.7], [-0.4, 0.6, 0.45], [0.2, 2.6, 0.34], [1.3, 4.6, 0.26], [2.9, 6.2, 0.14], [4.4, 6.9, 0.05]], '#8a5b46', 6),
+  tube([[0.6, 3.4, 0.17], [2, 4.1, 0.1, 0.8], [3.4, 4.4, 0.03, 1]], '#7a4f3d', 3), tube([[1, 4.2, 0.14], [2.2, 5.1, 0.08, -0.9], [3.3, 5.5, 0.03, -1.2]], '#7a4f3d', 3), tube([[0, 2.2, 0.1], [-0.9, 2.9, 0.02, 0.2]], '#7a4f3d', 3),
   // tufts that begin round and trail off with the wind
   ...([[0.9, 4.2, 0.9, 3.4, 0.8, '#36583f'], [2, 4.7, 1.5, 2.7, 0.62, '#456f4b'], [0.5, 3.2, -0.5, 2.2, 0.5, '#36583f'], [1.5, 5.2, -1.2, 3.4, 0.82, '#3d6446'], [2.7, 5.7, -0.5, 3.1, 0.7, '#4f7a50'], [1.9, 6.2, 0.4, 3.6, 0.9, '#4a744c'], [3.3, 7, 0, 3.4, 0.72, '#5d8d5a'], [4.3, 6.4, 0.8, 2.5, 0.5, '#456f4b']] as const)
-    .map(([x, y, z, long, r, c]) => part(loft([[x - 0.25, y - 0.15, r * 0.45, z], [x + long * 0.2, y + 0.1, r, z, 1.25], [x + long * 0.45, y + 0.42, r * 0.72, z * 1.1, 1.2], [x + long * 0.8, y + 0.55, 0.04, z * 1.2]], 7), c, { jitter: 0.12, id: x + z, vary: 0.22 })),
+    .map(([x, y, z, long, r, c]) => part(loft([[x - 0.25, y - 0.15, r * 0.45, z], [x + long * 0.2, y + 0.1, r, z, 1.25], [x + long * 0.45, y + 0.42, r * 0.72, z * 1.1, 1.2], [x + long * 0.8, y + 0.55, 0.04, z * 1.2]], 6), c, { jitter: 0.12, id: x + z, vary: 0.22 })),
 ];
 
 const GRANITE = ['#9c9a98', '#8c8b8c', '#aaa7a2'], LICHEN = ['#c9c9a4', '#b9c0a0', '#d0b86c'];
@@ -156,9 +157,9 @@ const granite = (stack = false): Part[] => stack ? [
 
 /** Rowan: a small, light tree with clusters of red berries. 7.5 m. */
 const rowan = (d = 1): Part[] => [
-  tube([[0, -0.8, 0.32], [0.1, 1.6, 0.2], [-0.1, 3.4, 0.15], [0.15, 5.6, 0.05]], '#8c8078', 6), tube([[0, 2.2, 0.1], [1, 3.6, 0.05, 0.5], [1.4, 4.4, 0.02, 0.7]], '#8c8078', 4), tube([[0, 2.6, 0.1], [-1, 3.8, 0.04, -0.5]], '#8c8078', 4),
+  tube([[0, -0.8, 0.32], [0.1, 1.6, 0.2], [-0.1, 3.4, 0.15], [0.15, 5.6, 0.05]], '#8c8078', 5), tube([[0, 2.2, 0.1], [1.4, 4.4, 0.03, 0.7]], '#8c8078', 3), tube([[0, 2.6, 0.1], [-1, 3.8, 0.04, -0.5]], '#8c8078', 3),
   ...([[1.1, 4.3, 0.6, 1.35, 1.1, '#5f8a3d'], [-1, 4.3, -0.4, 1.35, 1.15, '#688f42'], [0.1, 4.6, -1.1, 1.2, 1, '#5f8a3d'], [-0.2, 4.4, 1.1, 1.25, 1, '#6d9645'], [0.1, 6, 0, 1.45, 1.35, '#7fa64e']] as const).map(([x, y, z, wide, tall, c]) => leaves([x, y, z], wide, tall, c, d)),
-  ...round(d ? 24 : 8, (a, i) => { const y = 3.7 + (i % 5) * 0.68, r = [2.0, 2.25, 1.75, 1.45, 1.2][i % 5]; return part(new THREE.OctahedronGeometry(d ? 0.27 : 0.36), i % 3 ? '#d8402c' : '#ea6234', { at: [cos(a * 7) * r, y, sin(a * 7) * r], scale: [1.15, 0.8, 1.15] }); }),
+  ...round(d ? 16 : 8, (a, i) => { const y = 3.7 + (i % 5) * 0.68, r = [2.0, 2.25, 1.75, 1.45, 1.2][i % 5]; return part(new THREE.OctahedronGeometry(d ? 0.31 : 0.36), i % 3 ? '#d8402c' : '#ea6234', { at: [cos(a * 7) * r, y, sin(a * 7) * r], scale: [1.15, 0.8, 1.15] }); }),
 ];
 
 /*
@@ -199,10 +200,10 @@ const MODELS: Record<PlantKind, { near: Part[]; mid?: Part[]; far?: Part[] }> = 
   },
   oak: {
     near: [
-      part(loft([[0, -2, 2.2], [0, 1.5, 1.5], [0.2, 4, 1.2], [0.4, 6.4, 1]], 8), '#7a5a46'),
-      ...OAK.map((a, i) => part(loft([[0.4, 4.8 + (i % 2), 0.65], [0.4 + Math.cos(a) * 4.6, 9.5 + (i % 3), 0.3, Math.sin(a) * 4.6]], 5), '#75553f')),
-      part(new THREE.IcosahedronGeometry(1, 2), '#5f8f3f', { jitter: 0.06, vary: 0.17, scale: [5.4, 3.9, 5.4], at: [0.4, 13, 0] }),
-      ...OAK.map((a, i) => part(new THREE.IcosahedronGeometry(1, 1), ['#6b9a45', '#578639', '#73a34c'][i % 3], { jitter: 0.07, id: i, vary: 0.17, scale: [3.7, 2.7, 3.7], at: [0.4 + Math.cos(a) * 5.2, 10.4 + (i % 3) * 0.7, Math.sin(a) * 5.2] })),
+      tube([[0, -2, 2.2], [0, 1.5, 1.5], [0.2, 4, 1.2], [0.4, 6.4, 1]], '#7a5a46', 7),
+      ...OAK.map((a, i) => tube([[0.4, 4.8 + (i % 2), 0.65], [0.4 + cos(a) * 4.6, 9.5 + (i % 3), 0.3, sin(a) * 4.6]], '#75553f', 4)),
+      part(new THREE.IcosahedronGeometry(1, 1), '#5f8f3f', { jitter: 0.06, vary: 0.17, scale: [5.7, 4, 5.7], at: [0.4, 13, 0] }),
+      ...OAK.map((a, i) => part(new THREE.IcosahedronGeometry(1, 1), ['#6b9a45', '#578639', '#73a34c'][i % 3], { jitter: 0.07, id: i, vary: 0.17, scale: [3.7, 2.7, 3.7], at: [0.4 + cos(a) * 5.2, 10.4 + (i % 3) * 0.7, sin(a) * 5.2] })),
     ],
     far: [post(1, 1.8, 8, '#7a5a46', [0, 3.5, 0]), part(new THREE.IcosahedronGeometry(1, 1), '#639141', { jitter: 0.09, vary: 0.17, scale: [8.4, 4.6, 8.4], at: [0.4, 12.2, 0] })],
   },
