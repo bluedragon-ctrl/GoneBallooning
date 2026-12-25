@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { CFG } from '../config';
-import { BIOMES, SITES } from '../data/biomes';
+import { BIOMES, FLOWER_FIELDS, SITES } from '../data/biomes';
+import type { FlowerField } from '../sim/flowers';
 import type { Land } from '../sim/land';
 import { mix, smooth } from '../sim/math';
 import type { CellRandom } from '../sim/random';
@@ -41,6 +42,20 @@ export function terrainGeometry({ position, normal, color }: Ground): THREE.Buff
   return geometry;
 }
 
+let blossom = 0;
+/** The flower field at a place, if any; sets blossom to how much of its colour shows. */
+function flowerTint(land: Land, x: number, z: number): FlowerField | null {
+  let best: FlowerField | null = null;
+  blossom = 0;
+  for (const f of land.flowers.around(x, z)) {
+    const k = land.flowers.strength(f, x, z) * FLOWER_FIELDS.tint;
+    if (k <= blossom) continue;
+    blossom = k;
+    best = f;
+  }
+  return best;
+}
+
 /** Terrain of one chunk, in chunk coordinates. lod 0 is the finest. */
 export function terrain(land: Land, cells: CellRandom, cx: number, cz: number, lod: number): Terrain {
   const S = CFG.world.chunk, GRID = CFG.world.grid;
@@ -53,7 +68,7 @@ export function terrain(land: Land, cells: CellRandom, cx: number, cz: number, l
     const gi = cx * GRID + a * step, gj = cz * GRID + b * step, v = b * N + a, i = v * 3;
     const sideX = a === 0 || a === n, sideZ = b === 0 || b === n;
     const lx = a * step * u + (sideX ? 0 : (cells.cell(gi, gj, 0) - 0.5) * u * 0.6), lz = b * step * u + (sideZ ? 0 : (cells.cell(gi, gj, 1) - 0.5) * u * 0.6);
-    const x = cx * S + lx, z = cz * S + lz, l = land.at(x, z);
+    const x = cx * S + lx, z = cz * S + lz, field = flowerTint(land, x, z), l = land.at(x, z);
     P[i] = lx;
     P[i + 1] = apart(l.h, lod);
     P[i + 2] = lz;
@@ -68,6 +83,7 @@ export function terrain(land: Land, cells: CellRandom, cx: number, cz: number, l
       c.g += t.g * w;
       c.b += t.b * w;
     }
+    if (field && l.h > 1.3) c.lerp(t.set(field.colors[0]), blossom);
     let covered = 0;
     siteGround.forEach((g, k) => {
       if (!g || !l.site[k]) return;

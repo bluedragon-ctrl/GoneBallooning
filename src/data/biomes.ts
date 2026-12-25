@@ -1,5 +1,7 @@
+import { HERDS, type HerdKind } from './animals';
+
 export type PlantKind =
-  | 'pine' | 'snowpine' | 'leafy' | 'acacia' | 'shrub' | 'dead' | 'reed' | 'tuft' | 'bloom' | 'rock';
+  | 'oak' | 'birch' | 'pine' | 'snowpine' | 'leafy' | 'acacia' | 'shrub' | 'dead' | 'reed' | 'tuft' | 'bloom' | 'rock';
 
 /** Outline of the solid plants at size 1, as in render/plantModels.ts. Branches slow the balloon, trunks and rocks stop it. */
 export interface PlantShape {
@@ -16,6 +18,8 @@ export interface PlantShape {
 export const PLANT_SHAPES: Partial<Record<PlantKind, PlantShape>> = {
   pine: { top: 6.95, wide: 2.1, from: 1.25, trunk: 0.3, pointed: true },
   snowpine: { top: 6.95, wide: 2.1, from: 1.25, trunk: 0.3, pointed: true },
+  oak: { top: 16.9, wide: 8.6, from: 7.6, trunk: 1.7 },
+  birch: { top: 9.7, wide: 1.7, from: 4.4, trunk: 0.28 },
   leafy: { top: 5.9, wide: 1.9, from: 2, trunk: 0.25 },
   acacia: { top: 4.8, wide: 2.4, from: 2.9, trunk: 0.22 },
   dead: { top: 4.6, wide: 1, from: 1.8, trunk: 0.2 },
@@ -29,6 +33,8 @@ export interface PlantEntry {
   count: number;
   size: readonly [number, number];
   tints?: readonly string[];
+  /** Grows only in groves: small patches where it stands close together. */
+  grove?: boolean;
 }
 
 export interface Cover {
@@ -36,8 +42,8 @@ export interface Cover {
   big: readonly PlantEntry[];
   /** Grass and flowers: drawn close by only. At most TRIES_SMALL in total. */
   small: readonly PlantEntry[];
-  /** Species ids of a typical herd, see animals.ts. */
-  herd: readonly string[];
+  /** Which herds live here, by chance; see animals.ts. */
+  herds: readonly HerdKind[];
 }
 
 export interface Biome extends Cover {
@@ -58,50 +64,65 @@ const p = (kind: PlantKind, count: number, min: number, max: number, tints?: rea
 export const BIOMES: readonly Biome[] = [
   {
     name: 'Meadow', at: [0.52, 0.42], hill: 9, ground: ['#8fa544', '#6d9440'],
-    big: [p('leafy', 40, 0.8, 1.5, ['#8fae3f', '#a9b348', '#769c3c']), p('pine', 12, 0.8, 1.3), p('rock', 7, 0.4, 1.8)],
+    big: [p('leafy', 40, 0.8, 1.5, ['#8fae3f', '#a9b348', '#769c3c']), p('pine', 12, 0.8, 1.3), p('rock', 7, 0.4, 1.8), { ...p('birch', 200, 0.7, 1.15), grove: true }, p('oak', 0.4, 0.85, 1.05)],
     small: [p('tuft', 90, 0.6, 1.3, ['#a9bb4e', '#c9b551', '#87a745']), p('bloom', 45, 0.7, 1.2, ['#ffffff', '#ffd84f', '#f08a9a'])],
-    herd: ['buck', 'doe', 'doe', 'fawn'],
+    herds: HERDS.meadow,
   },
   {
     name: 'Autumn wood', at: [0.64, 0.68], hill: 13, ground: ['#a99a43', '#b98a3d'],
     big: [p('leafy', 170, 0.8, 1.6, ['#e2873a', '#d9602f', '#e9b044', '#c94b34', '#a9b348']), p('pine', 14, 0.8, 1.4), p('rock', 6, 0.5, 1.9)],
     small: [p('tuft', 60, 0.6, 1.2, ['#c9a551', '#d08a3e']), p('shrub', 14, 0.5, 1, ['#d9602f', '#b98a3d'])],
-    herd: ['doe', 'buck', 'doe', 'fawn'],
+    herds: HERDS.wood,
   },
   {
     name: 'Pine forest', at: [0.32, 0.7], hill: 18, ground: ['#5f8045', '#4c7044'],
     big: [p('pine', 225, 0.8, 1.7), p('leafy', 8, 0.8, 1.2, ['#8fa544']), p('rock', 10, 0.5, 2.2)],
     small: [p('tuft', 50, 0.6, 1.2, ['#6f9148', '#87a745']), p('shrub', 18, 0.5, 1, ['#4f7a45', '#6b8f45'])],
-    herd: ['buck', 'doe', 'fawn'],
+    herds: HERDS.wood,
   },
   {
     name: 'Heath', at: [0.33, 0.3], hill: 16, ground: ['#96708a', '#87855a'],
     big: [p('shrub', 60, 0.8, 1.7, ['#a8688f', '#8f5a86', '#7b8450']), p('rock', 22, 0.5, 2.5), p('pine', 5, 0.6, 1)],
     small: [p('shrub', 70, 0.35, 0.8, ['#b878a0', '#9a6190', '#8a9058']), p('tuft', 40, 0.6, 1.1, ['#b5a566'])],
-    herd: ['doe', 'buck', 'doe'],
+    herds: HERDS.wood,
   },
   {
     name: 'Dry steppe', at: [0.82, 0.26], hill: 7, ground: ['#d3ae58', '#c99a4d'],
     big: [p('acacia', 15, 0.9, 1.7, ['#8d9a42', '#a5a048']), p('shrub', 22, 0.6, 1.3, ['#a99245', '#8f8c48']), p('rock', 9, 0.6, 2.6, ['#ffd9b8', '#f4c49c'])],
     small: [p('tuft', 130, 0.8, 1.6, ['#e6c668', '#d9b355', '#c79c49'])],
-    herd: ['antelope', 'antelope', 'antelope', 'antelope'],
+    herds: HERDS.steppe,
   },
   {
     name: 'Snowfield', at: [0.1, 0.5], hill: 12, ground: ['#eef1f2', '#dfe8ee'],
     big: [p('snowpine', 80, 0.7, 1.5), p('dead', 5, 0.7, 1.2), p('rock', 9, 0.5, 2)],
     small: [p('tuft', 14, 0.5, 0.9, ['#c9bd98'])],
-    herd: ['reindeer', 'reindeer', 'reindeer', 'reindeer'],
+    herds: HERDS.snow,
   },
   {
     name: 'Mountains', at: null, hill: 14, ground: ['#7f8a5e', '#8b8672'],
     big: [p('pine', 45, 0.6, 1.2), p('rock', 48, 0.7, 3), p('shrub', 16, 0.5, 1, ['#6b7f4c', '#7d8450']), p('dead', 4, 0.6, 1)],
     small: [p('tuft', 45, 0.5, 1, ['#9aa060', '#aaa070']), p('bloom', 10, 0.6, 1, ['#ffffff', '#b9a5e0'])],
-    herd: ['buck', 'doe', 'doe'],
+    herds: HERDS.wood,
   },
 ];
 
 /** Mountains and the marsh are also placed by the land itself, see sim/land.ts. */
 export const MOUNTAINS = BIOMES.findIndex((b) => !b.at);
+
+/** Fields of flowers in the meadows, at most one per map cell. See sim/flowers.ts. */
+export const FLOWER_FIELDS = {
+  cell: 520,
+  /** Share of the cells in a meadow that hold one. */
+  share: 0.6,
+  radius: [34, 78],
+  /** Flowers on a square metre at the thickest places, and how large. */
+  per: 0.5,
+  size: [0.9, 1.6],
+  /** How much of the flowers' colour shows in the ground, so that a field is seen from afar. */
+  tint: 0.34,
+  /** One of these for each field: poppies, cornflowers, daisies, buttercups. */
+  colors: [['#e2574c', '#d94a3f', '#ea6a55'], ['#5f74d6', '#7d86d8', '#4f66c8'], ['#f6f1e4', '#fbf8ee', '#f4e6a8'], ['#f4c64a', '#f7d565', '#eab63c']],
+} as const;
 
 /** Small biomes are dropped into the large ones, at most one per map cell of this size. */
 export const SITE_CELL = 900;
@@ -134,7 +155,7 @@ export const SITES: readonly Site[] = [
     cover: {
       big: [p('dead', 16, 0.7, 1.4), p('shrub', 16, 0.6, 1.2, ['#6f7f45', '#7d8a48'])],
       small: [p('reed', 230, 0.7, 1.4, ['#9aa04e', '#b59b55', '#7f9148'])],
-      herd: ['crane', 'crane', 'crane'],
+      herds: HERDS.marsh,
     },
   },
 ];

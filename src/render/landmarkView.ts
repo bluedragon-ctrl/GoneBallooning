@@ -2,11 +2,11 @@ import * as THREE from 'three';
 import { CFG } from '../config';
 import { landmarkKind } from '../data/landmarks';
 import type { Landmark } from '../sim/landmarks';
-import { mix, turn } from '../sim/math';
+import { mix, smooth, turn } from '../sim/math';
 import type { Simulation } from '../sim/simulation';
 import { Refresh, type Frame } from './frame';
-import { merge, part } from './geometry';
-import { LANDMARK_GEOMETRY, sailGeometry } from './landmarkModels';
+import { glowShells, merge, part } from './geometry';
+import { blocksGeometry, chalkGeometry, LANDMARK_GEOMETRY, sailGeometry, wheelGeometry } from './landmarkModels';
 import { material } from './stage';
 
 interface Shown {
@@ -17,16 +17,26 @@ interface Shown {
   cap?: THREE.Group;
   flame?: THREE.Mesh;
   glow?: THREE.Mesh;
+  wheel?: THREE.Mesh;
+  /** Shining parts, and the light around them. */
+  shine?: THREE.Mesh;
+  light?: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
+  chalk?: THREE.Mesh;
 }
+
+/** A mill wheel turns this fast, radians per second. */
+const WHEEL = 0.45;
 
 /** Draws landmarks as far as the land is drawn. Sails show the wind at their height. */
 export class LandmarkView {
   private readonly shown = new Map<string, Shown>();
+  /** Wheels and shining parts, made once for each kind. */
+  private readonly extras = new Map<string, THREE.BufferGeometry>();
+  private readonly shineMaterial = new THREE.MeshBasicMaterial({ vertexColors: true });
   private readonly sails = new Map<number, THREE.BufferGeometry>();
   private readonly flameGeometry = merge([part(new THREE.ConeGeometry(1.35, 4.2, 6).translate(0, 2.1, 0), '#ff9d2e', { vary: 0.2 }), part(new THREE.ConeGeometry(0.8, 2.6, 5).translate(0.6, 1.3, 0.5), '#ffd95e', { vary: 0.2 })]);
   private readonly flameMaterial = new THREE.MeshBasicMaterial({ vertexColors: true });
-  /** Shells one inside another, so that the light fades outwards. */
-  private readonly glowGeometry = merge([0.22, 0.4, 0.6, 0.8, 1].map((r) => part(new THREE.IcosahedronGeometry(r, 2), '#ffffff', { vary: 0 })));
+  private readonly glowGeometry = glowShells();
   private readonly glowMaterial = new THREE.MeshBasicMaterial({ color: '#ff9a3c', transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending });
   private readonly w = { x: 0, y: 0, z: 0 };
   private readonly look = new Refresh(3, 150);
@@ -41,7 +51,8 @@ export class LandmarkView {
     if (this.look.due(f)) this.refresh(f);
     const { sim, w } = this, night = 1 - f.daylight;
     this.glowMaterial.opacity = night * 0.07;
-    for (const { landmark: l, group, sails, cap, flame, glow } of this.shown.values()) {
+    this.shineMaterial.color.setScalar(mix(1, 0.82, f.daylight));
+    for (const { landmark: l, group, sails, cap, flame, glow, wheel, light, chalk } of this.shown.values()) {
       const kind = landmarkKind(l.kind);
       group.position.set(l.x - f.origin.x, l.y, l.z - f.origin.z);
       if (kind.afloat && !f.calm) {
@@ -54,6 +65,13 @@ export class LandmarkView {
         cap.rotation.y = turn(cap.rotation.y, facing, 1 - Math.exp(-f.gameDt / 8));
         sails.rotation.z -= Math.hypot(w.x, w.z) * 0.13 * f.gameDt;
       }
+      if (wheel) wheel.rotation.z -= WHEEL * f.gameDt;
+      if (light) {
+        light.visible = night > 0.05;
+        light.material.opacity = night * (f.calm ? 0.022 : 0.022 + 0.004 * Math.sin(f.t * 0.7 + l.x));
+      }
+      // far land is drawn with larger facets that may stand above the real ground
+      if (chalk) chalk.position.y = mix(0.3, 3.2, smooth(300, 900, Math.hypot(l.x - f.x, l.z - f.z)));
       if (flame && glow) {
         const flicker = f.calm ? 1 : 0.88 + 0.12 * Math.sin(f.t * 9 + l.x) * Math.sin(f.t * 6.1), size = mix(0.6, 1.15, night);
         flame.scale.set(size, size * flicker, size);
@@ -67,6 +85,8 @@ export class LandmarkView {
     const now = new Map(this.sim.landmarks.around(f.x, f.z, f.reach + CFG.world.chunk).map((l) => [l.id, l]));
     for (const [id, s] of this.shown) if (!now.has(id)) {
       this.scene.remove(s.group);
+      s.chalk?.geometry.dispose();
+      s.light?.material.dispose();
       this.shown.delete(id);
     }
     for (const [id, l] of now) if (!this.shown.has(id)) this.shown.set(id, this.build(l));
@@ -75,7 +95,7 @@ export class LandmarkView {
   private build(landmark: Landmark): Shown {
     const kind = landmarkKind(landmark.kind), group = new THREE.Group(), body = new THREE.Mesh(LANDMARK_GEOMETRY[landmark.kind], material), out: Shown = { landmark, group };
     body.castShadow = body.receiveShadow = true;
-    group.add(body);
+    if (kind.blocks.length) group.add(body);
     group.rotation.order = 'YXZ';
     group.rotation.y = landmark.turn;
     group.scale.x = landmark.stretch;
@@ -99,7 +119,34 @@ export class LandmarkView {
       out.glow.position.y = kind.fire + 2;
       group.add(out.flame, out.glow);
     }
+    if (kind.wheel) {
+      const { x, y, z, radius } = kind.wheel;
+      out.wheel = new THREE.Mesh(this.extra('wheel ' + radius, () => wheelGeometry(radius)), material);
+      out.wheel.castShadow = out.wheel.receiveShadow = true;
+      out.wheel.position.set(x, y, z);
+      group.add(out.wheel);
+    }
+    if (kind.glow) {
+      const { blocks, color, y, radius } = kind.glow;
+      out.shine = new THREE.Mesh(this.extra('glow ' + landmark.kind, () => blocksGeometry(blocks)), this.shineMaterial);
+      out.light = new THREE.Mesh(this.extra('light', () => glowShells(16)), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }));
+      out.light.position.y = y;
+      out.light.scale.set(radius, radius * 0.6, radius);
+      group.add(out.shine, out.light);
+    }
+    if (kind.chalk) {
+      const { land } = this.sim, c = Math.cos(landmark.turn), s = Math.sin(landmark.turn);
+      out.chalk = new THREE.Mesh(chalkGeometry(kind.chalk, (x, z) => land.ground(landmark.x + x * c + z * s, landmark.z - x * s + z * c) - landmark.y), material);
+      out.chalk.receiveShadow = true;
+      group.add(out.chalk);
+    }
     this.scene.add(group);
     return out;
+  }
+
+  private extra(key: string, make: () => THREE.BufferGeometry): THREE.BufferGeometry {
+    let g = this.extras.get(key);
+    if (!g) this.extras.set(key, (g = make()));
+    return g;
   }
 }

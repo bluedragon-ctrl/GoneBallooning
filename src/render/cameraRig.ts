@@ -56,9 +56,9 @@ export class CameraRig {
     if (this.view === 'animals' && !animal) this.setView('balloon');
     const tall = Math.max(1, 1.15 / camera.aspect), c = Math.cos(this.pitch), s = Math.sin(this.pitch), sx = Math.sin(this.yaw), sz = Math.cos(this.yaw);
     if (animal) {
-      const x = mix(animal.px, animal.x, f.alpha), z = mix(animal.pz, animal.z, f.alpha), r = 7 * this.zoom * Math.min(1.5, tall);
-      wantLook.set(x, land.ground(x, z) + 1.55, z);
-      wantEye.set(x + sx * r, wantLook.y + 0.7 + s * 5.5, z + sz * r);
+      const x = mix(animal.px, animal.x, f.alpha), z = mix(animal.pz, animal.z, f.alpha), big = Math.max(1, (animal.species.top ?? 0) / 2.2), r = 7 * big * this.zoom * Math.min(1.5, tall);
+      wantLook.set(x, land.ground(x, z) + 1.55 * big, z);
+      wantEye.set(x + sx * r, wantLook.y + 0.7 + s * 5.5 * big, z + sz * r);
     } else if (this.view === 'basket') {
       wantEye.set(f.x + sx * 0.15, f.y + 1.95, f.z + sz * 0.15);
       wantLook.set(wantEye.x - sx * c * 10, wantEye.y - s * 10, wantEye.z - sz * c * 10);

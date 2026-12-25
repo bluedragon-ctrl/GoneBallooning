@@ -18,5 +18,7 @@ export const SCALE = {
   storey: 4.5,
   /** Smallest and largest grown trees. */
   trees: [4, 12],
+  /** Lone old oaks in the meadows, much larger than anything else that grows. */
+  oak: 17,
   balloon: 14.3,
 } as const;

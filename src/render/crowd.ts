@@ -16,7 +16,7 @@ export class Crowd {
 
   add(model: THREE.Object3D): void {
     model.updateMatrixWorld();
-    model.traverse((o) => {
+    model.traverseVisible((o) => {
       if (!(o instanceof THREE.Mesh)) return;
       let m = this.parts.get(o.geometry);
       if (!m || m.count === m.instanceMatrix.count) m = this.grow(o.geometry, m);

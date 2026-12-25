@@ -1,5 +1,6 @@
 import { BIOMES, MARSH, MOUNTAINS, SITE_CELL, SITES } from '../data/biomes';
 import { GENERATOR as G } from '../data/generator';
+import { Flowers } from './flowers';
 import { clamp, mix, smooth, TAU } from './math';
 import type { Noise } from './noise';
 import type { CellRandom } from './random';
@@ -91,7 +92,10 @@ export class Land {
   private cellJ = NaN;
   private near: PlacedSite[] = [];
 
-  constructor(readonly noise: Noise, private readonly cells: CellRandom) {
+  readonly flowers: Flowers;
+
+  constructor(readonly noise: Noise, private readonly cells: CellRandom, flowers: CellRandom = cells) {
+    this.flowers = new Flowers(this, flowers);
     const a = cells.cell(0, 0, 5) * TAU;
     this.acrossX = Math.cos(a);
     this.acrossZ = Math.sin(a);

@@ -3,6 +3,7 @@
  * node scripts/survey-land.mjs <folder for maps> [seed ...]
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { deflateSync } from 'node:zlib';
 import { createServer } from 'vite';
@@ -11,7 +12,7 @@ const [folder, ...given] = process.argv.slice(2);
 const seeds = given.length ? given : ['1', '2', '3', '4', '5', '6', '7', '8'];
 const SIZE = 40000, STEP = 50, N = SIZE / STEP, VIEW = 2500;
 
-const vite = await createServer({ server: { middlewareMode: true, hmr: false, ws: false }, appType: 'custom', logLevel: 'error' });
+const vite = await createServer({ server: { middlewareMode: true, hmr: false, ws: false }, appType: 'custom', logLevel: 'error', optimizeDeps: { noDiscovery: true }, cacheDir: join(tmpdir(), 'gone-ballooning-survey') }); // a cache of its own, so that a running dev server keeps its own
 const load = (path) => vite.ssrLoadModule(path);
 const { BIOMES, SITES } = await load('/src/data/biomes.ts');
 const { Land, strongest } = await load('/src/sim/land.ts');

@@ -6,6 +6,8 @@ import { Stream } from '../sim/random';
 import type { Simulation } from '../sim/simulation';
 import { AnimalView } from './animalView';
 import { BalloonView } from './balloonView';
+import { BirdView } from './birdView';
+import { ButterflyView } from './butterflyView';
 import { CameraRig } from './cameraRig';
 import { CampView } from './campView';
 import { Chunks } from './chunks';
@@ -35,6 +37,8 @@ export class WorldView {
   private readonly soarers: Soarers;
   private readonly camps: CampView;
   private readonly landmarks: LandmarkView;
+  private readonly butterflies: ButterflyView;
+  private readonly birds: BirdView;
   private readonly sway: Sway;
   private readonly waterBase = new THREE.Color('#4fa3a8');
   private readonly frame: Frame;
@@ -56,6 +60,8 @@ export class WorldView {
     this.soarers = new Soarers(scene, sim);
     this.camps = new CampView(scene, sim);
     this.landmarks = new LandmarkView(scene, sim);
+    this.butterflies = new ButterflyView(scene, sim);
+    this.birds = new BirdView(scene, sim);
     this.sway = new Sway(sim);
     this.rig = new CameraRig(camera, sim);
     this.frame = { dt: 0, t: 0, gameDt: 0, alpha: 1, x: b.x, y: b.y, z: b.z, dx: 0, dz: 0, origin: this.origin, daylight: 1, reach, calm };
@@ -119,6 +125,8 @@ export class WorldView {
     this.soarers.update(f);
     this.camps.update(f, sky);
     this.landmarks.update(f);
+    this.butterflies.update(f);
+    this.birds.update(f);
     rig.update(f);
     this.balloon.pilot.visible = rig.view !== 'basket';
     sky.follow(stage.camera);

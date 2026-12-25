@@ -1,10 +1,11 @@
 import { CFG } from '../config';
-import { SPECIES, type Species } from '../data/animals';
+import { GIANTS, SPECIES, within, type GiantKind, type HerdKind, type Species } from '../data/animals';
 import { BIOMES, SITES } from '../data/biomes';
 import type { Balloon } from './flight';
 import { strongest, type Land } from './land';
+import { landmarkKind } from '../data/landmarks';
 import type { Landmarks } from './landmarks';
-import { TAU, turn } from './math';
+import { cellsWithin, clamp, TAU, turn } from './math';
 import type { Plants } from './plants';
 import type { Rng, Stream } from './random';
 
@@ -31,13 +32,41 @@ export interface Animal {
 
 export interface Herd {
   all: Animal[];
+  /** They stay inside this circle: a flock in its pen. */
+  pen?: { x: number; z: number; r: number };
+  giant?: GiantKind;
 }
+
+/** What decides who is about. */
+export interface Moment {
+  hour: number;
+  /** Lost sunlight, 0 to 1, see WeatherState. */
+  dark: number;
+}
+
+/** Picks a herd by chance among those that are about at this hour. */
+export function pickHerd(kinds: readonly HerdKind[], hour: number, r: Rng): string[] {
+  const about = kinds.filter((k) => !k.hours || within(k.hours, hour));
+  let q = r() * about.reduce((sum, k) => sum + k.share, 0);
+  const kind = about.find((k) => (q -= k.share) <= 0) ?? about[about.length - 1];
+  return kind.of.flatMap(([id, least, most]) => Array<string>(least + Math.floor(r() * (most - least + 1))).fill(id));
+}
+
+function newAnimal(id: string, x: number, z: number, i: number, r: Rng): Animal {
+  const dir = r() * TAU;
+  return { id, species: SPECIES[id], x, z, dir, px: x, pz: z, pdir: dir, turnTo: dir, state: i % 3 === 0 ? 'look' : 'graze', left: 2 + r() * 6, speed: 0, stride: r() * 6 };
+}
+
+const about = (k: GiantKind, now: Moment) => within(k.hours, now.hour) && (!k.clear || now.dark < 0.3);
 
 /** Herds appear near the balloon and vanish behind it. */
 export class Wildlife {
   readonly herds = new Set<Herd>();
   /** Chunks already looked at; null where no herd lives. */
   private readonly cells = new Map<string, Herd | null>();
+  private readonly pens = new Map<string, Herd>();
+  /** The same for giants: null where none is about now, 'none' where none ever is. */
+  private readonly giants = new Map<string, Herd | null | 'none'>();
 
   constructor(
     private readonly land: Land,
@@ -48,33 +77,31 @@ export class Wildlife {
   ) {}
 
   get trackedCells(): number {
-    return this.cells.size;
+    return this.cells.size + this.giants.size;
   }
 
   add(x: number, z: number, ids: readonly string[], r: Rng): Herd {
     const herd: Herd = { all: [] };
     ids.forEach((id, i) => {
-      const species = SPECIES[id], a = i * 2.4, d = 3 + i * 1.6, ax = x + Math.cos(a) * d, az = z + Math.sin(a) * d;
+      const species = SPECIES[id], a = i * 2.4, d = 3 + i * (species.size < 0.7 || species.body === 'hare' ? 1.1 : 1.6), ax = x + Math.cos(a) * d, az = z + Math.sin(a) * d;
       if (this.land.ground(ax, az) < Math.min(0.6, species.lowest) || this.landmarks.covers(ax, az, undefined, 3)) return;
-      const dir = r() * TAU;
-      herd.all.push({
-        id, species, x: ax, z: az, dir, px: ax, pz: az, pdir: dir, turnTo: dir,
-        state: i % 3 === 0 ? 'look' : 'graze', left: 2 + r() * 6, speed: 0, stride: r() * 6,
-      });
+      herd.all.push(newAnimal(id, ax, az, i, r));
     });
     if (herd.all.length) this.herds.add(herd);
     return herd;
   }
 
   /** Adds and removes herds. Cheap, but does not need to run every step. */
-  populate(b: Balloon): void {
+  populate(b: Balloon, now: Moment): void {
     const S = CFG.world.chunk, { appear, vanish, herdChance } = CFG.animals;
     const far = (x: number, z: number) => Math.hypot(x - b.x, z - b.z);
-    for (const h of this.herds) if (far(h.all[0].x, h.all[0].z) > vanish) this.herds.delete(h);
+    this.populateGiants(b, now);
+    for (const h of this.herds) if (!h.giant && far(h.all[0].x, h.all[0].z) > vanish) this.herds.delete(h);
     for (const [key, h] of this.cells) {
       const [i, j] = key.split(',').map(Number);
       if (far((i + 0.5) * S, (j + 0.5) * S) > vanish && !(h && this.herds.has(h))) this.cells.delete(key);
     }
+    this.populatePens(b);
     const c0 = Math.floor(b.x / S), c1 = Math.floor(b.z / S), R = Math.ceil(appear / S);
     for (let i = c0 - R; i <= c0 + R; i++) for (let j = c1 - R; j <= c1 + R; j++) {
       const key = i + ',' + j;
@@ -84,15 +111,116 @@ export class Wildlife {
       if (r() > herdChance) continue;
       const x = (i + 0.2 + r() * 0.6) * S, z = (j + 0.2 + r() * 0.6) * S, l = this.land.at(x, z);
       if (l.h < 0.2 || l.h > 60) continue;
-      let cover = BIOMES[strongest(l.biome)].herd;
-      SITES.forEach((s, k) => { if (s.cover && l.site[k] > s.nameFrom) cover = s.cover.herd; });
-      const herd = this.add(x, z, cover, r);
+      let kinds = BIOMES[strongest(l.biome)].herds;
+      SITES.forEach((s, k) => { if (s.cover && l.site[k] > s.nameFrom) kinds = s.cover.herds; });
+      const herd = this.add(x, z, pickHerd(kinds, now.hour, r), r);
       if (herd.all.length) this.cells.set(key, herd);
     }
   }
 
+  /** Flocks in the pens of landmarks near the balloon. */
+  private populatePens(b: Balloon): void {
+    const { appear } = CFG.animals;
+    for (const l of this.landmarks.around(b.x, b.z, appear)) {
+      const { pen } = landmarkKind(l.kind), key = 'pen ' + l.id;
+      if (!pen || this.pens.has(key)) continue;
+      const c = Math.cos(l.turn), s = Math.sin(l.turn), x = l.x + pen.x * c + pen.z * s, z = l.z - pen.x * s + pen.z * c;
+      const r = this.stream.rngAt(Math.round(l.x), Math.round(l.z), 1), herd: Herd = { all: [], pen: { x, z, r: pen.r } };
+      pen.flock.forEach((id, i) => {
+        const a = i * 2.4 + r(), d = pen.r * 0.85 * Math.sqrt((i + 0.5) / pen.flock.length);
+        herd.all.push(newAnimal(id, x + Math.cos(a) * d, z + Math.sin(a) * d, i, r));
+      });
+      this.herds.add(herd);
+      this.pens.set(key, herd);
+    }
+    for (const [key, h] of this.pens) if (!this.herds.has(h)) this.pens.delete(key);
+  }
+
+  private populateGiants(b: Balloon, now: Moment): void {
+    const { cell: S, appear, vanish } = CFG.animals.giants, far = (p: { x: number; z: number }) => Math.hypot(p.x - b.x, p.z - b.z);
+    for (const h of this.herds) if (h.giant) {
+      const d = far(h.all[0]);
+      // when their time is over they go, but never before the player's eyes
+      if (d > vanish || (d > 0.6 * appear && !about(h.giant, now))) this.herds.delete(h);
+    }
+    for (const [key, h] of this.giants) {
+      const [i, j] = key.split(',').map(Number);
+      if (h && h !== 'none' && !this.herds.has(h)) this.giants.set(key, null);
+      if (Math.max(Math.abs((i + 0.5) * S - b.x), Math.abs((j + 0.5) * S - b.z)) > S / 2 + vanish) this.giants.delete(key);
+    }
+    for (const [i, j] of cellsWithin(b.x, b.z, appear, S)) GIANTS.forEach((kind, n) => {
+      const key = i + ',' + j + ',' + n;
+      if (this.giants.get(key) || !about(kind, now)) return;
+      const spot = this.giantIn(i, j, n);
+      if (!spot) return this.giants.set(key, 'none');
+      if (far(spot) > appear) return;
+      const herd: Herd = { all: [newAnimal(kind.id, spot.x, spot.z, 1, this.stream.rngAt(i, j, 20 + n))], giant: kind };
+      this.herds.add(herd);
+      this.giants.set(key, herd);
+    });
+  }
+
+  /** Where the giant of this kind lives in a map cell, if there is one: level, open ground in its own biome. */
+  giantIn(i: number, j: number, n: number): { x: number; z: number } | null {
+    const { cell: S, share } = CFG.animals.giants, r = this.stream.rngAt(i, j, 10 + n), kind = GIANTS[n], { room = 1, lowest } = SPECIES[kind.id];
+    if (r() > share) return null;
+    for (let t = 0; t < 16; t++) {
+      const x = (i + r()) * S, z = (j + r()) * S;
+      if (this.land.nameAt(x, z) !== kind.home || this.landmarks.covers(x, z, undefined, room + 6)) continue;
+      const around = Array.from({ length: 6 }, (_, k) => this.land.ground(x + Math.cos((k / 6) * TAU) * (room + 1), z + Math.sin((k / 6) * TAU) * (room + 1)));
+      if (Math.min(...around) < lowest + 1 || Math.max(...around) > 45 || Math.max(...around) - Math.min(...around) > 2.5 || !this.free(x, z, room + 1)) continue;
+      return { x, z };
+    }
+    return null;
+  }
+
   step(b: Balloon, dt: number): void {
-    for (const h of this.herds) for (const a of h.all) this.stepAnimal(a, b, dt);
+    for (const h of this.herds) {
+      if (!h.pen && h.all[0].species.gallops && h.all[0].state !== 'run' && this.motion() < dt / 40) {
+        const dir = this.motion() * TAU, left = 5 + this.motion() * 5;
+        for (const a of h.all) Object.assign(a, { state: 'run', turnTo: dir + (this.motion() - 0.5) * 0.3, left: left + this.motion() });
+      }
+      for (const a of h.all) {
+        if (h.giant) this.stepGiant(a, h.giant, b, dt);
+        else this.stepAnimal(a, h, b, dt);
+      }
+    }
+  }
+
+  /** Giants rest until the balloon comes near, then wander about. They let it come close, and push it gently aside. */
+  private stepGiant(a: Animal, kind: GiantKind, b: Balloon, dt: number): void {
+    const { motion, land } = this, { room = 1, top = 1, walk, lowest } = a.species, dx = b.x - a.x, dz = b.z - a.z, d = Math.hypot(dx, dz);
+    if (d > kind.wakes * 1.6) a.state = 'graze';
+    else if (d < kind.wakes && (a.left -= dt) < 0) {
+      a.state = a.state === 'walk' ? 'look' : 'walk';
+      a.left = a.state === 'walk' ? 14 + motion() * 14 : 5 + motion() * 6;
+      a.turnTo = a.dir + (motion() - 0.5) * 1.6;
+    }
+    a.speed += ((a.state === 'walk' ? walk : 0) - a.speed) * Math.min(1, dt);
+    if (a.speed > 0.03) {
+      const reach = room + 3, x = a.x + Math.cos(a.dir) * reach, z = a.z - Math.sin(a.dir) * reach;
+      const shut = land.ground(x, z) < lowest || Math.abs(land.ground(x, z) - land.ground(a.x, a.z)) > 3 || Math.hypot(x - b.x, z - b.z) < 5 || this.landmarks.covers(x, z, undefined, room * 0.7) || !this.free(x, z, room * 0.6);
+      if (shut) a.turnTo = a.dir + 1.2;
+      a.dir = turn(a.dir, a.turnTo, Math.min(1, dt * 0.35));
+      if (!shut) {
+        a.x += Math.cos(a.dir) * a.speed * dt;
+        a.z -= Math.sin(a.dir) * a.speed * dt;
+      }
+      a.stride += dt * a.speed * (1.6 / Math.sqrt(room));
+    }
+    const near = room + 1.2 + 3 * clamp((land.ground(a.x, a.z) + top - b.y - 3) / 4, 0, 1); // the envelope is wider than the basket
+    if (d < near && b.y < land.ground(a.x, a.z) + top) {
+      const k = Math.min(near - d, 2.5 * dt), nx = d > 0.01 ? dx / d : 1, nz = d > 0.01 ? dz / d : 0, into = Math.min(0, b.vx * nx + b.vz * nz);
+      b.x += nx * k;
+      b.z += nz * k;
+      b.vx -= nx * into;
+      b.vz -= nz * into;
+    }
+  }
+
+  private free(x: number, z: number, room: number): boolean {
+    const S = CFG.world.chunk;
+    return cellsWithin(x, z, room, S).every(([i, j]) => this.plants.solidsOf(i, j).every((q) => Math.hypot(q.x - x, q.z - z) > q.r + room));
   }
 
   /** Remembers where everyone is, before the next step moves them. */
@@ -104,7 +232,7 @@ export class Wildlife {
     }
   }
 
-  private stepAnimal(a: Animal, b: Balloon, dt: number): void {
+  private stepAnimal(a: Animal, { pen }: Herd, b: Balloon, dt: number): void {
     const { land, motion } = this, dx = a.x - b.x, dz = a.z - b.z;
     if (Math.hypot(dx, dz) < 16 && b.y - land.surface(a.x, a.z) < 9) {
       if (a.state !== 'run') {
@@ -123,10 +251,12 @@ export class Wildlife {
     if (a.speed <= 0.05) return;
 
     const ax = a.x + Math.cos(a.dir) * 4, az = a.z - Math.sin(a.dir) * 4;
-    if (this.blocked(ax, az, a.species.lowest)) a.turnTo = a.dir + 1.3;
+    if (pen) {
+      if (Math.hypot(ax - pen.x, az - pen.z) > pen.r + 1) a.turnTo = Math.atan2(a.z - pen.z, pen.x - a.x);
+    } else if (this.blocked(ax, az, a.species.lowest)) a.turnTo = a.dir + 1.3;
     a.dir = turn(a.dir, a.turnTo, Math.min(1, dt * 2.6));
     const nx = a.x + Math.cos(a.dir) * a.speed * dt, nz = a.z - Math.sin(a.dir) * a.speed * dt;
-    if (land.ground(nx, nz) > a.species.lowest - 0.4) {
+    if (pen ? Math.hypot(nx - pen.x, nz - pen.z) < pen.r : land.ground(nx, nz) > a.species.lowest - 0.4) {
       a.x = nx;
       a.z = nz;
     }
