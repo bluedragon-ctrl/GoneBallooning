@@ -103,7 +103,7 @@ export function stepFlight(b: Balloon, input: FlightInput, wind: Air, ground: Gr
   if (b.hovering) b.heat += (levelHeat(b.y, wind.y) - b.heat) * Math.min(1, dt);
   b.vy += ((b.heat - neutralHeat(b.y)) * F.lift - (b.vy - wind.y) * F.climbDrag) * dt;
 
-  const height = ground.height(b.x, b.z), things = b.y < Math.max(0, height) + CLEAR ? ground.obstacles : undefined;
+  const height = ground.height(b.x, b.z), things = b.y < Math.max(0, height) + CLEAR || ground.obstacles?.tall(b) ? ground.obstacles : undefined;
   const touching = b.vy <= 0.3 && b.y <= floorAt(b, height, things) + 0.15 || b.anchored;
   b.floating = touching && !b.anchored && height < WADE && b.y < 1;
   b.landed = touching && !b.floating;
@@ -155,7 +155,7 @@ export function stepFlight(b: Balloon, input: FlightInput, wind: Air, ground: Gr
   }
 }
 
-/** Where the bottom of the basket comes to rest: ground, water or the top of a rock. */
+/** Where the bottom of the basket comes to rest: ground, water, or the top of a rock or landmark. */
 function floorAt(b: Balloon, height: number, things: Obstacles | undefined): number {
   return Math.max(height < WADE ? AFLOAT : Math.max(0, height) + REST, things ? things.rockUnder(b) : -Infinity);
 }

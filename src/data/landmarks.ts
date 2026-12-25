@@ -1,0 +1,301 @@
+import { SCALE } from './scale';
+
+export type Rarity = 'common' | 'rare' | 'legendary';
+
+/**
+ * A piece of a landmark: an upright prism that may narrow and lean. Drawn by render/landmarkModels.ts and solid for the
+ * balloon in sim/obstacles.ts, so both always agree. Lengths in metres; y counts from the landmark's foot.
+ */
+export interface Block {
+  x: number;
+  z: number;
+  y: number;
+  top: number;
+  /** Half its length along x and z at the foot. For round ones the first is the radius. */
+  half: readonly [number, number];
+  color: string;
+  /** Size of the top compared with the foot, along x and z. */
+  taper?: readonly [number, number];
+  /** How far the top is moved sideways from the foot. */
+  lean?: readonly [number, number];
+  turn?: number;
+  /** Number of sides of a round one; left out for a box. */
+  sides?: number;
+  /** How uneven its corners are drawn, as a share of its size. */
+  rough?: number;
+  /** Colours of layers one above another, instead of one colour. */
+  bands?: readonly string[];
+  /** Too thin or light to stop the balloon. */
+  thin?: boolean;
+}
+
+/** A cloud of leaves: slows the balloon but lets it through. */
+export interface Crown {
+  x: number;
+  y: number;
+  z: number;
+  /** Radius sideways and up. */
+  wide: number;
+  tall: number;
+  color: string;
+}
+
+export interface LandmarkKind {
+  name: string;
+  rarity: Rarity;
+  /** Where it stands: names from Land.nameAt(). */
+  home: readonly string[];
+  /** On dry ground, on open water, or across a river with the river along its z axis. */
+  place: 'ground' | 'water' | 'across';
+  /** Room it needs around its middle. */
+  radius: number;
+  /** Greatest difference in height of the ground inside that room. */
+  level: number;
+  /** Prefers high places. */
+  high?: boolean;
+  /** Its ends reach the banks: the height of its road there. It is stretched to fit the river. */
+  road?: number;
+  /** Trees and rocks keep this far from its middle, besides from its blocks. */
+  open: number;
+  blocks: readonly Block[];
+  crowns?: readonly Crown[];
+  /** Sails that turn with the wind around a hub, and their length. */
+  sails?: { y: number; out: number; length: number };
+  /** Height of a lamp that shines at night. */
+  lamp?: number;
+  /** Rocks gently on the water. */
+  afloat?: boolean;
+}
+
+/** Feet reach this far down, so that no gap shows on a slope. */
+const DEEP = -9;
+type Extra = Partial<Block>;
+type Knot = readonly [x: number, y: number, z: number, radius: number];
+
+const round = (x: number, z: number, y: number, top: number, r: number, upper: number, sides: number, color: string, more: Extra = {}): Block =>
+  ({ x, z, y, top, half: [r, r], taper: [upper / r, upper / r], sides, color, ...more });
+const box = (x: number, z: number, y: number, top: number, hx: number, hz: number, color: string, more: Extra = {}): Block =>
+  ({ x, z, y, top, half: [hx, hz], color, ...more });
+/** Round pieces through knots, each higher than the one before. */
+const limb = (knots: readonly Knot[], sides: number, color: string, more: Extra = {}): Block[] =>
+  knots.slice(1).map((b, i) => {
+    const a = knots[i];
+    return round(a[0], a[2], a[1], b[1], a[3], b[3], sides, color, { lean: [b[0] - a[0], b[2] - a[2]], ...more });
+  });
+const ring = <T>(n: number, make: (a: number, i: number) => T): T[] => Array.from({ length: n }, (_, i) => make((i / n) * Math.PI * 2, i));
+const cos = Math.cos, sin = Math.sin;
+
+const STONE = '#a89a8c', OLD = '#8f8479', DARK = '#6f645f', PLASTER = '#f4ecdc', ROOF = '#b5523c', WOOD = '#8a6248', MOSS = '#7f8f52', BONE = '#f6edd8';
+
+const gable = (x: number, z: number, y: number, top: number, hx: number, hz: number, color: string) => box(x, z, y, top, hx, hz, color, { taper: [1, 0.03] });
+
+type Side = 'front' | 'back' | 'left' | 'right';
+/** A thin panel on a wall: front and back look along z, left and right along x. (x, z) is a point on the wall. */
+const panel = (x: number, z: number, y: number, tall: number, half: number, side: Side, color: string) =>
+  box(x, z, y, y + tall, side === 'left' || side === 'right' ? 0.14 : half, side === 'left' || side === 'right' ? half : 0.14, color, { thin: true });
+const door = (x: number, z: number, y: number, side: Side) => panel(x, z, y, SCALE.door, SCALE.doorHalf, side, '#6b4a35');
+const pane = (x: number, z: number, y: number, side: Side, tall = 1.7, half = 0.6) => panel(x, z, y, tall, half, side, '#56647a');
+/** A dwelling with its ridge along x and its door in front. Never lower than SCALE.eaves, or it looks like a shed beside a deer. */
+const house = (x: number, z: number, y: number, hx: number, hz: number, eaves: number = SCALE.eaves): Block[] => [
+  box(x, z, y + DEEP, y + eaves, hx, hz, PLASTER), gable(x, z, y + eaves, y + eaves + hz * 1.05, hx + 0.6, hz + 0.7, ROOF),
+  door(x, z + hz, y, 'front'), ...[-1, 1].flatMap((s) => [pane(x + s * hx * 0.62, z + hz, y + 1.6, 'front'), pane(x + s * hx * 0.5, z - hz, y + 1.6, 'back')]),
+  box(x + hx * 0.55, z - hz * 0.35, y + eaves, y + eaves + hz * 1.05 + 1.2, 0.6, 0.6, STONE),
+];
+
+const windmill: Block[] = [
+  round(0, 0, DEEP, 1.5, 7.2, 7, 8, STONE), round(0, 0, 1.5, 22, 6, 4, 8, PLASTER), round(0, 0, 22, 23, 4.7, 4.7, 8, WOOD), round(0, 0, 23, 28.5, 4.4, 0.6, 8, ROOF),
+  ...house(16, 2, 0, 6, 4.2), door(0, 5.85, 1.5, 'front'), pane(0, 5.1, 10, 'front'), pane(5.1, 0, 7.5, 'right'), pane(-5.1, 0, 12, 'left'), pane(4.5, 0, 15.5, 'right'),
+];
+
+const giantTree: Block[] = [
+  ...limb([[0, DEEP, 0, 9], [0, 10, 0, 5.6], [1.5, 30, 0, 4.6], [0, 60, 0, 3]], 9, '#7d5a47', { rough: 0.07 }),
+  ...ring(6, (a, i) => limb([[cos(a) * 14, DEEP, sin(a) * 14, 3.2], [cos(a) * 9, 1.5, sin(a) * 9, 2.6], [cos(a) * 3.5, 9 + (i % 3), sin(a) * 3.5, 1]], 5, '#75523f')).flat(),
+  ...ring(6, (a, i) => limb([[cos(a) * 2, 28 + (i % 3) * 5, sin(a) * 2, 2.3], [cos(a) * 11, 43 + (i % 2) * 4, sin(a) * 11, 1.7], [cos(a) * 22, 58, sin(a) * 22, 0.8]], 5, '#7d5a47')).flat(),
+];
+const giantCrowns: Crown[] = [
+  { x: 0, y: 73, z: 0, wide: 25, tall: 16, color: '#7fa03c' }, { x: 5, y: 85, z: -4, wide: 14, tall: 9, color: '#94b048' },
+  ...ring(6, (a, i): Crown => ({ x: cos(a) * 24, y: 61 + (i % 3) * 3, z: sin(a) * 24, wide: 15 + (i % 2) * 3, tall: 10 + (i % 2) * 1.5, color: ['#6f9438', '#86a540', '#779a3a'][i % 3] })),
+];
+
+const abbey: Block[] = [
+  box(-8, 0, DEEP, 24, 3, 1.6, STONE, { rough: 0.05 }), box(8, 0, DEEP, 24, 3, 1.6, STONE, { rough: 0.05 }), box(0, 0, 18, 24, 5, 1.5, STONE), box(0, 0, DEEP, 3, 5, 1.4, OLD),
+  box(0, 0, 11, 11.8, 5, 0.6, OLD, { thin: true }), box(0, 0, 3, 18, 0.5, 0.6, OLD, { thin: true }), box(0, 0, 24, 35, 11, 1.5, STONE, { taper: [0.06, 1] }),
+  ...[-1, 1].flatMap((s) => [[8, 15], [17, 13], [26, 14], [35, 8]].map(([z, h], i) => box(s * 9.6, z, DEEP, h, 1.5, 1.8, i % 2 ? OLD : STONE, { rough: 0.06, taper: [0.85, 0.85] }))),
+  box(-9.6, 12.5, 11.5, 13.5, 1.1, 4.5, STONE), box(9.6, 21.5, 11, 13, 1.1, 4.5, OLD), box(-9.6, 21.5, DEEP, 4, 1, 4, OLD), box(9.6, 12.5, DEEP, 5, 1, 4, OLD),
+  box(-14, -1, DEEP, 27, 3.2, 3.2, OLD, { rough: 0.05, taper: [0.92, 0.92] }), box(-14, -1, 27, 31, 2.9, 2.9, OLD, { taper: [0.5, 0.9], lean: [-1.4, 0] }),
+];
+
+const LEAN = 0.17;
+const leaning: Block[] = [
+  round(0, 0, DEEP, 1, 10, 9.5, 12, OLD),
+  ...Array.from({ length: 6 }, (_, i) => {
+    const y = 1 + i * 7.5, top = i === 5 ? 45 : y + 7.5, r = i === 5 ? 5.2 : 6.6;
+    return [
+      round(y * LEAN - 3, 0, y, top, r, r, 12, i % 2 ? '#e9dcc4' : PLASTER, { lean: [(top - y) * LEAN, 0] }),
+      round(y * LEAN - 3, 0, y, y + 1, r + 1, r + 1, 12, STONE, { lean: [LEAN, 0] }),
+    ];
+  }).flat(),
+  round(45 * LEAN - 3, 0, 45, 46.2, 6, 6, 12, STONE, { lean: [1.2 * LEAN, 0] }), round(46.2 * LEAN - 3, 0, 46.2, 53, 5.4, 0.2, 12, ROOF, { lean: [6.8 * LEAN, 0] }),
+  door(-2.6, 6.6, 1, 'front'), ...[1, 2, 3, 4].flatMap((i) => [pane((i * 7.5 + 3) * LEAN - 3, 6.6, i * 7.5 + 3, 'front', 2.2), pane((i * 7.5 + 3) * LEAN - 3, -6.6, i * 7.5 + 3, 'back', 2.2)]),
+];
+
+const lookout: Block[] = [
+  ...[[-1, -1], [-1, 1], [1, -1], [1, 1]].map(([x, z]) => round(x * 5.5, z * 5.5, DEEP, 28, 0.7, 0.5, 5, WOOD, { lean: [-x * 2.6, -z * 2.6] })),
+  ...[4, 12, 20].flatMap((y, i) => {
+    const w = 5 - i * 0.65;
+    return [[0, w], [0, -w], [w, 0], [-w, 0]].map(([x, z]) => box(x, z, y, y + 0.7, x ? 0.3 : w, x ? w : 0.3, '#75523f', { thin: true }));
+  }),
+  ...[-1, 1].flatMap((s) => [0, 1, 2].map((i) => box(-s * (4.6 - i * 0.6), s * (4.8 - i * 0.65), 4.6 + i * 8, 12 + i * 8, 0.3, 0.3, '#75523f', { thin: true, lean: [s * (8.6 - i * 1.3), 0] }))),
+  box(0, 0, 28, 29, 5, 5, WOOD), box(0, 0, 29, 33.5, 3.3, 3.3, '#a87a55'), door(0, 3.3, 29, 'front'), pane(3.3, 0, 30.5, 'right', 1.5, 1.6), pane(-3.3, 0, 30.5, 'left', 1.5, 1.6), pane(0, -3.3, 30.5, 'back', 1.5, 1.6), box(0, 0, 33.5, 39, 4.6, 4.6, '#5f4a3f', { taper: [0.05, 0.05] }), box(0, 0, 38.5, 45, 0.12, 0.12, WOOD, { thin: true }),
+  box(0.95, 0, 42.8, 44.8, 0.95, 0.06, '#d9602f', { thin: true }),
+  ...[-1, 1].flatMap((s) => [box(s * 4.8, 0, 29.9, 30.2, 0.15, 4.9, '#75523f', { thin: true }), box(0, s * 4.8, 29.9, 30.2, 4.9, 0.15, '#75523f', { thin: true })]),
+];
+
+const NEEDLE = ['#8d857f', '#a0968d', '#7f7873'];
+const needles: Block[] = ([[0, 0, 74, 9], [15, 7, 52, 7], [-13, 9, 60, 7.5], [-6, -16, 43, 6.5], [13, -12, 34, 6], [27, 20, 22, 5]] as const).flatMap(([x, z, h, r], i) => [
+  round(x, z, DEEP, h * 0.45, r, r * 0.66, 7, NEEDLE[i % 3], { rough: 0.13, lean: [1.5, i % 2 ? 1 : -1] }),
+  round(x + 1.5, z + (i % 2 ? 1 : -1), h * 0.45, h, r * 0.66, 0.7, 7, NEEDLE[(i + 1) % 3], { rough: 0.13, lean: [i % 2 ? 1.6 : -2, 1] }),
+]);
+
+const circle: Block[] = [
+  ...ring(9, (a, i) => {
+    const tall = i < 4 ? 9.5 : [8, 11, 6, 9, 7][i - 4];
+    return box(cos(a) * 20, sin(a) * 20, DEEP, tall, 1.3, 2.3, i % 2 ? OLD : STONE, { turn: -a, rough: 0.09, taper: [0.8, 0.82], lean: i === 6 ? [1.2, 1.2] : [0, 0] });
+  }),
+  ...[0.5, 2.5].map((k) => {
+    const a = (k / 9) * Math.PI * 2, r = 20 * cos(Math.PI / 9);
+    return box(cos(a) * r, sin(a) * r, 9.5, 11.5, 1.4, 8.6, OLD, { turn: -a, rough: 0.05 });
+  }),
+  box(0, 0, DEEP, 1.3, 2.8, 1.4, DARK, { rough: 0.06 }),
+];
+
+const GREY = '#8c8680', PALE = '#9a938b';
+const giant: Block[] = [
+  round(0, -4, DEEP, 9, 21, 17, 9, GREY, { rough: 0.1 }), box(0, -5, 9, 20, 11, 9, GREY, { rough: 0.05 }),
+  box(0, -7, 20, 41, 9.5, 6.5, PALE, { taper: [1.28, 0.95], lean: [0, 2], rough: 0.05 }), box(0, -5, 41, 44, 12, 6, MOSS, { taper: [0.6, 0.7], rough: 0.05 }),
+  round(0, -3, 43, 47, 4, 4, 7, GREY), round(0, -1.5, 46, 59, 6, 5, 8, PALE, { rough: 0.06, lean: [0, 1.4] }), round(0, -0.2, 59, 62, 5.4, 2.4, 8, MOSS, { rough: 0.08 }),
+  box(0, 5, 49.5, 54, 1.1, 1.3, GREY, { taper: [0.7, 0.4] }), box(0, 4.4, 54, 55.4, 4.3, 1, GREY),
+  ...[-1, 1].flatMap((s) => [
+    box(s * 6.5, 8, 11, 20.5, 4.4, 11, PALE, { rough: 0.05 }), box(s * 6.5, 17, DEEP, 13, 4, 4.2, GREY, { rough: 0.05 }), box(s * 6.5, 21, DEEP, 3, 4.2, 6, PALE, { rough: 0.06 }),
+    round(s * 9, 11, 20, 23.5, 3.2, 2.8, 6, GREY, { rough: 0.06 }),
+    ...limb([[s * 9.5, 22, 10, 2.6], [s * 15.5, 30, 1, 3], [s * 13, 42, -5, 3.8]], 6, GREY, { rough: 0.05 }),
+  ]),
+];
+
+const STRATA = ['#b5764f', '#c48a5c', '#a5654a', '#cf9a66'];
+const table: Block[] = [
+  round(0, 0, DEEP, 15, 60, 41, 13, '#c08a5a', { rough: 0.08 }), round(0, 0, 15, 66, 40, 33, 13, STRATA[0], { rough: 0.05, bands: STRATA }),
+  round(0, 0, 66, 74, 36, 35, 13, '#a5654a', { rough: 0.04 }), round(0, 0, 74, 75.5, 34.5, 33, 13, '#a9a24c', { rough: 0.03 }),
+  round(41, 30, DEEP, 21, 13, 7, 7, STRATA[1], { rough: 0.12 }), round(-20, -48, DEEP, 28, 12, 5, 7, STRATA[2], { rough: 0.12 }),
+];
+
+const arch: Block[] = [
+  ...limb([[-46, DEEP, 0, 17], [-40, 18, 1, 11.5], [-32, 36, 0, 9.5], [-20, 50, -1, 8.5]], 8, STRATA[0], { rough: 0.07 }),
+  ...limb([[44, DEEP, 2, 14], [39, 16, 1, 10], [33, 34, 0, 8.5], [20, 50, 0, 8]], 8, STRATA[2], { rough: 0.07 }),
+  box(0, 0, 45, 60, 25, 8, STRATA[1], { rough: 0.05, taper: [0.82, 0.8] }),
+  round(-60, 12, DEEP, 9, 8, 4, 7, STRATA[3], { rough: 0.14 }), round(56, -9, DEEP, 13, 7, 3, 7, STRATA[1], { rough: 0.14 }),
+];
+
+const ICE = ['#cfe6f0', '#b4d6e8', '#e4f2f7'];
+const spires: Block[] = ([[0, 0, 46, 8, 3, 1], [11, 6, 32, 6, 6, 3], [-10, 7, 36, 6.5, -6, 3], [-7, -10, 25, 5.5, -4, -5], [9, -9, 28, 5.5, 5, -4], [20, -2, 14, 4, 4, -1], [-20, -1, 16, 4, -4, 0]] as const)
+  .map(([x, z, h, r, lx, lz], i) => round(x, z, DEEP, h, r, 0.3, 5, ICE[i % 3], { rough: 0.1, lean: [lx, lz], turn: i }));
+
+const ribs: Block[] = [
+  ...Array.from({ length: 8 }, (_, i) => {
+    const x = -42 + i * 11.5, k = [0.62, 0.82, 0.95, 1, 0.97, 0.86, 0.7, 0.5][i];
+    return [
+      box(x, 0, DEEP, 3.5 * k, 3.4, 3 * k, i % 2 ? BONE : '#e6dac0', { rough: 0.07 }),
+      ...[-1, 1].flatMap((s) => limb([[x, DEEP, s * 7 * k, 2.4], [x + 1, 7 * k, s * 17 * k, 2.1], [x + 2, 22 * k, s * 21 * k, 1.7], [x + 3.5, 35 * k, s * 17 * k, 1.1], [x + 5, 42 * k, s * 10 * k, 0.35]], 6, BONE)),
+    ];
+  }).flat(),
+  round(57, 0, DEEP, 12, 10, 7.5, 8, BONE, { rough: 0.06 }), box(68, 0, DEEP, 7, 7.5, 5, BONE, { taper: [0.8, 0.75], rough: 0.05 }),
+  ...[-1, 1].flatMap((s) => [
+    round(63.5, s * 5.2, 5.5, 9.5, 2.2, 1.8, 6, '#6b625e', { thin: true }),
+    ...limb([[72, 0.5, s * 5, 1.6], [81, 5, s * 9, 1.3], [85, 14, s * 8, 0.8], [83, 22, s * 5, 0.2]], 5, '#efe2c4'),
+  ]),
+];
+
+const chapel: Block[] = [
+  box(3, 0, DEEP, 7.5, 8.5, 4.6, PLASTER), gable(3, 0, 7.5, 12.8, 9.2, 5.4, ROOF), box(-8, 0, DEEP, 16.5, 3, 3, PLASTER), box(-8, 0, 16.5, 17.3, 3.5, 3.5, STONE), box(-8, 0, 17.3, 28, 3.2, 3.2, ROOF, { taper: [0.03, 0.03] }),
+  ...[-1, 3, 7].flatMap((x) => [pane(x, 4.6, 2.8, 'front', 3), pane(x, -4.6, 2.8, 'back', 3)]), door(-11, 0, 0, 'left'), ...(['front', 'back'] as const).map((side) => pane(-8, side === 'front' ? 3 : -3, 12.6, side, 2.2)), pane(-11, 0, 12.6, 'left', 2.2),
+];
+
+const wall = (x: number, z: number, top: number, hx: number, hz: number) => box(x, z, -3, top, hx, hz, STONE, { rough: 0.03 });
+const castle: Block[] = [
+  round(0, 0, -30, 1, 40, 29, 11, '#8b8f86', { rough: 0.07 }),
+  round(0, 0, 1, 1.6, 26, 26, 11, '#8a9060'),
+  round(-18, -16, -3, 21, 5, 4.4, 8, OLD), round(-18, -16, 21, 22.5, 5.3, 5.3, 8, STONE), round(-18, -16, 22.5, 31, 5, 0.3, 8, ROOF),
+  round(18, -16, -3, 16, 5, 4.5, 8, OLD), round(18, -16, 16, 20, 4.4, 2.2, 8, OLD, { lean: [1.6, -1], rough: 0.1 }), round(18, 16, -3, 11, 5, 4.4, 8, OLD, { rough: 0.06 }), round(-18, 16, -3, 18, 5, 4.4, 8, STONE),
+  wall(-7, -17, 12, 7, 1.4), wall(7, -17, 9, 7, 1.4), wall(-19, 0, 12, 1.4, 12), wall(19, -5, 10, 1.4, 7), wall(19, 8, 4, 1.4, 5), wall(-10, 17, 11, 4.5, 1.4), wall(10, 17, 7, 4, 1.4),
+  box(-5, -5, -3, 38, 6.5, 6.5, '#9a8c80', { taper: [0.93, 0.93], rough: 0.02 }), box(-5, -5, 38, 39.4, 7, 7, STONE),
+  ...([[-1, -1, 44], [1, -1, 42.5], [-1, 1, 42.5]] as const).map(([x, z, h]) => box(-5 + x * 5.2, -5 + z * 5.2, 39.4, h, 1.7, 1.7, OLD)),
+  door(-5, 1.6, 1.6, 'front'), ...[10, 18, 26, 33].map((y) => box(-5, 1.35, y, y + 2, 0.5, 0.3, '#4f4745', { thin: true })), ...[14, 22, 30].map((y) => box(1.35, -5, y, y + 2, 0.3, 0.5, '#4f4745', { thin: true })),
+];
+
+const bridge: Block[] = [
+  ...[-35, -25, -15, -5, 5, 15, 25, 35].flatMap((x, i) => {
+    const top = 9.6 - 3.1 * (x / 35) ** 2;
+    return [box(x, 0, top - 2.4, top, 5, 3.6, i % 2 ? STONE : '#b3a596'), ...[-1, 1].map((s) => box(x, s * 3.4, top, top + 1.1, 5, 0.35, OLD))];
+  }),
+  ...[-30, -10, 10, 30].flatMap((x) => {
+    const top = 9.6 - 3.1 * (x / 35) ** 2 - 2;
+    return [box(x, 0, DEEP, top - 3.4, 1.8, 3.8, OLD), box(x, 0, top - 3.4, top, 1.8, 3.4, STONE, { taper: [4.6, 1] })];
+  }),
+];
+
+const viaduct: Block[] = Array.from({ length: 7 }, (_, i) => {
+  const x = -66 + i * 22, broken = i === 0 || i === 6;
+  return [
+    box(x, 0, DEEP, 2.5, 4.2, 5, OLD), box(x, 0, 2.5, 27, 3.6, 4.2, i % 2 ? STONE : '#b3a596', { taper: [0.86, 0.86] }),
+    box(x, 0, 27, 34, 3.1, 3.5, STONE, broken ? { taper: [2.1, 1], lean: [i ? -3 : 3, 0], rough: 0.05 } : { taper: [3.56, 1] }),
+    box(broken ? x + (i ? -4 : 4) : x, 0, 34, 38, broken ? 7 : 11, 3.7, i % 2 ? '#b3a596' : STONE, broken ? { rough: 0.06, taper: [0.8, 1] } : {}),
+    ...(broken ? [] : [-1, 1].map((s) => box(x, s * 3.5, 38, 39.4, 11, 0.4, OLD))),
+  ];
+}).flat();
+
+const rowboat = (x: number, z: number, turn: number, color: string) => [
+  box(x, z, -0.4, 0.75, 1.9, 0.65, color, { turn, taper: [1.25, 1.35] }), box(x, z, 0.75, 0.8, 2.1, 0.7, '#5a4338', { turn, thin: true }),
+];
+const boats: Block[] = [
+  box(0, 0, -0.7, 1.5, 4.8, 1.5, '#b5523c', { taper: [1.28, 1.3] }), box(0, 0, 1.5, 1.75, 6.2, 2, PLASTER, { thin: true }), box(-2.4, 0, 1.7, 3, 1.7, 1.1, WOOD),
+  box(0.6, 0, 1.6, 16, 0.16, 0.16, WOOD, { thin: true }), box(-2.3, 0, 3.4, 15, 2.6, 0.07, '#fff6e2', { taper: [0.05, 1], lean: [2.6, 0], thin: true }),
+  box(3.1, 0, 2.6, 13, 2.2, 0.07, '#f3dcb8', { taper: [0.05, 1], lean: [-2.2, 0], thin: true }),
+  ...rowboat(-4, 6.5, 0.7, '#4f7f8a'), ...rowboat(5, -6, -0.4, '#d9a24a'),
+];
+
+const lighthouse: Block[] = [
+  round(-2.5, 0, -11, 3.2, 17, 13.5, 9, '#94837f', { rough: 0.07 }), round(12, 7, -11, 1.4, 5, 2.5, 6, '#857571', { rough: 0.12 }),
+  round(0, 0, 3.2, 43, 5, 3.4, 10, PLASTER, { bands: [PLASTER, '#c94b34', PLASTER, '#c94b34', PLASTER] }), round(0, 0, 43, 44.4, 4.8, 4.8, 10, DARK),
+  round(0, 0, 49, 53.5, 3.2, 0.3, 10, ROOF), round(0, 0, 44.4, 49, 0.5, 0.5, 5, DARK), ...house(-9.5, -1, 3.2, 3.8, 3.2),
+  door(0, 4.9, 3.2, 'front'), ...[14, 24, 34].map((y) => pane(0, 5.15 - y * 0.04, y, 'front')),
+];
+
+const kind = <T extends Record<string, LandmarkKind>>(kinds: T) => kinds;
+
+/**
+ * Two for each large biome, and for mountains, rivers and lakes. A new one only needs an entry here.
+ * Adding or changing entries moves landmarks in existing worlds, but never touches the land itself.
+ */
+export const LANDMARKS = kind({
+  windmill: { name: 'Windmill', rarity: 'common', home: ['Meadow'], place: 'ground', radius: 20, level: 4, open: 22, high: true, blocks: windmill, sails: { y: 23.6, out: 5.4, length: 14.5 } },
+  giantTree: { name: 'Giant tree', rarity: 'legendary', home: ['Meadow', 'Autumn wood'], place: 'ground', radius: 17, level: 6, open: 24, blocks: giantTree, crowns: giantCrowns },
+  abbey: { name: 'Abbey ruin', rarity: 'common', home: ['Autumn wood'], place: 'ground', radius: 34, level: 7, open: 20, blocks: abbey },
+  leaning: { name: 'Leaning tower', rarity: 'rare', home: ['Autumn wood', 'Meadow'], place: 'ground', radius: 11, level: 4, open: 20, blocks: leaning },
+  lookout: { name: 'Lookout tower', rarity: 'common', home: ['Pine forest'], place: 'ground', radius: 8, level: 5, open: 11, high: true, blocks: lookout },
+  needles: { name: 'Rock needles', rarity: 'rare', home: ['Pine forest'], place: 'ground', radius: 28, level: 10, open: 20, blocks: needles },
+  circle: { name: 'Stone circle', rarity: 'common', home: ['Heath'], place: 'ground', radius: 23, level: 6, open: 26, blocks: circle },
+  giant: { name: 'Stone giant', rarity: 'legendary', home: ['Heath'], place: 'ground', radius: 27, level: 8, open: 34, blocks: giant },
+  table: { name: 'Table rock', rarity: 'common', home: ['Dry steppe'], place: 'ground', radius: 60, level: 12, open: 0, blocks: table },
+  arch: { name: 'Rock arch', rarity: 'rare', home: ['Dry steppe'], place: 'ground', radius: 60, level: 12, open: 30, blocks: arch },
+  spires: { name: 'Ice spires', rarity: 'common', home: ['Snowfield'], place: 'ground', radius: 22, level: 9, open: 20, blocks: spires },
+  ribs: { name: 'Giant ribs', rarity: 'legendary', home: ['Snowfield'], place: 'ground', radius: 70, level: 13, open: 24, blocks: ribs },
+  chapel: { name: 'Mountain chapel', rarity: 'common', home: ['Mountains'], place: 'ground', radius: 13, level: 9, open: 15, high: true, blocks: chapel },
+  castle: { name: 'Castle ruin', rarity: 'rare', home: ['Mountains'], place: 'ground', radius: 30, level: 24, open: 32, high: true, blocks: castle },
+  bridge: { name: 'Stone bridge', rarity: 'common', home: ['River'], place: 'across', radius: 40, level: 0, road: 6.5, open: 0, blocks: bridge },
+  viaduct: { name: 'Viaduct', rarity: 'rare', home: ['River'], place: 'across', radius: 76, level: 18, open: 0, blocks: viaduct },
+  boats: { name: 'Moored boats', rarity: 'common', home: ['Lake', 'River'], place: 'water', radius: 10, level: 0, open: 0, blocks: boats, afloat: true },
+  lighthouse: { name: 'Lighthouse', rarity: 'rare', home: ['Lake'], place: 'water', radius: 17, level: 0, open: 0, blocks: lighthouse, lamp: 46.7 },
+});
+
+export type LandmarkId = keyof typeof LANDMARKS;
+export const landmarkKind = (id: LandmarkId): LandmarkKind => LANDMARKS[id];

@@ -3,6 +3,7 @@ import { SPECIES, type Species } from '../data/animals';
 import { BIOMES, SITES } from '../data/biomes';
 import type { Balloon } from './flight';
 import { strongest, type Land } from './land';
+import type { Landmarks } from './landmarks';
 import { TAU, turn } from './math';
 import type { Plants } from './plants';
 import type { Rng, Stream } from './random';
@@ -41,6 +42,7 @@ export class Wildlife {
   constructor(
     private readonly land: Land,
     private readonly plants: Plants,
+    private readonly landmarks: Landmarks,
     private readonly stream: Stream,
     private readonly motion: Rng,
   ) {}
@@ -53,7 +55,7 @@ export class Wildlife {
     const herd: Herd = { all: [] };
     ids.forEach((id, i) => {
       const species = SPECIES[id], a = i * 2.4, d = 3 + i * 1.6, ax = x + Math.cos(a) * d, az = z + Math.sin(a) * d;
-      if (this.land.ground(ax, az) < Math.min(0.6, species.lowest)) return;
+      if (this.land.ground(ax, az) < Math.min(0.6, species.lowest) || this.landmarks.covers(ax, az, undefined, 3)) return;
       const dir = r() * TAU;
       herd.all.push({
         id, species, x: ax, z: az, dir, px: ax, pz: az, pdir: dir, turnTo: dir,
@@ -128,11 +130,12 @@ export class Wildlife {
       a.x = nx;
       a.z = nz;
     }
-    a.stride += dt * (3 + a.speed * 1.15);
+    a.stride += dt * (3 + a.speed * 1.7);
   }
 
   private blocked(x: number, z: number, lowest: number): boolean {
     if (this.land.ground(x, z) < lowest) return true;
+    if (this.landmarks.covers(x, z, undefined, 1)) return true;
     const S = CFG.world.chunk;
     return this.plants.solidsOf(Math.floor(x / S), Math.floor(z / S)).some((q) => (q.x - x) ** 2 + (q.z - z) ** 2 < (q.r + 0.8) ** 2);
   }

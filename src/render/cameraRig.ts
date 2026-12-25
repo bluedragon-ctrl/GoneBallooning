@@ -53,17 +53,20 @@ export class CameraRig {
     if (this.view === 'animals' && !animal) this.setView('balloon');
     const tall = Math.max(1, 1.15 / camera.aspect), c = Math.cos(this.pitch), s = Math.sin(this.pitch), sx = Math.sin(this.yaw), sz = Math.cos(this.yaw);
     if (animal) {
-      const x = mix(animal.px, animal.x, f.alpha), z = mix(animal.pz, animal.z, f.alpha), r = 10 * this.zoom * Math.min(1.5, tall);
-      wantLook.set(x, land.ground(x, z) + 2.3, z);
-      wantEye.set(x + sx * r, wantLook.y + 1 + s * 8, z + sz * r);
+      const x = mix(animal.px, animal.x, f.alpha), z = mix(animal.pz, animal.z, f.alpha), r = 7 * this.zoom * Math.min(1.5, tall);
+      wantLook.set(x, land.ground(x, z) + 1.55, z);
+      wantEye.set(x + sx * r, wantLook.y + 0.7 + s * 5.5, z + sz * r);
     } else if (this.view === 'basket') {
       wantEye.set(f.x + sx * 0.15, f.y + 1.95, f.z + sz * 0.15);
       wantLook.set(wantEye.x - sx * c * 10, wantEye.y - s * 10, wantEye.z - sz * c * 10);
       this.jump = true;
     } else {
-      const r = 34 * this.zoom * Math.min(1.45, tall);
+      const far = 34 * this.zoom * Math.min(1.45, tall);
       wantLook.set(f.x, f.y + 5.5, f.z);
-      wantEye.set(f.x + sx * c * r, wantLook.y + s * r, f.z + sz * c * r);
+      for (let r = far; r > 6; r *= 0.85) { // closer while a landmark is in the way of the eye
+        wantEye.set(f.x + sx * c * r, wantLook.y + s * r, f.z + sz * c * r);
+        if (!sim.landmarks.inside(wantEye.x, wantEye.y, wantEye.z, 1)) break;
+      }
     }
     wantEye.y = Math.max(wantEye.y, land.surface(wantEye.x, wantEye.z) + 1.4);
     if (!animal) { // move along with the balloon, then ease

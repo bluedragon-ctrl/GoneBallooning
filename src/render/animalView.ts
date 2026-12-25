@@ -32,7 +32,7 @@ export class AnimalView {
   private pose(a: Animal, m: AnimalModel & { pose: number }, f: Frame): void {
     const { land } = this.sim, x = mix(a.px, a.x, f.alpha), z = mix(a.pz, a.z, f.alpha), dir = turn(a.pdir, a.dir, f.alpha);
     const c = Math.cos(dir), s = Math.sin(dir), run = smooth(3, 8, a.speed), w = Math.min(1, a.speed), wave = Math.sin(a.stride);
-    m.root.position.set(x - f.origin.x, land.ground(x, z) - 0.05 + Math.abs(wave) * run * 0.55, z - f.origin.z);
+    m.root.position.set(x - f.origin.x, land.ground(x, z) - 0.05 + Math.abs(wave) * run * 0.37, z - f.origin.z);
     m.root.rotation.y = dir;
     const slope = a.species.body === 'crane' ? 0 : clamp(Math.atan2(land.ground(x + c, z - s) - land.ground(x - c, z + s), 2), -0.5, 0.5);
     m.body.rotation.z = slope + (a.species.body === 'crane' ? 0 : wave * run * 0.13);

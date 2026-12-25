@@ -1,6 +1,7 @@
 import { CFG } from '../config';
 import { BIOMES, SITES, TRIES_BIG, TRIES_SMALL, type Cover, type PlantKind } from '../data/biomes';
 import type { Land } from './land';
+import { WIDEST, type Landmarks } from './landmarks';
 import { mix, TAU } from './math';
 import type { Stream } from './random';
 
@@ -32,11 +33,12 @@ const CACHED_CHUNKS = 64;
 export class Plants {
   private readonly solids = new Map<string, readonly Solid[]>();
 
-  constructor(private readonly land: Land, private readonly stream: Stream) {}
+  /** Nothing grows where landmarks stand. Without them it lists the land as it would be. */
+  constructor(private readonly land: Land, private readonly stream: Stream, private readonly landmarks?: Landmarks) {}
 
   list(cx: number, cz: number, layer: 'big' | 'small'): Plant[] {
     const S = CFG.world.chunk, big = layer === 'big', tries = big ? TRIES_BIG : TRIES_SMALL;
-    const r = this.stream.rngAt(cx, cz, big ? 0 : 1), out: Plant[] = [];
+    const r = this.stream.rngAt(cx, cz, big ? 0 : 1), out: Plant[] = [], built = this.landmarks?.around((cx + 0.5) * S, (cz + 0.5) * S, S * 0.71 + WIDEST) ?? [];
     for (let t = 0; t < tries; t++) {
       const lx = r() * S, lz = r() * S, x = cx * S + lx, z = cz * S + lz, l = this.land.at(x, z), y = l.h;
       const pickSite = r(), pickBiome = r(), pickPlant = r(), size = r(), turn = r() * TAU, tint = r(), clearing = r();
@@ -47,6 +49,7 @@ export class Plants {
         if ((q -= e.count) > 0) continue;
         const tree = big && e.kind !== 'rock';
         if (tree && (y > TREE_LINE || (clearing > 0.25 && this.land.noise(x / 62 + 20, z / 62) < -0.08))) break;
+        if (built.length && this.landmarks!.covers(x, z, built)) break;
         out.push({
           kind: e.kind, lx, y, lz, size: mix(e.size[0], e.size[1], size), turn,
           tint: e.tints ? e.tints[Math.floor(tint * e.tints.length)] : '#ffffff',

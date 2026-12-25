@@ -1,0 +1,39 @@
+import * as THREE from 'three';
+import { expect, test } from 'vitest';
+import { SPECIES } from '../src/data/animals';
+import { BIOMES, SITES } from '../src/data/biomes';
+import { LANDMARKS, landmarkKind, type LandmarkId } from '../src/data/landmarks';
+import { SCALE } from '../src/data/scale';
+import { buildAnimal } from '../src/render/animalModels';
+import { BalloonView } from '../src/render/balloonView';
+import { PLANT_GEOMETRY } from '../src/render/plantModels';
+import { heightOf } from '../src/sim/landmarks';
+import { Simulation } from '../src/sim/simulation';
+
+const top = (o: THREE.Object3D) => new THREE.Box3().setFromObject(o).max.y;
+
+test('the reference sizes are those of the models', () => {
+  const view = new BalloonView(new THREE.Scene(), new Simulation('scale'));
+  expect(Math.abs(top(view.pilot) - 0.1 - SCALE.person)).toBeLessThan(0.15); // stands on the floor of the basket
+  const trees = [...BIOMES, ...SITES.flatMap((s) => s.cover ?? [])].flatMap((c) => c.big).filter((p) => !['rock', 'shrub', 'dead'].includes(p.kind));
+  const tall = (p: (typeof trees)[0], i: 0 | 1) => { PLANT_GEOMETRY[p.kind].near.computeBoundingBox(); return PLANT_GEOMETRY[p.kind].near.boundingBox!.max.y * p.size[i]; };
+  expect(Math.min(...trees.map((p) => tall(p, 0)))).toBeGreaterThan(SCALE.trees[0]);
+  expect(Math.max(...trees.map((p) => tall(p, 1)))).toBeLessThan(SCALE.trees[1]);
+});
+
+test('houses are higher than any animal, and doors fit people', () => {
+  for (const [id, s] of Object.entries(SPECIES)) expect(top(buildAnimal(id, s).root), id).toBeLessThan(SCALE.eaves);
+  expect(SPECIES.buck.size * 1.75).toBeCloseTo(SCALE.deer, 1);
+  expect(top(buildAnimal('buck', { ...SPECIES.buck, antlers: false }).root)).toBeLessThan(SCALE.person * 1.5);
+  expect(SCALE.door).toBeGreaterThan(SCALE.person * 1.1);
+  expect(SCALE.eaves).toBeGreaterThan(SCALE.door * 1.5);
+});
+
+test('landmarks to be seen from afar stand clearly above the trees', () => {
+  const low: LandmarkId[] = ['circle', 'bridge', 'boats']; // for a closer look
+  for (const id of Object.keys(LANDMARKS) as LandmarkId[]) {
+    if (!low.includes(id)) expect(heightOf(id), id).toBeGreaterThan(2 * SCALE.trees[1]);
+    else expect(heightOf(id), id).toBeGreaterThan(2 * SCALE.person);
+    expect(landmarkKind(id).blocks.length, id).toBeGreaterThan(0);
+  }
+});
