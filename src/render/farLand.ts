@@ -32,8 +32,8 @@ interface Block {
 }
 
 /**
- * Land far away. Each chunk drawn by itself costs one draw for its ground, its water and every kind of plant,
- * so chunks are put together into blocks that are drawn as one.
+ * Land beyond CFG.world.near, at any detail but the finest. Each chunk drawn by itself costs one draw for its ground,
+ * its water and every kind of plant, so chunks are put together into blocks that are drawn as one.
  * The price: a block that only touches a shadow zone is drawn into it whole. The tight bounds from plantMesh keep that rare.
  */
 export class FarLand {
