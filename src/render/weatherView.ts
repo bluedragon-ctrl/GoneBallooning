@@ -14,6 +14,8 @@ const MOST = CFG.world.view, CLOUDS = Math.round((MOST / 500) ** 2 * 16), SHAPES
 /** Clouds farther away than this have fewer facets. */
 const SIMPLE = 1000;
 const DROPS = 1700, BOX_W = 90, BOX_H = 60;
+/** Metres per second, and metres. */
+const RAIN = { speed: 48, length: 1.5 }, SNOW = { speed: 5, length: 0.16 };
 /** The wind at a cloud is worked out again after this many frames, a few clouds at a time. */
 const FRESH = 8;
 const random = mulberry(13), between = (a: number, b: number) => a + random() * (b - a);
@@ -52,8 +54,10 @@ export class WeatherView {
   private readonly drops: THREE.LineSegments<THREE.BufferGeometry, THREE.LineBasicMaterial>;
   private reach = MOST;
   private frames = 0;
-  private readonly fallen = { x: 0, y: 0, z: 0 };
+  private readonly fallen = { x: 0, z: 0, rain: 0, snow: 0 };
   private readonly w = { x: 0, y: 0, z: 0 };
+  /** Share of flakes among the drops. It changes over a few seconds; NaN = nothing falls. */
+  private snow = NaN;
   private readonly white = new THREE.Color('#ffffff');
 
   constructor(scene: THREE.Scene, private readonly sim: Simulation) {
@@ -134,24 +138,29 @@ export class WeatherView {
   private fall(f: Frame, eye: THREE.Vector3, camera: THREE.Camera, sky: Sky): void {
     const { sim, w, drops, pos, seeds, fallen } = this, { wet } = sim.weather;
     drops.visible = wet > 0.04;
-    if (!drops.visible) return;
-    const cold = 1 - smooth(0.18, 0.28, sim.land.at(eye.x, eye.z).warm), snow = cold > 0.5, speed = mix(48, 5, cold), len = mix(1.5, 0.16, cold);
+    if (!drops.visible) {
+      this.snow = NaN;
+      return;
+    }
+    if (Number.isNaN(this.snow)) this.snow = sim.snow;
+    const snow = this.snow += (sim.snow - this.snow) * (1 - Math.exp(-f.dt / 3)), n = Math.floor(DROPS * wet);
     sim.windAt(eye.x, eye.z, eye.y, w);
     fallen.x += w.x * f.gameDt;
-    fallen.y += speed * f.gameDt;
     fallen.z += w.z * f.gameDt;
-    const n = Math.floor(DROPS * wet), sx = (w.x / speed) * len * 0.8, sz = (w.z / speed) * len * 0.8;
+    fallen.rain += RAIN.speed * f.gameDt;
+    fallen.snow += SNOW.speed * f.gameDt;
     for (let i = 0; i < n; i++) {
-      const x = mod(seeds[i * 3] * BOX_W + fallen.x - eye.x, BOX_W) - BOX_W / 2 + (snow ? Math.sin(f.t + i) * 0.5 : 0);
-      const y = mod(seeds[i * 3 + 1] * BOX_H - fallen.y - eye.y, BOX_H) - BOX_H / 2;
+      const flake = (i * 0.618) % 1 < snow, { speed, length } = flake ? SNOW : RAIN, lean = (length * 0.8) / speed; // flakes and drops are spread evenly
+      const x = mod(seeds[i * 3] * BOX_W + fallen.x - eye.x, BOX_W) - BOX_W / 2 + (flake ? Math.sin(f.t + i) * 0.5 : 0);
+      const y = mod(seeds[i * 3 + 1] * BOX_H - (flake ? fallen.snow : fallen.rain) - eye.y, BOX_H) - BOX_H / 2;
       const z = mod(seeds[i * 3 + 2] * BOX_W + fallen.z - eye.z, BOX_W) - BOX_W / 2, o = i * 6;
       pos[o] = x; pos[o + 1] = y; pos[o + 2] = z;
-      pos[o + 3] = x - sx + (snow ? 0.1 : 0); pos[o + 4] = y + len; pos[o + 5] = z - sz;
+      pos[o + 3] = x - w.x * lean + (flake ? 0.1 : 0); pos[o + 4] = y + length; pos[o + 5] = z - w.z * lean;
     }
     drops.geometry.setDrawRange(0, n * 2);
     drops.geometry.attributes.position.needsUpdate = true;
     drops.position.copy(camera.position);
-    drops.material.opacity = mix(0.42, 0.95, cold);
-    drops.material.color.copy(sky.tone.horizon).lerp(this.white, snow ? 0.8 : 0.45);
+    drops.material.opacity = mix(0.42, 0.95, snow);
+    drops.material.color.copy(sky.tone.horizon).lerp(this.white, mix(0.45, 0.8, snow));
   }
 }

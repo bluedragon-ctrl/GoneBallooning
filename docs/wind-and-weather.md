@@ -113,7 +113,7 @@ The bold line under the wind rows names what shapes the wind at the balloon now.
 
 - **Rule:** the seed decides the weather and its order. Each kind lasts for a time within `weather.minutes` and blends into the next.
 - **Effect on flight today:** only the wind factor (`wind`), and lost sunlight (`dark`), which weakens sun lift.
-- **Other effects:** cloud cover, viewing distance and rain. Rain falls as snow where it is cold, with the same effect on flight.
+- **Other effects:** cloud cover, viewing distance and rain. Rain falls as snow in cold land and wherever the land below is white, such as on high mountains, with the same effect on flight. On the way there, rain and snow fall mixed. See `src/sim/snow.ts`.
 
 | Kind | Wind | Sun lift | View |
 |---|---|---|---|
