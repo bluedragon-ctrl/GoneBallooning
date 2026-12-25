@@ -7,6 +7,9 @@ import type { Frame } from './frame';
 export type View = 'balloon' | 'basket' | 'animals';
 const NEXT: Record<View, View> = { balloon: 'basket', basket: 'animals', animals: 'balloon' };
 
+/** Nothing closer than this is drawn, metres. The larger, the better far heights are told apart, so high up and outside the basket it is larger. */
+const CLOSEST = 0.3, CLOSEST_HIGH = 1;
+
 /** Where the player looks from. Works in world coordinates and moves the camera near the drawing origin. */
 export class CameraRig {
   view: View = 'balloon';
@@ -79,6 +82,11 @@ export class CameraRig {
     this.jump = false;
     eye.lerp(wantEye, k);
     look.lerp(wantLook, k);
+    const near = this.view === 'balloon' && eye.y > land.surface(eye.x, eye.z) + 40 ? CLOSEST_HIGH : CLOSEST;
+    if (camera.near !== near) {
+      camera.near = near;
+      camera.updateProjectionMatrix();
+    }
     camera.position.set(eye.x - f.origin.x, eye.y, eye.z - f.origin.z);
     camera.lookAt(look.x - f.origin.x, look.y, look.z - f.origin.z);
   }
