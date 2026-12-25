@@ -1,7 +1,9 @@
-import { BIOMES, SITE_CELL, SITES } from '../data/biomes';
-import { clamp, mix, smooth } from './math';
+import { BIOMES, MARSH, MOUNTAINS, SITE_CELL, SITES } from '../data/biomes';
+import { GENERATOR as G } from '../data/generator';
+import { clamp, mix, smooth, TAU } from './math';
 import type { Noise } from './noise';
 import type { CellRandom } from './random';
+import { Recent } from './recent';
 
 export interface LandSample {
   /** Height of the ground. Water lies at 0 everywhere. */
@@ -10,8 +12,12 @@ export interface LandSample {
   biome: Float32Array;
   /** Strength of each small biome, same order as SITES. */
   site: Float32Array;
+  /** Strength of the mountains, and of the basin of a large lake. */
   mount: number;
+  lake: number;
   warm: number;
+  /** Whether water here is only a stream. */
+  stream: boolean;
 }
 
 export interface PlacedSite {
@@ -21,16 +27,205 @@ export interface PlacedSite {
   r: number;
 }
 
+/** The large shapes at one place, before any detail. The names stand for places in an array, so that they can be blended quickly. */
+const enum At {
+  /** 0 to 1: up to the middle of a mountain range, and through its foothills. */
+  crest, foot,
+  /** Rises to 1 well before the mountains begin. */
+  near,
+  /** A high meadow between the peaks, and a marsh that covers a whole region. */
+  hollow, greatMarsh,
+  /** A whole number in the middle of a river, one more at the next; and metres from the middle to the shore. */
+  ramp, half,
+  /** Metres along the large rivers, bent. Side rivers run across them. And a small bend for the streams. */
+  along, wiggle,
+  /** From the level of GENERATOR.lakes on it is a lake. */
+  basin,
+  /** Broad rises and dips of the plains, -1 to 1. */
+  swell,
+  /** Climate before mountains and rivers change it. */
+  warm, wet,
+  count,
+}
+
+/** A side river or stream: how far it reaches from where it joins, as a share of the way to the next one. */
+interface Branch {
+  reach: number;
+  river: boolean;
+}
+
+/** Digs a valley with water into the land. away = metres to the middle of the water. Higher land gets a wider valley, or its sides would be walls. */
+function dig(h: number, away: number, half: number, valley: number, depth: number): number {
+  valley += 1.3 * Math.max(0, h - 12);
+  if (away >= half + valley) return h;
+  return Math.min(h, -depth + (h + depth) * smooth(half * 0.6, half + valley, away));
+}
+
+/** The large shapes are worked out on a map with points this far apart, and blended in between. */
+const POINT = 30;
+const CACHED_POINTS = 16384;
+
+/** Metres to the middle of the nearest river. */
+const toRiver = (ramp: number) => Math.abs(ramp - Math.round(ramp)) * G.rivers.apart;
+const between = ([a, b]: readonly [number, number], v: number) => smooth(a, b, v);
+const CACHED_CELLS = 400;
+
 /** The land. Everything follows from (x, z) and the seed. */
 export class Land {
   private readonly sample: LandSample = {
-    h: 0, biome: new Float32Array(BIOMES.length), site: new Float32Array(SITES.length), mount: 0, warm: 0,
+    h: 0, biome: new Float32Array(BIOMES.length), site: new Float32Array(SITES.length), mount: 0, lake: 0, warm: 0, stream: false,
   };
+  private readonly branches = new Recent<number, Branch | null>(CACHED_CELLS);
+  private readonly large = new Float64Array(At.count);
+  private readonly points = new Recent<number, Float64Array>(CACHED_POINTS);
+  private corners: readonly Float64Array[] = [];
+  private pointI = NaN;
+  private pointJ = NaN;
+  /** Rivers of this world flow along one direction, more or less. This is the one across. */
+  private readonly acrossX: number;
+  private readonly acrossZ: number;
+  private readonly shift: number;
+  private readonly sites = new Recent<number, PlacedSite | null>(CACHED_CELLS);
+  private beside = Infinity;
   private cellI = NaN;
   private cellJ = NaN;
   private near: PlacedSite[] = [];
 
-  constructor(readonly noise: Noise, private readonly cells: CellRandom) {}
+  constructor(readonly noise: Noise, private readonly cells: CellRandom) {
+    const a = cells.cell(0, 0, 5) * TAU;
+    this.acrossX = Math.cos(a);
+    this.acrossZ = Math.sin(a);
+    this.shift = cells.cell(0, 0, 6);
+  }
+
+  /** Blended between the four nearest map points. The result is one reused array. */
+  private shape(x: number, z: number): Readonly<Float64Array> {
+    const i = Math.floor(x / POINT), j = Math.floor(z / POINT), { large } = this;
+    if (i !== this.pointI || j !== this.pointJ) {
+      this.corners = [this.point(i, j), this.point(i + 1, j), this.point(i, j + 1), this.point(i + 1, j + 1)];
+      this.pointI = i;
+      this.pointJ = j;
+    }
+    const u = x / POINT - i, v = z / POINT - j, [a, b, c, d] = this.corners, ka = (1 - u) * (1 - v), kb = u * (1 - v), kc = (1 - u) * v, kd = u * v;
+    for (let k = 0; k < At.count; k++) large[k] = a[k] * ka + b[k] * kb + c[k] * kc + d[k] * kd;
+    return large;
+  }
+
+  private point(i: number, j: number): Float64Array {
+    const key = i * 2 ** 26 + j; // unique far beyond any real flight
+    return this.points.get(key) ?? this.points.set(key, this.measure(i * POINT, j * POINT));
+  }
+
+  private measure(x: number, z: number): Float64Array {
+    const S = new Float64Array(At.count), { noise } = this, { climate: C, winding: W, mountains: M, rivers: R, loneMountain, hollow, greatMarsh, lakes } = G;
+    // everything large is looked up a little to the side, so that no border runs straight
+    const w = W.length, v = w * 0.22;
+    const wx = x + W.far * (noise(x / w + 4.3, z / w) + 0.2 * noise(x / v, z / v + 9.4));
+    const wz = z + W.far * (noise(x / w, z / w + 40.6) + 0.2 * noise(x / v + 5.2, z / v));
+
+    const P = C.patches, patchy = mix(P.strength[0], P.strength[1], between(P.level, noise(x / P.region + 5.5, z / P.region + 18.2)));
+    S[At.warm] = 0.5 + C.contrast * noise(wx / C.warm + 3.7, wz / C.warm + 8.1) + patchy * noise(wx / P.size, wz / P.size + 5);
+    S[At.wet] = 0.5 + C.contrast * noise(wx / C.wet + 31.3, wz / C.wet + 17.9) + patchy * noise(wx / P.size + 9, wz / P.size);
+    const wetter = clamp(S[At.wet], 0, 1) - 0.5;
+
+    // Ranges follow the lines where one noise is zero; another one breaks them into pieces, with gaps to fly through.
+    const line = Math.abs(noise(wx / M.apart + 51.2, wz / M.apart + 4.4) + 0.22 * noise((wx * 2.9) / M.apart + 1.7, (wz * 2.9) / M.apart + 63.1));
+    const huge = between(M.huge.level, noise(x / M.huge.region + 27.1, z / M.huge.region + 3.6)), width = mix(M.width[0], M.width[1], huge);
+    const gaps = noise(wx / M.pieces + 9.5, wz / M.pieces + 77.7) + 0.15 * huge;
+    const alone = noise(wx / loneMountain.size + 44.4, wz / loneMountain.size + 12.9), lone = between(loneMountain.level, alone);
+    const range = (1 - smooth(0, width, line)) * smooth(-0.12, 0.12, gaps);
+    S[At.hollow] = range > 0 ? between(hollow.level, noise(x / hollow.size + 7.7, z / hollow.size + 52.5)) * smooth(0.15, 0.4, range) : 0;
+    S[At.crest] = Math.max(range * (1 - S[At.hollow]), loneMountain.height * lone);
+    S[At.foot] = Math.max((1 - smooth(0.6 * width, M.foothills.reach * width, line)) * smooth(-0.3, 0.05, gaps), 0.4 * lone);
+
+    S[At.near] = 1 - (1 - (1 - smooth(width, width + 0.5, line)) * smooth(-0.7, -0.12, gaps)) * (1 - smooth(loneMountain.level[0] - 0.7, loneMountain.level[0], alone));
+
+    // An even ramp, bent by noise: rivers run where it is a whole number, so they never end.
+    S[At.ramp] = (x * this.acrossX + z * this.acrossZ + this.riverBend(x, z)) / R.apart + this.shift;
+    S[At.along] = z * this.acrossX - x * this.acrossZ + this.branchBend(x, z);
+    S[At.wiggle] = 95 * noise(x / 480 + 70.4, z / 480 + 29.9);
+    S[At.half] = mix(R.width[0], R.width[1], smooth(0, 0.55, noise(x / 1700 + 33.9, z / 1700 + 2.2)));
+
+    S[At.basin] = noise(wx / lakes.size + 22.6, wz / lakes.size + 91.3) + lakes.wetHelps * wetter;
+    S[At.swell] = noise(x / G.plains.swellLength + 6.4, z / G.plains.swellLength);
+    const low = smooth(0.35, 0.1, S[At.foot]) * smooth(0.42, 0.5, S[At.wet]);
+    S[At.greatMarsh] = low && low * between(greatMarsh.level, noise(wx / greatMarsh.size + 61.8, wz / greatMarsh.size + 35.2) + greatMarsh.wetHelps * wetter);
+    return S;
+  }
+
+  private riverBend(x: number, z: number): number {
+    const { noise } = this, R = G.rivers;
+    return R.bend * noise(x / R.bendLength + 13.7, z / R.bendLength + 71.3) + R.smallBend * noise(x / R.smallBendLength + 2.6, z / R.smallBendLength + 8.8);
+  }
+
+  private branchBend(x: number, z: number): number {
+    const { noise } = this, { bend, bendLength: L } = G.branches;
+    return bend * noise(x / L + 81.2, z / L + 23.5) + bend * 0.3 * noise(x / (L * 0.3) + 6.1, z / (L * 0.3) + 47.7);
+  }
+
+  /** Whether a side river may still run at the place with these values of ramp and along: not up into mountains or on beyond a lake. */
+  private open(ramp: number, along: number, first: boolean): boolean {
+    let x = 0, z = 0;
+    for (let i = 0; i < 14; i++) { // the bends depend on the place, so it is found step by step
+      const across = (ramp - this.shift) * G.rivers.apart - this.riverBend(x, z), a = along - this.branchBend(x, z);
+      x += 0.8 * (across * this.acrossX - a * this.acrossZ - x);
+      z += 0.8 * (across * this.acrossZ + a * this.acrossX - z);
+    }
+    const S = this.point(Math.round(x / POINT), Math.round(z / POINT));
+    return S[At.foot] < G.branches.spring && (first || S[At.basin] < G.lakes.level[1]);
+  }
+
+  /** The branch that joins large river k from one side (1 or -1) at place t, if there is one. */
+  private branch(k: number, t: number, side: number): Branch | null {
+    const key = ((t * 2 ** 20 + k) * 2 + (side > 0 ? 1 : 0)) * 16, known = this.branches.get(key);
+    if (known !== undefined) return known;
+    const B = G.branches, c = this.cells, i = t * 2 + (side > 0 ? 1 : 0), p = c.cell(i, k, 11), most = mix(B.reach[0], B.reach[1], c.cell(i, k, 12));
+    if (p > B.rivers + B.streams) return this.branches.set(key, null);
+    let reach = 0;
+    for (let d = 0.02; d <= most && this.open(k + side * d, t * B.apart - B.slant * d * G.rivers.apart, d < 0.08); d += 0.02) reach = d;
+    return this.branches.set(key, reach < 0.08 ? null : { reach, river: p < B.rivers });
+  }
+
+  /** The stream that joins that branch at place s, from one side of it. */
+  private brook(k: number, t: number, side: number, s: number, bank: number): Branch | null {
+    const key = ((t * 2 ** 20 + k) * 2 + (side > 0 ? 1 : 0)) * 16 + s * 2 + (bank > 0 ? 1 : 0), known = this.branches.get(key);
+    if (known !== undefined) return known;
+    const B = G.branches, W = G.brooks, c = this.cells, i = t * 2 + (side > 0 ? 1 : 0), j = k * 16 + s * 2 + (bank > 0 ? 1 : 0), into = this.branch(k, t, side);
+    const most = mix(W.reach[0], W.reach[1], c.cell(i, j, 14));
+    if (!into?.river || (s * W.apart) / G.rivers.apart > into.reach - 0.03 || c.cell(i, j, 13) > W.share) return this.branches.set(key, null);
+    let reach = 0;
+    for (let d = 0.03; d <= most; d += 0.03) {
+      const up = s * W.apart + W.slant * d * B.apart;
+      if (up > 0.46 * G.rivers.apart || !this.open(k + (side * up) / G.rivers.apart, (t + bank * d) * B.apart - B.slant * up, false)) break;
+      reach = d;
+    }
+    return this.branches.set(key, reach < 0.08 ? null : { reach, river: false });
+  }
+
+  /** Side rivers and streams at a place with these large shapes: digs their valleys into the land. Sets sample.stream, and beside to the metres to the nearest shore of a side river. */
+  private digBranches(h: number, S: Readonly<Float64Array>): number {
+    const B = G.branches, W = G.brooks, A = G.rivers.apart, k = Math.round(S[At.ramp]), f = S[At.ramp] - k, side = f < 0 ? -1 : 1, up = Math.abs(f) * A;
+    const T = (S[At.along] + B.slant * up) / B.apart, t = Math.round(T), g = T - t, into = this.branch(k, t, side);
+    this.beside = Infinity;
+    if (!into) return h;
+    const past = Math.max(0, up - into.reach * A), away = Math.hypot((Math.abs(g) * B.apart) / Math.hypot(1, B.slant), past), kind = into.river ? B.river : B.stream;
+    const half = mix(kind.width[1], kind.width[0], Math.min(1, up / (into.reach * A)));
+    const before = h;
+    h = dig(h, away, half, kind.valley, kind.depth);
+    if (!into.river) {
+      this.sample.stream = before >= 0 && h < 0;
+      return h;
+    }
+    this.beside = away - half;
+    const V = (up - W.slant * Math.abs(g) * B.apart + S[At.wiggle] * Math.min(1, Math.abs(g) * 8)) / W.apart, s = Math.round(V), bank = g < 0 ? -1 : 1;
+    const brook = s >= 1 && s < 8 ? this.brook(k, t, side, s, bank) : null;
+    if (!brook) return h;
+    const end = Math.max(0, Math.abs(g) - brook.reach) * B.apart, off = (Math.abs(V - s) * W.apart) / Math.hypot(1 - bank * W.slant * B.slant, W.slant);
+    const dry = h >= 0, M = B.stream;
+    h = dig(h, Math.hypot(off, end), mix(M.width[1], M.width[0], Math.min(1, Math.abs(g) / brook.reach)), M.valley, M.depth);
+    this.sample.stream = dry && h < 0;
+    return h;
+  }
 
   sitesAround(x: number, z: number): readonly PlacedSite[] {
     const i = Math.floor(x / SITE_CELL), j = Math.floor(z / SITE_CELL);
@@ -38,63 +233,95 @@ export class Land {
     this.cellI = i;
     this.cellJ = j;
     this.near = [];
-    const c = this.cells;
     for (let a = i - 1; a <= i + 1; a++) for (let b = j - 1; b <= j + 1; b++) {
-      let p = c.cell(a, b, 1);
-      for (let type = 0; type < SITES.length; type++) {
-        const s = SITES[type];
-        if (p < s.share) {
-          this.near.push({
-            type,
-            x: (a + 0.25 + 0.5 * c.cell(a, b, 2)) * SITE_CELL,
-            z: (b + 0.25 + 0.5 * c.cell(a, b, 3)) * SITE_CELL,
-            r: mix(s.radius[0], s.radius[1], c.cell(a, b, 4)),
-          });
-          break;
-        }
-        p -= s.share;
-      }
+      const key = a * 2 ** 26 + b, known = this.sites.get(key), s = known === undefined ? this.sites.set(key, this.siteIn(a, b)) : known;
+      if (s) this.near.push(s);
     }
     return this.near;
   }
 
+  /** Ponds and marshes lie where the land around them suits them. */
+  private siteIn(a: number, b: number): PlacedSite | null {
+    const c = this.cells, x = (a + 0.25 + 0.5 * c.cell(a, b, 2)) * SITE_CELL, z = (b + 0.25 + 0.5 * c.cell(a, b, 3)) * SITE_CELL, S = this.shape(x, z);
+    const away = toRiver(S[At.ramp]);
+    const wet = smooth(0.35, 0.58, S[At.wet]), up = Math.max(S[At.foot], smooth(0.1, 0.45, S[At.swell]));
+    this.digBranches(20, S);
+    const shore = Math.max(1 - smooth(G.beside * 0.7, G.beside, Math.min(away - S[At.half], this.beside + 150)), smooth(-0.07, -0.03, S[At.basin] - G.lakes.level[0]));
+    let p = c.cell(a, b, 1);
+    for (let type = 0; type < SITES.length; type++) {
+      const s = SITES[type], share = (1 - S[At.greatMarsh]) * mix(s.share[0], s.share[1], wet) * mix(s.inland, 1, shore) * mix(1, s.upland, up);
+      if (p < share) return { type, x, z, r: mix(s.radius[0], s.radius[1], c.cell(a, b, 4)) };
+      p -= share;
+    }
+    return null;
+  }
+
   /** The result is one reused object: read what you need before calling again. */
   at(x: number, z: number): Readonly<LandSample> {
-    const { noise, sample: L } = this;
-    const warm = clamp(0.5 + 0.62 * noise(x / 2600 + 3.7, z / 2600 + 8.1) + 0.06 * noise(x / 300, z / 300 + 5), 0, 1);
-    const wet = clamp(0.5 + 0.62 * noise(x / 2100 + 31.3, z / 2100 + 17.9) + 0.06 * noise(x / 260 + 9, z / 260), 0, 1);
+    // sites first: working them out uses the same reused shape
+    const sites = this.sitesAround(x, z), { noise, sample: L } = this, { climate: C, plains, mountains: M, lakes, rivers: R } = G, S = this.shape(x, z);
+    const away = toRiver(S[At.ramp]);
+    const mount = smooth(0.1, 0.6, S[At.crest]), lake = between(lakes.level, S[At.basin]) * (1 - mount);
+    // it is colder near the ranges, and steppe turns green along rivers
+    const banks = (1 - smooth(0.3 * C.greenBanks, C.greenBanks, away - S[At.half])) * smooth(0.45, 0.3, S[At.wet]);
+    const cool = S[At.warm] - C.chill * S[At.foot], hollow = smooth(0, 0.4, S[At.hollow]), green = Math.max(banks, hollow);
+    const warm = clamp(mix(cool, clamp(cool, 0.45 * hollow, 0.62), green), 0, 1), wet = clamp(mix(S[At.wet], clamp(S[At.wet], 0.44, mix(1, 0.44, hollow)), green), 0, 1);
+    const high = smooth(0.25, 0.6, mount);
     let sum = 0, hill = 0;
     for (let i = 0; i < BIOMES.length; i++) {
-      const b = BIOMES[i].at, d = (warm - b[0]) ** 2 + (wet - b[1]) ** 2;
-      sum += L.biome[i] = Math.exp(-d * 95) + 1e-9;
+      const b = BIOMES[i].at;
+      sum += L.biome[i] = b ? Math.exp(-((warm - b[0]) ** 2 + (wet - b[1]) ** 2) * C.border) + 1e-9 : 0;
     }
-    for (let i = 0; i < BIOMES.length; i++) hill += (L.biome[i] /= sum) * BIOMES[i].hill;
-    let h = 10 + hill * (1.1 * noise(x / 270, z / 270) + 0.4 * noise(x / 105 + 7, z / 105)) + 1.1 * noise(x / 38, z / 38 + 3);
-    if (h < 3) h = 3 + (h - 3) * 0.2;
+    for (let i = 0; i < BIOMES.length; i++) hill += (L.biome[i] = i === MOUNTAINS ? high : (L.biome[i] / sum) * (1 - high)) * BIOMES[i].hill;
+    let h = plains.height + plains.swell * S[At.swell] + S[At.foot] * (M.foothills.height + M.foothills.hills * noise(x / 420 + 8.3, z / 420)) + hill * (1.1 * noise(x / 270, z / 270) + 0.4 * noise(x / 105 + 7, z / 105)) + 1.1 * noise(x / 38, z / 38 + 3);
+    if (h < plains.least) h = plains.least + (h - plains.least) * 0.2;
 
-    const mount = smooth(0.16, 0.5, noise(x / 1900 + 51.2, z / 1900 + 4.4));
     if (mount > 0) {
-      const k = 1 - Math.min(1, (Math.sqrt(noise(x / 340 + 2, z / 340) ** 2 + 0.02) - 0.1) * 1.7);
-      h += mount * (34 + 88 * k * k + 20 * noise(x / 95, z / 95));
+      const k = 1 - Math.min(1, (Math.sqrt(noise(x / M.ridges + 2, z / M.ridges) ** 2 + 0.02) - 0.1) * 1.7);
+      h += mount * (M.base + M.peak * (0.45 + 0.55 * S[At.crest]) * k * k + 20 * noise(x / 95, z / 95));
     }
-    const river = smooth(0.007, 0.055, Math.abs(noise(x / 1600 + 13.7, z / 1600 + 71.3)));
-    h = -4 + (h + 4) * river;
+
+    if (lake > 0) {
+      const { size, level, height } = lakes.islands, island = between(level, noise(x / size + 14.2, z / size));
+      h = mix(h, mix(-lakes.depth, height, island), lake);
+    }
+
+    if (away < S[At.half] + 2.4 * R.valley[1]) {
+      // between mountains the valley is wider, or its sides would be walls
+      const wide = Math.max(mount, S[At.foot], (S[At.half] - R.width[0]) / (R.width[1] - R.width[0]));
+      const valley = mix(R.valley[0], R.valley[1], wide) * (1 + Math.max(mount, 1.4 * S[At.foot]));
+      h = Math.min(h, -R.depth + (h + R.depth) * smooth(S[At.half] * 0.6, S[At.half] + valley, away));
+    }
+
+    L.stream = false;
+    h = this.digBranches(h, S);
 
     L.site.fill(0);
-    for (const s of this.sitesAround(x, z)) {
+    if (S[At.greatMarsh] > 0) {
+      const k = S[At.greatMarsh] * (1 - mount) * (1 - lake), t = SITES[MARSH];
+      h = mix(h, Math.min(h, t.floor + 0.35 + t.ripple * noise(x / 21, z / 21) + 1.3 * noise(x / 160 + 3.3, z / 160)), k);
+      L.site[MARSH] = k;
+    }
+    for (const s of sites) {
       const d = Math.hypot(x - s.x, z - s.z) / s.r;
       if (d > 1.7) continue;
       const t = SITES[s.type];
       const e = d * (1 + 0.28 * noise(x / 55 + s.r, z / 55));
-      const k = (1 - smooth(t.edge, 1.2, e)) * (1 - mount);
+      const k = (1 - smooth(t.edge, 1.2, e)) * (1 - mount) * (1 - lake);
       const floor = t.ripple ? t.floor + t.ripple * noise(x / 21, z / 21) : t.floor;
       h = mix(h, Math.min(h, floor), k);
       L.site[s.type] = Math.max(L.site[s.type], k);
     }
     L.h = h;
     L.mount = mount;
+    L.lake = lake;
     L.warm = warm;
     return L;
+  }
+
+  /** 0 over plains, 1 over mountains, already rising well before them. */
+  nearMountains(x: number, z: number): number {
+    return this.shape(x, z)[At.near];
   }
 
   ground(x: number, z: number): number {
@@ -109,8 +336,7 @@ export class Land {
   nameAt(x: number, z: number): string {
     const l = this.at(x, z);
     for (let i = 0; i < SITES.length; i++) if (l.site[i] > SITES[i].nameFrom) return SITES[i].name;
-    if (l.h < 0) return 'River';
-    if (l.mount > 0.45) return 'Mountains';
+    if (l.h < 0) return l.lake > 0.4 ? 'Lake' : l.stream ? 'Stream' : 'River';
     return BIOMES[strongest(l.biome)].name;
   }
 }

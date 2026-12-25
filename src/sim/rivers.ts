@@ -3,7 +3,6 @@ import type { Land } from './land';
 import { clamp, mix, smooth, TAU } from './math';
 import { createNoise, type Noise } from './noise';
 import type { Stream } from './random';
-import { Recent } from './recent';
 import type { Air } from './relief';
 
 /** One endless river: which family it belongs to, and which of its lines it is. */
@@ -29,8 +28,6 @@ export interface NearRiver extends RiverPoint {
 
 /** Rivers are contour lines of a map that rises at most this much per metre. */
 const STEEPEST = 1.8;
-/** Mountains around a place lift the rivers there. Radius and number of looks, on a map with points CELL apart. */
-const LOOKS = [[0, 1], [350, 6], [750, 8]] as const, LOOKED = 15, CELL = 150, CACHED = 4096;
 
 /**
  * Wind rivers: narrow, fast streams high in the air. Each family is a set of winding lines that all run the same general
@@ -40,7 +37,6 @@ const LOOKS = [[0, 1], [350, 6], [750, 8]] as const, LOOKED = 15, CELL = 150, CA
 export class Rivers {
   private readonly noise: Noise;
   private readonly families: { nx: number; nz: number; shift: number }[];
-  private readonly mounts = new Recent<number, number>(CACHED);
   /** Value of the family's map, and its rise in x and z. Filled by measure(). */
   private value = 0;
   private gx = 0;
@@ -163,24 +159,6 @@ export class Rivers {
   /** Height of the middle. It rises and falls gently on its way, and passes over mountains. */
   private height(f: number, x: number, z: number): number {
     const h = CFG.rivers.heights[f], L = CFG.rivers.waveLength;
-    return mix(h.plain + h.wave * clamp(1.5 * this.noise(x / L + 5.3, z / L + f * 21.7), -1, 1), h.mountain, this.mountains(x, z));
-  }
-
-  /** 0 over plains, 1 over mountains, already rising well before them. */
-  private mountains(x: number, z: number): number {
-    const i = Math.floor(x / CELL), j = Math.floor(z / CELL), u = smooth(0, 1, x / CELL - i), v = smooth(0, 1, z / CELL - j);
-    return mix(mix(this.mountPoint(i, j), this.mountPoint(i + 1, j), u), mix(this.mountPoint(i, j + 1), this.mountPoint(i + 1, j + 1), u), v);
-  }
-
-  private mountPoint(i: number, j: number): number {
-    const key = i * 2 ** 26 + j; // unique far beyond any real flight
-    let m = this.mounts.get(key);
-    if (m !== undefined) return m;
-    m = 0;
-    for (const [r, n] of LOOKS) for (let k = 0; k < n; k++) {
-      const a = (k / n) * TAU;
-      m += Math.min(1, 6 * this.land.at(i * CELL + Math.cos(a) * r, j * CELL + Math.sin(a) * r).mount) / LOOKED;
-    }
-    return this.mounts.set(key, m);
+    return mix(h.plain + h.wave * clamp(1.5 * this.noise(x / L + 5.3, z / L + f * 21.7), -1, 1), h.mountain, this.land.nearMountains(x, z));
   }
 }

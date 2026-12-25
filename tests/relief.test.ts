@@ -66,7 +66,7 @@ test('real mountains: valleys, lift and sink all occur, change smoothly, and pla
       if (w.y > 0.5) lift++;
       if (w.y < -0.3) sink++;
       if (k > 1.15) fast++;
-    } else if (mount === 0) {
+    } else if (s.land.nearMountains(x, z) < 0.5) { // foothills may stir the wind a little
       plain++;
       if (change > 1 || Math.abs(w.y) > 0.3) plainChanged++;
     }

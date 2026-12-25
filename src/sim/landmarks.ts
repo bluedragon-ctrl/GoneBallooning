@@ -102,10 +102,13 @@ export class Landmarks {
     private readonly start: Start,
   ) {
     const kinds = IDS.filter((id) => !isWet(landmarkKind(id)) && landmarkKind(id).rarity === 'common' && heightOf(id) > 25);
-    this.first = this.find('first', kinds, stream.rng(), 400, (r, t) => { // beside the balloon as the player first sees it, and close if possible
-      const side = r() < 0.5 ? -1 : 1, a = start.yaw + side * (0.2 + r() * mix(0.2, 0.36, t)), d = 400 + r() * mix(300, 1300, t);
+    // beside the balloon as the player first sees it, and close if possible; where water leaves little room, anywhere in view, and then a low one will do
+    const look = (tries: number, least: number, most: number, stream: Rng, wanted = kinds) => this.find('first', wanted, stream, tries, (r, t) => {
+      const side = r() < 0.5 ? -1 : 1, a = start.yaw + side * (least + r() * mix(0.2, most - least, t)), d = 400 + r() * mix(300, 1300, t);
       return [start.x - Math.sin(a) * d, start.z - Math.cos(a) * d];
     }, (l) => this.inSight(l));
+    const r = stream.rng();
+    this.first = look(400, 0.2, 0.56, r) ?? look(1200, 0, 0.63, r) ?? look(1200, 0, 0.63, r, having('common', false));
   }
 
   get cached(): number {
@@ -157,8 +160,8 @@ export class Landmarks {
       for (let m = 0; m < n && free; m++) this.visit(m, x, z, gap, check); // only earlier layers, so this always ends
       return free;
     });
-    // in large cells one kind is picked first, or those of the largest biomes would win nearly always
-    const found = (rarity !== 'common' && look([kinds[Math.floor(r() * kinds.length)]])) || look(kinds);
+    // in large cells one kind is picked first, or those of the largest biomes would win nearly always, and boats over bridges
+    const found = ((rarity !== 'common' || name === 'water') && look([kinds[Math.floor(r() * kinds.length)]])) || look(kinds);
     return this.cells.set(key, found);
   }
 

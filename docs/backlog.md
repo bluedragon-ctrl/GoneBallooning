@@ -32,10 +32,11 @@ Done when someone new can open the link, fly to a landmark and land there withou
 
 ## Phase 3: the land
 
-- [ ] **World generator review,** at the user's wish: sizes of the biomes, the rules for where each one lies and what borders on it, and the like. Comes first, because the other steps of this phase build on it.
+- [ ] **World generator review,** at the user's wish: sizes of the biomes, the rules for where each one lies and what borders on it, and the like. Comes first, because the other steps of this phase build on it. Built, waiting for the user to fly it. The world should feel vast: biomes are about three times as large, mountains form long ranges with foothills and are a biome of their own, lakes are kilometres wide and rivers cross the whole land, joined by side rivers and small streams. It is colder near ranges, marshes lie in wet land by the water, and steppe turns green along rivers. Sizes vary by region, with lone mountains, meadows between peaks, and now and then a huge range or marsh. Numbers in `src/data/generator.ts`.
 - [ ] **Biome revision,** with rare small fantasy places. Starts with a list of ideas for the user.
-- [ ] **More plants.**
+- [ ] **More plants.** The larger world needs more to discover, at the user's wish: this and the next steps, and the species of phase 4, matter more than new mechanics.
 - [ ] **More landmarks.**
+- [ ] **Waterfalls,** at the user's wish, where rivers run through mountains. All water lies at height 0 today, so rivers first have to be able to drop from one level to another.
 - [ ] **Villages,** as small biomes.
 
 Done when every biome feels distinct and something interesting is usually in sight. Changes to what a seed generates belong in phases 2 and 3, so that worlds stay stable afterwards.

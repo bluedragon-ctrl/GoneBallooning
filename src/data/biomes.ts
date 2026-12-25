@@ -42,8 +42,8 @@ export interface Cover {
 
 export interface Biome extends Cover {
   name: string;
-  /** Position in (warmth, wetness); neighbours blend by distance. */
-  at: readonly [number, number];
+  /** Position in (warmth, wetness); neighbours blend by distance. Null for mountains, which lie where the ranges are. */
+  at: readonly [number, number] | null;
   hill: number;
   ground: readonly [string, string];
 }
@@ -92,15 +92,27 @@ export const BIOMES: readonly Biome[] = [
     small: [p('tuft', 14, 0.5, 0.9, ['#c9bd98'])],
     herd: ['reindeer', 'reindeer', 'reindeer', 'reindeer'],
   },
+  {
+    name: 'Mountains', at: null, hill: 14, ground: ['#7f8a5e', '#8b8672'],
+    big: [p('pine', 45, 0.6, 1.2), p('rock', 48, 0.7, 3), p('shrub', 16, 0.5, 1, ['#6b7f4c', '#7d8450']), p('dead', 4, 0.6, 1)],
+    small: [p('tuft', 45, 0.5, 1, ['#9aa060', '#aaa070']), p('bloom', 10, 0.6, 1, ['#ffffff', '#b9a5e0'])],
+    herd: ['buck', 'doe', 'doe'],
+  },
 ];
 
+/** Mountains and the marsh are also placed by the land itself, see sim/land.ts. */
+export const MOUNTAINS = BIOMES.findIndex((b) => !b.at);
+
 /** Small biomes are dropped into the large ones, at most one per map cell of this size. */
-export const SITE_CELL = 620;
+export const SITE_CELL = 900;
 
 export interface Site {
   name: string;
-  /** Share of map cells that hold one. All shares together must stay below 1. */
-  share: number;
+  /** Share of map cells that hold one, in dry land and in wet land. All shares together must stay below 1. */
+  share: readonly [dry: number, wet: number];
+  /** Part of that share left where no river or large lake is near, and on hills and near mountains. */
+  inland: number;
+  upland: number;
   radius: readonly [number, number];
   /** Where the full effect ends, as a part of the radius. */
   edge: number;
@@ -115,9 +127,9 @@ export interface Site {
 }
 
 export const SITES: readonly Site[] = [
-  { name: 'Lake', share: 0.42, radius: [45, 115], edge: 0.5, floor: -7, ripple: 0, nameFrom: 0.6 },
+  { name: 'Pond', share: [0.08, 0.29], inland: 1, upland: 0.15, radius: [70, 170], edge: 0.5, floor: -7, ripple: 0, nameFrom: 0.6 },
   {
-    name: 'Marsh', share: 0.3, radius: [95, 180], edge: 0.65, floor: 0.25, ripple: 1.5, nameFrom: 0.5,
+    name: 'Marsh', share: [0.02, 0.7], inland: 0.12, upland: 0.1, radius: [190, 430], edge: 0.65, floor: 0.25, ripple: 1.5, nameFrom: 0.5,
     ground: '#6d7443',
     cover: {
       big: [p('dead', 16, 0.7, 1.4), p('shrub', 16, 0.6, 1.2, ['#6f7f45', '#7d8a48'])],
@@ -127,4 +139,4 @@ export const SITES: readonly Site[] = [
   },
 ];
 
-export const LAKE = SITES.findIndex((s) => s.name === 'Lake');
+export const MARSH = SITES.findIndex((s) => s.name === 'Marsh');
