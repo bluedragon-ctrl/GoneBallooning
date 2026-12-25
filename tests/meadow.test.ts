@@ -165,6 +165,7 @@ describe('animals', () => {
   };
   test('giants come at their hour, wake as the balloon comes near, and never let it inside', () => {
     GIANTS.forEach((kind, n) => {
+      if (kind.herd) return; // lives like any herd, see steppe.test.ts
       const { s, p } = giant(n), hour = (h: number) => { s.time = ((h - 8 + 24) % 24) * 50; }, here = () => [...s.wildlife.herds].find((h) => h.giant === kind);
       s.weatherOverride = 'clear';
       hour((kind.hours[1] + 1) % 24);
@@ -184,7 +185,7 @@ describe('animals', () => {
         const { x, z } = a;
         s.wildlife.step(b, CFG.step);
         walked += Math.hypot(a.x - x, a.z - z);
-        expect(Math.hypot(a.x - b.x, a.z - b.z)).toBeGreaterThan(kind.id === 'moonHare' ? 2 : 7);
+        expect(Math.hypot(a.x - b.x, a.z - b.z)).toBeGreaterThan(kind.id === 'moonHare' ? 2 : kind.id === 'serpent' ? 4 : 7);
       }
       expect(walked, kind.id).toBeGreaterThan(3);
       expect(s.land.ground(a.x, a.z)).toBeGreaterThan(1);

@@ -3,10 +3,12 @@ import type { BodyKind, Species } from '../../data/animals';
 import { merge, type Part } from '../geometry';
 import { crowdMaterial } from '../stage';
 import { bear, burrow, fox, groundSquirrel, hare, wolf } from './beasts';
-import { blackGrouse, blackGrouseWing, capercaillie, capercaillieWing, crane, stork } from './birds';
+import { blackGrouse, blackGrouseWing, bustard, bustardWing, capercaillie, capercaillieWing, crane, stork } from './birds';
+import { centaur, CENTAURS } from './centaurs';
 import { antlered, grovewalker, livingTree, moonHare, mossback, northernWolf } from './giants';
-import { boar, cattle, deer, horse, moose, pony, pooka, sheep } from './hoofed';
+import { boar, cattle, deer, horse, moose, pony, pooka, sheep, windHorse } from './hoofed';
 import { wingPair, type Shape } from './parts';
+import { earthSerpent, viper } from './snakes';
 
 export interface AnimalModel {
   root: THREE.Group;
@@ -27,6 +29,8 @@ export interface AnimalModel {
   shows?: THREE.Object3D;
   /** Heap of earth where a ground squirrel lives. Stays where it is. */
   burrow?: THREE.Object3D;
+  /** Snakes: the same figure at moments that follow each other, shown in turn while it crawls. */
+  waves?: THREE.Object3D[];
   /** Beat on the flying figure, which is leap. */
   wings?: THREE.Mesh[];
 }
@@ -115,6 +119,22 @@ function blackGrouseModel(id: string, { marked: hen = false }: Species): AnimalM
   return { ...m, leap, wings };
 }
 
+function bustardModel(id: string): AnimalModel {
+  const m = assemble(id, () => ({ body: bustard('walk') })), leap = new THREE.Group(), wings = wingPair(mesh(id + ' wing', bustardWing).geometry, [0, 0.12, 0.2]);
+  leap.add(mesh(id + ' flying', () => bustard('fly')), ...wings);
+  m.root.add(leap);
+  leap.visible = false;
+  return { ...m, leap, wings };
+}
+
+const WAVES = 8;
+function viperModel(id: string): AnimalModel {
+  const m = assemble(id, () => ({ body: viper('coil') })), waves = Array.from({ length: WAVES }, (_, i) => mesh(id + ' crawling ' + i, () => viper('crawl', (i / WAVES) * 2 * Math.PI)));
+  for (const w of waves) w.visible = false;
+  m.root.add(...waves);
+  return { ...m, waves };
+}
+
 function squirrelModel(id: string): AnimalModel {
   const m = assemble(id, () => ({ body: groundSquirrel('feed') })), shows = mesh(id + ' looking', () => groundSquirrel('look'));
   m.root.add(shows);
@@ -144,5 +164,10 @@ const MAKERS: Record<BodyKind, (id: string, s: Species) => AnimalModel> = {
   tree: treeModel,
   antlered: (id, { coat = '' }) => assemble(id, () => antlered(coat)),
   tortoise: (id) => assemble(id, grovewalker),
+  bustard: bustardModel,
+  viper: viperModel,
+  windHorse: (id) => assemble(id, windHorse),
+  centaur: (id) => assemble(id, () => centaur(CENTAURS[id])),
+  serpent: (id) => assemble(id, () => ({ body: earthSerpent() })), // only for its size: serpentView draws it
   stork: (id) => assemble(id, stork),
 };
