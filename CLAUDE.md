@@ -1,6 +1,6 @@
 # Gone Ballooning
 
-Browser game: a hot air balloon over an endless seeded low poly land. TypeScript, Vite, three.js, Vitest. Full brief: `docs/brief.md`. Work goes phase by phase, one branch per phase; stop after each and wait for the user's go-ahead.
+Browser game: a hot air balloon over an endless seeded low poly land. TypeScript, Vite, three.js, Vitest. Full brief: `docs/brief.md`. Roadmap: `docs/backlog.md`; its phases replace the ones in the brief. Work goes phase by phase, one branch per phase; stop after each and wait for the user's go-ahead.
 
 ## Commands
 
