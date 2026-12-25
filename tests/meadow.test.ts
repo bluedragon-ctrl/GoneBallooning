@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { describe, expect, test } from 'vitest';
 import { CFG } from '../src/config';
 import { GIANTS, HERDS, SPECIES } from '../src/data/animals';
-import { FLOWER_FIELDS } from '../src/data/biomes';
+import { FLOWER_FIELDS, isRock } from '../src/data/biomes';
 import { BANK, landmarkKind, type LandmarkId } from '../src/data/landmarks';
 import { BirdView } from '../src/render/birdView';
 import { AnimalView } from '../src/render/animalView';
@@ -57,7 +57,7 @@ test('old oaks stand alone, and birches in groves', () => {
     const cx = (i % 30) * 2 - 30, cz = Math.floor(i / 30) * 2 - 30, big = s.plants.list(cx, cz, 'big'), white = big.filter((p) => p.kind === 'birch');
     for (const o of big.filter((p) => p.kind === 'oak')) {
       oaks++;
-      for (const p of big) if (p !== o && p.kind !== 'rock') expect(Math.hypot(p.lx - o.lx, p.lz - o.lz)).toBeGreaterThan(12);
+      for (const p of big) if (p !== o && !isRock(p.kind)) expect(Math.hypot(p.lx - o.lx, p.lz - o.lz)).toBeGreaterThan(12);
     }
     birches += white.length;
     close += white.filter((p) => white.some((q) => q !== p && Math.hypot(p.lx - q.lx, p.lz - q.lz) < 25)).length;

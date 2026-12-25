@@ -2,11 +2,11 @@ import * as THREE from 'three';
 import type { BodyKind, Species } from '../../data/animals';
 import { merge, type Part } from '../geometry';
 import { crowdMaterial } from '../stage';
-import { bear, fox, hare } from './beasts';
-import { crane, stork } from './birds';
-import { antlered, grovewalker, livingTree, moonHare } from './giants';
-import { boar, deer, horse, sheep } from './hoofed';
-import type { Shape } from './parts';
+import { bear, fox, hare, wolf } from './beasts';
+import { capercaillie, capercaillieWing, crane, stork } from './birds';
+import { antlered, grovewalker, livingTree, moonHare, mossback, northernWolf } from './giants';
+import { boar, deer, horse, moose, sheep } from './hoofed';
+import { wingPair, type Shape } from './parts';
 
 export interface AnimalModel {
   root: THREE.Group;
@@ -23,6 +23,9 @@ export interface AnimalModel {
   /** Living trees: arms, left one first, and the figure shown while it rests. */
   arms?: THREE.Object3D[];
   asleep?: THREE.Object3D;
+  /** Capercaillies: the figure with a raised tail, and wings that beat on the flying figure, which is leap. */
+  shows?: THREE.Object3D;
+  wings?: THREE.Mesh[];
 }
 
 /** Geometry is made once per species and shared by all its animals. */
@@ -92,6 +95,15 @@ function treeModel(id: string): AnimalModel {
   return { ...m, arms, asleep };
 }
 
+function grouseModel(id: string): AnimalModel {
+  const m = assemble(id, () => ({ body: capercaillie('walk') })), leap = new THREE.Group(), shows = mesh(id + ' showing', () => capercaillie('show'));
+  const wing = mesh(id + ' wing', capercaillieWing).geometry, wings = wingPair(wing, [0, 0.1, 0.2]);
+  leap.add(mesh(id + ' flying', () => capercaillie('fly')), ...wings);
+  m.root.add(leap, shows);
+  leap.visible = shows.visible = false;
+  return { ...m, leap, shows, wings };
+}
+
 const MAKERS: Record<BodyKind, (id: string, s: Species) => AnimalModel> = {
   deer: (id, { coat = '#a9643a', antlers, marked }) => assemble(id, () => deer({ coat, antlers, marked })),
   crane: (id) => assemble(id, crane),
@@ -101,6 +113,11 @@ const MAKERS: Record<BodyKind, (id: string, s: Species) => AnimalModel> = {
   boar: (id, { coat = '', marked = false }) => assemble(id, () => boar(coat, marked)),
   fox: (id, { coat = '' }) => assemble(id, () => fox(coat)),
   bear: (id, { coat = '' }) => assemble(id, () => bear(coat)),
+  moose: (id, { coat = '', dark = '', antlers, marked }) => assemble(id, () => moose({ coat, dark, antlers, calf: marked })),
+  wolf: (id, { coat = '', dark = '', pale = '' }) => assemble(id, () => wolf({ coat, back: dark, pale, eye: '#f0b63e' })),
+  grouse: grouseModel,
+  mossback: (id) => assemble(id, mossback),
+  northernWolf: (id) => assemble(id, northernWolf),
   tree: treeModel,
   antlered: (id, { coat = '' }) => assemble(id, () => antlered(coat)),
   tortoise: (id) => assemble(id, grovewalker),

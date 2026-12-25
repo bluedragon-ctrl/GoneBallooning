@@ -4,6 +4,7 @@ import type { Animal } from '../sim/animals';
 import { clamp, mix, smooth, turn } from '../sim/math';
 import type { Simulation } from '../sim/simulation';
 import { buildAnimal, type AnimalModel } from './animals/models';
+import { beat } from './animals/parts';
 import { Crowd } from './crowd';
 import type { Frame } from './frame';
 import { glowShells } from './geometry';
@@ -21,9 +22,16 @@ const POSE: Record<BodyKind, { eat: number; bound: number; lean: boolean }> = {
   fox: { eat: -0.9, bound: 0.3, lean: true },
   bear: { eat: -0.8, bound: 0.2, lean: true },
   antlered: { eat: -0.55, bound: 0, lean: true },
+  moose: { eat: -1, bound: 0.3, lean: true },
+  wolf: { eat: -0.55, bound: 0.35, lean: true },
+  grouse: { eat: -0.3, bound: 0, lean: false },
+  mossback: { eat: -0.55, bound: 0, lean: true },
+  northernWolf: { eat: -0.5, bound: 0, lean: true },
   tortoise: { eat: -0.75, bound: 0, lean: true },
   tree: { eat: 0, bound: 0, lean: false },
 };
+/** Wolves raise their heads this far to howl, at night. */
+const HOWL = 0.75;
 /** A resting tortoise lies on the ground with its legs drawn in, metres. */
 const LIES = 2.4;
 
@@ -99,6 +107,7 @@ export class AnimalView {
   private pose(a: Animal, m: Shown, f: Frame): void {
     if (a.species.body === 'tortoise') return this.poseTortoise(a, m, f);
     if (a.species.body === 'tree') return this.poseTree(a, m, f);
+    if (a.species.flies) return this.poseGrouse(a, m, f);
     const how = POSE[a.species.body];
     const on = this.stand(a, m, f, how.lean ? 1 : 0), run = smooth(3, 8, a.speed), w = Math.min(1, a.speed), wave = Math.sin(a.stride);
     const hop = m.leap ? smooth(0.4, 1.2, a.speed) * a.species.size : run;
@@ -114,10 +123,25 @@ export class AnimalView {
       const shift = run > 0.5 ? (i > 1 ? 2.6 : 0) + (i % 2) * 0.4 : i === 0 || i === 3 ? 0 : Math.PI;
       l.rotation.z = w * (0.36 + run * 0.5) * Math.sin(a.stride + shift);
     });
-    const want = a.state === 'graze' ? how.eat + (f.calm ? 0 : 0.08 * Math.sin(f.t * 2.4 + a.x)) : a.state === 'run' ? -0.3 : 0.03 * Math.sin(f.t + a.x);
+    const howls = a.state === 'look' && f.daylight < 0.4 && (a.species.body === 'wolf' || a.species.body === 'northernWolf');
+    const want = a.state === 'graze' ? how.eat + (f.calm ? 0 : 0.08 * Math.sin(f.t * 2.4 + a.x)) : a.state === 'run' ? -0.3 : (howls ? HOWL : 0) + 0.03 * Math.sin(f.t + a.x);
     m.pose += (want - m.pose) * Math.min(1, f.dt * 2.6);
     m.neck.rotation.z = m.pose;
-    m.neck.rotation.y = a.state === 'look' ? Math.sin(f.t * 0.5 + a.z) * 0.4 : 0;
+    m.neck.rotation.y = a.state === 'look' && !howls ? Math.sin(f.t * 0.5 + a.z) * 0.4 : 0;
+  }
+
+  /** Walks and pecks, raises its tail while it looks about, or flies with beating wings. */
+  private poseGrouse(a: Animal, m: Shown, f: Frame): void {
+    const on = this.stand(a, m, f, 0), up = mix(a.pup, a.up, f.alpha), flies = up > 0, shows = !flies && a.state === 'look', t = f.calm ? 0 : f.t + a.x;
+    m.leap!.visible = flies;
+    m.shows!.visible = shows;
+    m.body.visible = !flies && !shows;
+    m.root.position.y = flies ? Math.max(0, on.y) + 0.6 + up : on.y - 0.05 + 0.05 * Math.abs(Math.sin(a.stride)) * Math.min(1, a.speed);
+    m.body.rotation.z = a.state === 'graze' ? POSE.grouse.eat * smooth(0.2, 0.7, Math.sin(t * 1.7)) : 0;
+    m.shows!.rotation.y = shows ? 0.3 * Math.sin(t * 0.8) : 0;
+    if (!flies) return;
+    m.leap!.rotation.z = a.up > a.pup ? 0.45 : a.up < a.pup ? -0.2 : 0;
+    beat(m.wings!, 0.1 + 0.7 * Math.sin(a.stride));
   }
 
   /** At rest it looks like any old tree. Then its eyes open, the roots come out as legs and its boughs sink down as arms. */

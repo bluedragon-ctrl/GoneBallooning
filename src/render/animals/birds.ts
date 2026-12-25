@@ -137,3 +137,26 @@ export const owlWing = (): Part[] => [
   wing(1, [[0.1, -0.1, -0.24, 0.015], [0.65, -0.1, -0.24, 0.015], [1.2, -0.04, -0.16, 0.015]], '#4c3a2c'),
   wing(1, [[0.1, 0.3, 0.14, 0.015], [0.65, 0.36, 0.2, 0.015]], '#d2b487'), ...fingers(1.18, '#4c3a2c', 0.95),
 ];
+
+/* The Pine forest. */
+
+const COAL = '#2a2d36', SLATE = '#434b58', WOOD = '#6d5140';
+/** Capercaillie, a grouse 1.4 m long: larger than life, like all birds here. Showing off with a raised fan, or in the air. */
+export function capercaillie(pose: 'show' | 'walk' | 'fly'): Part[] {
+  const fly = pose === 'fly', y = fly ? 0 : 0.72, show = pose === 'show', h: Triple = show ? [0.52, y + 0.74, 0] : [0.68, y + 0.42, 0];
+  const fan = (i: number) => { const a = (i - 3.5) * 0.3; return show
+    ? tube([[-0.45, y + 0.05, 0.05], [-0.7, y + 0.1 + Math.cos(a) * 0.45, 0.11, Math.sin(a) * 0.45], [-0.82, y + 0.1 + Math.cos(a) * 0.86, 0.085, Math.sin(a) * 0.86]], i % 2 ? COAL : SLATE, 4)
+    : tube([[-0.45, y, 0.06], [-1.1, y - (fly ? 0 : 0.14), 0.08, (i - 3.5) * (fly ? 0.09 : 0.03)]], i % 2 ? COAL : SLATE, 4); };
+  return [
+    tube([[-0.6, y, 0.1], [-0.3, y, 0.32], [0.12, y + 0.02, 0.36], [0.42, y + 0.14, 0.22]], SLATE, 8, 0.9), tube([[0.12, y + 0.02, 0.33], [0.4, y + 0.12, 0.26], [0.5, y + 0.26, 0.15]], '#2f7565', 7, 0.95),
+    tube([[0.32, y + 0.14, 0.2], [(h[0] + 0.36) / 2 + 0.05, (h[1] + y + 0.16) / 2, 0.14], [h[0], h[1], 0.13]], COAL, 6), ball(0.17, COAL, h, [1.1, 0.95, 0.9], 1), part(new THREE.ConeGeometry(0.075, 0.24, 5), '#efe2bd', { rot: [0, 0, -1.75], at: [h[0] + 0.24, h[1] - 0.02, 0] }),
+    tube([[h[0] + 0.1, h[1] - 0.1, 0.07], [h[0] + 0.06, h[1] - 0.3, 0.015]], COAL, 4), ...Array.from({ length: 8 }, (_, i) => fan(i)),
+    ...both((s) => [
+      ball(0.055, '#e2432f', [h[0] + 0.06, h[1] + 0.1, s * 0.12], [1.3, 0.7, 0.8]), ball(0.028, EYE, [h[0] + 0.08, h[1] + 0.03, s * 0.15]), ball(0.07, '#f4efe4', [0.2, y + 0.12, s * 0.31]),
+      ...(fly ? [] : [tube([[-0.62, y - 0.06, 0.04, s * 0.2], [-0.15, y - 0.02, 0.2, s * 0.25], [0.22, y + 0.06, 0.12, s * 0.28]], WOOD, 6), tube([[0, y - 0.25, 0.11, s * 0.14], [0, 0.18, 0.05, s * 0.14]], '#8d8078', 5), tube([[-0.08, 0.04, 0.03, s * 0.14], [0.22, 0.03, 0.02, s * 0.15]], '#5b4c43', 4)]),
+    ]),
+  ];
+}
+
+/** One wing, spread along +z from the shoulder. */
+export const capercaillieWing = (): Part[] => [wing(1, [[0, 0.3, -0.26, 0], [0.45, 0.36, -0.26, 0]], WOOD), wing(1, [[0.45, 0.36, -0.26, 0], [0.85, 0.2, -0.24, 0], [1.05, -0.04, -0.18, 0]], COAL)];

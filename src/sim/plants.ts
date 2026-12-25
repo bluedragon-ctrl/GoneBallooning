@@ -1,5 +1,5 @@
 import { CFG } from '../config';
-import { BIOMES, FLOWER_FIELDS, PLANT_SHAPES, ROOM, SITES, TRIES_BIG, TRIES_SMALL, type Cover, type PlantKind } from '../data/biomes';
+import { BIOMES, FLOWER_FIELDS, isRock, PLANT_SHAPES, ROOM, SITES, TRIES_BIG, TRIES_SMALL, type Cover, type PlantKind } from '../data/biomes';
 import { landmarkKind, type Garden } from '../data/landmarks';
 import { RAGGED } from './flowers';
 import type { Land } from './land';
@@ -30,6 +30,8 @@ export interface Solid {
 }
 
 const TREE_LINE = 78;
+/** A rise is this much higher than the land on two opposite sides, this far away. */
+const RISE = 1.5, RISE_AWAY = 45;
 const CACHED_CHUNKS = 64;
 
 /** Plants and rocks of each chunk, always the same for the same seed. */
@@ -46,24 +48,32 @@ export class Plants {
       const lx = r() * S, lz = r() * S, x = cx * S + lx, z = cz * S + lz, l = this.land.at(x, z), y = l.h;
       const pickSite = r(), pickBiome = r(), pickPlant = r(), size = r(), turn = r() * TAU, tint = r(), clearing = r();
       const cover = coverAt(l.site, l.biome, pickSite, pickBiome);
-      if (y < (cover.wet ? -0.7 : 1.3)) continue;
+      if (y < (cover.wet ? cover.set.lowest ?? -0.7 : 1.3)) continue;
       let q = pickPlant * tries;
       for (const own of cover.set[layer]) {
         if ((q -= own.count) > 0) continue;
         const e = own.instead && this.land.noise(x / 150 + 31, z / 150 + 12) > 0.25 ? own.instead : own, { clearings } = cover.set, room = ROOM[e.kind];
-        const tree = big && e.kind !== 'rock';
+        const tree = big && !isRock(e.kind);
         if (e.grove && this.land.noise(x / 80 + 50, z / 80 + 9) < 0.4) break;
         if (clearings && tree) {
           const open = this.land.noise(x / clearings.size + 20, z / clearings.size) - clearings.level;
           if (open < 0 ? clearing > 0.02 : e.edge && open > 0.1) break;
         }
         if (tree && (y > TREE_LINE || (!clearings && clearing > 0.25 && !e.grove && this.land.noise(x / 62 + 20, z / 62) < -0.08))) break;
+        if (e.rise && y < RISE + (this.land.ground(x + RISE_AWAY, z) + this.land.ground(x - RISE_AWAY, z)) / 2) break;
         const plant: Plant = {
           kind: e.kind, lx, y, lz, size: mix(e.size[0], e.size[1], size), turn,
           tint: e.tints ? e.tints[Math.floor(tint * e.tints.length)] : '#ffffff',
         };
         if (room) lone.push(plant); // also those a landmark clears away, so that landmarks change nothing else
         if (!built.length || !this.landmarks!.covers(x, z, built, room)) out.push(plant);
+        for (let n = e.company ?? 0; n > 0; n--) {
+          const a = r() * TAU, d = 3.2 + r() * 3.6, k = r(), dx = Math.cos(a) * d, dz = Math.sin(a) * d;
+          // to the other side where it would leave the chunk
+          const qx = lx + (lx + dx < 0 || lx + dx >= S ? -dx : dx), qz = lz + (lz + dz < 0 || lz + dz >= S ? -dz : dz), h = this.land.ground(cx * S + qx, cz * S + qz);
+          if (h < 1.3 || h > TREE_LINE || (built.length && this.landmarks!.covers(cx * S + qx, cz * S + qz, built))) continue;
+          out.push({ ...plant, lx: qx, lz: qz, y: h, size: mix(e.size[0], e.size[1], k), turn: a });
+        }
         break;
       }
     }
@@ -71,7 +81,7 @@ export class Plants {
       this.addFields(cx, cz, built, out);
       this.addGardens(cx, cz, built, out);
     }
-    return lone.length ? out.filter((p) => p.kind === 'rock' || !big || lone.every((o) => o === p || Math.hypot(o.lx - p.lx, o.lz - p.lz) > ROOM[o.kind]!)) : out;
+    return lone.length ? out.filter((p) => isRock(p.kind) || !big || lone.every((o) => o === p || Math.hypot(o.lx - p.lx, o.lz - p.lz) > ROOM[o.kind]!)) : out;
   }
 
   /** Flowers of the large fields. */
@@ -114,7 +124,7 @@ export class Plants {
     const key = cx + ',' + cz;
     const S = CFG.world.chunk;
     return this.solids.get(key) ?? this.solids.set(key, this.list(cx, cz, 'big').map((p) =>
-      ({ x: cx * S + p.lx, z: cz * S + p.lz, r: p.kind === 'rock' ? 2.2 : Math.max(1, (PLANT_SHAPES[p.kind]?.trunk ?? 0) + 0.9), y: p.y, kind: p.kind, size: p.size })));
+      ({ x: cx * S + p.lx, z: cz * S + p.lz, r: isRock(p.kind) ? 2.2 : Math.max(1, (PLANT_SHAPES[p.kind]?.trunk ?? 0) + 0.9), y: p.y, kind: p.kind, size: p.size })));
   }
 
   get cached(): number {

@@ -1,15 +1,18 @@
-export type BodyKind = 'deer' | 'crane' | 'stork' | 'horse' | 'sheep' | 'hare' | 'boar' | 'fox' | 'bear' | 'tortoise' | 'tree' | 'antlered';
+export type BodyKind = 'deer' | 'crane' | 'stork' | 'horse' | 'sheep' | 'hare' | 'boar' | 'fox' | 'bear' | 'tortoise' | 'tree' | 'antlered'
+  | 'moose' | 'wolf' | 'grouse' | 'mossback' | 'northernWolf';
 
 export interface Species {
   name: string;
   body: BodyKind;
   coat?: string;
-  /** Second colour: mane of a horse, head and legs of a sheep. */
+  /** Second colour: mane of a horse, head and legs of a sheep, nose of a moose, back of a wolf. */
   dark?: string;
+  /** Third colour: belly and legs of a wolf. */
+  pale?: string;
   /** At 1, a deer's back is 1.75 m high, and a crane stands 2.7 m tall. See scale.ts for what else is how large. */
   size: number;
   antlers?: boolean;
-  /** Spots of a fawn, stripes of a piglet, white blaze and socks of a horse. */
+  /** Spots of a fawn, stripes of a piglet, white blaze and socks of a horse; a calf among moose. */
   marked?: boolean;
   /** Its marks shine at night, with a soft light of this colour around it. */
   glows?: string;
@@ -19,6 +22,8 @@ export interface Species {
   lowest: number;
   walk: number;
   run: number;
+  /** Flees through the air: how high above the ground, and how close the balloon may come, along the ground and in height. */
+  flies?: { high: number; shy: number; below: number };
   /** Now and then the whole herd gallops, without being scared. */
   gallops?: boolean;
   /** Giants only: metres around them that the balloon cannot enter, and their height. They never flee. */
@@ -32,6 +37,8 @@ const sheep = { body: 'sheep', lowest: 0.7, walk: 0.8, run: 5 } as const;
 const boar = { body: 'boar', lowest: 0.7, walk: 1.2, run: 8 } as const;
 const fox = { body: 'fox', lowest: 0.7, walk: 1.5, run: 10 } as const;
 const bear = { body: 'bear', lowest: -0.2, walk: 1.1, run: 7 } as const;
+const moose = { body: 'moose', lowest: -0.6, walk: 1.2, run: 8 } as const;
+const wolf = { body: 'wolf', lowest: 0.5, walk: 1.7, run: 11 } as const;
 
 export const SPECIES: Readonly<Record<string, Species>> = {
   fawn: { ...deer, name: 'Fawn', coat: '#cf8a4e', size: 0.57, marked: true },
@@ -59,6 +66,14 @@ export const SPECIES: Readonly<Record<string, Species>> = {
   bearCub: { ...bear, name: 'Bear cub', coat: '#7d5840', size: 0.45 },
   livingTree: { name: 'Living tree', body: 'tree', size: 1, lowest: 1.5, walk: 0.9, run: 0.9, room: 4.5, top: 20 },
   antlered: { name: 'Old antlered one', body: 'antlered', coat: '#a08c68', size: 3.1, glows: '#7df0c8', shine: 0.3, lowest: 1.5, walk: 1.5, run: 1.5, room: 3, top: 11 },
+  mooseBull: { ...moose, name: 'Moose bull', coat: '#5e4436', dark: '#3d2e29', size: 1, antlers: true },
+  mooseCow: { ...moose, name: 'Moose cow', coat: '#6d5040', dark: '#3d2e29', size: 0.95 },
+  mooseCalf: { ...moose, name: 'Moose calf', coat: '#9a6844', dark: '#6b4a35', size: 0.55, marked: true },
+  wolf: { ...wolf, name: 'Wolf', coat: '#8b8580', dark: '#4f4c50', pale: '#d9d0c2', size: 1 },
+  darkWolf: { ...wolf, name: 'Dark wolf', coat: '#55515a', dark: '#35333b', pale: '#8f8a90', size: 1 },
+  capercaillie: { name: 'Capercaillie', body: 'grouse', size: 1, lowest: 0.7, walk: 0.7, run: 12, flies: { high: 17, shy: 42, below: 34 } },
+  mossback: { name: 'Mossback', body: 'mossback', size: 3.4, lowest: 1.5, walk: 1.3, run: 1.3, room: 6, top: 13.5 },
+  northernWolf: { name: 'Northern wolf', body: 'northernWolf', size: 4.6, glows: '#6fe6c0', shine: 0.4, lowest: 1.5, walk: 1.9, run: 1.9, room: 6, top: 9.5 },
   moonHare: { name: 'Moon hare', body: 'hare', coat: '#6f7fa3', size: 5, glows: '#4fc3e8', lowest: 1.5, walk: 3.2, run: 3.2, room: 2, top: 4.5 },
 };
 
@@ -97,6 +112,16 @@ export const HERDS = {
     herd('Bears', 6, [['bear', 1, 1], ['bearCub', 0, 2]]),
     herd('White stag', 3, [['whiteStag', 1, 1]], [4.5, 8.5]),
   ],
+  pine: [
+    herd('Deer', 26, DEER.of),
+    herd('Moose', 13, [['mooseBull', 1, 1]]),
+    herd('Moose with calves', 13, [['mooseCow', 1, 1], ['mooseCalf', 1, 2]]),
+    herd('Wolves', 26, [['wolf', 2, 4], ['darkWolf', 0, 1]], [18.5, 6.5]),
+    herd('Capercaillies', 18, [['capercaillie', 2, 4]], [4.5, 20]),
+    herd('Foxes', 14, [['fox', 1, 2], ['foxCub', 0, 3]]),
+    herd('Bears', 8, [['bear', 1, 1], ['bearCub', 0, 2]]),
+  ],
+  bog: [herd('Moose', 40, [['mooseBull', 1, 1]]), herd('Moose with calves', 35, [['mooseCow', 1, 1], ['mooseCalf', 1, 2]]), herd('Cranes', 25, [['crane', 2, 4]])],
   pool: [DEER],
   steppe: [herd('Antelopes', 1, [['antelope', 3, 6]])],
   snow: [herd('Reindeer', 1, [['reindeer', 3, 5]])],
@@ -120,4 +145,6 @@ export const GIANTS: readonly GiantKind[] = [
   { id: 'moonHare', home: 'Meadow', hours: [20.5, 4.5], clear: true, wakes: 90 },
   { id: 'livingTree', home: 'Wild wood', hours: [6, 19], clear: false, wakes: 140 },
   { id: 'antlered', home: 'Wild wood', hours: [20.5, 4.5], clear: false, wakes: 110 },
+  { id: 'mossback', home: 'Pine forest', hours: [6, 19], clear: false, wakes: 140 },
+  { id: 'northernWolf', home: 'Pine forest', hours: [20.5, 4.5], clear: true, wakes: 130 },
 ];

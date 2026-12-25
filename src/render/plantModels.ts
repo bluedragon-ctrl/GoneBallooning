@@ -81,6 +81,40 @@ const lily = (): Part[] => [
   ...[[0, 0, 0.42], [0.85, 0.25, 0.34], [0.2, -0.8, 0.3]].map(([x, z, r]) => part(new THREE.CylinderGeometry(r, r, 0.04, 7), '#61994a', { at: [x, 0, z] })), part(new THREE.ConeGeometry(0.2, 0.2, 6).rotateX(Math.PI), '#f8e6ee', { at: [0.85, 0.12, 0.25] }),
 ];
 
+/* The Pine forest: cool and pointed, with bare red trunks above it. */
+
+const tier = (r: number, h: number, y: number, c: string, i: number, n = 8) => part(new THREE.ConeGeometry(r, h, n), c, { at: [0, y + h / 2, 0], rot: [0, i * 0.9, 0], jitter: 0.12, id: i, vary: 0.16 });
+/** Tall and narrow, with branches almost to the ground. 12.5 m. */
+const spruce = (): Part[] => [
+  part(loft([[0, -1.5, 0.42], [0, 2, 0.26]], 5), '#5b4336'),
+  tier(1.95, 3.1, 0.9, '#24483f', 0), tier(1.7, 3, 2.9, '#2b5446', 1), tier(1.4, 2.9, 4.9, '#32604d', 2), tier(1.08, 2.8, 6.9, '#3a6c54', 3), tier(0.74, 3.6, 8.9, '#457a5b', 4, 7),
+];
+/** Old Scots pine: a bare reddish trunk under a flat, broken crown. 15 m. */
+const scots = (d = 1): Part[] => [
+  part(loft([[0, -1.5, 0.75], [0, 1, 0.48], [0.18, 3.6, 0.41]], d ? 7 : 4), '#6d4a3a'), ...(d ? [part(loft([[0.18, 3.6, 0.41], [0.23, 5.4, 0.36]], 7), '#935439')] : []),
+  part(loft(d ? [[0.23, 5.4, 0.36], [0.1, 8, 0.3], [0.5, 11, 0.22], [0.4, 13.2, 0.1]] : [[0.18, 3.6, 0.41], [0.1, 8, 0.3], [0.4, 13.2, 0.12]], d ? 7 : 4), '#b5683f'),
+  ...([[0.12, 7.6, 2.9, 9.7, 0.6], [0.2, 9, -2.5, 11, -0.9], [0.3, 9.8, 0.9, 11.6, 2.4], [0.1, 6.4, -1.3, 7.4, 0.9]] as const).slice(0, d ? 4 : 2).map(([x, y, tx, ty, z]) => tube([[x, y, 0.17], [tx, ty, 0.06, z]], '#a9603b', d ? 4 : 3)),
+  ...([[3, 10.1, 0.6, 1.9, 0.85, '#48724a'], [-2.7, 11.4, -0.9, 2.1, 0.95, '#4f7c4e'], [0.9, 12, 2.4, 1.7, 0.8, '#48724a'], [0.5, 13.7, -0.3, 2.3, 1.1, '#649058'], [1.7, 12.7, -1.4, 1.5, 0.75, '#58864f']] as const).map(([x, y, z, wide, tall, c]) => leaves([x, y, z], wide, tall * (d ? 1 : 1.12), c, d)),
+];
+/** Small and crooked, on wet ground. 4.3 m. */
+const bogpine = (): Part[] => [
+  part(loft([[0, -0.8, 0.2], [0.5, 1, 0.14], [0.1, 2.3, 0.1], [0.7, 3.8, 0.04]], 5), '#8f6248'), tube([[0.2, 1.9, 0.07], [-0.8, 2.5, 0.03, 0.3]], '#8f6248', 4),
+  leaves([0.75, 3.8, 0], 0.85, 0.5, '#6f9154', 0), leaves([-0.85, 2.7, 0.3], 0.7, 0.4, '#5d8250', 0), leaves([0.5, 2.9, -0.5], 0.65, 0.36, '#66894f', 0),
+];
+/** A rock under a cap of moss. */
+const boulder = (): Part[] => [
+  part(new THREE.IcosahedronGeometry(1, 1), '#8a8886', { scale: [1.25, 0.92, 1], jitter: 0.2, id: 5, vary: 0.16 }), part(new THREE.IcosahedronGeometry(0.5, 0), '#7b7a79', { at: [1.25, -0.1, 0.4], jitter: 0.05 }),
+  part(new THREE.IcosahedronGeometry(1, 1), '#6f9440', { scale: [1.08, 0.62, 0.88], at: [-0.08, 0.42, -0.03], jitter: 0.13, id: 9, vary: 0.2 }),
+];
+const blueberry = (): Part[] => [
+  leaves([0, 0.22, 0], 0.62, 0.38, '#4d7d45', 0), leaves([0.55, 0.16, 0.25], 0.42, 0.28, '#5c8d4a', 0), leaves([-0.3, 0.16, 0.48], 0.4, 0.27, '#447340', 0),
+  ...round(5, (a, i) => part(new THREE.OctahedronGeometry(0.055), '#4a56a0', { at: [cos(a) * 0.42 + 0.08, 0.42 - (i % 2) * 0.06, sin(a) * 0.36 + 0.1] })),
+];
+const cotton = (): Part[] => [
+  ...round(4, (a, i) => part(new THREE.ConeGeometry(0.035, 0.95 - (i % 2) * 0.2, 3), '#8a9a58', { at: [cos(a) * 0.16, 0.44, sin(a) * 0.16], rot: [0, 0, -cos(a) * 0.16] })),
+  ...round(4, (a, i) => part(new THREE.IcosahedronGeometry(0.13, 0), '#fbf8f0', { at: [cos(a) * 0.26, 0.92 - (i % 2) * 0.16, sin(a) * 0.26], scale: [1, 1.25, 1] })),
+];
+
 /*
  * near is drawn up to 230 m away, mid up to 400 m, far beyond. Plants are most of what is drawn, and near ones are drawn again
  * for each shadow zone, so facets count here. Facets inside other parts are left out by unseen(), which needs closed parts.
@@ -95,6 +129,14 @@ const MODELS: Record<PlantKind, { near: Part[]; mid?: Part[]; far?: Part[] }> = 
   cherry: { near: cherry(), far: farTree(['#ead0d6', '', '#fbf4f0'], 0.4, '#5d4540', [5.6, 3.8, 1.7], [7.8, 2.2, 1.7]) },
   elder: { near: elder(MOSSY), mid: elder(MOSSY, 0), far: farTree(MOSSY, 3, '#6a5445', [20, 12, 4.8], [27.6, 6.6, 5.2]) },
   fallen: { near: fallen(), far: [part(new THREE.CylinderGeometry(0.4, 0.85, 10, 4, 1).rotateZ(-Math.PI / 2), '#66693f', { at: [0.5, 0.6, 0] })] },
+  spruce: { near: spruce(), far: [part(new THREE.ConeGeometry(1.85, 7.2, 5), '#2b5547', { at: [0, 4.4, 0], vary: 0.16 }), part(new THREE.ConeGeometry(1.1, 6.6, 5), '#3d7056', { at: [0, 9.2, 0], rot: [0, 0.6, 0], vary: 0.16 })] },
+  scots: {
+    near: scots(), mid: scots(0),
+    far: [part(new THREE.CylinderGeometry(0.22, 0.5, 12, 3, 1, true), '#9a5a3c', { at: [0.2, 5.5, 0] }), leaves([0.1, 11, 0], 4.4, 1.3, '#4b7749', 0), leaves([0.6, 13.5, 0], 2.7, 1.4, '#5f8b55', 0)],
+  },
+  bogpine: { near: bogpine(), far: [part(new THREE.CylinderGeometry(0.08, 0.18, 3.6, 3, 1, true), '#8f6248', { at: [0.3, 1.7, 0] }), leaves([0.4, 3.5, 0], 1.1, 0.8, '#66894f', 0)] },
+  boulder: { near: boulder(), far: [part(new THREE.IcosahedronGeometry(1.08, 0), '#788553', { scale: [1.25, 0.95, 1], vary: 0.2 })] },
+  blueberry: { near: blueberry() }, cotton: { near: cotton() },
   fern: { near: fern() }, foxglove: { near: foxglove() }, lily: { near: lily() },
   leafy: {
     near: [post(0.16, 0.28, 2.6, '#8a6a58', [0, 1.3, 0]), ball(1.75, 1, [0, 3.9, 0], '#ffffff', [1, 1.12, 1]), ball(1.05, 0, [1.05, 3.1, 0.45], '#f0eadf'), ball(0.9, 0, [-0.95, 3.3, -0.5], '#e6dfd2')],
@@ -143,6 +185,7 @@ const MODELS: Record<PlantKind, { near: Part[]; mid?: Part[]; far?: Part[] }> = 
 /** How far plants give way to the wind; those left out stand still. */
 export const FLEX: Partial<Record<PlantKind, number>> = {
   beech: 0.005, copper: 0.005, lime: 0.007, cherry: 0.011, elder: 0.0025, fern: 0.03, foxglove: 0.04,
+  spruce: 0.009, scots: 0.007, bogpine: 0.012, blueberry: 0.012, cotton: 0.045,
   pine: 0.011, snowpine: 0.011, oak: 0.004, birch: 0.013, leafy: 0.013, acacia: 0.011, shrub: 0.018, reed: 0.03, tuft: 0.045, bloom: 0.045,
 };
 

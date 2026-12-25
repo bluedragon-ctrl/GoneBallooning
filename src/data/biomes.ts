@@ -3,6 +3,7 @@ import type { Garden } from './landmarks';
 
 export type PlantKind =
   | 'beech' | 'copper' | 'lime' | 'cherry' | 'elder' | 'fallen' | 'fern' | 'foxglove' | 'lily'
+  | 'spruce' | 'scots' | 'bogpine' | 'boulder' | 'blueberry' | 'cotton'
   | 'oak' | 'birch' | 'pine' | 'snowpine' | 'leafy' | 'acacia' | 'shrub' | 'dead' | 'reed' | 'tuft' | 'bloom' | 'rock';
 
 /** Outline of the solid plants at size 1, as in render/plantModels.ts. Branches slow the balloon, trunks and rocks stop it. */
@@ -27,12 +28,19 @@ export const PLANT_SHAPES: Partial<Record<PlantKind, PlantShape>> = {
   lime: { top: 15.8, wide: 3.9, from: 4.3, trunk: 0.5 },
   cherry: { top: 9.4, wide: 3.8, from: 3.9, trunk: 0.32 },
   elder: { top: 32.6, wide: 11.6, from: 16, trunk: 2.4 },
+  spruce: { top: 12.5, wide: 2, from: 0.9, trunk: 0.32, pointed: true },
+  scots: { top: 14.8, wide: 4.8, from: 9.2, trunk: 0.48 },
+  bogpine: { top: 4.3, wide: 1.55, from: 2.2, trunk: 0.16 },
   leafy: { top: 5.9, wide: 1.9, from: 2, trunk: 0.25 },
   acacia: { top: 4.8, wide: 2.4, from: 2.9, trunk: 0.22 },
   dead: { top: 4.6, wide: 1, from: 1.8, trunk: 0.2 },
   shrub: { top: 1.15, wide: 1, from: 0, trunk: 0 },
   rock: { top: 0.95, wide: 1.25, from: 0, trunk: 0 },
+  boulder: { top: 1.05, wide: 1.25, from: 0, trunk: 0 },
 };
+
+/** Solid all through: the balloon can stand on them, and no rule for trees applies. */
+export const isRock = (kind: PlantKind) => kind === 'rock' || kind === 'boulder';
 
 /** No other tree stands this close to one of these. */
 export const ROOM: Partial<Record<PlantKind, number>> = { oak: 13, elder: 9 };
@@ -47,6 +55,10 @@ export interface PlantEntry {
   grove?: boolean;
   /** Grows only at the edges of clearings. */
   edge?: boolean;
+  /** Each brings this many more of its kind close by. For narrow trees and low bushes, which could not cover the land within the tries of a chunk. */
+  company?: number;
+  /** Grows only on rises, higher than the land around. */
+  rise?: boolean;
   /** In patches of land this one grows instead. */
   instead?: PlantEntry;
 }
@@ -58,6 +70,8 @@ export interface Cover {
   small: readonly PlantEntry[];
   /** Closed forest with clearings in it: their size in metres, and the noise level below which one opens. Without it trees merely thin out here and there. */
   clearings?: { size: number; level: number };
+  /** Small biomes only: the lowest ground anything grows on. Without it, plants also stand in shallow water. */
+  lowest?: number;
   /** Which herds live here, by chance; see animals.ts. */
   herds: readonly HerdKind[];
 }
@@ -98,10 +112,14 @@ export const BIOMES: readonly Biome[] = [
     herds: HERDS.wild,
   },
   {
-    name: 'Pine forest', at: [0.32, 0.7], hill: 18, ground: ['#5f8045', '#4c7044'],
-    big: [p('pine', 225, 0.8, 1.7), p('leafy', 8, 0.8, 1.2, ['#8fa544']), p('rock', 10, 0.5, 2.2)],
-    small: [p('tuft', 50, 0.6, 1.2, ['#6f9148', '#87a745']), p('shrub', 18, 0.5, 1, ['#4f7a45', '#6b8f45'])],
-    herds: HERDS.wood,
+    name: 'Pine forest', at: [0.32, 0.7], hill: 18, ground: ['#55733f', '#456339'],
+    big: [
+      { ...p('spruce', 205, 0.7, 1.2, LEAVES), company: 2 }, p('pine', 40, 0.9, 1.6), { ...p('spruce', 45, 0.35, 0.55), edge: true }, { ...p('scots', 36, 0.8, 1.1), rise: true }, p('scots', 3, 0.85, 1.1),
+      p('leafy', 5, 0.8, 1.2, ['#8fa544']), p('boulder', 13, 0.5, 2.1),
+    ],
+    small: [{ ...p('blueberry', 95, 0.7, 1.4, ['#ffffff', '#dfeccf', '#eef2d4']), company: 2 }, p('tuft', 85, 0.6, 1.2, ['#6f9148', '#87a745', '#5d8842']), p('fern', 22, 0.6, 1.1)],
+    clearings: { size: 85, level: -0.28 },
+    herds: HERDS.pine,
   },
   {
     name: 'Heath', at: [0.33, 0.3], hill: 16, ground: ['#96708a', '#87855a'],
@@ -196,6 +214,15 @@ export const SITES: readonly Site[] = [
       { kind: 'reed', per: 0.5, from: 0, to: 26, size: [0.7, 1.2], tints: ['#7d9448', '#6d8a40'], height: [-0.7, 0.25], ragged: 26 },
       { kind: 'fern', per: 0.16, from: 0, to: 34, size: [0.8, 1.6], tints: ['#ffffff'], height: [0.5, 9] },
       { kind: 'foxglove', per: 0.02, from: 0, to: 34, size: [0.8, 1.2], tints: ['#ffffff'], height: [0.7, 9] },
+    ],
+  },
+  { // open wet ground with several dark pools
+    name: 'Forest bog', home: 'Pine forest', dark: true, share: [0.5, 0.5], inland: 1, upland: 0.3, radius: [65, 110], edge: 0.5, floor: 0.4, ripple: 1.9, nameFrom: 0.6,
+    ground: '#7f8446',
+    cover: { big: [p('bogpine', 75, 0.75, 1.2), p('dead', 7, 0.6, 1)], small: [p('shrub', 30, 0.4, 0.8, ['#8a7a45', '#7f8446'])], lowest: 0.2, herds: HERDS.bog },
+    gardens: [
+      { kind: 'cotton', per: 0.035, from: 0, to: 110, size: [0.7, 1.3], tints: ['#ffffff'], height: [0.12, 1.9], ragged: 30 },
+      { kind: 'tuft', per: 0.06, from: 0, to: 110, size: [0.8, 1.4], tints: ['#a39a50', '#8f9148', '#b08a4c'], height: [0.08, 1.9], ragged: 20 },
     ],
   },
 ];
