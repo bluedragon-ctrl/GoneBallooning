@@ -113,6 +113,16 @@ export const CFG = {
     /** How fast the difference to the wind dies out, per second. */
     windGrip: 0.55,
   },
+  /** Ice at the edges of the picture high up, only drawn. It begins at from, above the wind rivers, and is full at flight.thinAir.high. */
+  frost: {
+    from: 330,
+    /** From nothing to full, and back. */
+    growSeconds: 18,
+    meltSeconds: 11,
+    /** Share of it that a blast of the burner melts, and about how long that lasts. */
+    blastMelts: 0.6,
+    blastSeconds: 6,
+  },
   /** Touching ground, water, trees and rocks. Slowing down is in m/s per second, drag is a share per second. */
   landing: {
     /** The heavier (colder) the balloon, the harder the ground holds the basket. */

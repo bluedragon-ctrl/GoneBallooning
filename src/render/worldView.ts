@@ -13,6 +13,7 @@ import { SmokeView } from './smokeView';
 import { Chunks } from './chunks';
 import { Flocks } from './flocks';
 import type { Frame, Origin } from './frame';
+import { FrostView } from './frostView';
 import { LandmarkView } from './landmarkView';
 import { Sky } from './sky';
 import { RiverView } from './riverView';
@@ -42,6 +43,7 @@ export class WorldView {
   private readonly birds: BirdView;
   private readonly woodBirds: WoodBirds;
   private readonly sway: Sway;
+  private readonly frost: FrostView;
   private readonly waterBase = new THREE.Color('#4fa3a8');
   private readonly frame: Frame;
   private count = 0;
@@ -66,6 +68,7 @@ export class WorldView {
     this.birds = new BirdView(scene, sim);
     this.woodBirds = new WoodBirds(scene, sim);
     this.sway = new Sway(sim);
+    this.frost = new FrostView(scene, sim);
     this.rig = new CameraRig(camera, sim);
     this.frame = { dt: 0, t: 0, gameDt: 0, alpha: 1, x: b.x, y: b.y, z: b.z, dx: 0, dz: 0, origin: this.origin, daylight: 1, reach, calm };
     this.seen = reach;
@@ -138,6 +141,7 @@ export class WorldView {
     this.weather.update(f, rig.eye, stage.camera, sky);
     this.streaks.update(f, rig.eye);
     this.rivers.update(f, rig.eye, sky);
+    this.frost.update(f, rig, stage.camera, sky);
     this.chunks.cull(stage.camera);
     stage.renderer.render(stage.scene, stage.camera);
   }
