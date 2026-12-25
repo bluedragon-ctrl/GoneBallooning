@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { CFG } from '../src/config';
 import { WEATHER } from '../src/data/weather';
-import { leverPower, levelLever, neutralHeat, newBalloon, stepFlight } from '../src/sim/flight';
+import { burnerStrength, leverPower, levelLever, neutralHeat, newBalloon, stepFlight } from '../src/sim/flight';
 import { normalizeSeed, Stream } from '../src/sim/random';
 import { parseSave, SAVE_FORMAT, toSave } from '../src/sim/save';
 import { Simulation } from '../src/sim/simulation';
@@ -91,7 +91,7 @@ describe('wind', () => {
     const s = new Simulation('reach'), w = { x: 0, y: 0, z: 0 }, gaps: number[] = [];
     for (let p = 0; p < 200; p++) {
       const a: number[] = [];
-      for (let y = s.land.surface(p * 700, p * 300) + 5; y <= 270; y += 5) {
+      for (let y = s.land.surface(p * 700, p * 300) + 5; y <= 400; y += 5) {
         s.windAt(p * 700, p * 300, y, w);
         a.push(Math.atan2(w.z, w.x));
       }
@@ -114,23 +114,38 @@ describe('flight', () => {
     expect(b.y).toBeLessThan(100);
     expect([b.x, b.z]).toEqual([0, 0]);
   });
-  test('barely sinks from neutral heat, stays below the ceiling, and rests on the ground', () => {
+  test('barely sinks from neutral heat, climbs only as high as the thin air lets it, and rests on the ground', () => {
     const b = newBalloon(0, 100, 0);
     b.heat = neutralHeat(100);
     b.lever = levelLever(100);
     for (let i = 0; i < 600; i++) stepFlight(b, idle, calm, flat, CFG.step);
     expect(Math.abs(b.y - 100)).toBeLessThan(3);
-    for (let i = 0; i < 6000; i++) stepFlight(b, { burn: true, vent: false, lever: 0 }, calm, flat, CFG.step);
-    expect(b.y).toBe(CFG.flight.ceiling);
-    for (let i = 0; i < 12000; i++) stepFlight(b, { burn: false, vent: true, lever: 0 }, { x: 8, y: 0, z: 0 }, flat, CFG.step);
+    for (let i = 0; i < 12000; i++) stepFlight(b, { burn: true, vent: false, lever: 0 }, calm, flat, CFG.step);
+    expect(Math.abs(b.y - CFG.flight.thinAir.high)).toBeLessThan(5);
+    expect(Math.abs(b.vy)).toBeLessThan(0.05);
+    for (let i = 0; i < 15000; i++) stepFlight(b, { burn: false, vent: true, lever: 0 }, { x: 8, y: 0, z: 0 }, flat, CFG.step);
     expect(b.landed).toBe(true);
     expect(Math.abs(b.vx)).toBeLessThan(0.01);
   });
+  test('thin air slows the climb bit by bit, and never throws the balloon against the safety net', () => {
+    const b = newBalloon(0, 0, 0), climb: Record<number, number> = {};
+    let top = 0;
+    for (let i = 0; i < 60 * 240; i++) {
+      stepFlight(b, { burn: true, vent: false, lever: 0 }, calm, flat, CFG.step);
+      climb[Math.floor(b.y / 10) * 10] ??= b.vy;
+      top = Math.max(top, b.y);
+    }
+    expect(burnerStrength(CFG.flight.thinAir.from)).toBe(1);
+    expect(climb[290]).toBeGreaterThan(5);
+    expect(climb[400]).toBeGreaterThan(1.5);
+    expect(climb[400]).toBeLessThan(climb[290] - 1);
+    expect(top).toBeLessThan(CFG.flight.thinAir.high + 20);
+  });
   test('the marked lever position holds the height, near the middle of the lever', () => {
-    for (const y of [0, 20, 100, 200, 290]) {
+    for (const y of [0, 20, 100, 200, 290, 400]) {
       const lever = levelLever(y), b = newBalloon(0, y, 0);
-      expect(Math.abs(lever - 0.5)).toBeLessThan(0.2);
-      expect(leverPower(lever)).toBeCloseTo(((neutralHeat(y) - CFG.flight.minHeat) * CFG.flight.cool) / CFG.flight.heatUp, 9);
+      if (y <= 200) expect(Math.abs(lever - 0.5)).toBeLessThan(0.2);
+      expect(leverPower(lever)).toBeCloseTo(((neutralHeat(y) - CFG.flight.minHeat) * CFG.flight.cool) / CFG.flight.heatUp / burnerStrength(y), 9);
       Object.assign(b, { lever, heat: neutralHeat(y), hovering: false });
       for (let i = 0; i < 7200; i++) stepFlight(b, idle, calm, { height: () => -50 }, CFG.step);
       expect(b.y).toBeCloseTo(y, 3);

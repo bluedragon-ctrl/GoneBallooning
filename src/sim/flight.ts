@@ -29,7 +29,7 @@ export interface Balloon {
   pullZ: number;
   /** Where the burner lever stands, 0 to 1. It stays where it is set. */
   lever: number;
-  /** What the burner gives right now, 0 to 1. */
+  /** How far the burner is open right now, 0 to 1. Thin air makes less heat of it. */
   power: number;
   venting: boolean;
   /** Holds its height until the player first touches the burner or the vent. */
@@ -53,6 +53,12 @@ export const newBalloon = (x: number, y: number, z: number): Balloon => ({
 /** Heat that keeps the balloon level. Thinner air higher up needs a hotter balloon. */
 export const neutralHeat = (y: number) => 0.5 + y * 0.0007;
 
+/** Share of the burner's strength left at this height. The air gets cold and thin. */
+export function burnerStrength(y: number): number {
+  const { from, high, left } = CFG.flight.thinAir;
+  return clamp(1 - ((1 - left) * (y - from)) / (high - from), 0.1, 1);
+}
+
 /** The lever moves finely around its middle and coarsely towards its ends. */
 const FINE = 0.3;
 const spread = (v: number) => v * (FINE + (1 - FINE) * v);
@@ -71,9 +77,9 @@ export function leverPower(lever: number): number {
 /** Heat that keeps the balloon level in air that rises this fast. */
 const levelHeat = (y: number, rise: number) => neutralHeat(y) - (rise * CFG.flight.climbDrag) / CFG.flight.lift;
 
-/** The lever position that keeps the balloon level at height y, in air that rises this fast. */
+/** The lever position that keeps the balloon level at height y, in air that rises this fast. Full where even that is too little. */
 export function levelLever(y: number, rise = 0): number {
-  const p = clamp(powerFor(levelHeat(y, rise)), 0, 1);
+  const p = clamp(powerFor(levelHeat(y, rise)) / burnerStrength(y), 0, 1);
   return 0.5 + (p < MIDDLE ? -unspread(1 - p / MIDDLE) : unspread((p - MIDDLE) / (1 - MIDDLE))) / 2;
 }
 
@@ -97,7 +103,7 @@ export function stepFlight(b: Balloon, input: FlightInput, wind: Air, ground: Gr
   b.power = input.burn ? 1 : leverPower(b.lever);
   b.venting = input.vent;
   b.heat = clamp(
-    b.heat + (b.power * F.heatUp - (input.vent ? F.ventOut : 0) - (b.heat - F.minHeat) * F.cool) * dt,
+    b.heat + (b.power * F.heatUp * burnerStrength(b.y) - (input.vent ? F.ventOut : 0) - (b.heat - F.minHeat) * F.cool) * dt,
     F.minHeat, F.maxHeat,
   );
   if (b.hovering) b.heat += (levelHeat(b.y, wind.y) - b.heat) * Math.min(1, dt);

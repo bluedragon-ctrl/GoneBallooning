@@ -19,6 +19,7 @@ The one place that says how wind and weather behave, for development and for eve
 | Sun lift | near slopes facing the sun | clear days, most in the early afternoon | Sunny slopes lift you. Large birds circle there. |
 | Calm near the ground | lowest metres | always | Close to the ground the wind is weak. That makes landing gentle. |
 | Wind rivers | narrow streams high up | always, always in the same place | Pale ribbons are fast wind. Match their height to ride along. |
+| Thin air | high up | always | High up the air is cold and thin, and the burner gets weaker. |
 | Weather | everywhere | changes every few minutes | Storms blow harder, mist is slow, and clouds weaken the sun's lift. |
 
 ## How they combine
@@ -56,7 +57,7 @@ The bold line under the wind rows names what shapes the wind at the balloon now.
 
 ## Wind layers
 
-- **Rule:** layers lie `wind.layer` metres apart, measured from water level and not from the ground. Each is turned against the one below by about `wind.veer`, and higher ones are usually faster. Between two layers the wind blends. Direction and speed also shift slowly over land and time.
+- **Rule:** each layer blows purely at its height in `wind.heights`, measured from water level and not from the ground. The gaps grow with height: low down a few metres change the wind, high up it takes a longer climb and is easier to hold. Each is turned against the one below by about `wind.veer`, and higher ones are usually faster. Between two layers the wind blends. Direction and speed also shift slowly over land and time.
 - **Seen by:** the wind panel, streaks, clouds, flocks, camp smoke, leaning plants, rain and snow.
 - **Use:** climb or sink until the wind blows your way.
 - **Code:** `src/sim/wind.ts`
@@ -91,6 +92,13 @@ The bold line under the wind rows names what shapes the wind at the balloon now.
 - **Seen by:** large birds circling on still wings, only where it is strong, and everything that shows slope lift.
 - **Use:** climb with little burner in the afternoon, and expect to need more heat at night.
 - **Code:** `src/sim/sun.ts`, `src/sim/relief.ts`, `src/render/soarers.ts`
+
+## Thin air
+
+- **Rule:** the burner has its full strength up to `flight.thinAir.from`, measured from water level. Above that it weakens steadily, to `flight.thinAir.left` at `flight.thinAir.high`. Around there even a full blast climbs no further. The height meant for flying ends at the top wind layer; the stretch above it is margin for rising air, and later for turbulence in storms. This is the only limit the player meets; `flight.ceiling` is a safety net far above it. Unlike all other effects it acts on the burner, not on the wind.
+- **Seen by:** the level mark on the burner knob, which moves towards full the higher the balloon is, and a message the first time.
+- **Use:** climb high for wide, fast winds and a far view, also above the clouds. Staying there takes a strong burner, and a sinking balloon is slow to catch.
+- **Code:** `burnerStrength()` in `src/sim/flight.ts`
 
 ## Wind rivers
 

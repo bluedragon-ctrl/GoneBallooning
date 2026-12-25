@@ -24,6 +24,7 @@ Done when the user can pick a visible spot a few kilometres away, reach it using
 - [x] **10. Sound:** burner and wind, and at the user's wish a hiss while venting and occasional gusts. All are made in code, without audio files. The burner follows its power and the distance to the eye, the wind its real speed; the gusts are only sound. M turns the sound off. The user's music can join here if the tracks are ready.
 - [x] **Settings window,** at the user's wish: loudness of burner and wind, wind and debug panels, a view distance from 0.6 km up to today's 2.5 km for slower computers, and shadows in three steps. A slider for music joins when there is music.
 - [x] **First-flight hints and UI review.** Three short hints replace the long help text at the start, above all that height is how you steer. Each waits until the player has tried it, and they are told once per browser. Controls and flying hints can be read again in the settings. At the user's wish the burner is a round knob, the wind panel also shows the wind at the balloon, and the label "Above ground" is gone. The distance flown moved to the settings; a short message tells it at 1, 5, 10, 25 and 50 km, then every 50 km. The user approved it. Wording from [wind-and-weather.md](wind-and-weather.md).
+- [ ] **Flying higher,** at the user's wish. The fixed limit of 290 m is gone: above 200 m cold, thin air weakens the burner, and the seven wind layers lie farther apart the higher they are. The target height is 400 m, where the top layer lies. The burner gives out only near 450 m; those 50 m are margin for rising air, and later for turbulence in storms. Built, and waits for the user.
 - [ ] **Test with a new player,** with the frame rate on a real graphics card and a long flight.
 
 Done when someone new can open the link, fly to a landmark and land there without help.
@@ -41,6 +42,7 @@ Done when every biome feels distinct and something interesting is usually in sig
 
 - [ ] **Species system,** driven by data: biome, hour, weather, herd size, behaviour, shyness, rarity.
 - [ ] **Many more species,** from common to very rare, some of them fantasy.
+- [ ] **Looking glass,** at the user's wish: a close look at distant animals and landmarks from the basket. The photo mode of phase 5 can build on its aim and zoom.
 
 Done when each biome has its own animals and a rare sighting feels special.
 
@@ -56,6 +58,7 @@ Done when filling the journal makes the player want to fly on.
 
 - [ ] **7. Daily wind rhythm.** At night and in the early morning cold air slides down slopes and flows out along valleys, often against the wind above, so a flight can go out at one height and come back at another ("the box"). By day the valley wind turns and blows uphill. Near the ground, dawn and dusk are calm and midday is lively. Builds on the sun and valley code of steps 4 and 6.
 - [ ] **8. Weather that changes the flight.** Each weather affects the winds and how the balloon behaves, for example strong, dramatic winds in a storm. Today weather only scales the wind speed (storm 1.75 times, mist 0.55 times). It has to stay forgiving: bad weather costs time, never the flight. One idea: gusts that spread out ahead of a storm.
+- [ ] **Night sky,** at the user's wish: constellations, planets and comets. Today the stars are scattered at random. The looking glass of phase 4 can show them closer.
 
 Done when morning, noon, night and storm each fly differently, and none of them ends a flight.
 

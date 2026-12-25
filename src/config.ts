@@ -23,8 +23,8 @@ export const CFG = {
   },
   time: { dayMinutes: 20, startHour: 8 },
   weather: { minutes: [2.5, 5] as const, firstSeconds: 150, blendSeconds: 5 },
-  /** layer = height of one wind layer, veer = turn between layers in radians. */
-  wind: { layer: 45, layers: 7, veer: 1.25 },
+  /** heights = where each wind layer blows purely, farther apart higher up. veer = turn between layers in radians. */
+  wind: { heights: [0, 45, 95, 155, 225, 305, 400], veer: 1.25 },
   /** How the land bends the wind. */
   relief: {
     /** Distance between map points, and how far around each one it looks for valley walls. */
@@ -90,7 +90,11 @@ export const CFG = {
     waveLength: 1300,
   },
   flight: {
-    ceiling: 290,
+    /** Cold, thin air weakens the burner: fully strong up to from, only the share left at high, and less above. A full blast then climbs to about high.
+     *  Flying is meant to reach the top wind layer, 400 m. The rest is margin for rising air, and later for turbulence in storms. */
+    thinAir: { from: 200, high: 450, left: 0.53 },
+    /** Only a safety net. The burner gives up long before. */
+    ceiling: 520,
     /** Heat gained at full burner, and lost through the open vent, per second. */
     heatUp: 0.14,
     ventOut: 0.16,

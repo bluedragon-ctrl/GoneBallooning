@@ -111,8 +111,8 @@ export function createDebug(sim: Simulation, view: WorldView, stage: Stage, stat
   addEventListener('keyup', (e) => { if (e.code === 'KeyF') state.speed = 1; });
   addEventListener('blur', () => { state.speed = 1; });
 
-  const arrows = Array.from({ length: CFG.wind.layers }, (_, i) => {
-    const a = new THREE.ArrowHelper(undefined, undefined, 1, new THREE.Color().setHSL(i / CFG.wind.layers, 0.8, 0.5));
+  const arrows = CFG.wind.heights.map((_, i) => {
+    const a = new THREE.ArrowHelper(undefined, undefined, 1, new THREE.Color().setHSL(i / CFG.wind.heights.length, 0.8, 0.5));
     a.visible = false;
     stage.scene.add(a);
     return a;
@@ -131,9 +131,9 @@ export function createDebug(sim: Simulation, view: WorldView, stage: Stage, stat
       arrows.forEach((a, i) => {
         a.visible = layers.checked && !box.hidden;
         if (!a.visible) return;
-        sim.windAt(b.x, b.z, Math.max(i * CFG.wind.layer, sim.land.surface(b.x, b.z)), w);
+        sim.windAt(b.x, b.z, Math.max(CFG.wind.heights[i], sim.land.surface(b.x, b.z)), w);
         const speed = Math.hypot(w.x, w.y, w.z) || 1;
-        a.position.set(b.x - view.origin.x, Math.max(i * CFG.wind.layer, 2), b.z - view.origin.z);
+        a.position.set(b.x - view.origin.x, Math.max(CFG.wind.heights[i], 2), b.z - view.origin.z);
         a.setDirection(dir.set(w.x / speed, w.y / speed, w.z / speed));
         a.setLength(speed * 4, 6, 4);
       });
