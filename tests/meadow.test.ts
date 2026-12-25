@@ -6,7 +6,7 @@ import { FLOWER_FIELDS } from '../src/data/biomes';
 import { BANK, landmarkKind, type LandmarkId } from '../src/data/landmarks';
 import { BirdView } from '../src/render/birdView';
 import { AnimalView } from '../src/render/animalView';
-import { buildAnimal } from '../src/render/animalModels';
+import { buildAnimal } from '../src/render/animals/models';
 import type { Frame } from '../src/render/frame';
 import { chalkGeometry } from '../src/render/landmarkModels';
 import { pickHerd } from '../src/sim/animals';

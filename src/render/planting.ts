@@ -21,7 +21,7 @@ export function plantings(list: readonly Plant[]): Planting[] {
   return Array.from(byKind, ([kind, all]) => {
     const matrices = new Float32Array(all.length * 16), tints = new Float32Array(all.length * 3);
     all.forEach((p, i) => {
-      dummy.position.set(p.lx, p.y - (kind === 'rock' ? 0 : 0.15), p.lz);
+      dummy.position.set(p.lx, kind === 'lily' ? 0.04 : p.y - (kind === 'rock' ? 0 : 0.15), p.lz);
       dummy.rotation.set(0, p.turn, 0);
       dummy.scale.setScalar(p.size);
       dummy.updateMatrix();
@@ -40,6 +40,6 @@ export function plantMesh({ kind, matrices, tints }: Planting, geometry: THREE.B
   m.count = matrices.length / 16;
   m.boundingSphere = bounds;
   m.receiveShadow = true;
-  m.castShadow = kind !== 'bloom';
+  m.castShadow = kind !== 'bloom' && kind !== 'lily';
   return m;
 }

@@ -1,0 +1,111 @@
+import * as THREE from 'three';
+import { describe, expect, test } from 'vitest';
+import { CFG } from '../src/config';
+import { BIOMES, PLANT_SHAPES, ROOM, SITES, type PlantKind } from '../src/data/biomes';
+import { landmarkKind } from '../src/data/landmarks';
+import type { Frame } from '../src/render/frame';
+import { WoodBirds } from '../src/render/woodBirds';
+import { Simulation } from '../src/sim/simulation';
+
+const S = CFG.world.chunk, WOOD = BIOMES.findIndex((b) => b.name === 'Wild wood'), POOL = SITES.findIndex((s) => s.name === 'Forest pool');
+const worlds = ['1', '2', '3'].map((seed) => new Simulation(seed));
+const TREES: PlantKind[] = ['beech', 'copper', 'lime', 'cherry', 'elder'];
+/** Chunks that lie deep in the Wild wood. */
+const deep = worlds.flatMap((s) => {
+  const out: { s: Simulation; cx: number; cz: number }[] = [];
+  for (let i = -60; i < 60; i += 3) for (let j = -60; j < 60; j += 3) if ([[0, 0], [1, 0], [0, 1], [1, 1]].every(([a, b]) => s.land.at((i + a) * S, (j + b) * S).biome[WOOD] > 0.95)) out.push({ s, cx: i, cz: j });
+  return out;
+}).slice(0, 120);
+
+test('the wood is closed, with clearings wide enough to land in, and giants keep their distance', () => {
+  expect(deep.length).toBeGreaterThan(40);
+  let trees = 0, open = 0, spots = 0, under = 0, cherries = 0;
+  for (const { s, cx, cz } of deep) {
+    const all = s.plants.list(cx, cz, 'big').filter((p) => TREES.includes(p.kind));
+    trees += all.length;
+    cherries += all.filter((p) => p.kind === 'cherry').length;
+    for (const o of all.filter((p) => p.kind === 'elder')) for (const p of all) if (p !== o) expect(Math.hypot(p.lx - o.lx, p.lz - o.lz)).toBeGreaterThan(ROOM.elder!);
+    for (let x = 20; x < S; x += 20) for (let z = 20; z < S; z += 20) {
+      const l = s.land.at(cx * S + x, cz * S + z);
+      if (l.h < 1.5 || l.site.some((v) => v > 0)) continue;
+      spots++;
+      if (all.some((p) => Math.hypot(p.lx - x, p.lz - z) < PLANT_SHAPES[p.kind]!.wide * p.size)) under++;
+      if (all.every((p) => Math.hypot(p.lx - x, p.lz - z) > PLANT_SHAPES[p.kind]!.wide * p.size + 6)) open++;
+    }
+  }
+  expect(trees / deep.length).toBeGreaterThan(60);
+  expect(cherries).toBeGreaterThan(20);
+  expect(under / spots, 'under leaves').toBeGreaterThan(0.45);
+  expect(open / spots, 'open').toBeGreaterThan(0.08);
+  expect(open / spots, 'open').toBeLessThan(0.35);
+});
+
+test('forest pools lie in the Wild wood, small and full of water', () => {
+  let pools = 0, wet = 0, inside = 0;
+  for (const s of worlds) {
+    const seen = new Set<string>();
+    for (let x = -9000; x < 9000; x += 450) for (let z = -9000; z < 9000; z += 450) for (const p of s.land.sitesAround(x, z)) {
+      if (p.type !== POOL || seen.has(p.x + ',' + p.z)) continue;
+      seen.add(p.x + ',' + p.z);
+      pools++;
+      if (s.land.at(p.x, p.z).biome[WOOD] > 0.5) inside++;
+      const h = s.land.ground(p.x, p.z);
+      if (h < -0.7 && h > -4) wet++;
+    }
+  }
+  expect(pools).toBeGreaterThan(15);
+  expect(wet / pools).toBeGreaterThan(0.9);
+  expect(inside / pools).toBeGreaterThan(0.85);
+});
+
+describe('birds of the wood', () => {
+  const fly = (s: Simulation, x: number, y: number, z: number, daylight: number, turns: number) => {
+    const scene = new THREE.Scene(), view = new WoodBirds(scene, s), at: THREE.Vector3[] = [], m = new THREE.Matrix4();
+    const f: Frame = { dt: 9, t: 0, gameDt: 0.25, alpha: 1, x, y, z, dx: 0, dz: 0, origin: { x: 0, z: 0 }, daylight, reach: 2500, calm: false };
+    s.weatherOverride = 'clear';
+    for (let i = 0; i < turns; i++) {
+      s.time += 0.25;
+      f.t += 0.25;
+      view.update(f);
+      scene.traverse((o) => { if (o instanceof THREE.InstancedMesh) for (let k = 0; k < o.count; k++) { o.getMatrixAt(k, m); at.push(new THREE.Vector3().setFromMatrixPosition(m)); } });
+    }
+    return at;
+  };
+  test('jays by day and an owl by night live in the treetops and leave room for the balloon', () => {
+    const { s, cx, cz } = deep[5], x = (cx + 0.5) * S, z = (cz + 0.5) * S, y = s.land.surface(x, z) + 25;
+    for (const daylight of [1, 0]) {
+      const all = fly(s, x, y, z, daylight, 600);
+      expect(all.length).toBeGreaterThan(600);
+      for (const p of all) {
+        expect([p.x, p.y, p.z].every(Number.isFinite)).toBe(true);
+        expect(p.y).toBeGreaterThan(s.land.ground(p.x, p.z) + 3);
+      }
+    }
+  });
+  test('birds fly out of a living tree as it wakes, and only then', () => {
+    const { s, cx, cz } = deep.find((d) => d.s.land.ground((d.cx + 0.5) * S + 3, (d.cz + 0.5) * S) > 5 && d.s.plants.list(d.cx, d.cz, 'big').length > 150)!, x = (cx + 0.5) * S, z = (cz + 0.5) * S, scene = new THREE.Scene(), view = new WoodBirds(scene, s);
+    s.weatherOverride = 'clear';
+    s.wildlife.herds.clear();
+    const [tree] = s.wildlife.add(x, z, ['livingTree'], () => 0.5)!.all, m = new THREE.Matrix4(), p = new THREE.Vector3();
+    const f: Frame = { dt: 9, t: 0, gameDt: 0.1, alpha: 1, x: x - 80, y: s.land.surface(x, z) + 60, z, dx: 0, dz: 0, origin: { x: 0, z: 0 }, daylight: 1, reach: 2500, calm: false };
+    const inCrown = () => {
+      const at = new Set<string>();
+      f.t += 0.1;
+      view.update(f);
+      scene.traverse((o) => { if (o instanceof THREE.InstancedMesh) for (let k = 0; k < o.count; k++) { o.getMatrixAt(k, m); p.setFromMatrixPosition(m); if (Math.hypot(p.x - tree.x, p.z - tree.z) < 5 && p.y > s.land.ground(tree.x, tree.z) + 15) at.add(p.x.toFixed(1) + p.z.toFixed(1)); } });
+      return at.size;
+    };
+    tree.state = 'graze';
+    const before = inCrown();
+    tree.state = 'walk';
+    expect(inCrown()).toBeGreaterThan(before + 5);
+    for (let i = 0; i < 150; i++) inCrown();
+    expect(inCrown()).toBeLessThan(5);
+  });
+  test('ravens perch on old walls', () => {
+    const found = worlds.flatMap((s) => s.landmarks.around(0, 0, 13000).map((l) => ({ s, l }))).filter(({ l }) => landmarkKind(l.kind).ravens);
+    expect(new Set(found.map(({ l }) => l.kind)).size).toBe(3);
+    const { s, l } = found.find(({ l: { kind } }) => kind === 'witchHut')!, all = fly(s, l.x + 60, l.y + 30, l.z, 1, 40);
+    expect(all.some((p) => Math.hypot(p.x - l.x, p.z - l.z) < 6 && Math.abs(p.y - l.y - landmarkKind(l.kind).ravens![1]) < 1.5)).toBe(true);
+  });
+});

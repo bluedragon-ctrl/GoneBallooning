@@ -9,7 +9,7 @@ import type { Solid } from './plants';
 
 const { radius: RADIUS, top: BASKET_TOP } = BASKET, { low: LOW, middle: MIDDLE, wide: WIDE, crown: CROWN } = ENVELOPE;
 /** Farther away than this nothing can touch, and nothing grows higher than GROWN. */
-const REACH = 14, GROWN = 19;
+const REACH = 23, GROWN = 36;
 /** A basket this little below a rock's top slides up onto it. */
 const STEP = 0.3;
 
@@ -59,9 +59,10 @@ export class Obstacles {
       const low = foot + shape.from * s.size;
       for (const h of [0, BASKET_TOP]) basket = Math.max(basket, smooth(0, 1.2, branchesAt(shape, s.size, h - foot) + RADIUS - d));
       if (top < LOW) return;
-      const from = Math.max(low, LOW);
+      const from = Math.max(low, LOW), to = Math.min(top, CROWN);
+      if (from > to) return;
       for (const k of [0, 0.35, 0.7, 1]) {
-        const h = from + (top - from) * k;
+        const h = from + (to - from) * k;
         envelope = Math.max(envelope, smooth(0, 3, branchesAt(shape, s.size, h - foot) + envelopeAt(h) - d));
       }
     });

@@ -85,6 +85,12 @@ export function toLocal(l: Landmark, x: number, z: number): [number, number] {
   return [dx * c - dz * s, dx * s + dz * c];
 }
 
+/** The other way round, stretching included. */
+export function toWorld(l: Landmark, x: number, z: number): [number, number] {
+  const c = Math.cos(l.turn), s = Math.sin(l.turn), u = x * l.stretch;
+  return [l.x + u * c + z * s, l.z - u * s + z * c];
+}
+
 /**
  * Large things worth flying to. Each rarity has a map of its own with at most one landmark per cell, and what stands
  * there follows from the biome. They stand on the land as it is and never change it.

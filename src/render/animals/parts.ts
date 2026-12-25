@@ -1,0 +1,41 @@
+import * as THREE from 'three';
+import { loft, part, type Part, type Ring, type Triple } from '../geometry';
+
+/*
+ * What all animals are built from. A new animal is a function that returns a Shape, in the file of its kind (hoofed, beasts,
+ * birds, giants), a line in MAKERS in models.ts, one in POSE in animalView.ts, and its species in data/animals.ts.
+ */
+
+/** Parts of an animal at size 1. It faces +x. The neck and legs turn around their own places. */
+export interface Shape {
+  body: Part[];
+  neckAt?: Triple;
+  /** Makes the neck and head shorter or longer. */
+  tall?: number;
+  neck?: Part[];
+  /** Front pair first. The second kind of leg is the back one. */
+  legs?: readonly { at: Triple; back: boolean }[];
+  leg?: (back: boolean) => Part[];
+  /** What shines at night, and the same for what moves with the head. */
+  glow?: Part[];
+  headGlow?: Part[];
+}
+
+/** A tube through rings; wide below 1 makes it narrow. */
+export const tube = (path: Ring[], c: string, sides = 6, wide = 1) => part(loft(path, sides), c, { scale: [1, 1, wide] });
+export const ball = (r: number, c: string, at: Triple, scale?: Triple, detail = 0, jitter = 0) => part(new THREE.IcosahedronGeometry(r, detail), c, { at, scale, jitter, id: at[0] * 7 });
+/** The same parts for the left and the right side. */
+export const both = (f: (z: number) => Part[]) => [-1, 1].flatMap(f);
+export const EYE = '#20110f';
+
+/** A flat wing from the shoulder outwards: chords with [span, front x, back x, y]. Drawn from both sides. */
+export function wing(s: number, chords: readonly (readonly [number, number, number, number])[], color: string): Part {
+  const t: number[] = [], quad = (a: Triple, b: Triple, c: Triple, d: Triple) => { for (const f of [[a, b, c], [a, c, b], [a, c, d], [a, d, c]]) for (const v of f) t.push(...v); };
+  for (let i = 1; i < chords.length; i++) {
+    const [z0, f0, b0, y0] = chords[i - 1], [z1, f1, b1, y1] = chords[i];
+    quad([f0, y0, s * z0], [f1, y1, s * z1], [b1, y1, s * z1], [b0, y0, s * z0]);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(t), 3));
+  return part(g, color);
+}

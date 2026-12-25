@@ -1,4 +1,4 @@
-export type BodyKind = 'deer' | 'crane' | 'stork' | 'horse' | 'sheep' | 'hare' | 'boar' | 'tortoise';
+export type BodyKind = 'deer' | 'crane' | 'stork' | 'horse' | 'sheep' | 'hare' | 'boar' | 'fox' | 'bear' | 'tortoise' | 'tree' | 'antlered';
 
 export interface Species {
   name: string;
@@ -11,8 +11,10 @@ export interface Species {
   antlers?: boolean;
   /** Spots of a fawn, stripes of a piglet, white blaze and socks of a horse. */
   marked?: boolean;
-  /** Its marks shine at night. */
-  glows?: boolean;
+  /** Its marks shine at night, with a soft light of this colour around it. */
+  glows?: string;
+  /** Strength of that light. Without it 1. */
+  shine?: number;
   /** Lowest ground it walks on; below 0 it wades. */
   lowest: number;
   walk: number;
@@ -28,6 +30,8 @@ const deer = { body: 'deer', lowest: 0.7, walk: 1.4, run: 9 } as const;
 const horse = { body: 'horse', lowest: 0.7, walk: 1.5, run: 11, gallops: true } as const;
 const sheep = { body: 'sheep', lowest: 0.7, walk: 0.8, run: 5 } as const;
 const boar = { body: 'boar', lowest: 0.7, walk: 1.2, run: 8 } as const;
+const fox = { body: 'fox', lowest: 0.7, walk: 1.5, run: 10 } as const;
+const bear = { body: 'bear', lowest: -0.2, walk: 1.1, run: 7 } as const;
 
 export const SPECIES: Readonly<Record<string, Species>> = {
   fawn: { ...deer, name: 'Fawn', coat: '#cf8a4e', size: 0.57, marked: true },
@@ -49,7 +53,13 @@ export const SPECIES: Readonly<Record<string, Species>> = {
   boar: { ...boar, name: 'Wild boar', coat: '#5a4438', size: 1.05 },
   piglet: { ...boar, name: 'Piglet', coat: '#a5764c', size: 0.42, marked: true },
   grovewalker: { name: 'Grovewalker', body: 'tortoise', size: 1, lowest: 1.5, walk: 0.55, run: 0.55, room: 7, top: 6.4 },
-  moonHare: { name: 'Moon hare', body: 'hare', coat: '#6f7fa3', size: 5, glows: true, lowest: 1.5, walk: 3.2, run: 3.2, room: 2, top: 4.5 },
+  fox: { ...fox, name: 'Fox', coat: '#d06f34', size: 1 },
+  foxCub: { ...fox, name: 'Fox cub', coat: '#d57c43', size: 0.55 },
+  bear: { ...bear, name: 'Bear', coat: '#6b4a35', size: 1 },
+  bearCub: { ...bear, name: 'Bear cub', coat: '#7d5840', size: 0.45 },
+  livingTree: { name: 'Living tree', body: 'tree', size: 1, lowest: 1.5, walk: 0.9, run: 0.9, room: 4.5, top: 20 },
+  antlered: { name: 'Old antlered one', body: 'antlered', coat: '#a08c68', size: 3.1, glows: '#7df0c8', shine: 0.3, lowest: 1.5, walk: 1.5, run: 1.5, room: 3, top: 11 },
+  moonHare: { name: 'Moon hare', body: 'hare', coat: '#6f7fa3', size: 5, glows: '#4fc3e8', lowest: 1.5, walk: 3.2, run: 3.2, room: 2, top: 4.5 },
 };
 
 /** The part of the day in which something is met, in hours. May pass midnight. */
@@ -80,6 +90,14 @@ export const HERDS = {
     herd('White stag', 4, [['whiteStag', 1, 1]], [4.5, 8.5]),
   ],
   wood: [DEER],
+  wild: [
+    DEER,
+    herd('Wild boar', 24, [['boar', 1, 3], ['piglet', 0, 5]]),
+    herd('Foxes', 20, [['fox', 1, 2], ['foxCub', 0, 3]]),
+    herd('Bears', 6, [['bear', 1, 1], ['bearCub', 0, 2]]),
+    herd('White stag', 3, [['whiteStag', 1, 1]], [4.5, 8.5]),
+  ],
+  pool: [DEER],
   steppe: [herd('Antelopes', 1, [['antelope', 3, 6]])],
   snow: [herd('Reindeer', 1, [['reindeer', 3, 5]])],
   marsh: [herd('Cranes', 1, [['crane', 2, 4]])],
@@ -100,4 +118,6 @@ export interface GiantKind {
 export const GIANTS: readonly GiantKind[] = [
   { id: 'grovewalker', home: 'Meadow', hours: [6, 19], clear: false, wakes: 200 },
   { id: 'moonHare', home: 'Meadow', hours: [20.5, 4.5], clear: true, wakes: 90 },
+  { id: 'livingTree', home: 'Wild wood', hours: [6, 19], clear: false, wakes: 140 },
+  { id: 'antlered', home: 'Wild wood', hours: [20.5, 4.5], clear: false, wakes: 110 },
 ];

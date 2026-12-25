@@ -78,6 +78,10 @@ export interface LandmarkKind {
   /** Strokes drawn on the ground: points with x, metres up the slope, and half width. */
   chalk?: readonly Stroke[];
   butterflies?: number;
+  /** Smoke rises here and bends with the wind. */
+  smoke?: { x: number; y: number; z: number; color: string };
+  /** A raven perches here, and another circles above. */
+  ravens?: readonly [x: number, y: number, z: number];
   /** A stork sits here by its nest, this far above the foot, and another circles above. */
   nest?: number;
   /** A circle where animals are kept, and which. */
@@ -98,6 +102,8 @@ export interface Garden {
   tints: readonly string[];
   /** How far its edge wanders, metres. */
   ragged?: number;
+  /** Only where the ground lies between these heights. Below 0 is water. */
+  height?: readonly [number, number];
 }
 
 /** Feet reach this far down, so that no gap shows on a slope. */
@@ -372,6 +378,37 @@ const chalkHorse: readonly (readonly [number, number, number][])[] = [
   [[-22, 7, 4], [-29, -3, 2.2], [-38, -6, 1.6], [-44, -14, 1.2], [-43, -16, 1]], [[-19, 5, 3.8], [-19, -6, 2.1], [-28, -13, 1.6], [-30, -21, 1.2], [-28, -23, 1]],
 ];
 
+const LOG = '#5a4436', PLANK = '#6f5542', MOSSY = '#5d6b38', EAVES = '#4c5a30', COBBLE = '#8b8078', GLOW = '#b8ff7a';
+/** A crooked hut whose roof bends like a witch's hat, with a cauldron, pumpkins and a fence in front. */
+const witchWalls: Block[] = [
+  box(0, 0, -9, 0.8, 4.9, 4.1, COBBLE, { rough: 0.05 }),
+  box(0, 0, 0.8, 5.8, 4.3, 3.6, PLANK, { taper: [1.12, 1.1], lean: [0.5, 0] }), // the walls lean outwards and to one side
+  ...[-1, 1].flatMap((x) => [-1, 1].map((z) => box(x * 4.3, z * 3.6, 0.6, 6, 0.32, 0.32, LOG, { lean: [0.5 + x * 0.5, z * 0.36] }))),
+  box(0.5, 0, 5.6, 6.3, 6.1, 5.4, EAVES, { taper: [0.97, 0.95] }),
+  box(0.5, 0, 6.3, 10, 5.9, 5.1, MOSSY, { taper: [0.55, 0.36], lean: [0.6, 0.1], rough: 0.03 }), box(1.1, 0.1, 9.9, 13.6, 3.2, 1.8, EAVES, { taper: [0.36, 0.42], lean: [1.3, 0], rough: 0.03 }), box(2.4, 0.1, 13.5, 16.4, 1.1, 0.72, MOSSY, { taper: [0.08, 0.08], lean: [2.1, 0.2] }), // bent like a hat
+  box(-5, -0.6, -9, 4, 1.2, 1.2, COBBLE, { rough: 0.05, taper: [0.8, 0.8] }), box(-5, -0.6, 4, 9, 0.95, 0.95, COBBLE, { lean: [-0.9, 0.2], taper: [0.85, 0.85], rough: 0.05 }), box(-5.9, -0.4, 9, 13, 0.8, 0.8, COBBLE, { lean: [1.1, 0], taper: [0.9, 0.9], rough: 0.05 }), box(-4.8, -0.4, 12.9, 13.5, 1, 1, '#6d645e'),
+  box(6.6, -0.6, -9, 3.6, 2.2, 2.5, LOG), box(6.4, -0.6, 3.6, 6.2, 2.9, 3.1, EAVES, { taper: [0.35, 0.95], lean: [-1.6, 0] }), // shed
+  box(-1.5, 3.85, 0.8, 3.9, 0.85, 0.2, '#3f5a4a', { thin: true, lean: [0.3, 0.2] }), box(-1.5, 3.8, 0.6, 4.3, 1.15, 0.12, LOG, { thin: true, lean: [0.35, 0.22] }), ...[0, 1, 2].map((i) => box(-1.5, 5.2 - i * 0.45, -2, 0.27 * (i + 1), 1.3, 0.4, COBBLE)),
+  box(-1.3, 5.3, 4.4, 5, 1.9, 1.5, MOSSY, { taper: [0.9, 0.5], lean: [0, -0.4] }), ...[-1, 1].map((s) => round(-1.4 + s * 1.5, 6.4, -2, 4.5, 0.13, 0.13, 5, LOG, { thin: true })),
+  ...[-1.1, 0.4].map((x, i) => box(x - 5.6, 5.6 + i * 1.4, -1, 1.5, 0.12, 0.12, LOG, { thin: true, lean: [i ? 0.2 : -0.3, 0] })),
+  ...[[-7.5, 7.5], [-5.2, 8.4], [-3, 9], [2.6, 9], [5, 8.4], [7.4, 7.4], [9, 5.4]].map(([x, z], i) => box(x, z, -1, 1.35 + (i % 3) * 0.15, 0.13, 0.13, LOG, { thin: true, lean: [(i % 2 ? 1 : -1) * 0.16, 0.1] })),
+  ...([[-7.5, 7.5, 2.3, 0.9], [-5.2, 8.4, 2.2, 0.6], [2.6, 9, 2.4, -0.6], [5, 8.4, 2.4, -1]] as const).map(([x, z, dx, dz]) => box(x + dx / 2, z + dz / 2, 0.8, 1, dx / 2, 0.08, PLANK, { thin: true, turn: -Math.atan2(dz, dx) })),
+];
+const witchGlow: Block[] = [
+  box(2.1, 3.85, 2.3, 4, 0.75, 0.16, GLOW, { thin: true, lean: [0.18, 0.12] }), box(0.9, 4.85, 7.9, 9.2, 0.55, 0.12, GLOW, { thin: true }),
+];
+const witchFrames: Block[] = [
+  box(2.1, 3.8, 2.1, 4.2, 0.98, 0.12, LOG, { thin: true, lean: [0.2, 0.14] }), box(2.1, 3.98, 2.3, 4, 0.08, 0.14, LOG, { thin: true, lean: [0.18, 0.12] }), box(2.1, 3.98, 3.05, 3.2, 0.75, 0.14, LOG, { thin: true, lean: [0.02, 0.02] }),
+  box(0.9, 3.4, 6.9, 9.5, 1, 1.45, PLANK), box(0.9, 3.2, 9.4, 10.7, 1.45, 1.95, EAVES, { taper: [0.05, 0.95] }), box(0.9, 4.98, 7.9, 9.2, 0.06, 0.06, LOG, { thin: true }), // dormer
+];
+const POT = '#2d2c30', PUMPKIN = '#dd7f2c', CAP = '#c9402f', thin = { thin: true };
+const witchHut: Block[] = [
+  ...witchWalls, ...witchFrames,
+  round(6, 6.2, 0.2, 0.9, 0.45, 0.8, 8, POT), round(6, 6.2, 0.9, 1.55, 0.8, 0.68, 8, POT), round(6, 6.2, 1.5, 1.68, 0.78, 0.78, 8, '#3c3a40'),
+  ...([[-4.6, 6.3, 0.75], [-6.1, 6.2, 0.5], [-5.4, 7.2, 0.42], [3.9, 6.9, 0.5]] as const).flatMap(([x, z, r]) => [round(x, z, -0.3, r * 0.6, r * 0.7, r, 7, PUMPKIN, thin), round(x, z, r * 0.6, r * 1.2, r, r * 0.45, 7, PUMPKIN, thin), round(x, z, r * 1.2, r * 1.6, 0.08, 0.05, 4, '#5f7a3a', thin)]),
+  ...([[8.6, 7.6, 1.2], [9.3, 8.4, 0.8], [-8.4, 5.2, 1.3], [-9, 6.3, 0.9], [2.3, 5.4, 0.8]] as const).flatMap(([x, z, k]) => [round(x, z, -0.5, 0.45 * k, 0.11 * k, 0.08 * k, 5, '#f3e9d6', thin), round(x, z, 0.4 * k, 0.68 * k, 0.33 * k, 0.03, 7, CAP, thin)]),
+];
+
 const kind = <T extends Record<string, LandmarkKind>>(kinds: T) => kinds;
 
 /**
@@ -392,9 +429,14 @@ export const LANDMARKS = kind({
     name: 'Butterfly hollow', rarity: 'rare', home: ['Meadow'], place: 'ground', radius: 30, level: 12, hollow: 1, open: 24, blocks: [], butterflies: 110,
     gardens: [{ kind: 'bloom', per: 0.45, from: 0, to: 30, size: [1, 1.8], tints: ['#e78fb3', '#b58be0', '#f6f1e4', '#f4c64a', '#e78fb3'], ragged: 9 }],
   },
-  giantTree: { name: 'Giant tree', rarity: 'legendary', home: ['Meadow', 'Autumn wood'], place: 'ground', radius: 17, level: 6, open: 24, blocks: giantTree, crowns: giantCrowns },
-  abbey: { name: 'Abbey ruin', rarity: 'common', home: ['Autumn wood'], place: 'ground', radius: 34, level: 7, open: 20, blocks: abbey },
-  leaning: { name: 'Leaning tower', rarity: 'rare', home: ['Autumn wood', 'Meadow'], place: 'ground', radius: 11, level: 4, open: 20, blocks: leaning },
+  giantTree: { name: 'Giant tree', rarity: 'legendary', home: ['Meadow', 'Wild wood'], place: 'ground', radius: 17, level: 6, open: 24, blocks: giantTree, crowns: giantCrowns },
+  abbey: { name: 'Abbey ruin', rarity: 'common', home: ['Wild wood'], place: 'ground', radius: 34, level: 7, open: 44, blocks: abbey, ravens: [0, 35, 0] },
+  leaning: { name: 'Leaning tower', rarity: 'rare', home: ['Wild wood', 'Meadow'], place: 'ground', radius: 11, level: 4, open: 28, blocks: leaning, ravens: [6, 53, 0] },
+  witchHut: {
+    name: 'Witch\'s hut', rarity: 'rare', home: ['Wild wood'], place: 'ground', radius: 13, level: 3.5, open: 30, blocks: witchHut, smoke: { x: -4.8, y: 13.5, z: -0.4, color: '#a5e08a' }, ravens: [4.5, 16.3, 0.3],
+    glow: { blocks: [...witchGlow, round(6, 6.2, 1.6, 1.74, 0.66, 0.66, 8, GLOW, thin)], color: '#7dff6a', y: 3.5, radius: 13 },
+    gardens: [{ kind: 'tuft', per: 0.35, from: 10, to: 28, size: [0.8, 1.4], tints: ['#4f7a3a', '#446e36'], ragged: 5 }, { kind: 'fern', per: 0.04, from: 9, to: 28, size: [0.8, 1.4], tints: ['#ffffff'] }, { kind: 'foxglove', per: 0.03, from: 9, to: 24, size: [0.8, 1.2], tints: ['#ffffff'] }],
+  },
   lookout: { name: 'Lookout tower', rarity: 'common', home: ['Pine forest'], place: 'ground', radius: 8, level: 5, open: 11, high: true, blocks: lookout },
   needles: { name: 'Rock needles', rarity: 'rare', home: ['Pine forest'], place: 'ground', radius: 28, level: 10, open: 20, blocks: needles },
   circle: { name: 'Stone circle', rarity: 'common', home: ['Heath'], place: 'ground', radius: 23, level: 6, open: 26, blocks: circle },

@@ -20,6 +20,7 @@ import { Soarers } from './soarers';
 import type { Stage } from './stage';
 import { Streaks } from './streaks';
 import { Sway } from './sway';
+import { WoodBirds } from './woodBirds';
 import { WeatherView } from './weatherView';
 
 /** Draws a simulation. Reads from it, never changes it. */
@@ -39,6 +40,7 @@ export class WorldView {
   private readonly landmarks: LandmarkView;
   private readonly butterflies: ButterflyView;
   private readonly birds: BirdView;
+  private readonly woodBirds: WoodBirds;
   private readonly sway: Sway;
   private readonly waterBase = new THREE.Color('#4fa3a8');
   private readonly frame: Frame;
@@ -62,6 +64,7 @@ export class WorldView {
     this.landmarks = new LandmarkView(scene, sim);
     this.butterflies = new ButterflyView(scene, sim);
     this.birds = new BirdView(scene, sim);
+    this.woodBirds = new WoodBirds(scene, sim);
     this.sway = new Sway(sim);
     this.rig = new CameraRig(camera, sim);
     this.frame = { dt: 0, t: 0, gameDt: 0, alpha: 1, x: b.x, y: b.y, z: b.z, dx: 0, dz: 0, origin: this.origin, daylight: 1, reach, calm };
@@ -117,6 +120,7 @@ export class WorldView {
     sky.update(sim.hour, sim.weather, this.seen);
     f.daylight = sky.daylight;
     this.chunks.water.material.color.copy(this.waterBase).lerp(sky.tone.horizon, 0.22);
+    this.chunks.water.shade(f, sim.land);
     this.chunks.water.ripple(f);
     this.balloon.update(f);
     this.sway.update(f);
@@ -127,6 +131,7 @@ export class WorldView {
     this.landmarks.update(f);
     this.butterflies.update(f);
     this.birds.update(f);
+    this.woodBirds.update(f);
     rig.update(f);
     this.balloon.pilot.visible = rig.view !== 'basket';
     sky.follow(stage.camera);

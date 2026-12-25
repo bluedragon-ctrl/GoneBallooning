@@ -2,10 +2,10 @@ import * as THREE from 'three';
 import { expect, test } from 'vitest';
 import { SPECIES } from '../src/data/animals';
 import { ENVELOPE, PROFILE } from '../src/data/balloon';
-import { BIOMES, PLANT_SHAPES, SITES } from '../src/data/biomes';
+import { BIOMES, PLANT_SHAPES, SITES, type PlantKind } from '../src/data/biomes';
 import { LANDMARKS, landmarkKind, type LandmarkId } from '../src/data/landmarks';
 import { SCALE } from '../src/data/scale';
-import { buildAnimal } from '../src/render/animalModels';
+import { buildAnimal } from '../src/render/animals/models';
 import { BalloonView } from '../src/render/balloonView';
 import { PLANT_GEOMETRY } from '../src/render/plantModels';
 import { heightOf } from '../src/sim/landmarks';
@@ -17,16 +17,23 @@ const top = (o: THREE.Object3D) => new THREE.Box3().setFromObject(o).max.y;
 test('the reference sizes are those of the models', () => {
   const view = new BalloonView(new THREE.Scene(), new Simulation('scale'));
   expect(Math.abs(top(view.pilot) - 0.1 - SCALE.person)).toBeLessThan(0.15); // stands on the floor of the basket
-  const trees = [...BIOMES, ...SITES.flatMap((s) => s.cover ?? [])].flatMap((c) => c.big).filter((p) => !['rock', 'shrub', 'dead', 'oak'].includes(p.kind));
+  const FOREST: PlantKind[] = ['beech', 'copper', 'lime', 'cherry'];
+  const all = [...BIOMES, ...SITES.flatMap((s) => s.cover ?? [])].flatMap((c) => c.big).filter((p) => !['rock', 'shrub', 'dead', 'oak', 'elder', 'fallen'].includes(p.kind));
+  const trees = all.filter((p) => !FOREST.includes(p.kind)), forest = all.filter((p) => FOREST.includes(p.kind));
   const tall = (p: (typeof trees)[0], i: 0 | 1) => { PLANT_GEOMETRY[p.kind].near.computeBoundingBox(); return PLANT_GEOMETRY[p.kind].near.boundingBox!.max.y * p.size[i]; };
   expect(Math.min(...trees.map((p) => tall(p, 0)))).toBeGreaterThan(SCALE.trees[0]);
   expect(Math.max(...trees.map((p) => tall(p, 1)))).toBeLessThan(SCALE.trees[1]);
+  expect(Math.min(...forest.map((p) => tall(p, 0)))).toBeGreaterThan(SCALE.forest[0]);
+  expect(Math.max(...forest.map((p) => tall(p, 1)))).toBeLessThan(SCALE.forest[1]);
+  PLANT_GEOMETRY.elder.near.computeBoundingBox();
+  expect(Math.abs(PLANT_GEOMETRY.elder.near.boundingBox!.max.y - SCALE.elder)).toBeLessThan(1);
   PLANT_GEOMETRY.oak.near.computeBoundingBox();
   expect(Math.abs(PLANT_GEOMETRY.oak.near.boundingBox!.max.y - SCALE.oak)).toBeLessThan(0.5);
 });
 
 test('people, trees and rocks aside, solid plants are felt where they are drawn', () => {
-  for (const kind of ['oak', 'birch', 'leafy'] as const) {
+  for (const kind of ['oak', 'birch', 'leafy', 'beech', 'copper', 'lime', 'cherry', 'elder'] as const) {
+    PLANT_GEOMETRY[kind].near.computeBoundingBox();
     const s = PLANT_SHAPES[kind]!, box = PLANT_GEOMETRY[kind].near.boundingBox!;
     expect(Math.abs(box.max.y - s.top), kind).toBeLessThan(0.6);
     expect(Math.abs((box.max.x - box.min.x) / 2 - s.wide), kind).toBeLessThan(0.7);
@@ -46,7 +53,7 @@ test('houses are higher than any animal, and doors fit people', () => {
 });
 
 test('landmarks to be seen from afar stand clearly above the trees', () => {
-  const low: LandmarkId[] = ['circle', 'bridge', 'boats', 'shepherd', 'waterMill', 'fairyRing', 'storkNest']; // for a closer look
+  const low: LandmarkId[] = ['circle', 'bridge', 'boats', 'shepherd', 'waterMill', 'fairyRing', 'storkNest', 'witchHut']; // for a closer look
   for (const id of Object.keys(LANDMARKS) as LandmarkId[]) {
     if (!landmarkKind(id).blocks.length) continue; // lies on the ground
     if (!low.includes(id)) expect(heightOf(id), id).toBeGreaterThan(2 * SCALE.trees[1]);

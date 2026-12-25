@@ -35,19 +35,19 @@ describe('seeds', () => {
     expect([...b.wildlife.herds]).toEqual([...a.wildlife.herds]);
   });
 
-  test('version 3 of the generator keeps making the same world', () => {
+  test('version 4 of the generator keeps making the same world', () => {
     // If this fails on purpose, raise GENERATOR_VERSION and update the numbers.
     const s = new Simulation(11), spots = [[0, 0], [1234, -987], [-20500, 8800]].map(([x, z]) => [s.land.nameAt(x, z), +s.land.ground(x, z).toFixed(3)]);
     expect({ spots, start: [s.balloon.x, s.balloon.z].map(Math.round), plants: s.plants.list(0, 0, 'big').length }).toMatchInlineSnapshot(`
       {
-        "plants": 127,
+        "plants": 237,
         "spots": [
           [
-            "Autumn wood",
+            "Wild wood",
             20.097,
           ],
           [
-            "Autumn wood",
+            "Wild wood",
             19.169,
           ],
           [
