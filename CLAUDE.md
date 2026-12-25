@@ -42,6 +42,7 @@ Browser game: a hot air balloon over an endless seeded low poly land. TypeScript
 - Browser storage keys start with `gone-ballooning/`. Go through `SaveStore`, which never throws. When `SaveData` changes, raise `SAVE_FORMAT` and keep reading older saves.
 - Plant, water and animal geometry is shared. On chunk unload dispose only the chunk's terrain geometry and its instanced meshes.
 - World positions are plain numbers; drawn positions are relative to `origin`.
+- `merge()` in `render/geometry.ts` shades the facets of a model, and each model starts the same sequence. The order of blocks in a landmark still matters: rough blocks take their shape from their number.
 - Colours are used without colour management and lights carry a factor of pi, see `render/stage.ts`. Import that file before anything that makes a colour.
 - Look at the result in a real browser after visual changes.
 - Leave `poc/` untouched.

@@ -1,6 +1,6 @@
 import { TAU } from '../sim/math';
 import type { PlantKind } from './biomes';
-import { box, cos, DEEP, limb, ring, round, sin, type Block, type Crown } from './blocks';
+import { box, cos, DEEP, limb, ring, round, sin, thin, type Block, type Crown } from './blocks';
 import { SCALE } from './scale';
 import { charcoal, heart, stairway, treehouses } from './wildwood';
 
@@ -82,9 +82,9 @@ const gable = (x: number, z: number, y: number, top: number, hx: number, hz: num
 
 type Side = 'front' | 'back' | 'left' | 'right';
 /** A thin panel on a wall: front and back look along z, left and right along x. (x, z) is a point on the wall. */
-const panel = (x: number, z: number, y: number, tall: number, half: number, side: Side, color: string) =>
-  box(x, z, y, y + tall, side === 'left' || side === 'right' ? 0.14 : half, side === 'left' || side === 'right' ? half : 0.14, color, { thin: true });
-const door = (x: number, z: number, y: number, side: Side) => panel(x, z, y, SCALE.door, SCALE.doorHalf, side, '#6b4a35');
+const panel = (x: number, z: number, y: number, tall: number, half: number, side: Side, color: string, deep = 0.14) =>
+  box(x, z, y, y + tall, side === 'left' || side === 'right' ? deep : half, side === 'left' || side === 'right' ? half : deep, color, thin);
+const door = (x: number, z: number, y: number, side: Side, deep?: number) => panel(x, z, y, SCALE.door, SCALE.doorHalf, side, '#6b4a35', deep);
 const pane = (x: number, z: number, y: number, side: Side, tall = 1.7, half = 0.6) => panel(x, z, y, tall, half, side, '#56647a');
 /** A dwelling with its ridge along x and its door in front. Never lower than SCALE.eaves, or it looks like a shed beside a deer. */
 const house = (x: number, z: number, y: number, hx: number, hz: number, eaves: number = SCALE.eaves): Block[] => [
@@ -110,7 +110,7 @@ const giantCrowns: Crown[] = [
 
 const abbey: Block[] = [
   box(-8, 0, DEEP, 24, 3, 1.6, STONE, { rough: 0.05 }), box(8, 0, DEEP, 24, 3, 1.6, STONE, { rough: 0.05 }), box(0, 0, 18, 24, 5, 1.5, STONE), box(0, 0, DEEP, 3, 5, 1.4, OLD),
-  box(0, 0, 11, 11.8, 5, 0.6, OLD, { thin: true }), box(0, 0, 3, 18, 0.5, 0.6, OLD, { thin: true }), box(0, 0, 24, 35, 11, 1.5, STONE, { taper: [0.06, 1] }),
+  box(0, 0, 11, 11.8, 5, 0.6, OLD, thin), box(0, 0, 3, 18, 0.5, 0.6, OLD, thin), box(0, 0, 24, 35, 11, 1.5, STONE, { taper: [0.06, 1] }),
   ...[-1, 1].flatMap((s) => [[8, 15], [17, 13], [26, 14], [35, 8]].map(([z, h], i) => box(s * 9.6, z, DEEP, h, 1.5, 1.8, i % 2 ? OLD : STONE, { rough: 0.06, taper: [0.85, 0.85] }))),
   box(-9.6, 12.5, 11.5, 13.5, 1.1, 4.5, STONE), box(9.6, 21.5, 11, 13, 1.1, 4.5, OLD), box(-9.6, 21.5, DEEP, 4, 1, 4, OLD), box(9.6, 12.5, DEEP, 5, 1, 4, OLD),
   box(-14, -1, DEEP, 27, 3.2, 3.2, OLD, { rough: 0.05, taper: [0.92, 0.92] }), box(-14, -1, 27, 31, 2.9, 2.9, OLD, { taper: [0.5, 0.9], lean: [-1.4, 0] }),
@@ -127,19 +127,22 @@ const leaning: Block[] = [
     ];
   }).flat(),
   round(45 * LEAN - 3, 0, 45, 46.2, 6, 6, 12, STONE, { lean: [1.2 * LEAN, 0] }), round(46.2 * LEAN - 3, 0, 46.2, 53, 5.4, 0.2, 12, ROOF, { lean: [6.8 * LEAN, 0] }),
-  door(-2.6, 6.6, 1, 'front'), ...[1, 2, 3, 4].flatMap((i) => [pane((i * 7.5 + 3) * LEAN - 3, 6.6, i * 7.5 + 3, 'front', 2.2), pane((i * 7.5 + 3) * LEAN - 3, -6.6, i * 7.5 + 3, 'back', 2.2)]),
+  door(-2.6, 6.6, 1, 'front'),
+  ...[1, 2, 3, 4].flatMap((i) => [pane((i * 7.5 + 3) * LEAN - 3, 6.6, i * 7.5 + 3, 'front', 2.2), pane((i * 7.5 + 3) * LEAN - 3, -6.6, i * 7.5 + 3, 'back', 2.2)]),
 ];
 
 const lookout: Block[] = [
   ...[[-1, -1], [-1, 1], [1, -1], [1, 1]].map(([x, z]) => round(x * 5.5, z * 5.5, DEEP, 28, 0.7, 0.5, 5, WOOD, { lean: [-x * 2.6, -z * 2.6] })),
   ...[4, 12, 20].flatMap((y, i) => {
     const w = 5 - i * 0.65;
-    return [[0, w], [0, -w], [w, 0], [-w, 0]].map(([x, z]) => box(x, z, y, y + 0.7, x ? 0.3 : w, x ? w : 0.3, '#75523f', { thin: true }));
+    return [[0, w], [0, -w], [w, 0], [-w, 0]].map(([x, z]) => box(x, z, y, y + 0.7, x ? 0.3 : w, x ? w : 0.3, '#75523f', thin));
   }),
   ...[-1, 1].flatMap((s) => [0, 1, 2].map((i) => box(-s * (4.6 - i * 0.6), s * (4.8 - i * 0.65), 4.6 + i * 8, 12 + i * 8, 0.3, 0.3, '#75523f', { thin: true, lean: [s * (8.6 - i * 1.3), 0] }))),
-  box(0, 0, 28, 29, 5, 5, WOOD), box(0, 0, 29, 33.5, 3.3, 3.3, '#a87a55'), door(0, 3.3, 29, 'front'), pane(3.3, 0, 30.5, 'right', 1.5, 1.6), pane(-3.3, 0, 30.5, 'left', 1.5, 1.6), pane(0, -3.3, 30.5, 'back', 1.5, 1.6), box(0, 0, 33.5, 39, 4.6, 4.6, '#5f4a3f', { taper: [0.05, 0.05] }), box(0, 0, 38.5, 45, 0.12, 0.12, WOOD, { thin: true }),
-  box(0.95, 0, 42.8, 44.8, 0.95, 0.06, '#d9602f', { thin: true }),
-  ...[-1, 1].flatMap((s) => [box(s * 4.8, 0, 29.9, 30.2, 0.15, 4.9, '#75523f', { thin: true }), box(0, s * 4.8, 29.9, 30.2, 4.9, 0.15, '#75523f', { thin: true })]),
+  box(0, 0, 28, 29, 5, 5, WOOD), box(0, 0, 29, 33.5, 3.3, 3.3, '#a87a55'), door(0, 3.3, 29, 'front'), pane(3.3, 0, 30.5, 'right', 1.5, 1.6),
+  pane(-3.3, 0, 30.5, 'left', 1.5, 1.6), pane(0, -3.3, 30.5, 'back', 1.5, 1.6), box(0, 0, 33.5, 39, 4.6, 4.6, '#5f4a3f', { taper: [0.05, 0.05] }),
+  box(0, 0, 38.5, 45, 0.12, 0.12, WOOD, thin),
+  box(0.95, 0, 42.8, 44.8, 0.95, 0.06, '#d9602f', thin),
+  ...[-1, 1].flatMap((s) => [box(s * 4.8, 0, 29.9, 30.2, 0.15, 4.9, '#75523f', thin), box(0, s * 4.8, 29.9, 30.2, 4.9, 0.15, '#75523f', thin)]),
 ];
 
 const NEEDLE = ['#8d857f', '#a0968d', '#7f7873'];
@@ -201,14 +204,16 @@ const ribs: Block[] = [
   }).flat(),
   round(57, 0, DEEP, 12, 10, 7.5, 8, BONE, { rough: 0.06 }), box(68, 0, DEEP, 7, 7.5, 5, BONE, { taper: [0.8, 0.75], rough: 0.05 }),
   ...[-1, 1].flatMap((s) => [
-    round(63.5, s * 5.2, 5.5, 9.5, 2.2, 1.8, 6, '#6b625e', { thin: true }),
+    round(63.5, s * 5.2, 5.5, 9.5, 2.2, 1.8, 6, '#6b625e', thin),
     ...limb([[72, 0.5, s * 5, 1.6], [81, 5, s * 9, 1.3], [85, 14, s * 8, 0.8], [83, 22, s * 5, 0.2]], 5, '#efe2c4'),
   ]),
 ];
 
 const chapel: Block[] = [
-  box(3, 0, DEEP, 7.5, 8.5, 4.6, PLASTER), gable(3, 0, 7.5, 12.8, 9.2, 5.4, ROOF), box(-8, 0, DEEP, 16.5, 3, 3, PLASTER), box(-8, 0, 16.5, 17.3, 3.5, 3.5, STONE), box(-8, 0, 17.3, 28, 3.2, 3.2, ROOF, { taper: [0.03, 0.03] }),
-  ...[-1, 3, 7].flatMap((x) => [pane(x, 4.6, 2.8, 'front', 3), pane(x, -4.6, 2.8, 'back', 3)]), door(-11, 0, 0, 'left'), ...(['front', 'back'] as const).map((side) => pane(-8, side === 'front' ? 3 : -3, 12.6, side, 2.2)), pane(-11, 0, 12.6, 'left', 2.2),
+  box(3, 0, DEEP, 7.5, 8.5, 4.6, PLASTER), gable(3, 0, 7.5, 12.8, 9.2, 5.4, ROOF), box(-8, 0, DEEP, 16.5, 3, 3, PLASTER), box(-8, 0, 16.5, 17.3, 3.5, 3.5, STONE),
+  box(-8, 0, 17.3, 28, 3.2, 3.2, ROOF, { taper: [0.03, 0.03] }),
+  ...[-1, 3, 7].flatMap((x) => [pane(x, 4.6, 2.8, 'front', 3), pane(x, -4.6, 2.8, 'back', 3)]), door(-11, 0, 0, 'left'),
+  ...(['front', 'back'] as const).map((side) => pane(-8, side === 'front' ? 3 : -3, 12.6, side, 2.2)), pane(-11, 0, 12.6, 'left', 2.2),
 ];
 
 const wall = (x: number, z: number, top: number, hx: number, hz: number) => box(x, z, -3, top, hx, hz, STONE, { rough: 0.03 });
@@ -216,11 +221,14 @@ const castle: Block[] = [
   round(0, 0, -30, 1, 40, 29, 11, '#8b8f86', { rough: 0.07 }),
   round(0, 0, 1, 1.6, 26, 26, 11, '#8a9060'),
   round(-18, -16, -3, 21, 5, 4.4, 8, OLD), round(-18, -16, 21, 22.5, 5.3, 5.3, 8, STONE), round(-18, -16, 22.5, 31, 5, 0.3, 8, ROOF),
-  round(18, -16, -3, 16, 5, 4.5, 8, OLD), round(18, -16, 16, 20, 4.4, 2.2, 8, OLD, { lean: [1.6, -1], rough: 0.1 }), round(18, 16, -3, 11, 5, 4.4, 8, OLD, { rough: 0.06 }), round(-18, 16, -3, 18, 5, 4.4, 8, STONE),
-  wall(-7, -17, 12, 7, 1.4), wall(7, -17, 9, 7, 1.4), wall(-19, 0, 12, 1.4, 12), wall(19, -5, 10, 1.4, 7), wall(19, 8, 4, 1.4, 5), wall(-10, 17, 11, 4.5, 1.4), wall(10, 17, 7, 4, 1.4),
+  round(18, -16, -3, 16, 5, 4.5, 8, OLD), round(18, -16, 16, 20, 4.4, 2.2, 8, OLD, { lean: [1.6, -1], rough: 0.1 }),
+  round(18, 16, -3, 11, 5, 4.4, 8, OLD, { rough: 0.06 }), round(-18, 16, -3, 18, 5, 4.4, 8, STONE),
+  wall(-7, -17, 12, 7, 1.4), wall(7, -17, 9, 7, 1.4), wall(-19, 0, 12, 1.4, 12), wall(19, -5, 10, 1.4, 7), wall(19, 8, 4, 1.4, 5), wall(-10, 17, 11, 4.5, 1.4),
+  wall(10, 17, 7, 4, 1.4),
   box(-5, -5, -3, 38, 6.5, 6.5, '#9a8c80', { taper: [0.93, 0.93], rough: 0.02 }), box(-5, -5, 38, 39.4, 7, 7, STONE),
   ...([[-1, -1, 44], [1, -1, 42.5], [-1, 1, 42.5]] as const).map(([x, z, h]) => box(-5 + x * 5.2, -5 + z * 5.2, 39.4, h, 1.7, 1.7, OLD)),
-  door(-5, 1.6, 1.6, 'front'), ...[10, 18, 26, 33].map((y) => box(-5, 1.35, y, y + 2, 0.5, 0.3, '#4f4745', { thin: true })), ...[14, 22, 30].map((y) => box(1.35, -5, y, y + 2, 0.3, 0.5, '#4f4745', { thin: true })),
+  door(-5, 1.6, 1.6, 'front'), ...[10, 18, 26, 33].map((y) => box(-5, 1.35, y, y + 2, 0.5, 0.3, '#4f4745', thin)),
+  ...[14, 22, 30].map((y) => box(1.35, -5, y, y + 2, 0.3, 0.5, '#4f4745', thin)),
 ];
 
 const bridge: Block[] = [
@@ -249,18 +257,22 @@ const rowboat = (x: number, z: number, turn: number, color: string) => [
 ];
 const boats: Block[] = [
   // a small cog: one mast and one square sail, a raised deck at the stern
-  box(0, 0, -0.7, 1.6, 3.6, 1.45, WOOD, { taper: [1.12, 1.35] }), box(4, 0, -0.7, 2.2, 1, 1, '#7d5a47', { turn: Math.PI / 4, taper: [1.4, 1.4], lean: [0.7, 0] }), box(0, 0, 1.6, 1.68, 3.7, 1.7, '#a87a55', { thin: true }),
-  box(-3.9, 0, -0.7, 3.2, 1.2, 1.3, '#7d5a47', { taper: [1.25, 1.5], lean: [-0.5, 0] }), ...[-1, 1].map((s) => box(-4.4, s * 1.85, 3.2, 4, 1.5, 0.1, WOOD, { thin: true })),
-  box(0.4, 0, 1.6, 14, 0.17, 0.17, '#6b4334', { thin: true }), box(0.6, 0, 12.2, 12.5, 0.14, 3.5, '#6b4334', { thin: true }),
-  box(0.95, 0, 4.4, 12.2, 0.07, 3.3, '#f3e6c8', { taper: [1, 0.94], lean: [-0.3, 0], thin: true, bands: ['#f3e6c8', '#b5523c', '#f3e6c8', '#b5523c', '#f3e6c8'] }), box(-0.4, 0, 13.2, 13.9, 0.75, 0.05, '#b5523c', { thin: true }),
+  box(0, 0, -0.7, 1.6, 3.6, 1.45, WOOD, { taper: [1.12, 1.35] }), box(4, 0, -0.7, 2.2, 1, 1, '#7d5a47', { turn: Math.PI / 4, taper: [1.4, 1.4], lean: [0.7, 0] }),
+  box(0, 0, 1.6, 1.68, 3.7, 1.7, '#a87a55', thin),
+  box(-3.9, 0, -0.7, 3.2, 1.2, 1.3, '#7d5a47', { taper: [1.25, 1.5], lean: [-0.5, 0] }), ...[-1, 1].map((s) => box(-4.4, s * 1.85, 3.2, 4, 1.5, 0.1, WOOD, thin)),
+  box(0.4, 0, 1.6, 14, 0.17, 0.17, '#6b4334', thin), box(0.6, 0, 12.2, 12.5, 0.14, 3.5, '#6b4334', thin),
+  box(0.95, 0, 4.4, 12.2, 0.07, 3.3, '#f3e6c8', { taper: [1, 0.94], lean: [-0.3, 0], thin: true, bands: ['#f3e6c8', '#b5523c', '#f3e6c8', '#b5523c', '#f3e6c8'] }),
+  box(-0.4, 0, 13.2, 13.9, 0.75, 0.05, '#b5523c', thin),
   ...rowboat(-4, 6.5, 0.7, '#8a6248'), ...rowboat(5, -6, -0.4, '#75523f'),
 ];
 
 const lighthouse: Block[] = [
   round(-2.5, 0, -11, 3.2, 17, 13.5, 9, '#94837f', { rough: 0.07 }), round(12, 7, -11, 1.4, 5, 2.5, 6, '#857571', { rough: 0.12 }),
-  round(0, 0, 3.2, 5, 5.9, 5.6, 10, OLD), round(0, 0, 5, 36, 5.3, 4, 10, STONE, { bands: [STONE, '#b3a596', STONE, OLD, '#b3a596', STONE] }), round(0, 0, 36, 38, 4.1, 5.2, 10, OLD),
+  round(0, 0, 3.2, 5, 5.9, 5.6, 10, OLD), round(0, 0, 5, 36, 5.3, 4, 10, STONE, { bands: [STONE, '#b3a596', STONE, OLD, '#b3a596', STONE] }),
+  round(0, 0, 36, 38, 4.1, 5.2, 10, OLD),
   ...ring(8, (a) => box(cos(a) * 4.7, sin(a) * 4.7, 38, 39.3, 0.4, 0.95, STONE, { turn: -a })),
-  round(0, 0, 38, 39.4, 0.8, 1.7, 8, '#4f4745'), ...ring(4, (a) => box(cos(a + 0.4) * 3.5, sin(a + 0.4) * 3.5, 38, 45, 0.28, 0.28, WOOD, { thin: true })), round(0, 0, 45, 51.5, 5, 0.3, 10, ROOF),
+  round(0, 0, 38, 39.4, 0.8, 1.7, 8, '#4f4745'), ...ring(4, (a) => box(cos(a + 0.4) * 3.5, sin(a + 0.4) * 3.5, 38, 45, 0.28, 0.28, WOOD, thin)),
+  round(0, 0, 45, 51.5, 5, 0.3, 10, ROOF),
   ...house(-9.5, -1, 3.2, 3.8, 3.2),
   door(0, 5.75, 3.2, 'front'), ...[13, 22, 30].map((y) => pane(0, 5.4 - (y - 5) * 0.042, y, 'front')),
 ];
@@ -270,10 +282,10 @@ const THATCH = '#c9a660';
 const PEN = { x: 17, z: 1, r: 7 };
 const shepherd: Block[] = [
   box(0, 0, DEEP, 1.6, 5.2, 3.7, STONE, { rough: 0.03 }), box(0, 0, 1.6, SCALE.eaves, 5, 3.5, '#efe3cc'),
-  ...[-4.9, -1.7, 1.7, 4.9].map((x) => box(x, 3.5, 1.6, SCALE.eaves, 0.2, 0.14, WOOD, { thin: true })), box(0, 3.5, SCALE.eaves - 0.45, SCALE.eaves, 5.1, 0.16, WOOD, { thin: true }),
+  ...[-4.9, -1.7, 1.7, 4.9].map((x) => box(x, 3.5, 1.6, SCALE.eaves, 0.2, 0.14, WOOD, thin)), box(0, 3.5, SCALE.eaves - 0.45, SCALE.eaves, 5.1, 0.16, WOOD, thin),
   box(0, 0, SCALE.eaves - 0.3, SCALE.eaves + 4.6, 6, 4.8, THATCH, { taper: [0.86, 0.04] }), box(0, 0, SCALE.eaves + 4.1, SCALE.eaves + 4.8, 5.3, 0.45, '#a98545'),
   box(3.2, -1.2, SCALE.eaves, SCALE.eaves + 5.9, 0.7, 0.7, OLD, { rough: 0.05 }),
-  box(0, 3.72, 0, SCALE.door, SCALE.doorHalf, 0.16, '#6b4a35', { thin: true }), ...[-3.3, 3.3].map((x) => box(x, 3.56, 2.3, 4, 0.65, 0.14, '#56647a', { thin: true })), box(5.06, 0, 2.3, 4, 0.14, 0.65, '#56647a', { thin: true }),
+  door(0, 3.72, 0, 'front', 0.16), ...[-3.3, 3.3].map((x) => pane(x, 3.56, 2.3, 'front', 1.7, 0.65)), pane(5.06, 0, 2.3, 'right', 1.7, 0.65),
   // the pen, with a gap for a gate
   ...Array.from({ length: 17 }, (_, i) => i).filter((i) => i !== 4).map((i) => { const a = (i / 17) * TAU; return box(17 + cos(a) * 9, 1 + sin(a) * 9, DEEP, 1.35 + (i % 3) * 0.12, 0.5, 1.75, i % 2 ? STONE : OLD, { turn: -a, rough: 0.04 }); }),
   ...[0, 1, 2].map((i) => box(17 + cos(1.48) * 9, 1 + sin(1.48) * 9, 0.4 + i * 0.4, 0.55 + i * 0.4, 1.4, 0.08, WOOD, { thin: true, turn: 0.09 })),
@@ -284,22 +296,23 @@ const shepherd: Block[] = [
 const NEST = 6.1, BARK = '#8c7a66';
 const storkNest: Block[] = [
   round(0, 0, DEEP, 0, 0.75, 0.6, 7, BARK), ...limb([[0, 0, 0, 0.6], [0.15, 3, 0.1, 0.42], [0, NEST, 0, 0.34]], 7, BARK, { rough: 0.03 }),
-  ...limb([[0.15, 3.1, 0.1, 0.2], [1.5, 4.5, 0.5, 0.07]], 5, BARK, { thin: true }), ...limb([[0.1, 2.3, 0, 0.18], [-1.1, 3.5, -0.7, 0.06]], 5, BARK, { thin: true }),
-  round(0, 0, NEST - 0.15, NEST + 0.65, 0.8, 1.3, 9, '#8a6a48', { rough: 0.09 }), round(0, 0, NEST + 0.65, NEST + 0.72, 1.05, 0.9, 9, '#a5835a', { thin: true }),
+  ...limb([[0.15, 3.1, 0.1, 0.2], [1.5, 4.5, 0.5, 0.07]], 5, BARK, thin), ...limb([[0.1, 2.3, 0, 0.18], [-1.1, 3.5, -0.7, 0.06]], 5, BARK, thin),
+  round(0, 0, NEST - 0.15, NEST + 0.65, 0.8, 1.3, 9, '#8a6a48', { rough: 0.09 }), round(0, 0, NEST + 0.65, NEST + 0.72, 1.05, 0.9, 9, '#a5835a', thin),
 ];
 
 /** Its foot is this far above the water, and the shore this far in front of its middle. */
 export const BANK = { foot: 1.4, shore: 4.6 };
 const waterMill: Block[] = [
   box(0, 0, DEEP, 2.6, 6.3, 4.6, STONE, { rough: 0.02 }), box(0, 0, 2.6, 10, 6, 4.3, '#efe3cc'),
-  ...[-5.9, -2, 2, 5.9].flatMap((x) => [box(x, 4.3, 2.6, 10, 0.22, 0.14, WOOD, { thin: true }), box(x, -4.3, 2.6, 10, 0.22, 0.14, WOOD, { thin: true })]), ...[4.3, -4.3].map((z) => box(0, z, 5.9, 6.4, 6.1, 0.16, WOOD, { thin: true })),
+  ...[-5.9, -2, 2, 5.9].flatMap((x) => [box(x, 4.3, 2.6, 10, 0.22, 0.14, WOOD, thin), box(x, -4.3, 2.6, 10, 0.22, 0.14, WOOD, thin)]),
+  ...[4.3, -4.3].map((z) => box(0, z, 5.9, 6.4, 6.1, 0.16, WOOD, thin)),
   box(0, 0, 9.8, 15, 6.9, 5.4, '#b5523c', { taper: [1, 0.03] }), box(3.8, -1.8, 10, 16.4, 0.7, 0.7, OLD),
-  box(6.36, -1, 0, SCALE.door, 0.16, SCALE.doorHalf, '#6b4a35', { thin: true }),
-  ...[-4, 0, 4].map((x) => box(x, 4.36, 7, 8.8, 0.65, 0.14, '#56647a', { thin: true })), ...[-1.8, 1.8].map((z) => box(6.06, z, 7, 8.8, 0.14, 0.65, '#56647a', { thin: true })),
+  door(6.36, -1, 0, 'right', 0.16),
+  ...[-4, 0, 4].map((x) => pane(x, 4.36, 7, 'front', 1.8, 0.65)), ...[-1.8, 1.8].map((z) => pane(6.06, z, 7, 'right', 1.8, 0.65)),
   // lean-to for the sacks
   box(-8.6, -0.8, DEEP, 3.8, 2.6, 3.2, '#d9c7a6'), box(-8.4, -0.8, 3.8, 6.2, 3, 3.7, THATCH, { taper: [0.55, 0.9], lean: [1.2, 0] }),
   // jetty and the post that carries the axle
-  box(-1, 8.2, DEEP, 3, 0.35, 0.35, WOOD), box(9.6, 5.6, -0.6, -0.2, 3.4, 2.6, '#9a7253'), ...[7, 12.2].map((x) => box(x, 7.8, DEEP, 0.6, 0.18, 0.18, WOOD, { thin: true })),
+  box(-1, 8.2, DEEP, 3, 0.35, 0.35, WOOD), box(9.6, 5.6, -0.6, -0.2, 3.4, 2.6, '#9a7253'), ...[7, 12.2].map((x) => box(x, 7.8, DEEP, 0.6, 0.18, 0.18, WOOD, thin)),
 ];
 
 const CAPS = ['#d9574a', '#e0705a', '#c94a52'];
@@ -310,10 +323,11 @@ function fairyRing(): { blocks: Block[]; glow: Block[] } {
     const a = (i / 11) * TAU, x = cos(a) * 15, z = sin(a) * 15, h = [7.5, 4.2, 9, 5.5, 3.4, 8, 4.8, 6.6, 3.8, 8.6, 5][i], r = h * 0.48, lx = cos(a * 3) * 0.6, lz = sin(a * 2) * 0.6;
     blocks.push(
       round(x, z, DEEP, 0, h * 0.17, h * 0.17, 8, '#efe4cf'), round(x, z, 0, h * 0.68, h * 0.17, h * 0.1, 8, '#f4ead6', { lean: [lx, lz] }),
-      round(x + lx, z + lz, h * 0.6, h * 0.78, r * 0.94, r, 10, CAPS[i % 3]), round(x + lx, z + lz, h * 0.78, h * 0.93, r, r * 0.68, 10, CAPS[i % 3]), round(x + lx, z + lz, h * 0.93, h, r * 0.68, r * 0.2, 10, CAPS[i % 3]),
+      round(x + lx, z + lz, h * 0.6, h * 0.78, r * 0.94, r, 10, CAPS[i % 3]), round(x + lx, z + lz, h * 0.78, h * 0.93, r, r * 0.68, 10, CAPS[i % 3]),
+      round(x + lx, z + lz, h * 0.93, h, r * 0.68, r * 0.2, 10, CAPS[i % 3]),
     );
-    glow.push(round(x + lx, z + lz, h * 0.55, h * 0.605, r * 0.5, r * 0.9, 10, '#a6f0d8', { thin: true }));
-    for (let j = 0; j < 5; j++) { const b = (j / 5) * TAU + i, q = r * 0.84; glow.push(round(x + lx + cos(b) * q, z + lz + sin(b) * q, h * 0.83, h * 0.9, r * 0.13, r * 0.09, 6, '#fff3cf', { thin: true })); }
+    glow.push(round(x + lx, z + lz, h * 0.55, h * 0.605, r * 0.5, r * 0.9, 10, '#a6f0d8', thin));
+    for (let j = 0; j < 5; j++) { const b = (j / 5) * TAU + i, q = r * 0.84; glow.push(round(x + lx + cos(b) * q, z + lz + sin(b) * q, h * 0.83, h * 0.9, r * 0.13, r * 0.09, 6, '#fff3cf', thin)); }
   }
   return { blocks, glow };
 }
@@ -338,28 +352,36 @@ const witchWalls: Block[] = [
   ...[-1, 1].flatMap((x) => [-1, 1].map((z) => box(x * 4.3, z * 3.6, 0.6, 6, 0.32, 0.32, LOG, { lean: [0.5 + x * 0.5, z * 0.36] }))),
   box(0.5, 0, 5.6, 6.3, 6.1, 5.4, EAVES, { taper: [0.97, 0.95] }),
   box(0.5, 0, 6.3, 10, 5.9, 5.1, MOSSY, { taper: [0.55, 0.36], lean: [0.6, 0.1], rough: 0.03 }), box(1.1, 0.1, 9.9, 13.6, 3.2, 1.8, EAVES, { taper: [0.36, 0.42], lean: [1.3, 0], rough: 0.03 }), box(2.4, 0.1, 13.5, 16.4, 1.1, 0.72, MOSSY, { taper: [0.08, 0.08], lean: [2.1, 0.2] }), // bent like a hat
-  box(-5, -0.6, -9, 4, 1.2, 1.2, COBBLE, { rough: 0.05, taper: [0.8, 0.8] }), box(-5, -0.6, 4, 9, 0.95, 0.95, COBBLE, { lean: [-0.9, 0.2], taper: [0.85, 0.85], rough: 0.05 }), box(-5.9, -0.4, 9, 13, 0.8, 0.8, COBBLE, { lean: [1.1, 0], taper: [0.9, 0.9], rough: 0.05 }), box(-4.8, -0.4, 12.9, 13.5, 1, 1, '#6d645e'),
+  box(-5, -0.6, -9, 4, 1.2, 1.2, COBBLE, { rough: 0.05, taper: [0.8, 0.8] }),
+  box(-5, -0.6, 4, 9, 0.95, 0.95, COBBLE, { lean: [-0.9, 0.2], taper: [0.85, 0.85], rough: 0.05 }),
+  box(-5.9, -0.4, 9, 13, 0.8, 0.8, COBBLE, { lean: [1.1, 0], taper: [0.9, 0.9], rough: 0.05 }), box(-4.8, -0.4, 12.9, 13.5, 1, 1, '#6d645e'),
   box(6.6, -0.6, -9, 3.6, 2.2, 2.5, LOG), box(6.4, -0.6, 3.6, 6.2, 2.9, 3.1, EAVES, { taper: [0.35, 0.95], lean: [-1.6, 0] }), // shed
-  box(-1.5, 3.85, 0.8, 3.9, 0.85, 0.2, '#3f5a4a', { thin: true, lean: [0.3, 0.2] }), box(-1.5, 3.8, 0.6, 4.3, 1.15, 0.12, LOG, { thin: true, lean: [0.35, 0.22] }), ...[0, 1, 2].map((i) => box(-1.5, 5.2 - i * 0.45, -2, 0.27 * (i + 1), 1.3, 0.4, COBBLE)),
-  box(-1.3, 5.3, 4.4, 5, 1.9, 1.5, MOSSY, { taper: [0.9, 0.5], lean: [0, -0.4] }), ...[-1, 1].map((s) => round(-1.4 + s * 1.5, 6.4, -2, 4.5, 0.13, 0.13, 5, LOG, { thin: true })),
+  box(-1.5, 3.85, 0.8, 3.9, 0.85, 0.2, '#3f5a4a', { thin: true, lean: [0.3, 0.2] }), box(-1.5, 3.8, 0.6, 4.3, 1.15, 0.12, LOG, { thin: true, lean: [0.35, 0.22] }),
+  ...[0, 1, 2].map((i) => box(-1.5, 5.2 - i * 0.45, -2, 0.27 * (i + 1), 1.3, 0.4, COBBLE)),
+  box(-1.3, 5.3, 4.4, 5, 1.9, 1.5, MOSSY, { taper: [0.9, 0.5], lean: [0, -0.4] }), ...[-1, 1].map((s) => round(-1.4 + s * 1.5, 6.4, -2, 4.5, 0.13, 0.13, 5, LOG, thin)),
   ...[-1.1, 0.4].map((x, i) => box(x - 5.6, 5.6 + i * 1.4, -1, 1.5, 0.12, 0.12, LOG, { thin: true, lean: [i ? 0.2 : -0.3, 0] })),
   ...[[-7.5, 7.5], [-5.2, 8.4], [-3, 9], [2.6, 9], [5, 8.4], [7.4, 7.4], [9, 5.4]].map(([x, z], i) => box(x, z, -1, 1.35 + (i % 3) * 0.15, 0.13, 0.13, LOG, { thin: true, lean: [(i % 2 ? 1 : -1) * 0.16, 0.1] })),
   ...([[-7.5, 7.5, 2.3, 0.9], [-5.2, 8.4, 2.2, 0.6], [2.6, 9, 2.4, -0.6], [5, 8.4, 2.4, -1]] as const).map(([x, z, dx, dz]) => box(x + dx / 2, z + dz / 2, 0.8, 1, dx / 2, 0.08, PLANK, { thin: true, turn: -Math.atan2(dz, dx) })),
 ];
 const witchGlow: Block[] = [
-  box(2.1, 3.85, 2.3, 4, 0.75, 0.16, GLOW, { thin: true, lean: [0.18, 0.12] }), box(0.9, 4.85, 7.9, 9.2, 0.55, 0.12, GLOW, { thin: true }),
+  box(2.1, 3.85, 2.3, 4, 0.75, 0.16, GLOW, { thin: true, lean: [0.18, 0.12] }), box(0.9, 4.85, 7.9, 9.2, 0.55, 0.12, GLOW, thin),
 ];
 const witchFrames: Block[] = [
-  box(2.1, 3.8, 2.1, 4.2, 0.98, 0.12, LOG, { thin: true, lean: [0.2, 0.14] }), box(2.1, 3.98, 2.3, 4, 0.08, 0.14, LOG, { thin: true, lean: [0.18, 0.12] }), box(2.1, 3.98, 3.05, 3.2, 0.75, 0.14, LOG, { thin: true, lean: [0.02, 0.02] }),
-  box(0.9, 3.4, 6.9, 9.5, 1, 1.45, PLANK), box(0.9, 3.2, 9.4, 10.7, 1.45, 1.95, EAVES, { taper: [0.05, 0.95] }), box(0.9, 4.98, 7.9, 9.2, 0.06, 0.06, LOG, { thin: true }), // dormer
+  box(2.1, 3.8, 2.1, 4.2, 0.98, 0.12, LOG, { thin: true, lean: [0.2, 0.14] }), box(2.1, 3.98, 2.3, 4, 0.08, 0.14, LOG, { thin: true, lean: [0.18, 0.12] }),
+  box(2.1, 3.98, 3.05, 3.2, 0.75, 0.14, LOG, { thin: true, lean: [0.02, 0.02] }),
+  box(0.9, 3.4, 6.9, 9.5, 1, 1.45, PLANK), box(0.9, 3.2, 9.4, 10.7, 1.45, 1.95, EAVES, { taper: [0.05, 0.95] }), box(0.9, 4.98, 7.9, 9.2, 0.06, 0.06, LOG, thin), // dormer
 ];
-const POT = '#2d2c30', PUMPKIN = '#dd7f2c', CAP = '#c9402f', thin = { thin: true };
+const POT = '#2d2c30', PUMPKIN = '#dd7f2c', CAP = '#c9402f';
 const witchHut: Block[] = [
   ...witchWalls, ...witchFrames,
   round(6, 6.2, 0.2, 0.9, 0.45, 0.8, 8, POT), round(6, 6.2, 0.9, 1.55, 0.8, 0.68, 8, POT), round(6, 6.2, 1.5, 1.68, 0.78, 0.78, 8, '#3c3a40'),
   ...([[-4.6, 6.3, 0.75], [-6.1, 6.2, 0.5], [-5.4, 7.2, 0.42], [3.9, 6.9, 0.5]] as const).flatMap(([x, z, r]) => [round(x, z, -0.3, r * 0.6, r * 0.7, r, 7, PUMPKIN, thin), round(x, z, r * 0.6, r * 1.2, r, r * 0.45, 7, PUMPKIN, thin), round(x, z, r * 1.2, r * 1.6, 0.08, 0.05, 4, '#5f7a3a', thin)]),
   ...([[8.6, 7.6, 1.2], [9.3, 8.4, 0.8], [-8.4, 5.2, 1.3], [-9, 6.3, 0.9], [2.3, 5.4, 0.8]] as const).flatMap(([x, z, k]) => [round(x, z, -0.5, 0.45 * k, 0.11 * k, 0.08 * k, 5, '#f3e9d6', thin), round(x, z, 0.4 * k, 0.68 * k, 0.33 * k, 0.03, 7, CAP, thin)]),
 ];
+
+/* What grows on the floor of the Wild wood around a landmark. */
+const garden = (kind: PlantKind, size: Garden['size'], tints: readonly string[]) => (per: number, from: number, to: number, more: Partial<Garden> = {}): Garden => ({ kind, per, from, to, size, tints, ...more });
+const tufts = garden('tuft', [0.8, 1.4], ['#4f7a3a', '#5d8842', '#446e36']), ferns = garden('fern', [0.8, 1.5], ['#ffffff']), foxgloves = garden('foxglove', [0.8, 1.2], ['#ffffff']);
 
 const village = treehouses(), old = heart(), kiln = charcoal(), stairs = stairway();
 
@@ -389,30 +411,30 @@ export const LANDMARKS = kind({
   witchHut: {
     name: 'Witch\'s hut', rarity: 'rare', home: ['Wild wood'], place: 'ground', radius: 13, level: 3.5, open: 30, blocks: witchHut, smoke: [{ x: -4.8, y: 13.5, z: -0.4, color: '#a5e08a' }], ravens: [4.5, 16.3, 0.3],
     glow: { blocks: [...witchGlow, round(6, 6.2, 1.6, 1.74, 0.66, 0.66, 8, GLOW, thin)], color: '#7dff6a', lights: [{ x: 0, y: 3.5, z: 0, r: 13 }] },
-    gardens: [{ kind: 'tuft', per: 0.35, from: 10, to: 28, size: [0.8, 1.4], tints: ['#4f7a3a', '#446e36'], ragged: 5 }, { kind: 'fern', per: 0.04, from: 9, to: 28, size: [0.8, 1.4], tints: ['#ffffff'] }, { kind: 'foxglove', per: 0.03, from: 9, to: 24, size: [0.8, 1.2], tints: ['#ffffff'] }],
+    gardens: [tufts(0.35, 10, 28, { tints: ['#4f7a3a', '#446e36'], ragged: 5 }), ferns(0.04, 9, 28, { size: [0.8, 1.4] }), foxgloves(0.03, 9, 24)],
   },
   treehouses: {
     name: 'Treehouse village', rarity: 'rare', home: ['Wild wood'], place: 'ground', radius: 27, level: 6, open: 40, blocks: village.blocks, crowns: village.crowns, smoke: village.smoke,
     glow: { blocks: village.glow, color: '#ffb45a', lights: village.lights },
-    gardens: [{ kind: 'fern', per: 0.035, from: 3, to: 42, size: [0.8, 1.5], tints: ['#ffffff'] }, { kind: 'tuft', per: 0.2, from: 0, to: 42, size: [0.8, 1.4], tints: ['#4f7a3a', '#5d8842', '#446e36'] }, { kind: 'foxglove', per: 0.014, from: 8, to: 40, size: [0.8, 1.2], tints: ['#ffffff'] }],
+    gardens: [ferns(0.035, 3, 42), tufts(0.2, 0, 42), foxgloves(0.014, 8, 40)],
   },
   charcoal: {
     name: 'Charcoal burner\'s hut', rarity: 'common', home: ['Wild wood'], place: 'ground', radius: 14, level: 3.5, open: 27, blocks: kiln.blocks, smoke: kiln.smoke,
     glow: { blocks: kiln.glow, color: '#ff9a4a', lights: kiln.lights },
-    gardens: [{ kind: 'tuft', per: 0.25, from: 13, to: 30, size: [0.8, 1.4], tints: ['#4f7a3a', '#5d8842', '#446e36'], ragged: 5 }, { kind: 'fern', per: 0.05, from: 17, to: 30, size: [0.8, 1.5], tints: ['#ffffff'] }, { kind: 'foxglove', per: 0.02, from: 17, to: 29, size: [0.8, 1.2], tints: ['#ffffff'] }],
+    gardens: [tufts(0.25, 13, 30, { ragged: 5 }), ferns(0.05, 17, 30), foxgloves(0.02, 17, 29)],
   },
   stairway: {
     name: 'Sunken stairway', rarity: 'rare', home: ['Wild wood'], place: 'ground', radius: 14, level: 2.2, open: 26, blocks: stairs.blocks,
     glow: { blocks: stairs.glow, color: '#ff9a4a', lights: stairs.lights, strength: 1.2 },
-    gardens: [{ kind: 'tuft', per: 0.25, from: 20, to: 30, size: [0.8, 1.4], tints: ['#4f7a3a', '#5d8842', '#446e36'] }, { kind: 'fern', per: 0.05, from: 20, to: 30, size: [0.8, 1.5], tints: ['#ffffff'] }, { kind: 'foxglove', per: 0.02, from: 20, to: 29, size: [0.8, 1.2], tints: ['#ffffff'] }],
+    gardens: [tufts(0.25, 20, 30), ferns(0.05, 20, 30), foxgloves(0.02, 20, 29)],
   },
   heart: {
     name: 'Heart of the wood', rarity: 'legendary', home: ['Wild wood', 'Forest pool'], place: 'pool', radius: 30, level: 8, open: 46, blocks: old.blocks, crowns: old.crowns,
     glow: { blocks: old.glow, color: '#5fe0c8', lights: old.lights, strength: 0.7 },
     gardens: [
       { kind: 'lily', per: 0.07, from: 0, to: 19, size: [0.9, 1.5], tints: ['#ffffff'], height: [-3, -0.7], ragged: 12 },
-      { kind: 'fern', per: 0.09, from: 20, to: 47, size: [0.9, 1.7], tints: ['#ffffff'], height: [0.5, 14] },
-      { kind: 'foxglove', per: 0.02, from: 22, to: 46, size: [0.8, 1.2], tints: ['#ffffff'], height: [0.7, 14] },
+      ferns(0.09, 20, 47, { size: [0.9, 1.7], height: [0.5, 14] }),
+      foxgloves(0.02, 22, 46, { height: [0.7, 14] }),
     ],
   },
   lookout: { name: 'Lookout tower', rarity: 'common', home: ['Pine forest'], place: 'ground', radius: 8, level: 5, open: 11, high: true, blocks: lookout },

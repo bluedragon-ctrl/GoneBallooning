@@ -7,7 +7,7 @@ import type { Simulation } from '../sim/simulation';
 import { Refresh, type Frame } from './frame';
 import { glowShells, merge, part } from './geometry';
 import { blocksGeometry, chalkGeometry, LANDMARK_GEOMETRY, lightGeometry, sailGeometry, wheelGeometry } from './landmarkModels';
-import { material } from './stage';
+import { airLight, material } from './stage';
 
 interface Shown {
   landmark: Landmark;
@@ -18,8 +18,7 @@ interface Shown {
   flame?: THREE.Mesh;
   glow?: THREE.Mesh;
   wheel?: THREE.Mesh;
-  /** Shining parts, and the light around them. */
-  shine?: THREE.Mesh;
+  /** The light around shining parts. */
   light?: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
   /** How bright that light is, compared with the usual. */
   strength?: number;
@@ -39,7 +38,7 @@ export class LandmarkView {
   private readonly flameGeometry = merge([part(new THREE.ConeGeometry(1.35, 4.2, 6).translate(0, 2.1, 0), '#ff9d2e', { vary: 0.2 }), part(new THREE.ConeGeometry(0.8, 2.6, 5).translate(0.6, 1.3, 0.5), '#ffd95e', { vary: 0.2 })]);
   private readonly flameMaterial = new THREE.MeshBasicMaterial({ vertexColors: true });
   private readonly glowGeometry = glowShells();
-  private readonly glowMaterial = new THREE.MeshBasicMaterial({ color: '#ff9a3c', transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending });
+  private readonly glowMaterial = airLight('#ff9a3c');
   private readonly w = { x: 0, y: 0, z: 0 };
   private readonly look = new Refresh(3, 150);
 
@@ -130,10 +129,10 @@ export class LandmarkView {
     }
     if (kind.glow) {
       const { blocks, color, lights, strength } = kind.glow;
-      out.shine = new THREE.Mesh(this.extra('glow ' + landmark.kind, () => blocksGeometry(blocks)), this.shineMaterial);
-      out.light = new THREE.Mesh(this.extra('light ' + landmark.kind, () => lightGeometry(lights)), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }));
+      const shine = new THREE.Mesh(this.extra('glow ' + landmark.kind, () => blocksGeometry(blocks)), this.shineMaterial);
+      out.light = new THREE.Mesh(this.extra('light ' + landmark.kind, () => lightGeometry(lights)), airLight(color));
       out.strength = strength;
-      group.add(out.shine, out.light);
+      group.add(shine, out.light);
     }
     if (kind.chalk) {
       const { land } = this.sim, c = Math.cos(landmark.turn), s = Math.sin(landmark.turn);

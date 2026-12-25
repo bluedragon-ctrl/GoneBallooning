@@ -4,13 +4,15 @@ import { PLANT_SHAPES, type PlantKind } from '../data/biomes';
 import { landmarkKind } from '../data/landmarks';
 import type { Animal } from '../sim/animals';
 import { toWorld, type Landmark } from '../sim/landmarks';
-import { cellsWithin, clamp, mix, mod, smooth, TAU } from '../sim/math';
+import { cellsWithin, clamp, mix, mod, nearest, smooth, TAU } from '../sim/math';
 import type { Simulation } from '../sim/simulation';
 import { jay, jayWing, owl, owlWing, raven, ravenWing, WING } from './animals/birds';
-import { aside } from './aside';
+import { beat, wingPair } from './animals/parts';
+import { aside, circle } from './aside';
 import { Crowd } from './crowd';
 import { Refresh, type Frame } from './frame';
 import { merge, type Part } from './geometry';
+import { crowdMaterial, crowdShine } from './stage';
 
 /** Birds that sit on treetops: how many parties and birds in each, how fast they fly, how close the balloon may come, and seconds they stay at most. */
 interface Habit { parties: number; birds: readonly [number, number]; speed: number; shy: number; stay: readonly [number, number]; arc: number; feet: number; flaps: number; size: number }
@@ -29,25 +31,14 @@ class Model {
   readonly sits = new THREE.Group();
   readonly flies = new THREE.Group();
   readonly heads: THREE.Mesh[] = [];
-  private readonly wings: THREE.Mesh[];
+  readonly wings: THREE.Mesh[];
 
   constructor(sitting: Part[], flying: Part[], wing: Part[], at: readonly [number, number, number]) {
     this.sits.add(new THREE.Mesh(merge(sitting)));
     this.flies.add(new THREE.Mesh(merge(flying)));
-    const g = merge(wing);
-    this.wings = [1, -1].map((side) => {
-      const m = new THREE.Mesh(g);
-      m.position.set(at[0], at[1], side * at[2]);
-      m.scale.z = side;
-      return m;
-    });
+    this.wings = wingPair(wing, at);
     this.flies.add(...this.wings);
     this.flies.rotation.order = this.sits.rotation.order = 'YXZ';
-  }
-
-  /** Wings up by this angle. */
-  beat(up: number): void {
-    this.wings.forEach((m, i) => { m.rotation.x = i ? up : -up; });
   }
 }
 
@@ -77,8 +68,8 @@ export class WoodBirds {
       this.owl.heads.push(head);
       return new THREE.Mesh(merge(o.eyes));
     });
-    this.crowd = new Crowd(scene, new THREE.MeshLambertMaterial({ vertexColors: true }), true);
-    this.eyes = new Crowd(scene, new THREE.MeshBasicMaterial({ vertexColors: true }), false);
+    this.crowd = new Crowd(scene, crowdMaterial, true);
+    this.eyes = new Crowd(scene, crowdShine, false);
   }
 
   update(f: Frame): void {
@@ -167,7 +158,7 @@ export class WoodBirds {
     flies.rotation.set(0.3 * Math.cos(k * Math.PI) * Math.sin(b.own), b.dir, 0.35 * Math.cos(k * Math.PI));
     flies.scale.setScalar(size);
     // owls glide most of the way
-    model.beat(habit === OWLS && k > 0.25 && k < 0.85 ? 0.12 : 0.15 + 0.6 * Math.sin(f.t * habit.flaps + b.own));
+    beat(model.wings, habit === OWLS && k > 0.25 && k < 0.85 ? 0.12 : 0.15 + 0.6 * Math.sin(f.t * habit.flaps + b.own));
     if (model.heads[1]) model.heads[1].rotation.y = 0;
     this.draw(flies, 1, model);
   }
@@ -193,7 +184,7 @@ export class WoodBirds {
 
   /** One sits on top, the other circles and now and then tumbles in the air. */
   private ravens(l: Landmark, out: number, f: Frame): void {
-    const { sim, raven: { sits, flies } } = this, [px, py, pz] = landmarkKind(l.kind).ravens!, [x0, z0] = toWorld(l, px, pz), top = l.y + py;
+    const { sim, raven: { sits, flies, wings } } = this, [px, py, pz] = landmarkKind(l.kind).ravens!, [x0, z0] = toWorld(l, px, pz), top = l.y + py;
     const size = RAVEN * out * (1 - smooth(0.8 * RAVENS_FAR, RAVENS_FAR, Math.hypot(l.x - f.x, l.z - f.z))), t = f.calm ? 0 : f.t + l.x;
     if (size < 0.02) return;
     sits.position.set(x0 - f.origin.x, top + 0.55 * size, z0 - f.origin.z);
@@ -201,14 +192,9 @@ export class WoodBirds {
     sits.scale.setScalar(size);
     this.crowd.add(sits);
     const r = 24 + 8 * Math.sin(sim.time * 0.06 + l.z), a = (sim.time * 9) / 24 + l.x, tumble = smooth(0.96, 1, Math.sin(sim.time * 0.33 + l.x));
-    const y = Math.max(top + 7 + 5 * Math.sin(sim.time * 0.11 + l.x), sim.land.surface(x0 + Math.cos(a) * r, z0 + Math.sin(a) * r) + 26) - 3 * tumble, [x, z] = aside(x0 + Math.cos(a) * r, y, z0 + Math.sin(a) * r, f);
-    flies.position.set(x - f.origin.x, y, z - f.origin.z);
-    flies.rotation.set(0.35 + Math.PI * tumble, -a - Math.PI / 2, 0);
+    circle(flies, x0, z0, r, a, 0.35 + Math.PI * tumble, (x, z) => Math.max(top + 7 + 5 * Math.sin(sim.time * 0.11 + l.x), sim.land.surface(x, z) + 26) - 3 * tumble, f);
     flies.scale.setScalar(size);
-    this.raven.beat(Math.sin(sim.time * 0.8 + l.z) > 0.3 ? 0.1 + 0.5 * Math.sin(f.t * 9) : 0.12);
+    beat(wings, Math.sin(sim.time * 0.8 + l.z) > 0.3 ? 0.1 + 0.5 * Math.sin(f.t * 9) : 0.12);
     this.crowd.add(flies);
   }
 }
-
-const nearest = <T extends { x: number; z: number }>(all: readonly T[], to: { x: number; z: number }, n: number): T[] =>
-  [...all].sort((a, b) => Math.hypot(a.x - to.x, a.z - to.z) - Math.hypot(b.x - to.x, b.z - to.z)).slice(0, n);

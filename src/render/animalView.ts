@@ -7,7 +7,7 @@ import { buildAnimal, type AnimalModel } from './animals/models';
 import { Crowd } from './crowd';
 import type { Frame } from './frame';
 import { glowShells } from './geometry';
-import { crowdMaterial } from './stage';
+import { airLight, crowdMaterial, crowdShine } from './stage';
 
 /** How far the head goes down to eat, how high it bounds when running, and whether it leans with the slope. */
 const POSE: Record<BodyKind, { eat: number; bound: number; lean: boolean }> = {
@@ -27,7 +27,9 @@ const POSE: Record<BodyKind, { eat: number; bound: number; lean: boolean }> = {
 /** A resting tortoise lies on the ground with its legs drawn in, metres. */
 const LIES = 2.4;
 
-type Shown = AnimalModel & { pose: number; rest: number };
+/** The ground where an animal stands: its height, and its slope along the animal. */
+interface Footing { x: number; z: number; dir: number; y: number; slope: number }
+type Shown = AnimalModel & { pose: number; rest: number; on: Footing };
 
 /** Draws the animals of the simulation. */
 export class AnimalView {
@@ -40,8 +42,8 @@ export class AnimalView {
 
   constructor(scene: THREE.Scene, private readonly sim: Simulation) {
     this.crowd = new Crowd(scene, crowdMaterial, true);
-    this.lights = new Crowd(scene, new THREE.MeshBasicMaterial({ vertexColors: true }), false);
-    this.halo = new THREE.Mesh(glowShells(16), new THREE.MeshBasicMaterial({ color: '#4fc3e8', transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+    this.lights = new Crowd(scene, crowdShine, false);
+    this.halo = new THREE.Mesh(glowShells(16), airLight('#4fc3e8'));
     this.halo.visible = false;
     scene.add(this.halo);
   }
@@ -55,7 +57,7 @@ export class AnimalView {
       alive.add(a);
       let m = this.shown.get(a);
       if (!m) {
-        m = { ...buildAnimal(a.id, a.species), pose: 0, rest: 1 };
+        m = { ...buildAnimal(a.id, a.species), pose: 0, rest: 1, on: { x: NaN, z: NaN, dir: 0, y: 0, slope: 0 } };
         this.shown.set(a, m);
       }
       this.pose(a, m, f);
@@ -82,23 +84,32 @@ export class AnimalView {
     for (const a of this.shown.keys()) if (!alive.has(a)) this.shown.delete(a); // geometry is shared per species
   }
 
+  /** Puts the animal where it is and turns it. half = half its length for the slope, 0 if it does not lean. Most animals stand still, so the ground is remembered. */
+  private stand(a: Animal, m: Shown, f: Frame, half: number): Footing {
+    const { land } = this.sim, { on } = m, x = mix(a.px, a.x, f.alpha), z = mix(a.pz, a.z, f.alpha), dir = turn(a.pdir, a.dir, f.alpha);
+    if (x !== on.x || z !== on.z || dir !== on.dir) {
+      const c = Math.cos(dir) * half, s = Math.sin(dir) * half;
+      Object.assign(on, { x, z, dir, y: land.ground(x, z), slope: half ? Math.atan2(land.ground(x + c, z - s) - land.ground(x - c, z + s), 2 * half) : 0 });
+    }
+    m.root.position.set(x - f.origin.x, on.y, z - f.origin.z);
+    m.root.rotation.y = dir;
+    return on;
+  }
+
   private pose(a: Animal, m: Shown, f: Frame): void {
     if (a.species.body === 'tortoise') return this.poseTortoise(a, m, f);
     if (a.species.body === 'tree') return this.poseTree(a, m, f);
     const how = POSE[a.species.body];
-    const { land } = this.sim, x = mix(a.px, a.x, f.alpha), z = mix(a.pz, a.z, f.alpha), dir = turn(a.pdir, a.dir, f.alpha);
-    const c = Math.cos(dir), s = Math.sin(dir), run = smooth(3, 8, a.speed), w = Math.min(1, a.speed), wave = Math.sin(a.stride);
+    const on = this.stand(a, m, f, how.lean ? 1 : 0), run = smooth(3, 8, a.speed), w = Math.min(1, a.speed), wave = Math.sin(a.stride);
     const hop = m.leap ? smooth(0.4, 1.2, a.speed) * a.species.size : run;
-    m.root.position.set(x - f.origin.x, land.ground(x, z) - 0.05 + Math.abs(wave) * hop * how.bound, z - f.origin.z);
+    m.root.position.y = on.y - 0.05 + Math.abs(wave) * hop * how.bound;
     if (m.leap) {
       m.leap.visible = a.speed > 0.6;
       m.body.visible = !m.leap.visible;
       m.leap.rotation.z = 0.22 * Math.sin(2 * a.stride);
       m.glow?.children.forEach((g, i) => { g.visible = m.leap!.visible === (i === 1); });
     }
-    m.root.rotation.y = dir;
-    const slope = !how.lean ? 0 : clamp(Math.atan2(land.ground(x + c, z - s) - land.ground(x - c, z + s), 2), -0.5, 0.5);
-    m.body.rotation.z = slope + (how.lean ? wave * run * 0.13 : 0);
+    m.body.rotation.z = clamp(on.slope, -0.5, 0.5) + (how.lean ? wave * run * 0.13 : 0);
     m.legs.forEach((l, i) => {
       const shift = run > 0.5 ? (i > 1 ? 2.6 : 0) + (i % 2) * 0.4 : i === 0 || i === 3 ? 0 : Math.PI;
       l.rotation.z = w * (0.36 + run * 0.5) * Math.sin(a.stride + shift);
@@ -111,11 +122,10 @@ export class AnimalView {
 
   /** At rest it looks like any old tree. Then its eyes open, the roots come out as legs and its boughs sink down as arms. */
   private poseTree(a: Animal, m: Shown, f: Frame): void {
-    const { land } = this.sim, x = mix(a.px, a.x, f.alpha), z = mix(a.pz, a.z, f.alpha), walk = Math.min(1, a.speed * 1.5), wave = Math.sin(a.stride);
+    const on = this.stand(a, m, f, 0), walk = Math.min(1, a.speed * 1.5), wave = Math.sin(a.stride);
     m.rest += ((a.state === 'graze' ? 1 : 0) - m.rest) * (1 - Math.exp(-f.gameDt / 1.6));
     const sleeps = m.rest > 0.8, up = smooth(0, 0.8, m.rest);
-    m.root.position.set(x - f.origin.x, land.ground(x, z) - 0.1 + 0.15 * Math.abs(wave) * walk, z - f.origin.z);
-    m.root.rotation.y = turn(a.pdir, a.dir, f.alpha);
+    m.root.position.y = on.y - 0.1 + 0.15 * Math.abs(wave) * walk;
     m.asleep!.visible = sleeps;
     m.body.visible = !sleeps;
     // both figures hold their boughs up at the moment they change places
@@ -126,13 +136,12 @@ export class AnimalView {
 
   /** At rest it is a low hill with a tree; then it stands up, puts out its head and legs, and goes. */
   private poseTortoise(a: Animal, m: Shown, f: Frame): void {
-    const { land } = this.sim, x = mix(a.px, a.x, f.alpha), z = mix(a.pz, a.z, f.alpha), dir = turn(a.pdir, a.dir, f.alpha), c = Math.cos(dir) * 4, s = Math.sin(dir) * 4;
+    const on = this.stand(a, m, f, 4);
     m.rest += ((a.state === 'graze' ? 1 : 0) - m.rest) * (1 - Math.exp(-f.gameDt / 2.5));
     const up = 1 - m.rest, breath = f.calm ? 0 : 0.05 * Math.sin(f.t * 0.8);
-    m.root.position.set(x - f.origin.x, land.ground(x, z) - 0.1, z - f.origin.z);
-    m.root.rotation.y = dir;
+    m.root.position.y = on.y - 0.1;
     m.body.position.y = -LIES * m.rest + breath + 0.1 * Math.abs(Math.sin(a.stride)) * up;
-    m.body.rotation.z = clamp(Math.atan2(land.ground(x + c, z - s) - land.ground(x - c, z + s), 8), -0.3, 0.3);
+    m.body.rotation.z = clamp(on.slope, -0.3, 0.3);
     m.body.rotation.x = 0.03 * Math.sin(a.stride) * up;
     m.legs.forEach((l, i) => {
       l.rotation.z = 0.3 * Math.min(1, a.speed * 2.5) * Math.sin(a.stride + (i === 0 || i === 3 ? 0 : Math.PI));

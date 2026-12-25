@@ -2,12 +2,11 @@ import * as THREE from 'three';
 import { TAU } from '../sim/math';
 import { mulberry } from '../sim/random';
 
-/** Fixed sequence for the small colour differences of models. */
-export const modelRandom = mulberry(11);
-
 export interface Part {
   pos: Float32Array;
-  col: Float32Array;
+  color: string;
+  /** Difference in brightness between facets. */
+  vary: number;
 }
 
 export type Triple = readonly [number, number, number];
@@ -20,7 +19,7 @@ export interface PartOptions {
   jitter?: number;
   /** Gives equal shapes a different jitter. */
   id?: number;
-  /** Difference in brightness between facets. */
+  /** See Part. Without it 0.1. */
   vary?: number;
 }
 
@@ -45,21 +44,34 @@ export function part(geo: THREE.BufferGeometry, color: string, o: PartOptions = 
     g.rotateZ(o.rot[2]);
   }
   if (o.at) g.translate(...o.at);
-  const col = new Float32Array(p.count * 3), c = new THREE.Color(color), vary = o.vary ?? 0.1;
-  for (let i = 0; i < p.count; i += 3) {
-    const k = 1 + (modelRandom() - 0.5) * vary;
-    for (let j = 0; j < 3; j++) col.set([c.r * k, c.g * k, c.b * k], (i + j) * 3);
-  }
-  return { pos: p.array as Float32Array, col };
+  return { pos: p.array as Float32Array, color, vary: o.vary ?? 0.1 };
 }
 
+/** Moves parts, so that they turn around another place. */
+export function moved(parts: Part[], x: number, y: number, z: number): Part[] {
+  for (const { pos } of parts) for (let i = 0; i < pos.length; i += 3) {
+    pos[i] += x;
+    pos[i + 1] += y;
+    pos[i + 2] += z;
+  }
+  return parts;
+}
+
+/** Joins parts into one model and shades its facets. Each model starts the same sequence of shades, so a change in one never shows in another. */
 export function merge(parts: readonly Part[]): THREE.BufferGeometry {
-  const n = parts.reduce((a, b) => a + b.pos.length, 0), pos = new Float32Array(n), col = new Float32Array(n);
+  const n = parts.reduce((a, b) => a + b.pos.length, 0), pos = new Float32Array(n), col = new Float32Array(n), c = new THREE.Color(), random = mulberry(11);
   let k = 0;
   for (const q of parts) {
     pos.set(q.pos, k);
-    col.set(q.col, k);
-    k += q.pos.length;
+    c.set(q.color);
+    for (const end = k + q.pos.length; k < end; k += 9) {
+      const shade = 1 + (random() - 0.5) * q.vary;
+      for (let j = k; j < k + 9; j += 3) {
+        col[j] = c.r * shade;
+        col[j + 1] = c.g * shade;
+        col[j + 2] = c.b * shade;
+      }
+    }
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
@@ -68,8 +80,27 @@ export function merge(parts: readonly Part[]): THREE.BufferGeometry {
   return g;
 }
 
-/** Shells one inside another, so that a see-through light fades outwards. Radius 1. The more, the softer: a large light needs many. */
-export const glowShells = (n = 5) => merge(Array.from({ length: n }, (_, i) => 0.2 + (0.8 * i) / (n - 1)).map((r) => part(new THREE.IcosahedronGeometry(r, 2), '#ffffff', { vary: 0 })));
+/** A cloud of leaves. */
+export const leaves = (at: Triple, wide: number, tall: number, color: string, detail = 1): Part =>
+  part(new THREE.IcosahedronGeometry(1, detail), color, { at, scale: [wide, tall, wide], jitter: 0.09, id: at[0] * 3 + at[1] + at[2] * 5, vary: 0.2 });
+
+/**
+ * Shells one inside another, so that a see-through light fades outwards. The more, the softer: a large light needs many.
+ * One light of radius 1, or several in one mesh; tall below 1 flattens them.
+ */
+export function glowShells(n = 5, lights: readonly { x: number; y: number; z: number; r: number }[] = [{ x: 0, y: 0, z: 0, r: 1 }], tall = 1): THREE.BufferGeometry {
+  const { pos: ball } = part(new THREE.IcosahedronGeometry(1, 2), '#ffffff'), pos = new Float32Array(ball.length * n * lights.length);
+  let k = 0;
+  for (const l of lights) for (let i = 0; i < n; i++) {
+    const r = l.r * (0.2 + (0.8 * i) / (n - 1));
+    for (let j = 0; j < ball.length; j += 3) {
+      pos[k++] = l.x + ball[j] * r;
+      pos[k++] = l.y + ball[j + 1] * r * tall;
+      pos[k++] = l.z + ball[j + 2] * r;
+    }
+  }
+  return merge([{ pos, color: '#ffffff', vary: 0 }]);
+}
 
 /** x, y, radius, then optionally z and a factor for the width. */
 export type Ring = readonly [number, number, number, number?, number?];

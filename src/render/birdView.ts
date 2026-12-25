@@ -2,14 +2,16 @@ import * as THREE from 'three';
 import { landmarkKind } from '../data/landmarks';
 import type { FlowerField } from '../sim/flowers';
 import type { Landmark } from '../sim/landmarks';
-import { mix, smooth, TAU } from '../sim/math';
+import { mix, nearest, smooth, TAU } from '../sim/math';
 import { fixedChance } from '../sim/random';
 import type { Simulation } from '../sim/simulation';
 import { skylark, skylarkWing, storkGliding, storkSitting } from './animals/birds';
-import { aside } from './aside';
+import { beat, wingPair } from './animals/parts';
+import { aside, circle } from './aside';
 import { Crowd } from './crowd';
 import { Refresh, type Frame } from './frame';
 import { merge } from './geometry';
+import { crowdMaterial } from './stage';
 
 const NESTS = 3, NEST_FAR = 800, STORK = 0.85;
 /** Flower fields with skylarks at once, and how many over each. */
@@ -31,19 +33,14 @@ export class BirdView {
   private readonly w = { x: 0, y: 0, z: 0 };
 
   constructor(scene: THREE.Scene, private readonly sim: Simulation) {
-    const s = storkSitting(), wing = merge(skylarkWing());
+    const s = storkSitting();
     this.neck = new THREE.Mesh(merge(s.neck));
     this.neck.position.set(...s.neckAt);
     this.sitting.add(new THREE.Mesh(merge(s.body)), this.neck);
-    this.wings = [1, -1].map((side) => {
-      const m = new THREE.Mesh(wing);
-      m.position.set(0, 0.07, side * 0.08);
-      m.scale.z = side;
-      return m;
-    });
+    this.wings = wingPair(skylarkWing(), [0, 0.07, 0.08]);
     this.lark.add(new THREE.Mesh(merge(skylark())), ...this.wings);
     this.gliding.rotation.order = this.lark.rotation.order = 'YXZ';
-    this.crowd = new Crowd(scene, new THREE.MeshLambertMaterial({ vertexColors: true }), true);
+    this.crowd = new Crowd(scene, crowdMaterial, true);
   }
 
   update(f: Frame): void {
@@ -57,9 +54,9 @@ export class BirdView {
   }
 
   private search(f: Frame): void {
-    const { land, landmarks } = this.sim, far = (p: { x: number; z: number }) => Math.hypot(p.x - f.x, p.z - f.z), nearest = (a: { x: number; z: number }, b: { x: number; z: number }) => far(a) - far(b);
-    this.nests = landmarks.around(f.x, f.z, NEST_FAR).filter((l) => landmarkKind(l.kind).nest).sort(nearest).slice(0, NESTS);
-    this.fields = land.flowers.around(f.x, f.z).filter((q) => far(q) < LARK_FAR + q.r).sort(nearest).slice(0, FIELDS);
+    const { land, landmarks } = this.sim, far = (p: { x: number; z: number }) => Math.hypot(p.x - f.x, p.z - f.z);
+    this.nests = nearest(landmarks.around(f.x, f.z, NEST_FAR).filter((l) => landmarkKind(l.kind).nest), f, NESTS);
+    this.fields = nearest(land.flowers.around(f.x, f.z).filter((q) => far(q) < LARK_FAR + q.r), f, FIELDS);
   }
 
   private storks(l: Landmark, f: Frame, dry: number): void {
@@ -75,11 +72,7 @@ export class BirdView {
     const out = smooth(0.4, 0.7, f.daylight) * dry;
     if (out < 0.02) return;
     const r = 46 + 10 * Math.sin(sim.time * 0.05 + l.z), a = (sim.time * 8) / 46 + l.x;
-    let x = l.x + Math.cos(a) * r, z = l.z + Math.sin(a) * r;
-    const y = Math.max(l.y + 24 + 9 * Math.sin(sim.time * 0.07 + l.x), sim.land.surface(x, z) + 14);
-    [x, z] = aside(x, y, z, f);
-    gliding.position.set(x - f.origin.x, y, z - f.origin.z);
-    gliding.rotation.set(0.32, -a - Math.PI / 2, 0);
+    circle(gliding, l.x, l.z, r, a, 0.32, (x, z) => Math.max(l.y + 24 + 9 * Math.sin(sim.time * 0.07 + l.x), sim.land.surface(x, z) + 14), f);
     gliding.scale.setScalar(size * out);
     this.crowd.add(gliding);
   }
@@ -102,8 +95,7 @@ export class BirdView {
     lark.rotation.set(0, Math.atan2(w.z, -w.x), t < UP ? 0.45 : t > DOWN ? -0.9 : 0.2); // always against the wind
     lark.scale.setScalar(size);
     const flap = t > DOWN ? 0.9 : f.calm ? 0.2 : 0.15 + 0.75 * Math.sin(f.t * 24 + i * 2);
-    this.wings.forEach((m, k) => { m.rotation.x = k ? flap : -flap; });
+    beat(this.wings, flap);
     this.crowd.add(lark);
   }
-
 }

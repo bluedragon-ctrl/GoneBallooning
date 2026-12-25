@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { landmarkKind, LANDMARKS, type Block, type Crown, type LandmarkId, type Light, type Stroke } from '../data/landmarks';
 import { mix, TAU } from '../sim/math';
-import { merge, part, type Part } from './geometry';
+import { glowShells, merge, part, type Part } from './geometry';
 
 /** Always the same number from -1 to 1 for the same place in a model. */
 const uneven = (...v: number[]) => {
@@ -67,11 +67,8 @@ const landmarkGeometry = (id: LandmarkId) => blocksGeometry(landmarkKind(id).blo
 /** One model per kind, shared by all landmarks of that kind. Never dispose these. */
 export const LANDMARK_GEOMETRY = Object.fromEntries((Object.keys(LANDMARKS) as LandmarkId[]).map((id) => [id, landmarkGeometry(id)])) as Record<LandmarkId, THREE.BufferGeometry>;
 
-/** The lights of one landmark as a single mesh: shells one inside another, so that each fades outwards. */
-export const lightGeometry = (lights: readonly Light[], shells = 16) => merge(lights.flatMap((l) => Array.from({ length: shells }, (_, i) => {
-  const r = l.r * mix(0.2, 1, i / (shells - 1));
-  return part(new THREE.IcosahedronGeometry(1, 2), '#ffffff', { vary: 0, scale: [r, r * 0.6, r], at: [l.x, l.y, l.z] });
-})));
+/** The lights of one landmark as a single mesh. */
+export const lightGeometry = (lights: readonly Light[]) => glowShells(16, lights, 0.6);
 
 /** A water wheel around the z axis. */
 export const wheelGeometry = (radius: number) => {

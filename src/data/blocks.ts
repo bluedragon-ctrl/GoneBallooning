@@ -41,6 +41,7 @@ export interface Crown {
 /** Feet reach this far down, so that no gap shows on a slope. */
 export const DEEP = -9;
 export type Extra = Partial<Block>;
+export const thin: Extra = { thin: true };
 export type Knot = readonly [x: number, y: number, z: number, radius: number];
 
 export const round = (x: number, z: number, y: number, top: number, r: number, upper: number, sides: number, color: string, more: Extra = {}): Block =>
