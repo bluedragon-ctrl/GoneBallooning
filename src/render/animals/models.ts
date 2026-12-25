@@ -1,0 +1,109 @@
+import * as THREE from 'three';
+import type { BodyKind, Species } from '../../data/animals';
+import { merge, type Part } from '../geometry';
+import { material } from '../stage';
+import { bear, fox, hare } from './beasts';
+import { crane, stork } from './birds';
+import { antlered, grovewalker, livingTree, moonHare } from './giants';
+import { boar, deer, horse, sheep } from './hoofed';
+import type { Shape } from './parts';
+
+export interface AnimalModel {
+  root: THREE.Group;
+  body: THREE.Group;
+  neck: THREE.Group;
+  /** Front pair first. */
+  legs: THREE.Object3D[];
+  /** Another figure for when it moves, shown instead of the body: hares sit or leap. */
+  leap?: THREE.Group;
+  /** Parts that shine at night, to be drawn with a look of their own. */
+  glow?: THREE.Object3D;
+  /** The same for parts that move with the head. */
+  headGlow?: THREE.Object3D;
+  /** Living trees: arms, left one first, and the figure shown while it rests. */
+  arms?: THREE.Object3D[];
+  asleep?: THREE.Object3D;
+}
+
+/** Geometry is made once per species and shared by all its animals. */
+const cache = new Map<string, THREE.BufferGeometry>();
+function mesh(key: string, parts: () => Part[]): THREE.Mesh {
+  let g = cache.get(key);
+  if (!g) cache.set(key, (g = merge(parts())));
+  const m = new THREE.Mesh(g, material);
+  m.castShadow = m.receiveShadow = true;
+  return m;
+}
+
+export const buildAnimal = (id: string, s: Species): AnimalModel => {
+  const m = MAKERS[s.body](id, s);
+  m.root.scale.setScalar(s.size);
+  return m;
+};
+
+function skeleton(neckAt: readonly [number, number, number]) {
+  const root = new THREE.Group(), body = new THREE.Group(), neck = new THREE.Group();
+  root.add(body);
+  body.add(neck);
+  neck.position.set(...neckAt);
+  return { root, body, neck };
+}
+
+const shapes = new Map<string, Shape>();
+/** Puts the parts of an animal together. */
+function assemble(id: string, make: () => Shape): AnimalModel {
+  let shape = shapes.get(id);
+  if (!shape) shapes.set(id, (shape = make()));
+  const { body, neck, neckAt = [0, 0, 0], tall = 1, legs = [], leg, glow, headGlow } = shape, s = skeleton(neckAt);
+  s.neck.scale.y = tall;
+  s.body.add(mesh(id + ' body', () => body));
+  if (neck) s.neck.add(mesh(id + ' neck', () => neck));
+  const all = legs.map(({ at, back }) => {
+    const l = mesh(id + (back ? ' back leg' : ' front leg'), () => leg!(back));
+    l.position.set(...at);
+    s.body.add(l);
+    return l;
+  });
+  return { ...s, legs: all, glow: glow && mesh(id + ' glow', () => glow), headGlow: headGlow && mesh(id + ' head glow', () => headGlow) };
+}
+
+function hareModel(id: string, { coat = '', glows }: Species): AnimalModel {
+  const make = glows ? moonHare : hare, sits = assemble(id, () => make(coat, true)), leaps = assemble(id + ' leaping', () => make(coat, false));
+  const glow = sits.glow && new THREE.Group();
+  if (glow) {
+    glow.add(sits.glow!);
+    leaps.glow!.visible = false;
+    glow.add(leaps.glow!);
+  }
+  sits.root.add(leaps.body);
+  leaps.body.visible = false;
+  return { ...sits, leap: leaps.body, glow };
+}
+
+function treeModel(id: string): AnimalModel {
+  const shape = livingTree(), m = assemble(id, () => shape), asleep = mesh(id + ' asleep', () => shape.asleep);
+  const arms = shape.arms.map(({ at, parts }, i) => {
+    const a = mesh(id + ' arm ' + i, () => parts);
+    a.position.set(...at);
+    m.body.add(a);
+    return a;
+  });
+  m.root.add(asleep);
+  asleep.visible = false;
+  return { ...m, arms, asleep };
+}
+
+const MAKERS: Record<BodyKind, (id: string, s: Species) => AnimalModel> = {
+  deer: (id, { coat = '#a9643a', antlers, marked }) => assemble(id, () => deer({ coat, antlers, marked })),
+  crane: (id) => assemble(id, crane),
+  hare: hareModel,
+  horse: (id, { coat = '', dark = '', marked }) => assemble(id, () => horse({ coat, mane: dark, marked })),
+  sheep: (id, { coat = '', dark = '' }) => assemble(id, () => sheep(coat, dark)),
+  boar: (id, { coat = '', marked = false }) => assemble(id, () => boar(coat, marked)),
+  fox: (id, { coat = '' }) => assemble(id, () => fox(coat)),
+  bear: (id, { coat = '' }) => assemble(id, () => bear(coat)),
+  tree: treeModel,
+  antlered: (id, { coat = '' }) => assemble(id, () => antlered(coat)),
+  tortoise: (id) => assemble(id, grovewalker),
+  stork: (id) => assemble(id, stork),
+};

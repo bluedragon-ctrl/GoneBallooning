@@ -1,6 +1,6 @@
 import { CFG } from '../config';
-import { BIOMES, FLOWER_FIELDS, SITES, TRIES_BIG, TRIES_SMALL, type Cover, type PlantKind } from '../data/biomes';
-import { landmarkKind } from '../data/landmarks';
+import { BIOMES, FLOWER_FIELDS, PLANT_SHAPES, ROOM, SITES, TRIES_BIG, TRIES_SMALL, type Cover, type PlantKind } from '../data/biomes';
+import { landmarkKind, type Garden } from '../data/landmarks';
 import { RAGGED } from './flowers';
 import type { Land } from './land';
 import { WIDEST, type Landmark, type Landmarks } from './landmarks';
@@ -31,8 +31,6 @@ export interface Solid {
 
 const TREE_LINE = 78;
 const CACHED_CHUNKS = 64;
-/** No other tree stands this close to an old oak. */
-const OAK_ROOM = 13;
 
 /** Plants and rocks of each chunk, always the same for the same seed. */
 export class Plants {
@@ -43,24 +41,29 @@ export class Plants {
 
   list(cx: number, cz: number, layer: 'big' | 'small'): Plant[] {
     const S = CFG.world.chunk, big = layer === 'big', tries = big ? TRIES_BIG : TRIES_SMALL;
-    const r = this.stream.rngAt(cx, cz, big ? 0 : 1), out: Plant[] = [], oaks: Plant[] = [], built = this.landmarks?.around((cx + 0.5) * S, (cz + 0.5) * S, S * 0.71 + WIDEST) ?? [];
+    const r = this.stream.rngAt(cx, cz, big ? 0 : 1), out: Plant[] = [], lone: Plant[] = [], built = this.landmarks?.around((cx + 0.5) * S, (cz + 0.5) * S, S * 0.71 + WIDEST) ?? [];
     for (let t = 0; t < tries; t++) {
       const lx = r() * S, lz = r() * S, x = cx * S + lx, z = cz * S + lz, l = this.land.at(x, z), y = l.h;
       const pickSite = r(), pickBiome = r(), pickPlant = r(), size = r(), turn = r() * TAU, tint = r(), clearing = r();
       const cover = coverAt(l.site, l.biome, pickSite, pickBiome);
       if (y < (cover.wet ? -0.7 : 1.3)) continue;
       let q = pickPlant * tries;
-      for (const e of cover.set[layer]) {
-        if ((q -= e.count) > 0) continue;
+      for (const own of cover.set[layer]) {
+        if ((q -= own.count) > 0) continue;
+        const e = own.instead && this.land.noise(x / 150 + 31, z / 150 + 12) > 0.25 ? own.instead : own, { clearings } = cover.set, room = ROOM[e.kind];
         const tree = big && e.kind !== 'rock';
         if (e.grove && this.land.noise(x / 80 + 50, z / 80 + 9) < 0.4) break;
-        if (tree && (y > TREE_LINE || (clearing > 0.25 && !e.grove && this.land.noise(x / 62 + 20, z / 62) < -0.08))) break;
+        if (clearings && tree) {
+          const open = this.land.noise(x / clearings.size + 20, z / clearings.size) - clearings.level;
+          if (open < 0 ? clearing > 0.02 : e.edge && open > 0.1) break;
+        }
+        if (tree && (y > TREE_LINE || (!clearings && clearing > 0.25 && !e.grove && this.land.noise(x / 62 + 20, z / 62) < -0.08))) break;
         const plant: Plant = {
           kind: e.kind, lx, y, lz, size: mix(e.size[0], e.size[1], size), turn,
           tint: e.tints ? e.tints[Math.floor(tint * e.tints.length)] : '#ffffff',
         };
-        if (e.kind === 'oak') oaks.push(plant); // also those a landmark clears away, so that landmarks change nothing else
-        if (!built.length || !this.landmarks!.covers(x, z, built, e.kind === 'oak' ? OAK_ROOM : undefined)) out.push(plant);
+        if (room) lone.push(plant); // also those a landmark clears away, so that landmarks change nothing else
+        if (!built.length || !this.landmarks!.covers(x, z, built, room)) out.push(plant);
         break;
       }
     }
@@ -68,7 +71,7 @@ export class Plants {
       this.addFields(cx, cz, built, out);
       this.addGardens(cx, cz, built, out);
     }
-    return oaks.length ? out.filter((p) => p.kind === 'rock' || oaks.every((o) => o === p || Math.hypot(o.lx - p.lx, o.lz - p.lz) > OAK_ROOM)) : out;
+    return lone.length ? out.filter((p) => p.kind === 'rock' || !big || lone.every((o) => o === p || Math.hypot(o.lx - p.lx, o.lz - p.lz) > ROOM[o.kind]!)) : out;
   }
 
   /** Flowers of the large fields. */
@@ -85,15 +88,19 @@ export class Plants {
     });
   }
 
-  /** What grows around some landmarks. */
+  /** What grows around some landmarks and small biomes. */
   private addGardens(cx: number, cz: number, built: readonly Landmark[], out: Plant[]): void {
     const S = CFG.world.chunk, r = this.stream.rngAt(cx, cz, 3);
-    for (const l of built) for (const g of landmarkKind(l.kind).gardens ?? []) this.scatter(cx, cz, l.x, l.z, g.to, g.per, r, (x, z, pick) => {
+    const plant = (l: { x: number; z: number }, g: Garden) => this.scatter(cx, cz, l.x, l.z, g.to, g.per, r, (x, z, pick) => {
       const d = Math.hypot(x - l.x, z - l.z) + (g.ragged ?? 0) * this.land.noise(x / 13, z / 13);
       if (d < g.from || pick > smooth(g.to, g.to * 0.8, d)) return;
       const y = this.land.ground(x, z);
-      if (y > 1) out.push({ kind: g.kind, lx: x - cx * S, y, lz: z - cz * S, size: mix(g.size[0], g.size[1], r()), turn: r() * TAU, tint: g.tints[Math.floor(r() * g.tints.length)] });
+      if (g.height ? y < g.height[0] || y > g.height[1] || (built.length && this.landmarks!.covers(x, z, built)) : y <= 1) return;
+      out.push({ kind: g.kind, lx: x - cx * S, y, lz: z - cz * S, size: mix(g.size[0], g.size[1], r()), turn: r() * TAU, tint: g.tints[Math.floor(r() * g.tints.length)] });
     });
+    for (const l of built) for (const g of landmarkKind(l.kind).gardens ?? []) plant(l, g);
+    const x = (cx + 0.5) * S, z = (cz + 0.5) * S;
+    for (const s of this.land.sitesAround(x, z)) for (const g of SITES[s.type].gardens ?? []) if (Math.hypot(s.x - x, s.z - z) < g.to + S) plant(s, g);
   }
 
   /** Calls grow for random places in the part of a square around (x, z) that lies in this chunk, per square metre. */
@@ -107,7 +114,7 @@ export class Plants {
     const key = cx + ',' + cz;
     const S = CFG.world.chunk;
     return this.solids.get(key) ?? this.solids.set(key, this.list(cx, cz, 'big').map((p) =>
-      ({ x: cx * S + p.lx, z: cz * S + p.lz, r: p.kind === 'rock' ? 2.2 : p.kind === 'oak' ? 2.6 : 1, y: p.y, kind: p.kind, size: p.size })));
+      ({ x: cx * S + p.lx, z: cz * S + p.lz, r: p.kind === 'rock' ? 2.2 : Math.max(1, (PLANT_SHAPES[p.kind]?.trunk ?? 0) + 0.9), y: p.y, kind: p.kind, size: p.size })));
   }
 
   get cached(): number {

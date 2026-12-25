@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { expect, test } from 'vitest';
 import { SPECIES } from '../src/data/animals';
-import { buildAnimal } from '../src/render/animalModels';
+import { buildAnimal } from '../src/render/animals/models';
 import { Chunks } from '../src/render/chunks';
 import { Crowd } from '../src/render/crowd';
 import { withSoftShadows } from '../src/render/softShadows';
@@ -28,7 +28,7 @@ test('blocks of far land hold every plant exactly once, where it grows', () => {
       if (d < 800 || d > view) continue; // land stays a little past the view
       all.push([p.x, p.z]);
     }
-    return all.sort((a, b) => a[0] - b[0]);
+    return all.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
   };
   const all = drawnFar(), expected: [number, number][] = [];
   for (let i = -20; i <= 20; i++) for (let j = -20; j <= 20; j++) {

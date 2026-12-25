@@ -1,12 +1,8 @@
 import * as THREE from 'three';
-import { loft, part, type Part, type Ring, type Triple } from '../src/render/geometry';
-import { wing } from '../src/render/animalShapes';
+import { part, type Part, type Ring, type Triple } from '../src/render/geometry';
+import { ball, both, EYE, tube, wing } from '../src/render/animals/parts';
 
 /** Drafts of animals that are not in the game yet. They face +x, in metres. */
-const tube = (path: Ring[], c: string, sides = 6, wide = 1) => part(loft(path, sides), c, { scale: [1, 1, wide] });
-const ball = (r: number, c: string, at: Triple, scale?: Triple, detail = 0, jitter = 0) => part(new THREE.IcosahedronGeometry(r, detail), c, { at, scale, jitter, id: at[0] * 7 });
-const both = (f: (z: number) => Part[]) => [-1, 1].flatMap(f);
-const EYE = '#20110f';
 
 /** A long dragon that swims through the air like a ribbon, with a mane of petals. Metres. */
 export function petalDragon(): Part[] {

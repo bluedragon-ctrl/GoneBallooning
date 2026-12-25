@@ -1,6 +1,8 @@
 import { HERDS, type HerdKind } from './animals';
+import type { Garden } from './landmarks';
 
 export type PlantKind =
+  | 'beech' | 'copper' | 'lime' | 'cherry' | 'elder' | 'fallen' | 'fern' | 'foxglove' | 'lily'
   | 'oak' | 'birch' | 'pine' | 'snowpine' | 'leafy' | 'acacia' | 'shrub' | 'dead' | 'reed' | 'tuft' | 'bloom' | 'rock';
 
 /** Outline of the solid plants at size 1, as in render/plantModels.ts. Branches slow the balloon, trunks and rocks stop it. */
@@ -20,12 +22,20 @@ export const PLANT_SHAPES: Partial<Record<PlantKind, PlantShape>> = {
   snowpine: { top: 6.95, wide: 2.1, from: 1.25, trunk: 0.3, pointed: true },
   oak: { top: 16.9, wide: 8.6, from: 7.6, trunk: 1.7 },
   birch: { top: 9.7, wide: 1.7, from: 4.4, trunk: 0.28 },
+  beech: { top: 18.4, wide: 6.6, from: 7.6, trunk: 0.75 },
+  copper: { top: 18.4, wide: 6.6, from: 7.6, trunk: 0.75 },
+  lime: { top: 15.8, wide: 3.9, from: 4.3, trunk: 0.5 },
+  cherry: { top: 9.4, wide: 3.8, from: 3.9, trunk: 0.32 },
+  elder: { top: 32.6, wide: 11.6, from: 16, trunk: 2.4 },
   leafy: { top: 5.9, wide: 1.9, from: 2, trunk: 0.25 },
   acacia: { top: 4.8, wide: 2.4, from: 2.9, trunk: 0.22 },
   dead: { top: 4.6, wide: 1, from: 1.8, trunk: 0.2 },
   shrub: { top: 1.15, wide: 1, from: 0, trunk: 0 },
   rock: { top: 0.95, wide: 1.25, from: 0, trunk: 0 },
 };
+
+/** No other tree stands this close to one of these. */
+export const ROOM: Partial<Record<PlantKind, number>> = { oak: 13, elder: 9 };
 
 export interface PlantEntry {
   kind: PlantKind;
@@ -35,6 +45,10 @@ export interface PlantEntry {
   tints?: readonly string[];
   /** Grows only in groves: small patches where it stands close together. */
   grove?: boolean;
+  /** Grows only at the edges of clearings. */
+  edge?: boolean;
+  /** In patches of land this one grows instead. */
+  instead?: PlantEntry;
 }
 
 export interface Cover {
@@ -42,6 +56,8 @@ export interface Cover {
   big: readonly PlantEntry[];
   /** Grass and flowers: drawn close by only. At most TRIES_SMALL in total. */
   small: readonly PlantEntry[];
+  /** Closed forest with clearings in it: their size in metres, and the noise level below which one opens. Without it trees merely thin out here and there. */
+  clearings?: { size: number; level: number };
   /** Which herds live here, by chance; see animals.ts. */
   herds: readonly HerdKind[];
 }
@@ -55,11 +71,14 @@ export interface Biome extends Cover {
 }
 
 /** Placement attempts per chunk. */
-export const TRIES_BIG = 270;
+export const TRIES_BIG = 360;
 export const TRIES_SMALL = 240;
 
 const p = (kind: PlantKind, count: number, min: number, max: number, tints?: readonly string[]): PlantEntry =>
   ({ kind, count, size: [min, max], tints });
+
+/** Small differences between trees of one kind. */
+const LEAVES = ['#ffffff', '#f4ffdc', '#e2f2d6', '#fff8dc'];
 
 export const BIOMES: readonly Biome[] = [
   {
@@ -69,10 +88,14 @@ export const BIOMES: readonly Biome[] = [
     herds: HERDS.meadow,
   },
   {
-    name: 'Autumn wood', at: [0.64, 0.68], hill: 13, ground: ['#a99a43', '#b98a3d'],
-    big: [p('leafy', 170, 0.8, 1.6, ['#e2873a', '#d9602f', '#e9b044', '#c94b34', '#a9b348']), p('pine', 14, 0.8, 1.4), p('rock', 6, 0.5, 1.9)],
-    small: [p('tuft', 60, 0.6, 1.2, ['#c9a551', '#d08a3e']), p('shrub', 14, 0.5, 1, ['#d9602f', '#b98a3d'])],
-    herds: HERDS.wood,
+    name: 'Wild wood', at: [0.64, 0.68], hill: 13, ground: ['#466838', '#3a5832'],
+    big: [
+      { ...p('beech', 250, 0.8, 1.2, LEAVES), instead: p('lime', 0, 0.75, 1.2, LEAVES) }, p('lime', 48, 0.75, 1.15, LEAVES), p('copper', 3, 0.85, 1.15), { ...p('cherry', 45, 0.75, 1.1), edge: true },
+      p('elder', 1.6, 0.85, 1.05), p('fallen', 3, 0.7, 1.1), p('rock', 5, 0.5, 1.7),
+    ],
+    small: [p('fern', 80, 0.7, 1.5), p('tuft', 90, 0.7, 1.3, ['#4f7a3a', '#5d8842', '#446e36']), p('foxglove', 11, 0.8, 1.2), p('bloom', 14, 0.7, 1.1, ['#f6f1e4', '#b9a4ea'])],
+    clearings: { size: 95, level: -0.3 },
+    herds: HERDS.wild,
   },
   {
     name: 'Pine forest', at: [0.32, 0.7], hill: 18, ground: ['#5f8045', '#4c7044'],
@@ -129,7 +152,7 @@ export const SITE_CELL = 900;
 
 export interface Site {
   name: string;
-  /** Share of map cells that hold one, in dry land and in wet land. All shares together must stay below 1. */
+  /** Share of map cells that hold one, in dry land and in wet land. All shares together must stay below 1, or the last ones get only what is left. */
   share: readonly [dry: number, wet: number];
   /** Part of that share left where no river or large lake is near, and on hills and near mountains. */
   inland: number;
@@ -145,6 +168,12 @@ export interface Site {
   /** Ground colour, and plants and animals that replace those of the large biome. */
   ground?: string;
   cover?: Cover;
+  /** Its water is darker than that of lakes. */
+  dark?: boolean;
+  /** Only in this large biome. */
+  home?: string;
+  /** Plants around its middle. */
+  gardens?: readonly Garden[];
 }
 
 export const SITES: readonly Site[] = [
@@ -157,6 +186,17 @@ export const SITES: readonly Site[] = [
       small: [p('reed', 230, 0.7, 1.4, ['#9aa04e', '#b59b55', '#7f9148'])],
       herds: HERDS.marsh,
     },
+  },
+  { // a dark pool at the bottom of a hollow, about 40 m wide
+    name: 'Forest pool', home: 'Wild wood', dark: true, share: [0.5, 0.5], inland: 1, upland: 0.2, radius: [34, 46], edge: 0.3, floor: -1.8, ripple: 0, nameFrom: 0.6,
+    ground: '#38532f',
+    cover: { big: [p('rock', 14, 0.6, 1.5), p('fallen', 26, 0.8, 1.1), p('cherry', 20, 0.8, 1.1)], small: [], herds: HERDS.pool },
+    gardens: [
+      { kind: 'lily', per: 0.07, from: 0, to: 18, size: [0.8, 1.4], tints: ['#ffffff'], height: [-3, -0.7], ragged: 14 },
+      { kind: 'reed', per: 0.5, from: 0, to: 26, size: [0.7, 1.2], tints: ['#7d9448', '#6d8a40'], height: [-0.7, 0.25], ragged: 26 },
+      { kind: 'fern', per: 0.16, from: 0, to: 34, size: [0.8, 1.6], tints: ['#ffffff'], height: [0.5, 9] },
+      { kind: 'foxglove', per: 0.02, from: 0, to: 34, size: [0.8, 1.2], tints: ['#ffffff'], height: [0.7, 9] },
+    ],
   },
 ];
 

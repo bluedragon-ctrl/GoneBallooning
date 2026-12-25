@@ -5,7 +5,8 @@ import type { Landmark } from '../sim/landmarks';
 import { mix, smooth, TAU } from '../sim/math';
 import { fixedChance } from '../sim/random';
 import type { Simulation } from '../sim/simulation';
-import { skylark, skylarkWing, storkGliding, storkSitting } from './animalShapes';
+import { skylark, skylarkWing, storkGliding, storkSitting } from './animals/birds';
+import { aside } from './aside';
 import { Crowd } from './crowd';
 import { Refresh, type Frame } from './frame';
 import { merge } from './geometry';
@@ -15,8 +16,6 @@ const NESTS = 3, NEST_FAR = 800, STORK = 0.85;
 const FIELDS = 4, LARKS = 2, LARK_FAR = 380, LARK = 1.15;
 /** One song flight, seconds: up, hovering, down; the rest it sits hidden in the grass. */
 const FLIGHT = 75, UP = 16, DOWN = 60, LANDED = 66;
-/** Birds keep this far from the middle of the balloon, metres. */
-const SHY = 13;
 
 /** Storks at their nests, and skylarks that rise from the flower fields and hover against the wind. Only decoration. */
 export class BirdView {
@@ -78,7 +77,7 @@ export class BirdView {
     const r = 46 + 10 * Math.sin(sim.time * 0.05 + l.z), a = (sim.time * 8) / 46 + l.x;
     let x = l.x + Math.cos(a) * r, z = l.z + Math.sin(a) * r;
     const y = Math.max(l.y + 24 + 9 * Math.sin(sim.time * 0.07 + l.x), sim.land.surface(x, z) + 14);
-    [x, z] = this.aside(x, y, z, f);
+    [x, z] = aside(x, y, z, f);
     gliding.position.set(x - f.origin.x, y, z - f.origin.z);
     gliding.rotation.set(0.32, -a - Math.PI / 2, 0);
     gliding.scale.setScalar(size * out);
@@ -95,7 +94,7 @@ export class BirdView {
     // climbs in a spiral
     x += Math.cos(t * 0.8) * 6 * up * (1 - 0.6 * smooth(UP, UP + 8, t));
     z += Math.sin(t * 0.8) * 6 * up * (1 - 0.6 * smooth(UP, UP + 8, t));
-    [x, z] = this.aside(x, y, z, f);
+    [x, z] = aside(x, y, z, f);
     const size = LARK * out * smooth(0, 1.5, t) * (1 - smooth(LANDED - 1, LANDED, t)) * (1 - smooth(0.8 * LARK_FAR, LARK_FAR, Math.hypot(x - f.x, z - f.z)));
     if (size < 0.02) return;
     sim.windAt(x, z, y, w);
@@ -107,9 +106,4 @@ export class BirdView {
     this.crowd.add(lark);
   }
 
-  /** Flies around the balloon, not through it. */
-  private aside(x: number, y: number, z: number, f: Frame): [number, number] {
-    const dx = x - f.x, dz = z - f.z, d = Math.hypot(dx, dz) || 1, room = SHY * (1 - smooth(14, 22, Math.abs(y - f.y - 7)));
-    return d >= room ? [x, z] : [f.x + (dx / d) * room, f.z + (dz / d) * room];
-  }
 }

@@ -252,8 +252,12 @@ export class Land {
     this.digBranches(20, S);
     const shore = Math.max(1 - smooth(G.beside * 0.7, G.beside, Math.min(away - S[At.half], this.beside + 150)), smooth(-0.07, -0.03, S[At.basin] - G.lakes.level[0]));
     let p = c.cell(a, b, 1);
+    const water = S[At.basin] > G.lakes.level[0] - 0.02 || away < S[At.half] + 60;
+    const home = S[At.crest] > 0.1 ? MOUNTAINS : nearestBiome(S[At.warm] - G.climate.chill * S[At.foot], S[At.wet]);
     for (let type = 0; type < SITES.length; type++) {
-      const s = SITES[type], share = (1 - S[At.greatMarsh]) * mix(s.share[0], s.share[1], wet) * mix(s.inland, 1, shore) * mix(1, s.upland, up);
+      const s = SITES[type];
+      if (s.home && (BIOMES[home].name !== s.home || water)) continue;
+      const share = (1 - S[At.greatMarsh]) * mix(s.share[0], s.share[1], wet) * mix(s.inland, 1, shore) * mix(1, s.upland, up);
       if (p < share) return { type, x, z, r: mix(s.radius[0], s.radius[1], c.cell(a, b, 4)) };
       p -= share;
     }
@@ -343,6 +347,12 @@ export class Land {
     if (l.h < 0) return l.lake > 0.4 ? 'Lake' : l.stream ? 'Stream' : 'River';
     return BIOMES[strongest(l.biome)].name;
   }
+}
+
+/** The large biome that suits this climate best. */
+function nearestBiome(warm: number, wet: number): number {
+  const far = ({ at }: (typeof BIOMES)[0]) => (at ? (warm - at[0]) ** 2 + (wet - at[1]) ** 2 : Infinity);
+  return BIOMES.reduce((best, b, i) => (far(b) < far(BIOMES[best]) ? i : best), 0);
 }
 
 /** Whether a small biome, such as a lake or marsh, reaches this place. */

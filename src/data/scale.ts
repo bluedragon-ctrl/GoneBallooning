@@ -16,8 +16,12 @@ export const SCALE = {
   eaves: 5.4,
   /** From one floor to the next in towers. */
   storey: 4.5,
-  /** Smallest and largest grown trees. */
+  /** Smallest and largest trees of the open land, */
   trees: [4, 12],
+  /** of the Wild wood, */
+  forest: [6.5, 23],
+  /** and its lone giants. */
+  elder: 33,
   /** Lone old oaks in the meadows, much larger than anything else that grows. */
   oak: 17,
   balloon: 14.3,

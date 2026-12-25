@@ -94,7 +94,7 @@ const REST = 0.1; // the basket stands this far above the ground
 const AFLOAT = -0.05; // and floats this far above the water
 const WADE = -0.2; // shallower water still counts as ground
 /** Nothing that grows reaches higher than this above the land around it. */
-const CLEAR = 30;
+const CLEAR = 48;
 
 export function stepFlight(b: Balloon, input: FlightInput, wind: Air, ground: Ground, dt: number): void {
   const F = CFG.flight, L = CFG.landing;
