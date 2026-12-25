@@ -37,6 +37,15 @@ describe('save store', () => {
     for (const k of storage.map.keys()) if (k !== 'another-project') expect(k).toMatch(/^gone-ballooning\//);
   });
 
+  test('keeps settings apart from journeys, and never throws', () => {
+    store.keepSetting('sound', 'off');
+    expect(store.setting('sound')).toBe('off');
+    expect(store.list()).toEqual([]);
+    const blocked = new SaveStore(throwing);
+    blocked.keepSetting('sound', 'off');
+    expect(blocked.setting('sound')).toBeNull();
+  });
+
   test('an older tab does not write over a journey that is further along, unless asked', () => {
     store.write(journey('a', 500));
     expect(store.write(journey('a', 200))).toBe('behind');

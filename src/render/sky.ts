@@ -56,7 +56,8 @@ export class Sky {
     this.moonDisc = this.disc(DISCS * 0.028, '#e8ecff');
   }
 
-  update(hour: number, weather: WeatherState): void {
+  /** seen = how far the land can be seen in clear air. */
+  update(hour: number, weather: WeatherState, seen: number): void {
     let i = 1;
     while (KEYS[i].hour < hour) i++;
     const a = KEYS[i - 1], b = KEYS[i], k = (hour - a.hour) / (b.hour - a.hour), { tone, grey, sun, hemi, sunDir, lightDir } = this, { dark } = weather;
@@ -90,7 +91,7 @@ export class Sky {
     d.material.opacity = smooth(0, 0.1, sunDir.y) * (1 - dark) * (1 - closed);
     this.stars.material.opacity = (1 - this.daylight) * (1 - dark * 0.95) * (1 - closed);
     this.fog.color.copy(tone.horizon);
-    this.fog.far = (CFG.world.view - 90) * weather.fog;
+    this.fog.far = Math.min((CFG.world.view - 90) * weather.fog, seen - 90); // a shorter view does not thicken mist and rain
     this.fog.near = this.fog.far * mix(0.05, 0.2, weather.fog);
   }
 

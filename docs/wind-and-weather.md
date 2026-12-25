@@ -33,6 +33,8 @@ The one place that says how wind and weather behave, for development and for eve
 
 Everything that shows wind reads `windAt()`, never one effect alone. Only the circling birds pick their places by sun lift.
 
+The wind can also be heard: louder and higher the faster it blows (`sound.windSpeed`). In the balloon and basket views it is the wind at the balloon, in the animal view the wind around the animals. Now and then a gust is heard (`sound.gusts`). Gusts are only sound and do not move the balloon.
+
 The balloon eases towards the wind around it (`flight.windGrip`), and rising or sinking air carries it up or down.
 
 ## Names in the wind panel

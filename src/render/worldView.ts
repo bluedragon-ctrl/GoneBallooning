@@ -38,8 +38,10 @@ export class WorldView {
   private readonly waterBase = new THREE.Color('#4fa3a8');
   private readonly frame: Frame;
   private count = 0;
+  /** How far the haze lets you see. After the view got longer it opens only as fast as the land is built. */
+  private seen: number;
 
-  constructor(private readonly stage: Stage, private readonly sim: Simulation, calm: boolean) {
+  constructor(private readonly stage: Stage, private readonly sim: Simulation, calm: boolean, reach: number = CFG.world.view) {
     const { scene, camera, fog } = stage, b = sim.balloon;
     this.sky = new Sky(scene, fog);
     this.chunks = new Chunks(scene, sim.land, sim.plants, new Stream(sim.seed, 'terrain'), this.origin);
@@ -54,8 +56,15 @@ export class WorldView {
     this.landmarks = new LandmarkView(scene, sim);
     this.sway = new Sway(sim);
     this.rig = new CameraRig(camera, sim);
-    this.frame = { dt: 0, t: 0, gameDt: 0, alpha: 1, x: b.x, y: b.y, z: b.z, dx: 0, dz: 0, origin: this.origin, daylight: 1, calm };
+    this.frame = { dt: 0, t: 0, gameDt: 0, alpha: 1, x: b.x, y: b.y, z: b.z, dx: 0, dz: 0, origin: this.origin, daylight: 1, reach, calm };
+    this.seen = reach;
     this.settle();
+  }
+
+  /** How far the land is drawn, in metres. */
+  setReach(reach: number): void {
+    this.frame.reach = reach;
+    this.seen = Math.min(this.seen, reach);
   }
 
   /** Builds everything in view at once, at the start and after a jump. */
@@ -63,7 +72,8 @@ export class WorldView {
     const b = this.sim.balloon;
     Object.assign(this.frame, { x: b.x, y: b.y, z: b.z });
     this.recentre();
-    this.chunks.grow(b.x, b.z, Infinity);
+    this.chunks.grow(b.x, b.z, Infinity, this.frame.reach);
+    this.seen = this.frame.reach;
     this.rig.cut();
   }
 
@@ -81,9 +91,11 @@ export class WorldView {
     f.y = mix(before.y, b.y, alpha);
     f.z = z;
     if (Math.hypot(x - origin.x, z - origin.z) > 200) this.recentre(); // close, or shadow edges crawl as the sun moves
-    if (this.count++ % 4 === 0) this.chunks.grow(x, z, CFG.world.buildMs);
+    const opening = this.seen < f.reach;
+    if (this.count++ % 4 === 0 || opening) this.chunks.grow(x, z, CFG.world.buildMs, f.reach);
+    if (opening) this.seen = Math.max(this.seen, this.chunks.ready);
 
-    sky.update(sim.hour, sim.weather);
+    sky.update(sim.hour, sim.weather, this.seen);
     f.daylight = sky.daylight;
     this.chunks.waterMaterial.color.copy(this.waterBase).lerp(sky.tone.horizon, 0.22);
     this.chunks.ripple(f);

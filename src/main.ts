@@ -5,17 +5,19 @@ import './ui/style.css';
 import { CFG } from './config';
 import { WorldView } from './render/worldView';
 import { Simulation } from './sim/simulation';
+import { Sound } from './sound/sound';
 import type { createDebug, DebugState } from './ui/debug';
 import { $, Hud } from './ui/hud';
 import { Input } from './ui/input';
 import { Messages } from './ui/messages';
 import { Autosave, browserStorage, SaveStore, type Opening, type SaveResult } from './ui/saves';
+import { defaults, loadSettings, setUpSettings, type Changed } from './ui/settings';
 import { openWorld, setUpWorlds } from './ui/worlds';
 
-const HELP = 'W and S set the burner, Space gives a full blast, Shift vents. The line on the lever marks where you stay level. Climb or sink to a height where the wind blows your way: smoke, clouds and birds show it. Pale ribbons in the sky are wind rivers, fast and good for long trips. On clear days air rises over slopes that face the sun, most in the afternoon; large birds circle there. To land, sink slowly to a clear spot and press E to anchor. Drag to look around, C changes the view, H hides the wind panel.';
+const HELP = 'W and S set the burner, Space gives a full blast, Shift vents. The line on the lever marks where you stay level. Climb or sink to a height where the wind blows your way: smoke, clouds and birds show it. Pale ribbons in the sky are wind rivers, fast and good for long trips. On clear days air rises over slopes that face the sun, most in the afternoon; large birds circle there. To land, sink slowly to a clear spot and press E to anchor. Drag to look around, C changes the view, H hides the wind panel, M turns the sound off.';
 
 const SAVE_PROBLEM: Record<Exclude<SaveResult, 'saved'>, string> = {
-  failed: 'This browser does not let the game save. To keep this journey, choose World, then Save to file.',
+  failed: 'This browser does not let the game save. To keep this journey, open Worlds (the globe), then choose Save to file.',
   behind: 'You flew further in this world in another tab, so this tab has stopped saving by itself.',
 };
 
@@ -42,11 +44,19 @@ async function start(): Promise<void> {
   }
   const messages = new Messages(msg), store = new SaveStore(browserStorage()), opening = openWorld(store);
   const sim = new Simulation(opening.seed, opening.save);
-  const view = new WorldView(stage, sim, matchMedia('(prefers-reduced-motion:reduce)').matches);
+  const askedDebug = new URLSearchParams(location.search).has('debug'), settings = loadSettings(store, { ...defaults(), debug: import.meta.env.DEV });
+  if (askedDebug) settings.debug = true;
+  const view = new WorldView(stage, sim, matchMedia('(prefers-reduced-motion:reduce)').matches, settings.view);
   const hud = new Hud(sim, view.rig);
+  const sound = new Sound(sim, view.rig, settings);
+  hud.showWind(settings.windPanel);
   const press: Record<string, () => void> = {
+    KeyM: () => {
+      change('sound', !settings.sound);
+      messages.flash(settings.sound ? 'Sound on' : 'Sound off');
+    },
     KeyC: () => view.rig.nextView(),
-    KeyH: () => hud.toggleWind(),
+    KeyH: () => change('windPanel', !settings.windPanel),
     KeyE: () => {
       const { balloon } = sim;
       if (!sim.toggleAnchor()) messages.flash(balloon.floating ? 'The anchor does not hold in water. Drift ashore, or burn to rise.' : 'The anchor only holds on the ground. Land first.');
@@ -59,6 +69,25 @@ async function start(): Promise<void> {
     if (problem !== 'saved') messages.flash(SAVE_PROBLEM[problem], 12);
   });
   setUpWorlds(sim, store, autosave, () => input.release());
+  const state: DebugState = { speed: 1 };
+  let debug: Promise<ReturnType<typeof createDebug>> | null = null, tools: ReturnType<typeof createDebug> | null = null;
+  /** The debug panel is only fetched when it is needed. */
+  const showDebug = async () => {
+    try {
+      debug ??= import('./ui/debug').then((m) => m.createDebug(sim, view, stage, state, press));
+      tools = await debug;
+      tools.show(settings.debug);
+    } catch {
+      debug = null;
+      messages.flash('The debug panel could not be loaded.');
+    }
+  };
+  const change: Changed = setUpSettings(settings, store, (name) => {
+    if (name === 'sound') sound.switched();
+    else if (name === 'windPanel') hud.showWind(settings.windPanel);
+    else if (name === 'view') view.setReach(settings.view);
+    else if (name === 'debug') void showDebug();
+  }, () => input.release());
   const saveNow = () => {
     if (autosave.now() === 'saved') messages.flash('Saved');
     else messages.flash(SAVE_PROBLEM.failed, 12);
@@ -81,12 +110,8 @@ async function start(): Promise<void> {
     $('cam').blur();
   };
 
-  const state: DebugState = { speed: 1 };
-  let debug: ReturnType<typeof createDebug> | null = null;
-  if (import.meta.env.DEV || new URLSearchParams(location.search).has('debug')) {
-    debug = (await import('./ui/debug')).createDebug(sim, view, stage, state, press);
-    Object.assign(window, { game: debug });
-  }
+  if (import.meta.env.DEV || settings.debug) await showDebug();
+  if (import.meta.env.DEV || askedDebug) Object.assign(window, { game: tools });
   messages.keep(greeting(opening));
 
   // The simulation always moves in equal steps; drawing blends between the last two.
@@ -114,9 +139,10 @@ async function start(): Promise<void> {
     }
     input.look(view.rig, dt);
     view.draw(dt, gameDt, owed / CFG.step, before);
+    sound.update(dt);
     hud.update(dt);
     autosave.update(dt);
-    debug?.update(dt, performance.now() - now);
+    tools?.update(dt, performance.now() - now);
   });
 }
 

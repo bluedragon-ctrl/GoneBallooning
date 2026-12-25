@@ -6,7 +6,7 @@ import type { Simulation } from '../sim/simulation';
 import { airOpacity, type Frame } from './frame';
 import type { Sky } from './sky';
 
-const REACH = CFG.world.view, MAX = 1300;
+const MAX = 1300;
 /** Metres between two points of a course, and between two wisps along it. */
 const STEP = 40, GAP = 22, PIECES = 9;
 const key = (r: River) => r.family + ',' + r.line;
@@ -23,15 +23,15 @@ class Course {
     this.points = [start];
   }
 
-  follow(x: number, z: number): void {
+  follow(x: number, z: number, reach: number): void {
     const { points, river, rivers } = this, far = (p: RiverPoint) => Math.hypot(p.x - x, p.z - z);
-    while (points.length > 1 && far(points[0]) > REACH + 3 * STEP) {
+    while (points.length > 1 && far(points[0]) > reach + 3 * STEP) {
       points.shift();
       this.first++;
     }
-    while (points.length > 1 && far(points[points.length - 1]) > REACH + 3 * STEP) points.pop();
-    while (far(points[points.length - 1]) < REACH) points.push(rivers.along(river, points[points.length - 1], STEP));
-    while (far(points[0]) < REACH) {
+    while (points.length > 1 && far(points[points.length - 1]) > reach + 3 * STEP) points.pop();
+    while (far(points[points.length - 1]) < reach) points.push(rivers.along(river, points[points.length - 1], STEP));
+    while (far(points[0]) < reach) {
       points.unshift(rivers.along(river, points[0], -STEP));
       this.first--;
     }
@@ -104,12 +104,12 @@ export class RiverView {
   }
 
   private survey(f: Frame): void {
-    const { rivers } = this.sim, { courses } = this, near = rivers.near(f.x, f.z, REACH), keep = new Set(near.map((n) => key(n.river)));
+    const { rivers } = this.sim, { courses } = this, near = rivers.near(f.x, f.z, f.reach), keep = new Set(near.map((n) => key(n.river)));
     for (const k of courses.keys()) if (!keep.has(k)) courses.delete(k);
     for (const n of near) {
       let c = courses.get(key(n.river));
       if (!c) courses.set(key(n.river), (c = new Course(n.river, n, rivers)));
-      c.follow(f.x, f.z);
+      c.follow(f.x, f.z, f.reach);
     }
     this.wait = 1;
     this.atX = f.x;
@@ -126,7 +126,7 @@ export class RiverView {
       const a = chance(j, 1) * TAU + s * 0.002, r = 0.62 + 0.36 * chance(j, 2);
       const across = Math.cos(a) * r * W, x = p.x - p.dz * across, y = p.y + Math.sin(a) * r * H, z = p.z + p.dx * across;
       const far = Math.hypot(x - eye.x, y - eye.y, z - eye.z);
-      const shown = (1 - smooth(0.8 * REACH, REACH, Math.hypot(x - f.x, z - f.z))) * smooth(12, 34, Math.hypot(x - f.x, y - f.y - 6, z - f.z)) * smooth(10, 30, far);
+      const shown = (1 - smooth(0.8 * f.reach, f.reach, Math.hypot(x - f.x, z - f.z))) * smooth(12, 34, Math.hypot(x - f.x, y - f.y - 6, z - f.z)) * smooth(10, 30, far);
       if (shown < 0.02) continue;
       const wide = mix(0.8, 1.9, chance(j, 3)) * (1 + far / 700) * shown, long = mix(45, 110, chance(j, 4)) * shown;
       ahead.set(p.dx, p.slope, p.dz).normalize();

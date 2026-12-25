@@ -9,7 +9,6 @@ import { merge, part } from './geometry';
 import { LANDMARK_GEOMETRY, sailGeometry } from './landmarkModels';
 import { material } from './stage';
 
-const REACH = CFG.world.view + CFG.world.chunk;
 interface Shown {
   landmark: Landmark;
   group: THREE.Group;
@@ -70,7 +69,7 @@ export class LandmarkView {
     this.wait = 3;
     this.atX = f.x;
     this.atZ = f.z;
-    const now = new Map(this.sim.landmarks.around(f.x, f.z, REACH).map((l) => [l.id, l]));
+    const now = new Map(this.sim.landmarks.around(f.x, f.z, f.reach + CFG.world.chunk).map((l) => [l.id, l]));
     for (const [id, s] of this.shown) if (!now.has(id)) {
       this.scene.remove(s.group);
       this.shown.delete(id);

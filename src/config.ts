@@ -6,8 +6,9 @@ export const CFG = {
     chunk: 180,
     /** Terrain cells along one side of a chunk at the finest detail. */
     grid: 36,
-    /** How far the land reaches on a clear day. */
+    /** How far the land reaches on a clear day, and the least the player can lower it to. */
     view: 2500,
+    viewLeast: 600,
     near: 400,
     mid: 700,
     /** Shadows fade out at this distance from the camera. */
@@ -131,5 +132,22 @@ export const CFG = {
     apartWater: 170,
   },
   animals: { appear: 300, vanish: 420, herdChance: 0.5 },
+  sound: {
+    volume: 0.8,
+    /** Loudness follows power to this exponent: higher makes the everyday flame quieter next to a full blast. */
+    burnerCurve: 1.5,
+    /** Burner and vent are half as loud from this many metres away. */
+    burnerReach: 45,
+    /** Mix of the burner: deep part, roar, and how much both flutter. */
+    rumble: 3,
+    roar: 0.9,
+    flutter: 11,
+    vent: 0.16,
+    wind: 0.8,
+    /** Wind of this speed, m/s, is at about two thirds of its full loudness. */
+    windSpeed: 12,
+    /** Heard only, they do not move the balloon. Each stretch of this many seconds has a gust with this chance; how much louder and higher one sounds. */
+    gusts: { every: 11, share: 0.7, loud: 1, high: 0.5 },
+  },
   debugFastForward: 6,
 };

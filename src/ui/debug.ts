@@ -17,7 +17,7 @@ export interface DebugState {
   speed: number;
 }
 
-/** Development tools. Loaded in development builds, and on the hosted game with ?debug in the address. */
+/** Tools for testing. Loaded in development builds, when switched on in the settings, or with ?debug in the address. */
 export function createDebug(sim: Simulation, view: WorldView, stage: Stage, state: DebugState, press: Record<string, () => void>) {
   const box = document.createElement('div');
   box.id = 'debug';
@@ -101,12 +101,13 @@ export function createDebug(sim: Simulation, view: WorldView, stage: Stage, stat
   hour.oninput = () => { sim.time = nextTimeAt(sim.time, +hour.value); };
   hour.onchange = () => hour.blur();
   layers.onchange = () => layers.blur();
-  press.KeyT = () => { sim.time = nextTimeAt(sim.time, (sim.hour + 2) % 24); };
+  press.KeyT = () => { if (!box.hidden) sim.time = nextTimeAt(sim.time, (sim.hour + 2) % 24); };
   press.KeyN = () => {
+    if (box.hidden) return;
     const ids = Object.keys(WEATHER);
     setWeather(ids[(ids.indexOf(sim.weatherId) + 1) % ids.length]);
   };
-  addEventListener('keydown', (e) => { if (e.code === 'KeyF' && !e.ctrlKey && !(document.activeElement instanceof HTMLInputElement)) state.speed = CFG.debugFastForward; });
+  addEventListener('keydown', (e) => { if (e.code === 'KeyF' && !box.hidden && !e.ctrlKey && !(document.activeElement instanceof HTMLInputElement)) state.speed = CFG.debugFastForward; });
   addEventListener('keyup', (e) => { if (e.code === 'KeyF') state.speed = 1; });
   addEventListener('blur', () => { state.speed = 1; });
 
@@ -119,11 +120,16 @@ export function createDebug(sim: Simulation, view: WorldView, stage: Stage, stat
   const dir = new THREE.Vector3(), w = { x: 0, y: 0, z: 0 };
   let wait = 0, frames = 0, time = 0, worst = 0;
   return {
+    /** Its keys only work while it is shown. */
+    show(on: boolean): void {
+      box.hidden = !on;
+      if (!on) state.speed = 1;
+    },
     sim, view, stage, setWeather, goTo, goToLandmark,
     update(dt: number, workMs: number): void {
       const b = sim.balloon;
       arrows.forEach((a, i) => {
-        a.visible = layers.checked;
+        a.visible = layers.checked && !box.hidden;
         if (!a.visible) return;
         sim.windAt(b.x, b.z, Math.max(i * CFG.wind.layer, sim.land.surface(b.x, b.z)), w);
         const speed = Math.hypot(w.x, w.y, w.z) || 1;

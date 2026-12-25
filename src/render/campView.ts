@@ -8,7 +8,7 @@ import { merge, part } from './geometry';
 import type { Sky } from './sky';
 import { material } from './stage';
 
-const MAX = 24, REACH = CFG.world.view;
+const MAX = 24;
 const { smokeRise: RISE, smokeTop: TOP } = CFG.camps;
 /** Seconds between two puffs, and how many are in the air at once. */
 const GAP = 0.36, PUFFS = Math.floor(TOP / RISE / GAP);
@@ -58,7 +58,7 @@ export class CampView {
     const { sim, tents, fires, smoke, dummy } = this;
     this.strength += (sim.weather.wind - this.strength) * (1 - Math.exp(-f.gameDt / 25));
     if ((this.wait -= f.dt) < 0 || !(Math.hypot(f.x - this.atX, f.z - this.atZ) < 200)) {
-      this.camps = sim.camps.around(f.x, f.z, REACH).slice(0, MAX);
+      this.camps = sim.camps.around(f.x, f.z, f.reach).slice(0, MAX);
       this.wait = 2;
       this.atX = f.x;
       this.atZ = f.z;
@@ -93,7 +93,7 @@ export class CampView {
       pathZ[k + 1] = pathZ[k] + w.z * time;
     }
     const born = Math.floor(sim.time / GAP), part = sim.time / GAP - born;
-    const thick = (1 - 0.45 * sim.weather.wet) * (1 - smooth(0.85 * REACH, REACH, Math.hypot(c.x - f.x, c.z - f.z)));
+    const thick = (1 - 0.45 * sim.weather.wet) * (1 - smooth(0.85 * f.reach, f.reach, Math.hypot(c.x - f.x, c.z - f.z)));
     for (let i = 0; i < PUFFS; i++) {
       const age = (i + part) / PUFFS, k = Math.min(KNOTS - 1, Math.floor(age * KNOTS)), q = age * KNOTS - k;
       const id = born - i, a = id * 2.4, size = mix(0.45, 7.5, Math.sqrt(age)) * (0.8 + 0.2 * Math.sin(id * 5.1)) * (1 - smooth(0.6, 1, age)) * thick;

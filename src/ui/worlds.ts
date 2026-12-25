@@ -45,7 +45,7 @@ export function setUpWorlds(sim: Simulation, store: SaveStore, autosave: Autosav
   };
   const go = (seed: string) => location.assign(addressOf(seed)); // leaving the page saves this journey
 
-  button.textContent = 'World ' + sim.seed;
+  button.title = `World ${sim.seed}: share it, open another, or keep your journey in a file`;
   $('seed').textContent = sim.seed;
   button.onclick = () => {
     onOpen();
