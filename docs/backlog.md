@@ -24,13 +24,15 @@ Done when the user can pick a visible spot a few kilometres away, reach it using
 - [x] **10. Sound:** burner and wind, and at the user's wish a hiss while venting and occasional gusts. All are made in code, without audio files. The burner follows its power and the distance to the eye, the wind its real speed; the gusts are only sound. M turns the sound off. The user's music can join here if the tracks are ready.
 - [x] **Settings window,** at the user's wish: loudness of burner and wind, wind and debug panels, a view distance from 0.6 km up to today's 2.5 km for slower computers, and shadows in three steps. A slider for music joins when there is music.
 - [x] **First-flight hints and UI review.** Three short hints replace the long help text at the start, above all that height is how you steer. Each waits until the player has tried it, and they are told once per browser. Controls and flying hints can be read again in the settings. At the user's wish the burner is a round knob, the wind panel also shows the wind at the balloon, and the label "Above ground" is gone. The distance flown moved to the settings; a short message tells it at 1, 5, 10, 25 and 50 km, then every 50 km. The user approved it. Wording from [wind-and-weather.md](wind-and-weather.md).
-- [ ] **Flying higher,** at the user's wish. The fixed limit of 290 m is gone: above 200 m cold, thin air weakens the burner, and the seven wind layers lie farther apart the higher they are. The target height is 400 m, where the top layer lies. The burner gives out only near 450 m; those 50 m are margin for rising air, and later for turbulence in storms. Built, and waits for the user.
+- [x] **Flying higher,** at the user's wish. The fixed limit of 290 m is gone: above 200 m cold, thin air weakens the burner, and the seven wind layers lie farther apart the higher they are. The target height is 400 m, where the top layer lies. The burner gives out only near 450 m; those 50 m are margin for rising air, and later for turbulence in storms. The user approved it.
+- [x] **Compass,** at the user's wish. The panels name directions, such as "60 km/h north-east", but nothing on screen showed where north is. A small dial next to the burner knob turns with the view, and its arrow shows where the balloon drifts. The user approved it.
 - [ ] **Test with a new player,** with the frame rate on a real graphics card and a long flight.
 
 Done when someone new can open the link, fly to a landmark and land there without help.
 
 ## Phase 3: the land
 
+- [ ] **World generator review,** at the user's wish: sizes of the biomes, the rules for where each one lies and what borders on it, and the like. Comes first, because the other steps of this phase build on it.
 - [ ] **Biome revision,** with rare small fantasy places. Starts with a list of ideas for the user.
 - [ ] **More plants.**
 - [ ] **More landmarks.**
@@ -76,6 +78,7 @@ Done when a stranger can play for an hour without problems.
 
 - Star rating of photos, and records.
 - New weather: snowing as a weather of its own (today it is only what rain turns into where it is cold), hail, lightning and the like.
+- Cities, at the user's wish, as a late step after the villages of phase 3. They change what a seed generates, so existing worlds need a thought then.
 - Skipping time while landed. Until then time controls are debug only.
 
 ## Not scheduled

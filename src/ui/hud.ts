@@ -15,6 +15,9 @@ const ROW = 29;
 /** The burner knob turns this far, degrees, half of it to each side of straight up. */
 const TURN = 270;
 
+/** The letters of the compass stand this far from its middle, and their middle this far above their baseline. */
+const LETTERS = 31, LETTER_RISE = 7;
+
 /** Instruments on the left; on the right the wind at the balloon and by height. */
 export class Hud {
   private readonly rows: { layer: number; row: HTMLElement; arrow: HTMLElement; speed: HTMLElement }[] = [];
@@ -40,12 +43,30 @@ export class Hud {
     $('level').setAttribute('transform', turn(levelLever(b.y, this.sim.windHere.y)));
   }
 
+  /** Turns with the view like the wind arrows: up is where the player looks. The letters stay upright. */
+  private compass(): void {
+    const { rig, sim: { balloon: b } } = this;
+    [...$('points').children].forEach((letter, i) => {
+      const a = rig.yaw + (i * TAU) / 4;
+      letter.setAttribute('transform', `translate(${(Math.sin(a) * LETTERS).toFixed(1)} ${(LETTER_RISE - Math.cos(a) * LETTERS).toFixed(1)})`);
+    });
+    $('drift').style.display = Math.hypot(b.vx, b.vz) < 0.5 ? 'none' : '';
+    $('drift').style.transform = this.arrow(b.vx, b.vz);
+  }
+
+  /** Turns an arrow that points up so that it shows this direction of the world, relative to the direction of view. */
+  private arrow(x: number, z: number): string {
+    const c = Math.cos(this.rig.yaw), s = Math.sin(this.rig.yaw);
+    return `rotate(${Math.atan2(x * c - z * s, -x * s - z * c)}rad)`;
+  }
+
   showWind(on: boolean): void {
     $('wind').hidden = !on;
   }
 
   update(dt: number): void {
     this.burner();
+    this.compass();
     if ((this.wait -= dt) > 0) return;
     this.wait = 0.15;
     const { sim, rig, w } = this, { land, balloon: b } = sim, speed = Math.hypot(b.vx, b.vz), ground = land.surface(b.x, b.z);
@@ -68,14 +89,12 @@ export class Hud {
       cam.ariaLabel = next;
       cam.title = next + ' (C)';
     }
-    const c = Math.cos(rig.yaw), s = Math.sin(rig.yaw);
-    const arrow = (x: number, z: number) => `rotate(${Math.atan2(x * c - z * s, -x * s - z * c)}rad)`; // relative to the direction of view
-    $('now-arrow').style.transform = arrow(windHere.x, windHere.z);
+    $('now-arrow').style.transform = this.arrow(windHere.x, windHere.z);
     const under = layerAt(ground) - 0.5;
     for (const r of this.rows) {
       r.row.classList.toggle('under', r.layer < under);
       sim.windAt(b.x, b.z, Math.max(CFG.wind.heights[r.layer], ground), w);
-      r.arrow.style.transform = arrow(w.x, w.z);
+      r.arrow.style.transform = this.arrow(w.x, w.z);
       r.speed.textContent = String(Math.round(Math.hypot(w.x, w.z) * 3.6));
     }
     $('me').style.top = ROW / 2 + (this.rows.length - 1 - layerAt(b.y)) * ROW + 'px';

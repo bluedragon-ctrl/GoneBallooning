@@ -21,6 +21,12 @@ button.main{background:var(--red);color:#fff}
 #level{stroke:#2d7f86;stroke-width:4;stroke-linecap:round}
 #knob{fill:var(--ink)}
 #knob path{stroke:var(--cream);stroke-width:5;stroke-linecap:round}
+#compass{left:290px;top:14px;padding:8px}
+#compass svg{display:block;width:55px;height:55px;overflow:visible;fill:none;stroke:var(--ink);stroke-width:4;stroke-linecap:round}
+#compass .track{stroke:#3a223022}
+#points{fill:var(--ink);stroke:none;font-size:20px;font-weight:700;text-anchor:middle}
+#points .north{fill:var(--red)}
+#drift{fill:var(--ink);stroke:none}
 #wind{right:14px;top:14px;width:150px}
 #wind h2{font-size:14px;margin:0 0 4px}
 #now{display:flex;align-items:center;gap:8px;padding-bottom:7px;margin-bottom:5px;border-bottom:2px solid #3a223022;font-variant-numeric:tabular-nums}
