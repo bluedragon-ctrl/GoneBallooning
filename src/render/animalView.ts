@@ -25,6 +25,11 @@ const POSE: Record<BodyKind, { eat: number; bound: number; lean: boolean }> = {
   moose: { eat: -1, bound: 0.3, lean: true },
   wolf: { eat: -0.55, bound: 0.35, lean: true },
   grouse: { eat: -0.3, bound: 0, lean: false },
+  blackGrouse: { eat: -0.3, bound: 0, lean: false },
+  squirrel: { eat: 0, bound: 0.12, lean: true },
+  pony: { eat: -1.25, bound: 0.28, lean: true },
+  cattle: { eat: -0.75, bound: 0.15, lean: true },
+  pooka: { eat: -1.3, bound: 0.34, lean: true },
   mossback: { eat: -0.55, bound: 0, lean: true },
   northernWolf: { eat: -0.5, bound: 0, lean: true },
   tortoise: { eat: -0.75, bound: 0, lean: true },
@@ -42,6 +47,7 @@ type Shown = AnimalModel & { pose: number; rest: number; on: Footing };
 /** Draws the animals of the simulation. */
 export class AnimalView {
   private readonly shown = new Map<Animal, Shown>();
+  private readonly eyes = new THREE.Vector3();
 
   private readonly crowd: Crowd;
   /** Marks that shine, and the soft light around their animal. */
@@ -69,7 +75,8 @@ export class AnimalView {
         this.shown.set(a, m);
       }
       this.pose(a, m, f);
-      crowd.add(m.root);
+      if (a.up > -1) crowd.add(m.root);
+      if (m.burrow) this.dig(a, m.burrow, f);
       if (m.glow) {
         m.root.matrixWorld.decompose(m.glow.position, m.glow.quaternion, m.glow.scale);
         m.glow.position.y += m.body.position.y * a.species.size;
@@ -85,7 +92,14 @@ export class AnimalView {
       halo.visible = f.daylight < 0.95;
       halo.material.opacity = (1 - f.daylight) * 0.026 * (a.species.shine ?? 1);
       halo.position.copy(m.root.position).setY(m.root.position.y + (a.species.top ?? 3) * 0.65);
-      halo.scale.setScalar(13);
+      halo.scale.setScalar(a.species.eyeLight ?? 13);
+      if (a.species.eyeLight && m.headGlow instanceof THREE.Mesh) {
+        const { geometry, matrixWorld } = m.headGlow;
+        if (!geometry.boundingSphere) geometry.computeBoundingSphere();
+        m.headGlow.updateMatrixWorld();
+        halo.position.copy(this.eyes.copy(geometry.boundingSphere!.center).applyMatrix4(matrixWorld));
+        halo.material.opacity = (1 - f.daylight) * 0.02;
+      }
     }
     crowd.finish();
     lights.finish();
@@ -108,6 +122,7 @@ export class AnimalView {
     if (a.species.body === 'tortoise') return this.poseTortoise(a, m, f);
     if (a.species.body === 'tree') return this.poseTree(a, m, f);
     if (a.species.flies) return this.poseGrouse(a, m, f);
+    if (a.species.digs) return this.poseSquirrel(a, m, f);
     const how = POSE[a.species.body];
     const on = this.stand(a, m, f, how.lean ? 1 : 0), run = smooth(3, 8, a.speed), w = Math.min(1, a.speed), wave = Math.sin(a.stride);
     const hop = m.leap ? smooth(0.4, 1.2, a.speed) * a.species.size : run;
@@ -130,15 +145,34 @@ export class AnimalView {
     m.neck.rotation.y = a.state === 'look' && !howls ? Math.sin(f.t * 0.5 + a.z) * 0.4 : 0;
   }
 
+  /** The heap of earth stays where the animal lives. */
+  private dig(a: Animal, burrow: THREE.Object3D, f: Frame): void {
+    burrow.position.set(a.homeX - f.origin.x, this.sim.land.ground(a.homeX, a.homeZ) - 0.05, a.homeZ - f.origin.z);
+    burrow.rotation.y = a.homeX;
+    this.crowd.add(burrow);
+  }
+
+  /** Feeds and scurries on all fours, sits up to look about, and sinks into the ground at its burrow. */
+  private poseSquirrel(a: Animal, m: Shown, f: Frame): void {
+    const on = this.stand(a, m, f, 0.4), sits = a.state === 'look' && a.speed < 0.3, hop = Math.min(1, a.speed / 3) * Math.abs(Math.sin(a.stride));
+    m.shows!.visible = sits;
+    m.body.visible = !sits;
+    m.root.position.y = on.y + mix(a.pup, a.up, f.alpha) + POSE.squirrel.bound * hop;
+    m.body.rotation.z = clamp(on.slope, -0.5, 0.5) + 0.15 * Math.sin(a.stride) * Math.min(1, a.speed / 3);
+    m.shows!.rotation.y = f.calm ? 0 : 0.5 * Math.round(Math.sin(f.t * 0.6 + a.homeX) * 1.4);
+  }
+
   /** Walks and pecks, raises its tail while it looks about, or flies with beating wings. */
   private poseGrouse(a: Animal, m: Shown, f: Frame): void {
-    const on = this.stand(a, m, f, 0), up = mix(a.pup, a.up, f.alpha), flies = up > 0, shows = !flies && a.state === 'look', t = f.calm ? 0 : f.t + a.x;
+    const on = this.stand(a, m, f, 0), up = mix(a.pup, a.up, f.alpha), flies = up > 0, shows = !!m.shows && !flies && a.state === 'look', t = f.calm ? 0 : f.t + a.x;
     m.leap!.visible = flies;
-    m.shows!.visible = shows;
+    if (m.shows) {
+      m.shows.visible = shows;
+      m.shows.rotation.y = shows ? 0.3 * Math.sin(t * 0.8) : 0;
+    }
     m.body.visible = !flies && !shows;
     m.root.position.y = flies ? Math.max(0, on.y) + 0.6 + up : on.y - 0.05 + 0.05 * Math.abs(Math.sin(a.stride)) * Math.min(1, a.speed);
     m.body.rotation.z = a.state === 'graze' ? POSE.grouse.eat * smooth(0.2, 0.7, Math.sin(t * 1.7)) : 0;
-    m.shows!.rotation.y = shows ? 0.3 * Math.sin(t * 0.8) : 0;
     if (!flies) return;
     m.leap!.rotation.z = a.up > a.pup ? 0.45 : a.up < a.pup ? -0.2 : 0;
     beat(m.wings!, 0.1 + 0.7 * Math.sin(a.stride));

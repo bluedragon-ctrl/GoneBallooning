@@ -80,7 +80,7 @@ export function woodcutters(): Place {
 const TAR = '#6a4531', POST = '#4d3225', SHINGLES = ['#7a4d36', '#8a5a3f'], GOLD = '#e0ac48', DIM = '#33241d';
 
 /** A dragon's neck and head at the end of a ridge. s is the way it looks along z. */
-const dragon = (z: number, y: number, s: number, k: number): Block[] => [
+export const dragon = (z: number, y: number, s: number, k: number): Block[] => [
   ...limb([[0, y - 0.7 * k, z - s * 0.8 * k, 0.32 * k], [0, y + 0.9 * k, z + s * 0.9 * k, 0.3 * k], [0, y + 2.4 * k, z + s * 1 * k, 0.24 * k]], 5, POST, thin),
   box(0, z + s * 1.5 * k, y + 2.1 * k, y + 2.75 * k, 0.24 * k, 0.85 * k, POST, { thin: true, taper: [0.6, 0.8] }), box(0, z + s * 0.6 * k, y + 2.6 * k, y + 3.4 * k, 0.1 * k, 0.3 * k, GOLD, { thin: true, taper: [0.4, 0.3], lean: [0, -s * 0.5 * k] }),
 ];

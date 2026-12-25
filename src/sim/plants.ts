@@ -1,10 +1,11 @@
 import { CFG } from '../config';
-import { BIOMES, FLOWER_FIELDS, isRock, PLANT_SHAPES, ROOM, SITES, TRIES_BIG, TRIES_SMALL, type Cover, type PlantKind } from '../data/biomes';
+import { BIOMES, FLOWER_FIELDS, isRock, PLANT_SHAPES, ROOM, SITES, TRIES_BIG, TRIES_SMALL, type Cover, type Patches, type PlantKind } from '../data/biomes';
 import { landmarkKind, type Garden } from '../data/landmarks';
 import { RAGGED } from './flowers';
 import type { Land } from './land';
 import { WIDEST, type Landmark, type Landmarks } from './landmarks';
 import { mix, smooth, TAU } from './math';
+import { patchAt } from './patches';
 import type { Rng, Stream } from './random';
 import { Recent } from './recent';
 
@@ -23,6 +24,8 @@ export interface Solid {
   x: number;
   z: number;
   r: number;
+  /** The way the plant is turned. */
+  turn?: number;
   /** Height of its foot. */
   y: number;
   kind: PlantKind;
@@ -50,8 +53,9 @@ export class Plants {
       const cover = coverAt(l.site, l.biome, pickSite, pickBiome);
       if (y < (cover.wet ? cover.set.lowest ?? -0.7 : 1.3)) continue;
       let q = pickPlant * tries;
-      for (const own of cover.set[layer]) {
-        if ((q -= own.count) > 0) continue;
+      for (const listed of cover.set[layer]) {
+        if ((q -= listed.count) > 0) continue;
+        const own = listed.by && cover.patches ? listed.by[patchAt(this.land.noise, cover.patches, x, z)] : listed;
         const e = own.instead && this.land.noise(x / 150 + 31, z / 150 + 12) > 0.25 ? own.instead : own, { clearings } = cover.set, room = ROOM[e.kind];
         const tree = big && !isRock(e.kind);
         if (e.grove && this.land.noise(x / 80 + 50, z / 80 + 9) < 0.4) break;
@@ -62,7 +66,7 @@ export class Plants {
         if (tree && (y > TREE_LINE || (!clearings && clearing > 0.25 && !e.grove && this.land.noise(x / 62 + 20, z / 62) < -0.08))) break;
         if (e.rise && y < RISE + (this.land.ground(x + RISE_AWAY, z) + this.land.ground(x - RISE_AWAY, z)) / 2) break;
         const plant: Plant = {
-          kind: e.kind, lx, y, lz, size: mix(e.size[0], e.size[1], size), turn,
+          kind: e.kind, lx, y, lz, size: mix(e.size[0], e.size[1], size), turn: e.leans ? (turn / TAU - 0.5) * 0.7 : turn,
           tint: e.tints ? e.tints[Math.floor(tint * e.tints.length)] : '#ffffff',
         };
         if (room) lone.push(plant); // also those a landmark clears away, so that landmarks change nothing else
@@ -124,7 +128,7 @@ export class Plants {
     const key = cx + ',' + cz;
     const S = CFG.world.chunk;
     return this.solids.get(key) ?? this.solids.set(key, this.list(cx, cz, 'big').map((p) =>
-      ({ x: cx * S + p.lx, z: cz * S + p.lz, r: isRock(p.kind) ? 2.2 : Math.max(1, (PLANT_SHAPES[p.kind]?.trunk ?? 0) + 0.9), y: p.y, kind: p.kind, size: p.size })));
+      ({ x: cx * S + p.lx, z: cz * S + p.lz, r: isRock(p.kind) ? 2.2 : Math.max(1, (PLANT_SHAPES[p.kind]?.trunk ?? 0) + 0.9), y: p.y, kind: p.kind, size: p.size, turn: p.turn })));
   }
 
   get cached(): number {
@@ -132,12 +136,12 @@ export class Plants {
   }
 }
 
-function coverAt(site: Float32Array, biome: Float32Array, pickSite: number, pickBiome: number): { set: Cover; wet: boolean } {
+function coverAt(site: Float32Array, biome: Float32Array, pickSite: number, pickBiome: number): { set: Cover; wet: boolean; patches?: Patches } {
   for (let i = 0; i < SITES.length; i++) {
     const cover = SITES[i].cover;
     if (cover && pickSite < site[i]) return { set: cover, wet: true };
   }
   let i = 0;
   while (i < BIOMES.length - 1 && (pickBiome -= biome[i]) > 0) i++;
-  return { set: BIOMES[i], wet: false };
+  return { set: BIOMES[i], wet: false, patches: BIOMES[i].patches };
 }

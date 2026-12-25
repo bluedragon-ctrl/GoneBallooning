@@ -160,3 +160,27 @@ export function capercaillie(pose: 'show' | 'walk' | 'fly'): Part[] {
 
 /** One wing, spread along +z from the shoulder. */
 export const capercaillieWing = (): Part[] => [wing(1, [[0, 0.3, -0.26, 0], [0.45, 0.36, -0.26, 0]], WOOD), wing(1, [[0.45, 0.36, -0.26, 0], [0.85, 0.2, -0.24, 0], [1.05, -0.04, -0.18, 0]], COAL)];
+
+/* The Heath. */
+
+const JET = '#262a3a', BLUE = '#3c4c7a', SNOWY = '#f6f3ec';
+/** Black grouse, 1.1 m long: the cock with a tail like a lyre, white below, and the brown hen. */
+export function blackGrouse(pose: 'walk' | 'fly', hen: boolean): Part[] {
+  const fly = pose === 'fly', y = fly ? 0 : 0.56, back = hen ? '#8e6748' : JET, breast = hen ? '#b08a62' : BLUE, h: Triple = [0.54, y + 0.36, 0];
+  return [
+    tube([[-0.48, y, 0.08], [-0.24, y, 0.25], [0.1, y + 0.01, 0.28], [0.34, y + 0.11, 0.17]], back, 8, 0.92), tube([[0.08, y, 0.26], [0.32, y + 0.09, 0.2], [0.42, y + 0.22, 0.12]], breast, 7),
+    tube([[0.26, y + 0.12, 0.16], [0.44, y + 0.26, 0.1], [h[0], h[1], 0.1]], breast, 6), ball(0.135, back, h, [1.1, 0.95, 0.9], 1), part(new THREE.ConeGeometry(0.05, 0.17, 5), '#2a2526', { rot: [0, 0, -1.75], at: [h[0] + 0.18, h[1] - 0.02, 0] }),
+    ...(hen ? [tube([[-0.4, y, 0.12], [-0.8, y - 0.04, 0.1]], '#77543a', 5, 1.4)] : [ball(0.15, SNOWY, [-0.46, y - 0.05, 0], [1.3, 0.75, 1])]),
+    ...both((s) => [
+      ...(hen ? [ball(0.022, EYE, [h[0] + 0.07, h[1] + 0.03, s * 0.115])] : [
+        ball(0.055, '#e8402f', [h[0] + 0.03, h[1] + 0.09, s * 0.09], [1.4, 0.8, 0.9]), ball(0.022, EYE, [h[0] + 0.07, h[1] + 0.02, s * 0.12]),
+        ...[0, 1].map((i) => tube([[-0.42, y + 0.03, 0.05, s * 0.05], [-0.72, y + (fly ? 0 : 0.02), 0.06, s * (0.1 + i * 0.05)], [-0.9 + i * 0.08, y - 0.02, 0.05, s * (0.22 + i * 0.09)], [-0.88 + i * 0.12, y - 0.08, 0.015, s * (0.4 + i * 0.08)]], i ? BLUE : JET, 4)),
+      ]),
+      ...(fly ? [] : [tube([[-0.5, y - 0.03, 0.03, s * 0.15], [-0.12, y, 0.15, s * 0.19], [0.17, y + 0.05, 0.09, s * 0.21]], hen ? '#77543a' : '#4b3e42', 6), ...(hen ? [] : [ball(0.06, SNOWY, [-0.12, y - 0.02, s * 0.33], [2, 0.55, 0.5])]), tube([[0, y - 0.18, 0.08, s * 0.11], [0, 0.03, 0.035, s * 0.11]], '#a89c90', 5), tube([[-0.06, 0.03, 0.025, s * 0.11], [0.17, 0.02, 0.015, s * 0.12]], '#5b4c43', 4)]),
+    ]),
+  ];
+}
+/** One wing, spread along +z from the shoulder. */
+export const blackGrouseWing = (hen: boolean): Part[] => [
+  wing(1, [[0, 0.24, -0.22, 0], [0.42, 0.3, -0.22, 0]], hen ? '#8e6748' : JET), wing(1, [[0.08, -0.02, -0.12, 0.02], [0.42, -0.02, -0.14, 0.02]], SNOWY), wing(1, [[0.42, 0.3, -0.22, 0], [0.76, 0.14, -0.2, 0], [0.92, -0.06, -0.15, 0]], hen ? '#77543a' : '#4b3e42'),
+];

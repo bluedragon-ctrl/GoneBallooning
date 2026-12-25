@@ -108,7 +108,7 @@ describe('trees and rocks', () => {
       g.computeBoundingBox();
       const { min, max } = g.boundingBox!;
       expect(Math.abs(max.y - s.top), kind + ' top').toBeLessThan(0.35);
-      expect(Math.abs(Math.max(max.x, max.z, -min.x, -min.z) - s.wide), kind + ' width').toBeLessThan(0.55);
+      expect(Math.abs(Math.max(max.x - (s.off ?? 0), max.z, (s.off ?? 0) - min.x, -min.z) - s.wide), kind + ' width').toBeLessThan(0.55);
     }
   });
 });

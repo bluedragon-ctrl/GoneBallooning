@@ -20,9 +20,11 @@ import { Sky } from './sky';
 import { RiverView } from './riverView';
 import { Soarers } from './soarers';
 import type { Stage } from './stage';
+import { Starlings } from './starlings';
 import { Streaks } from './streaks';
 import { Sway } from './sway';
 import { WoodBirds } from './woodBirds';
+import { Wisps } from './wisps';
 import { WeatherView } from './weatherView';
 
 /** Draws a simulation. Reads from it, never changes it. */
@@ -44,6 +46,8 @@ export class WorldView {
   private readonly butterflies: ButterflyView;
   private readonly birds: BirdView;
   private readonly woodBirds: WoodBirds;
+  private readonly starlings: Starlings;
+  private readonly wisps: Wisps;
   private readonly sway: Sway;
   private readonly frost: FrostView;
   private readonly waterBase = new THREE.Color('#4fa3a8');
@@ -70,6 +74,8 @@ export class WorldView {
     this.butterflies = new ButterflyView(scene, sim);
     this.birds = new BirdView(scene, sim);
     this.woodBirds = new WoodBirds(scene, sim);
+    this.starlings = new Starlings(scene, sim);
+    this.wisps = new Wisps(scene, sim);
     this.sway = new Sway(sim);
     this.frost = new FrostView(scene, sim);
     this.rig = new CameraRig(camera, sim);
@@ -138,6 +144,8 @@ export class WorldView {
     this.butterflies.update(f);
     this.birds.update(f);
     this.woodBirds.update(f);
+    this.starlings.update(f);
+    this.wisps.update(f);
     rig.update(f);
     this.balloon.pilot.visible = rig.view !== 'basket';
     sky.follow(stage.camera);

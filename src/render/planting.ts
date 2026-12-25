@@ -11,6 +11,8 @@ export interface Planting {
 
 /** Metres that wind can push a treetop beyond where the tree stands. */
 const LEAN = 4;
+/** Too low or too many for shadows of their own. */
+const FLAT: ReadonlySet<PlantKind> = new Set<PlantKind>(['bloom', 'lily', 'heather', 'oldHeather']);
 const dummy = new THREE.Object3D(), tint = new THREE.Color();
 
 export function plantings(list: readonly Plant[]): Planting[] {
@@ -55,6 +57,6 @@ export function plantMesh({ kind, matrices, tints }: Planting, geometry: THREE.B
   m.count = matrices.length / 16;
   m.boundingSphere = ball(matrices, geometry);
   m.receiveShadow = true;
-  m.castShadow = kind !== 'bloom' && kind !== 'lily';
+  m.castShadow = !FLAT.has(kind);
   return m;
 }

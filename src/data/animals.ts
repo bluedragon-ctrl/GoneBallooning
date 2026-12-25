@@ -1,29 +1,33 @@
 export type BodyKind = 'deer' | 'crane' | 'stork' | 'horse' | 'sheep' | 'hare' | 'boar' | 'fox' | 'bear' | 'tortoise' | 'tree' | 'antlered'
-  | 'moose' | 'wolf' | 'grouse' | 'mossback' | 'northernWolf';
+  | 'pony' | 'cattle' | 'blackGrouse' | 'squirrel' | 'pooka' | 'moose' | 'wolf' | 'grouse' | 'mossback' | 'northernWolf';
 
 export interface Species {
   name: string;
   body: BodyKind;
   coat?: string;
-  /** Second colour: mane of a horse, head and legs of a sheep, nose of a moose, back of a wolf. */
+  /** Second colour: mane of a horse or pony, head and legs of a sheep, nose of a moose, back of a wolf, hanging hair of cattle. */
   dark?: string;
-  /** Third colour: belly and legs of a wolf. */
+  /** Third colour: belly and legs of a wolf, light strands of ponies and cattle. */
   pale?: string;
   /** At 1, a deer's back is 1.75 m high, and a crane stands 2.7 m tall. See scale.ts for what else is how large. */
   size: number;
   antlers?: boolean;
-  /** Spots of a fawn, stripes of a piglet, white blaze and socks of a horse; a calf among moose. */
+  /** Spots of a fawn, stripes of a piglet, white blaze and socks of a horse; a calf among moose and cattle, a hen among black grouse. */
   marked?: boolean;
   /** Its marks shine at night, with a soft light of this colour around it. */
   glows?: string;
   /** Strength of that light. Without it 1. */
   shine?: number;
+  /** The light is only this large and sits at its eyes, metres. */
+  eyeLight?: number;
   /** Lowest ground it walks on; below 0 it wades. */
   lowest: number;
   walk: number;
   run: number;
   /** Flees through the air: how high above the ground, and how close the balloon may come, along the ground and in height. */
   flies?: { high: number; shy: number; below: number };
+  /** Dives into its burrow, and how close the balloon may come, along the ground and in height. */
+  digs?: { shy: number; below: number };
   /** Now and then the whole herd gallops, without being scared. */
   gallops?: boolean;
   /** Giants only: metres around them that the balloon cannot enter, and their height. They never flee. */
@@ -38,6 +42,9 @@ const boar = { body: 'boar', lowest: 0.7, walk: 1.2, run: 8 } as const;
 const fox = { body: 'fox', lowest: 0.7, walk: 1.5, run: 10 } as const;
 const bear = { body: 'bear', lowest: -0.2, walk: 1.1, run: 7 } as const;
 const moose = { body: 'moose', lowest: -0.6, walk: 1.2, run: 8 } as const;
+const pony = { body: 'pony', lowest: 0.7, walk: 1.3, run: 10, gallops: true } as const;
+const cattle = { body: 'cattle', lowest: 0.3, walk: 0.9, run: 6 } as const;
+const grouse = { body: 'blackGrouse', size: 1, lowest: 0.7, walk: 0.7, run: 12, flies: { high: 13, shy: 40, below: 32 } } as const;
 const wolf = { body: 'wolf', lowest: 0.5, walk: 1.7, run: 11 } as const;
 
 export const SPECIES: Readonly<Record<string, Species>> = {
@@ -74,6 +81,17 @@ export const SPECIES: Readonly<Record<string, Species>> = {
   capercaillie: { name: 'Capercaillie', body: 'grouse', size: 1, lowest: 0.7, walk: 0.7, run: 12, flies: { high: 17, shy: 42, below: 34 } },
   mossback: { name: 'Mossback', body: 'mossback', size: 3.4, lowest: 1.5, walk: 1.3, run: 1.3, room: 6, top: 13.5 },
   northernWolf: { name: 'Northern wolf', body: 'northernWolf', size: 4.6, glows: '#6fe6c0', shine: 0.4, lowest: 1.5, walk: 1.9, run: 1.9, room: 6, top: 9.5 },
+  duncoat: { ...pony, name: 'Dun pony', coat: '#b79a72', dark: '#4c3c33', pale: '#80664f', size: 0.96 },
+  chestnut: { ...pony, name: 'Chestnut pony', coat: '#7b4a34', dark: '#d9bd8c', pale: '#efdcb4', size: 1 },
+  darkPony: { ...pony, name: 'Dark pony', coat: '#54463f', dark: '#2b2527', pale: '#6e5d52', size: 1 },
+  ponyFoal: { ...pony, name: 'Pony foal', coat: '#93614a', dark: '#e2cba0', pale: '#f1e2c2', size: 0.6 },
+  redCow: { ...cattle, name: 'Long-haired cow', coat: '#b0602f', dark: '#8d4825', pale: '#ca7d42', size: 1 },
+  darkCow: { ...cattle, name: 'Dark long-haired cow', coat: '#8d4a28', dark: '#6b361f', pale: '#a96337', size: 0.96 },
+  cowCalf: { ...cattle, name: 'Long-haired calf', coat: '#cf8a4e', dark: '#b06d38', pale: '#e2a566', size: 0.6, marked: true },
+  blackcock: { ...grouse, name: 'Black grouse' },
+  greyhen: { ...grouse, name: 'Black grouse hen', marked: true },
+  squirrel: { name: 'Ground squirrel', body: 'squirrel', size: 1, lowest: 0.9, walk: 1.1, run: 7, digs: { shy: 38, below: 30 } },
+  pooka: { name: 'Pooka', body: 'pooka', size: 1, glows: '#ffb530', eyeLight: 0.42, lowest: 0.7, walk: 1.5, run: 13 },
   moonHare: { name: 'Moon hare', body: 'hare', coat: '#6f7fa3', size: 5, glows: '#4fc3e8', lowest: 1.5, walk: 3.2, run: 3.2, room: 2, top: 4.5 },
 };
 
@@ -121,6 +139,17 @@ export const HERDS = {
     herd('Foxes', 14, [['fox', 1, 2], ['foxCub', 0, 3]]),
     herd('Bears', 8, [['bear', 1, 1], ['bearCub', 0, 2]]),
   ],
+  heath: [
+    herd('Large deer herd', 22, [['buck', 1, 2], ['doe', 3, 6], ['fawn', 1, 3]]),
+    herd('Shaggy ponies', 19, [['chestnut', 1, 2], ['darkPony', 1, 2], ['duncoat', 0, 2], ['ponyFoal', 0, 2]]),
+    herd('Long-haired cattle', 17, [['redCow', 2, 4], ['darkCow', 0, 2], ['cowCalf', 0, 2]]),
+    herd('Black grouse', 15, [['blackcock', 1, 2], ['greyhen', 1, 3]], [4.5, 20]),
+    herd('Ground squirrels', 15, [['squirrel', 4, 7]], [6, 19.5]),
+    herd('Hares', 13, [['hare', 2, 4]]),
+    herd('Foxes', 7, [['fox', 1, 2], ['foxCub', 0, 3]]),
+    herd('Pooka among ponies', 1.2, [['chestnut', 1, 1], ['darkPony', 1, 2], ['duncoat', 1, 1], ['pooka', 1, 1]], [21, 4.5]),
+  ],
+  dell: [DEER, herd('Hares', 20, [['hare', 2, 4]]), herd('Foxes', 12, [['fox', 1, 2], ['foxCub', 0, 3]])],
   bog: [herd('Moose', 40, [['mooseBull', 1, 1]]), herd('Moose with calves', 35, [['mooseCow', 1, 1], ['mooseCalf', 1, 2]]), herd('Cranes', 25, [['crane', 2, 4]])],
   pool: [DEER],
   steppe: [herd('Antelopes', 1, [['antelope', 3, 6]])],

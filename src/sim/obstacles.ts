@@ -52,8 +52,9 @@ export class Obstacles {
   /** How much branches hold the balloon, as drag per second. */
   branches(b: Balloon): number {
     let basket = 0, envelope = 0;
-    this.near(b, (s, shape, d) => {
+    this.near(b, (s, shape, trunk) => {
       if (isRock(s.kind)) return;
+      const off = (shape.off ?? 0) * s.size, turn = s.turn ?? 0, d = off ? Math.hypot(b.x - s.x - off * Math.cos(turn), b.z - s.z + off * Math.sin(turn)) : trunk;
       const foot = s.y - b.y, top = foot + shape.top * s.size;
       if (top < 0) return;
       const low = foot + shape.from * s.size;

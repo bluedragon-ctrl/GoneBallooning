@@ -3,6 +3,7 @@ import type { Garden } from './landmarks';
 
 export type PlantKind =
   | 'beech' | 'copper' | 'lime' | 'cherry' | 'elder' | 'fallen' | 'fern' | 'foxglove' | 'lily'
+  | 'heather' | 'oldHeather' | 'gorse' | 'windPine' | 'rowan' | 'granite' | 'graniteStack'
   | 'spruce' | 'scots' | 'bogpine' | 'boulder' | 'blueberry' | 'cotton'
   | 'oak' | 'birch' | 'pine' | 'snowpine' | 'leafy' | 'acacia' | 'shrub' | 'dead' | 'reed' | 'tuft' | 'bloom' | 'rock';
 
@@ -16,6 +17,8 @@ export interface PlantShape {
   trunk: number;
   /** Branches narrow evenly to a point; otherwise they are round. */
   pointed?: boolean;
+  /** How far the middle of the branches lies from the trunk, towards +x of the model. */
+  off?: number;
 }
 
 export const PLANT_SHAPES: Partial<Record<PlantKind, PlantShape>> = {
@@ -37,10 +40,15 @@ export const PLANT_SHAPES: Partial<Record<PlantKind, PlantShape>> = {
   shrub: { top: 1.15, wide: 1, from: 0, trunk: 0 },
   rock: { top: 0.95, wide: 1.25, from: 0, trunk: 0 },
   boulder: { top: 1.05, wide: 1.25, from: 0, trunk: 0 },
+  granite: { top: 1.3, wide: 1.45, from: 0, trunk: 0 },
+  graniteStack: { top: 3.4, wide: 1.8, from: 0, trunk: 0 },
+  gorse: { top: 2.2, wide: 1.75, from: 0, trunk: 0 },
+  windPine: { top: 7.9, wide: 3.4, from: 2.9, trunk: 0.55, off: 2.7 },
+  rowan: { top: 7.3, wide: 2.5, from: 3.2, trunk: 0.24 },
 };
 
 /** Solid all through: the balloon can stand on them, and no rule for trees applies. */
-export const isRock = (kind: PlantKind) => kind === 'rock' || kind === 'boulder';
+export const isRock = (kind: PlantKind) => kind === 'rock' || kind === 'boulder' || kind === 'granite' || kind === 'graniteStack';
 
 /** No other tree stands this close to one of these. */
 export const ROOM: Partial<Record<PlantKind, number>> = { oak: 13, elder: 9 };
@@ -61,6 +69,10 @@ export interface PlantEntry {
   rise?: boolean;
   /** In patches of land this one grows instead. */
   instead?: PlantEntry;
+  /** One of these grows, by the patch of the biome it falls into. Only its own count matters. */
+  by?: readonly PlantEntry[];
+  /** All of them point almost the same way, as the wind has shaped them. */
+  leans?: boolean;
 }
 
 export interface Cover {
@@ -82,8 +94,18 @@ export interface Biome extends Cover {
   at: readonly [number, number] | null;
   hill: number;
   ground: readonly [string, string];
+  /** Splits the land into patches with a cover and a ground of their own. */
+  patches?: Patches;
   /** How well northern lights show from here, 0 (left out) to 1. Below about 0.45 only the strong ones do. */
   north?: number;
+}
+
+export interface Patches {
+  /** How large they are, metres. */
+  size: number;
+  /** One less than there are patches: noise above the first level gives the first patch, below the last the last one. */
+  levels: readonly number[];
+  grounds: readonly (readonly [string, string])[];
 }
 
 /** Placement attempts per chunk. */
@@ -95,6 +117,8 @@ const p = (kind: PlantKind, count: number, min: number, max: number, tints?: rea
 
 /** Small differences between trees of one kind. */
 const LEAVES = ['#ffffff', '#f4ffdc', '#e2f2d6', '#fff8dc'];
+
+const HEATHER = ['#ffffff', '#fff2fa', '#f0e8ea'];
 
 export const BIOMES: readonly Biome[] = [
   {
@@ -124,10 +148,14 @@ export const BIOMES: readonly Biome[] = [
     herds: HERDS.pine,
   },
   {
-    name: 'Heath', at: [0.33, 0.3], hill: 16, ground: ['#96708a', '#87855a'],
-    big: [p('shrub', 60, 0.8, 1.7, ['#a8688f', '#8f5a86', '#7b8450']), p('rock', 22, 0.5, 2.5), p('pine', 5, 0.6, 1)],
-    small: [p('shrub', 70, 0.35, 0.8, ['#b878a0', '#9a6190', '#8a9058']), p('tuft', 40, 0.6, 1.1, ['#b5a566'])],
-    herds: HERDS.wood,
+    name: 'Heath', at: [0.33, 0.3], hill: 16, ground: ['#956a83', '#77704c'],
+    // blooming heather, old heather and golden grass
+    patches: { size: 190, levels: [0.02, -0.3], grounds: [['#8a6581', '#7a5774'], ['#77704d', '#676242'], ['#ab9a5b', '#998d51']] },
+    big: [{ ...p('gorse', 150, 0.6, 1.25), grove: true }, p('gorse', 5, 0.6, 1.1), { ...p('granite', 45, 0.5, 2.2), rise: true }, p('granite', 9, 0.4, 1.5), { ...p('graniteStack', 5, 0.7, 1.35), rise: true }, { ...p('windPine', 6, 0.75, 1.1), rise: true, leans: true }],
+    small: [{ ...p('heather', 240, 1, 1), by: [
+      { ...p('heather', 0, 0.8, 1.5, HEATHER), company: 9 }, { ...p('oldHeather', 0, 0.7, 1.35, HEATHER), company: 7 }, { ...p('tuft', 0, 0.8, 1.6, ['#c9b568', '#b9a658', '#d6c27a']), company: 9 },
+    ] }],
+    herds: HERDS.heath,
   },
   {
     name: 'Dry steppe', at: [0.82, 0.26], hill: 7, ground: ['#d3ae58', '#c99a4d'],
@@ -225,6 +253,16 @@ export const SITES: readonly Site[] = [
     gardens: [
       { kind: 'cotton', per: 0.035, from: 0, to: 110, size: [0.7, 1.3], tints: ['#ffffff'], height: [0.12, 1.9], ragged: 30 },
       { kind: 'tuft', per: 0.06, from: 0, to: 110, size: [0.8, 1.4], tints: ['#a39a50', '#8f9148', '#b08a4c'], height: [0.08, 1.9], ragged: 20 },
+    ],
+  },
+  { // a green hollow with a dark pool, out of the wind
+    name: 'Birch dell', home: 'Heath', dark: true, share: [0.42, 0.42], inland: 1, upland: 0.4, radius: [60, 74], edge: 0.18, floor: -1.2, ripple: 0, nameFrom: 0.6,
+    ground: '#66833f',
+    cover: { big: [p('birch', 150, 0.7, 1.05), p('rowan', 42, 0.8, 1.15), p('granite', 24, 0.5, 1.3)], small: [], lowest: 0.5, herds: HERDS.dell },
+    gardens: [
+      { kind: 'reed', per: 0.4, from: 0, to: 36, size: [0.7, 1.2], tints: ['#7d9448', '#8f9a50'], height: [-0.7, 0.25], ragged: 26 },
+      { kind: 'fern', per: 0.05, from: 0, to: 58, size: [0.7, 1.4], tints: ['#ffffff'], height: [0.5, 9] },
+      { kind: 'tuft', per: 0.16, from: 0, to: 62, size: [0.8, 1.4], tints: ['#87a745', '#769c3c', '#a9bb4e'], height: [0.3, 9] },
     ],
   },
 ];

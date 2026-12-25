@@ -1,6 +1,7 @@
 import { TAU } from '../sim/math';
 import type { PlantKind } from './biomes';
 import { box, cos, DEEP, limb, ring, round, sin, thin, type Block, type Crown } from './blocks';
+import { longhouse, PADDOCK, peatCutter, runeStone, shipGraves, tor } from './heathland';
 import { sleepingGiant, staveChurch, woodcutters } from './pinewood';
 import { SCALE } from './scale';
 import { charcoal, heart, stairway, treehouses } from './wildwood';
@@ -385,6 +386,9 @@ const garden = (kind: PlantKind, size: Garden['size'], tints: readonly string[])
 const tufts = garden('tuft', [0.8, 1.4], ['#4f7a3a', '#5d8842', '#446e36']), ferns = garden('fern', [0.8, 1.5], ['#ffffff']), foxgloves = garden('foxglove', [0.8, 1.2], ['#ffffff']), berries = garden('blueberry', [0.8, 1.3], ['#ffffff']);
 
 const village = treehouses(), old = heart(), kiln = charcoal(), stairs = stairway(), camp = woodcutters(), church = staveChurch(), sleeper = sleepingGiant();
+const runes = runeStone(), graves = shipGraves(), hall = longhouse(), peat = peatCutter(), granite = tor();
+/* and of the Heath */
+const heather = garden('heather', [0.8, 1.4], ['#ffffff', '#fff2fa', '#f0e8ea']), dry = garden('tuft', [0.7, 1.3], ['#c9b568', '#b9a658', '#a3a052']);
 
 const kind = <T extends Record<string, LandmarkKind>>(kinds: T) => kinds;
 
@@ -452,6 +456,27 @@ export const LANDMARKS = kind({
   },
   sleeper: { name: 'Sleeping giant', rarity: 'legendary', home: ['Pine forest'], place: 'ground', radius: 74, level: 13, open: 0, blocks: sleeper.blocks, smoke: sleeper.smoke },
   circle: { name: 'Stone circle', rarity: 'common', home: ['Heath'], place: 'ground', radius: 23, level: 6, open: 26, blocks: circle },
+  runeStone: {
+    name: 'Rune stone', rarity: 'common', home: ['Heath'], place: 'ground', radius: 11, level: 3, open: 14, high: true, blocks: runes.blocks,
+    glow: { blocks: runes.glow, color: '#ff7a4a', lights: runes.lights, strength: 0.8 },
+    gardens: [heather(0.5, 11, 16), dry(0.25, 7.5, 12)],
+  },
+  peatCutter: {
+    name: 'Peat cutter\'s hut', rarity: 'common', home: ['Heath'], place: 'ground', radius: 18, level: 3.5, open: 25, blocks: peat.blocks, smoke: peat.smoke,
+    glow: { blocks: peat.glow, color: '#ffb45a', lights: peat.lights },
+    gardens: [heather(0.35, 21, 28, { ragged: 4 }), dry(0.12, 12, 24)],
+  },
+  shipGraves: {
+    name: 'Ship graves', rarity: 'rare', home: ['Heath'], place: 'ground', radius: 38, level: 5, open: 43, blocks: graves.blocks, ravens: [0.25, 16.8, 0.2],
+    glow: { blocks: [], color: '#7fc8ff', lights: graves.lights, strength: 0.8 },
+    gardens: [dry(0.12, 8, 44), heather(0.3, 38, 48, { ragged: 5 })],
+  },
+  longhouse: {
+    name: 'Longhouse', rarity: 'rare', home: ['Heath'], place: 'ground', radius: 26, level: 4.5, open: 33, blocks: hall.blocks, smoke: hall.smoke, pen: { ...PADDOCK, flock: ['chestnut', 'darkPony', 'duncoat', 'ponyFoal'] },
+    glow: { blocks: hall.glow, color: '#ffb45a', lights: hall.lights },
+    gardens: [heather(0.35, 29, 37, { ragged: 5 }), dry(0.07, 9, 34)],
+  },
+  tor: { name: 'Granite tor', rarity: 'rare', home: ['Heath'], place: 'ground', radius: 27, level: 9, open: 30, high: true, blocks: granite, gardens: [heather(0.3, 22, 34, { ragged: 5 })] },
   giant: { name: 'Stone giant', rarity: 'legendary', home: ['Heath'], place: 'ground', radius: 27, level: 8, open: 34, blocks: giant },
   table: { name: 'Table rock', rarity: 'common', home: ['Dry steppe'], place: 'ground', radius: 60, level: 12, open: 0, blocks: table },
   arch: { name: 'Rock arch', rarity: 'rare', home: ['Dry steppe'], place: 'ground', radius: 60, level: 12, open: 30, blocks: arch },
