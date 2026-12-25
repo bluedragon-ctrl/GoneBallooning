@@ -13,6 +13,7 @@ import { mulberry, normalizeSeed, Stream } from './random';
 import { Relief, type Air } from './relief';
 import { Rivers } from './rivers';
 import type { SaveData } from './save';
+import { snowShare } from './snow';
 import { findStart } from './start';
 import { sunAt, type Sun } from './sun';
 import { hourAt } from './time';
@@ -49,6 +50,9 @@ export class Simulation {
   private readonly sunNow: Sun = { x: 0, z: 0, power: 0 };
   private sunTime = NaN;
   private sunDark = NaN;
+  private snowNow = 0;
+  private snowX = NaN;
+  private snowZ = NaN;
 
   constructor(seed: string | number, save?: SaveData) {
     this.seed = normalizeSeed(save?.seed ?? seed);
@@ -102,6 +106,17 @@ export class Simulation {
       this.sunDark = dark;
     }
     return this.sunNow;
+  }
+
+  /** Share of what falls at the balloon that is snow, 0 to 1. The rest is rain. */
+  get snow(): number {
+    const { x, z } = this.balloon;
+    if (!(Math.hypot(x - this.snowX, z - this.snowZ) < 4)) { // also true the first time
+      this.snowNow = snowShare(this.land, x, z);
+      this.snowX = x;
+      this.snowZ = z;
+    }
+    return this.snowNow;
   }
 
   /** The part of the rising air that comes from the sun, m/s. */

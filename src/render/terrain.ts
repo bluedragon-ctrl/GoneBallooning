@@ -3,7 +3,8 @@ import { CFG } from '../config';
 import { BIOMES, FLOWER_FIELDS, SITES } from '../data/biomes';
 import type { FlowerField } from '../sim/flowers';
 import type { Land } from '../sim/land';
-import { mix, smooth } from '../sim/math';
+import { smooth } from '../sim/math';
+import { snowLineAt } from '../sim/snow';
 import type { CellRandom } from '../sim/random';
 
 const C = (c: string) => new THREE.Color(c);
@@ -94,7 +95,7 @@ export function terrain(land: Land, cells: CellRandom, cx: number, cz: number, l
     if (l.h < -0.6) c.lerp(bed, 0.7);
     c.toArray(K, i);
     mount[v] = l.mount;
-    snowLine[v] = mix(40, 112, smooth(0.12, 0.5, l.warm)) + 10 * land.noise(x / 60, z / 60);
+    snowLine[v] = snowLineAt(land, x, z, l.warm);
   }
 
   const size = (n * n * 2 + n * 8) * 9, pos = new Float32Array(size), nor = new Float32Array(size), col = new Float32Array(size);
