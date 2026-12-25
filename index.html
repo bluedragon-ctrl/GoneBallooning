@@ -10,13 +10,19 @@
 <body>
 <canvas id="view" aria-label="3D landscape seen while flying a hot air balloon"></canvas>
 <div class="hud card" id="info">
-  Above ground<div id="alt">0 m</div>
-  <p id="climb"></p><p id="speed"></p><p id="dist"></p><hr><p id="place"></p><p id="sky"></p>
+  <div id="alt">0 m</div>
+  <p id="climb"></p><p id="speed"></p><hr><p id="place"></p><p id="sky"></p>
 </div>
-<div class="hud card" id="burner" role="img" aria-label="Burner lever">
-  <kbd>W</kbd><div id="lever"><div id="fire"></div><div id="level" title="Holds this height"></div><div id="knob"></div></div><kbd>S</kbd>
+<div class="hud card" id="burner" role="img" aria-label="Burner knob">
+  <svg viewBox="-48 -48 96 82" aria-hidden="true">
+    <path class="track" d="M-26.87 26.87A38 38 0 1 1 26.87 26.87"/><path id="fire" pathLength="1" d="M-26.87 26.87A38 38 0 1 1 26.87 26.87"/>
+    <path id="level" d="M0-47V-29"/>
+    <g id="knob"><circle r="25"/><path d="M0-10V-20"/></g>
+  </svg>
 </div>
-<div class="hud card" id="wind"><h2>Wind, km/h</h2><div id="rows"><div id="me"></div></div><p id="effect"></p><p id="air"></p></div>
+<div class="hud card" id="wind"><h2>Wind</h2>
+  <div id="now"><svg id="now-arrow" viewBox="-12 -12 24 24" aria-hidden="true"><path d="M0-10 7 1H2.5V10h-5V1H-7Z" fill="currentColor"/></svg><div><b id="now-speed"></b><span id="now-heading"></span></div></div>
+  <div id="rows"><div id="me"></div></div><p id="effect"></p><p id="air"></p></div>
 <div class="hud" id="tools">
   <button id="cam" type="button" aria-label="Change the view" title="Change the view (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12Q12 0 22 12 12 24 2 12Z"/><circle cx="12" cy="12" r="3.2"/></svg></button>
   <button id="save" type="button" aria-label="Save" title="Save (Ctrl+S). The game also saves by itself."><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h12.5L20 7.5V20H4ZM8 4v5h7V4M7.5 20v-6.5h9V20"/></svg></button>
@@ -43,6 +49,35 @@
 <dialog id="settings" class="card" aria-labelledby="settings-title">
   <form method="dialog">
     <h2 id="settings-title">Settings</h2>
+    <p id="flown">This journey: <b id="dist"></b></p>
+    <details name="help">
+      <summary>Controls</summary>
+      <dl>
+        <dt><kbd>W</kbd> <kbd>S</kbd></dt><dd>Turn the burner up or down</dd>
+        <dt><kbd>Space</kbd></dt><dd>Full burner while held</dd>
+        <dt><kbd>Shift</kbd></dt><dd>Let out heat to sink</dd>
+        <dt><kbd>E</kbd></dt><dd>Drop or raise the anchor, on the ground</dd>
+        <dt>Drag, <kbd>←</kbd> <kbd>→</kbd></dt><dd>Look around</dd>
+        <dt>Wheel</dt><dd>Zoom</dd>
+        <dt><kbd>C</kbd></dt><dd>Change the view</dd>
+        <dt><kbd>H</kbd></dt><dd>Wind panel on or off</dd>
+        <dt><kbd>M</kbd></dt><dd>Sound on or off</dd>
+        <dt><kbd>Ctrl</kbd> <kbd>S</kbd></dt><dd>Save now</dd>
+      </dl>
+    </details>
+    <details name="help">
+      <summary>Flying hints</summary>
+      <ul>
+        <li>Every height has its own wind. Choose a height to choose a direction.</li>
+        <li>The blue mark on the burner knob keeps you level.</li>
+        <li>Smoke, clouds and birds show the wind at their own height.</li>
+        <li>Low down, the wind follows the valley. Narrow passes are fast.</li>
+        <li>Air rises where wind meets a slope and sinks behind it.</li>
+        <li>Sunny slopes lift you, most in the early afternoon. Large birds circle there.</li>
+        <li>Pale ribbons are fast wind. Match their height to ride along.</li>
+        <li>Close to the ground the wind is weak. Sink slowly to a clear spot to land.</li>
+      </ul>
+    </details>
     <h3>Sound</h3>
     <label class="check"><input id="set-sound" type="checkbox">Sound on <kbd>M</kbd></label>
     <label class="slide" for="set-burner">Burner and vent<output id="show-burner"></output></label><input id="set-burner" type="range">

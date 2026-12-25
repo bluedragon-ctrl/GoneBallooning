@@ -1,0 +1,41 @@
+import { CFG } from '../config';
+import type { Simulation } from '../sim/simulation';
+import type { Messages } from './messages';
+import type { SaveStore } from './saves';
+
+/** Remembered in the browser, so that a new world does not teach the same again. */
+const TOLD = 'hintsTold';
+
+interface Hint {
+  text: string;
+  /** Shown at least this long, seconds, and then until done, but never longer than most. */
+  least: number;
+  most: number;
+  done(): boolean;
+}
+
+/** Teaches the first flight, one short hint at a time. Call every frame with the seconds since the last one. */
+export function firstFlightHints({ balloon }: Simulation, messages: Pick<Messages, 'keep' | 'dismiss' | 'flashing'>, store: Pick<SaveStore, 'setting' | 'keepSetting'>): (dt: number) => void {
+  if (store.setting(TOLD) === 'on') return () => {};
+  const { lever } = balloon;
+  let { y } = balloon, used = false, shown = 0, current = -1;
+  const hints: Hint[] = [
+    { text: 'Hold W to turn the burner up, S to turn it down. The blue mark on the knob keeps you level.', least: 5, most: Infinity, done: () => used },
+    { text: 'You steer by height: every height has its own wind. Climb or sink until it blows your way.', least: 10, most: 60, done: () => Math.abs(balloon.y - y) > CFG.wind.layer },
+    { text: 'To land, sink slowly to a clear spot. Shift lets out heat, E drops the anchor. More hints are in the settings.', least: 14, most: 14, done: () => true },
+  ];
+  return (dt) => {
+    if (current >= hints.length) return;
+    used ||= balloon.power === 1 || balloon.venting || Math.abs(balloon.lever - lever) > 0.02;
+    if (messages.flashing) return; // nobody can read the hint now
+    shown += dt;
+    const hint = hints[current];
+    if (hint && (shown < hint.least || (!hint.done() && shown < hint.most))) return;
+    current++;
+    shown = 0;
+    y = balloon.y;
+    if (current < hints.length) return messages.keep(hints[current].text);
+    messages.dismiss();
+    store.keepSetting(TOLD, 'on');
+  };
+}

@@ -39,6 +39,8 @@ The balloon eases towards the wind around it (`flight.windGrip`), and rising or 
 
 ## Names in the wind panel
 
+The top of the panel shows the wind at the balloon: its speed and where it blows to. The rows below show the wind at each height. All arrows are relative to the direction of view.
+
 The bold line under the wind rows names what shapes the wind at the balloon now. Several can apply at once. The names are in `src/data/windEffects.ts`, and `src/sim/effects.ts` decides which apply.
 
 | Name | Meaning |
@@ -69,7 +71,7 @@ The bold line under the wind rows names what shapes the wind at the balloon now.
 ## Slope lift
 
 - **Rule:** air rises where wind blows up a slope and sinks, more gently, where it blows down one (`relief.lift`, `relief.sink`, at most `relief.maxLift` and `relief.maxSink`). Slopes flatter than `relief.gentle` do nothing. It fades with height above the ground and ends at `relief.liftNone`. It needs wind, not sun, so it also works at night.
-- **Seen by:** "Air rising" or "Air sinking" in the wind panel, the level mark on the burner lever, streaks and smoke.
+- **Seen by:** "Air rising" or "Air sinking" in the wind panel, the level mark on the burner knob, streaks and smoke.
 - **Use:** let the windward side carry you over a mountain, and heat early before the far side.
 - **Code:** `src/sim/relief.ts`
 
