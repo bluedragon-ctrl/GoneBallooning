@@ -206,3 +206,15 @@ export const pooka = (): Shape => {
     ],
   };
 };
+
+/** A pale horse with mane, tail and fetlocks like drifting cloud. Very rarely it leads a wild herd at dawn. */
+export function windHorse(): Shape {
+  const s = horse({ coat: '#dfe5ec', mane: '#f7fafd' }), C = ['#ffffff', '#eaf2fa', '#d3e3f2'];
+  const plume = (x: number, y: number, z: number, long: number, i: number) => tube([[x + 0.1, y, 0.05, z], [x - long * 0.3, y + 0.16, 0.14, z * 1.4], [x - long * 0.68, y + 0.08 + (i % 2) * 0.14, 0.1, z * 1.8 + 0.06], [x - long, y + 0.24 + (i % 3) * 0.1, 0.01, z * 2]], C[i % 3], 4);
+  return {
+    ...s,
+    body: [...s.body, ...Array.from({ length: 6 }, (_, i) => plume(-1.05, 1.8 - i * 0.09, (i % 3 - 1) * 0.07, 1.5 + (i % 3) * 0.35, i))],
+    neck: [...s.neck!, ...Array.from({ length: 9 }, (_, i) => { const k = i / 8; return plume(-0.22 + 0.62 * k, 0.25 + 0.95 * k, (i % 3 - 1) * 0.07, 0.75 + (i % 4) * 0.2, i); })],
+    leg: (back) => [...s.leg!(back), ...[0, 2].map((i) => tube([[0, -1.12, 0.09, (i - 1) * 0.05], [-0.22, -1.1 + i * 0.05, 0.07, (i - 1) * 0.09], [-0.45, -1.0 + i * 0.06, 0.01, (i - 1) * 0.1]], C[i], 4))],
+  };
+}

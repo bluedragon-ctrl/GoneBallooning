@@ -5,9 +5,11 @@ import { clamp, mix, smooth, turn } from '../sim/math';
 import type { Simulation } from '../sim/simulation';
 import { buildAnimal, type AnimalModel } from './animals/models';
 import { beat } from './animals/parts';
+import { VIPER_WAVE } from './animals/snakes';
 import { Crowd } from './crowd';
 import type { Frame } from './frame';
 import { glowShells } from './geometry';
+import { SerpentView } from './serpentView';
 import { airLight, crowdMaterial, crowdShine } from './stage';
 
 /** How far the head goes down to eat, how high it bounds when running, and whether it leans with the slope. */
@@ -32,6 +34,11 @@ const POSE: Record<BodyKind, { eat: number; bound: number; lean: boolean }> = {
   pooka: { eat: -1.3, bound: 0.34, lean: true },
   mossback: { eat: -0.55, bound: 0, lean: true },
   northernWolf: { eat: -0.5, bound: 0, lean: true },
+  bustard: { eat: -0.3, bound: 0, lean: false },
+  viper: { eat: 0, bound: 0, lean: true },
+  windHorse: { eat: -1.38, bound: 0.3, lean: true },
+  centaur: { eat: 0.04, bound: 0.28, lean: true }, // its neck is a whole upper body, which stays upright
+  serpent: { eat: 0, bound: 0, lean: false },
   tortoise: { eat: -0.75, bound: 0, lean: true },
   tree: { eat: 0, bound: 0, lean: false },
 };
@@ -49,12 +56,14 @@ export class AnimalView {
   private readonly shown = new Map<Animal, Shown>();
   private readonly eyes = new THREE.Vector3();
 
+  private readonly serpents: SerpentView;
   private readonly crowd: Crowd;
   /** Marks that shine, and the soft light around their animal. */
   private readonly lights: Crowd;
   private readonly halo: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
 
   constructor(scene: THREE.Scene, private readonly sim: Simulation) {
+    this.serpents = new SerpentView(scene);
     this.crowd = new Crowd(scene, crowdMaterial, true);
     this.lights = new Crowd(scene, crowdShine, false);
     this.halo = new THREE.Mesh(glowShells(16), airLight('#4fc3e8'));
@@ -67,7 +76,12 @@ export class AnimalView {
     crowd.start();
     lights.start();
     halo.visible = false;
+    this.serpents.start();
     for (const h of this.sim.wildlife.herds) for (const a of h.all) {
+      if (a.trail) {
+        this.serpents.draw(a, f);
+        continue;
+      }
       alive.add(a);
       let m = this.shown.get(a);
       if (!m) {
@@ -123,6 +137,7 @@ export class AnimalView {
     if (a.species.body === 'tree') return this.poseTree(a, m, f);
     if (a.species.flies) return this.poseGrouse(a, m, f);
     if (a.species.digs) return this.poseSquirrel(a, m, f);
+    if (m.waves) return this.poseViper(a, m, f);
     const how = POSE[a.species.body];
     const on = this.stand(a, m, f, how.lean ? 1 : 0), run = smooth(3, 8, a.speed), w = Math.min(1, a.speed), wave = Math.sin(a.stride);
     const hop = m.leap ? smooth(0.4, 1.2, a.speed) * a.species.size : run;
@@ -160,6 +175,19 @@ export class AnimalView {
     m.root.position.y = on.y + mix(a.pup, a.up, f.alpha) + POSE.squirrel.bound * hop;
     m.body.rotation.z = clamp(on.slope, -0.5, 0.5) + 0.15 * Math.sin(a.stride) * Math.min(1, a.speed / 3);
     m.shows!.rotation.y = f.calm ? 0 : 0.5 * Math.round(Math.sin(f.t * 0.6 + a.homeX) * 1.4);
+  }
+
+  /** Lies coiled in the sun, or crawls: waves run down its body as fast as it moves on, so that it seems to push itself along. */
+  private poseViper(a: Animal, m: Shown, f: Frame): void {
+    const on = this.stand(a, m, f, 1.2), crawls = a.speed > 0.12, n = m.waves!.length;
+    m.pose += (a.speed * f.gameDt) / VIPER_WAVE;
+    const now = Math.floor(m.pose * n) % n;
+    m.body.visible = !crawls;
+    m.waves!.forEach((w, i) => {
+      w.visible = crawls && i === now;
+      w.rotation.z = on.slope;
+    });
+    m.body.rotation.z = on.slope;
   }
 
   /** Walks and pecks, raises its tail while it looks about, or flies with beating wings. */

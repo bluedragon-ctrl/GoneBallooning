@@ -1,5 +1,6 @@
 export type BodyKind = 'deer' | 'crane' | 'stork' | 'horse' | 'sheep' | 'hare' | 'boar' | 'fox' | 'bear' | 'tortoise' | 'tree' | 'antlered'
-  | 'pony' | 'cattle' | 'blackGrouse' | 'squirrel' | 'pooka' | 'moose' | 'wolf' | 'grouse' | 'mossback' | 'northernWolf';
+  | 'pony' | 'cattle' | 'blackGrouse' | 'squirrel' | 'pooka' | 'moose' | 'wolf' | 'grouse' | 'mossback' | 'northernWolf'
+  | 'bustard' | 'viper' | 'windHorse' | 'centaur' | 'serpent';
 
 export interface Species {
   name: string;
@@ -30,6 +31,10 @@ export interface Species {
   digs?: { shy: number; below: number };
   /** Now and then the whole herd gallops, without being scared. */
   gallops?: boolean;
+  /** Does not flee, only steps aside when the balloon is about to touch it. */
+  bold?: boolean;
+  /** Length of a body that follows its head along the same path, metres. */
+  long?: number;
   /** Giants only: metres around them that the balloon cannot enter, and their height. They never flee. */
   room?: number;
   top?: number;
@@ -46,6 +51,7 @@ const pony = { body: 'pony', lowest: 0.7, walk: 1.3, run: 10, gallops: true } as
 const cattle = { body: 'cattle', lowest: 0.3, walk: 0.9, run: 6 } as const;
 const grouse = { body: 'blackGrouse', size: 1, lowest: 0.7, walk: 0.7, run: 12, flies: { high: 13, shy: 40, below: 32 } } as const;
 const wolf = { body: 'wolf', lowest: 0.5, walk: 1.7, run: 11 } as const;
+const centaur = { body: 'centaur', size: 1, lowest: 0.7, walk: 1.5, run: 11, gallops: true, bold: true } as const;
 
 export const SPECIES: Readonly<Record<string, Species>> = {
   fawn: { ...deer, name: 'Fawn', coat: '#cf8a4e', size: 0.57, marked: true },
@@ -92,8 +98,20 @@ export const SPECIES: Readonly<Record<string, Species>> = {
   greyhen: { ...grouse, name: 'Black grouse hen', marked: true },
   squirrel: { name: 'Ground squirrel', body: 'squirrel', size: 1, lowest: 0.9, walk: 1.1, run: 7, digs: { shy: 38, below: 30 } },
   pooka: { name: 'Pooka', body: 'pooka', size: 1, glows: '#ffb530', eyeLight: 0.42, lowest: 0.7, walk: 1.5, run: 13 },
+  bustard: { name: 'Great bustard', body: 'bustard', size: 1, lowest: 0.7, walk: 0.8, run: 13, flies: { high: 14, shy: 48, below: 36 } },
+  viper: { name: 'Steppe viper', body: 'viper', size: 1, lowest: 0.7, walk: 0.7, run: 2.6 },
+  windHorse: { ...horse, name: 'Wind horse', body: 'windHorse', size: 1.25, run: 13 },
+  centaur: { ...centaur, name: 'Centaurs' },
+  centaurArcher: { ...centaur, name: 'Centaur archer' },
+  centaurElder: { ...centaur, name: 'Old centaur', size: 1.04 },
+  centaurGuard: { ...centaur, name: 'Centaur guard' },
+  centaurYoung: { ...centaur, name: 'Young centaur', size: 0.62 },
+  serpent: { name: 'Earth serpent', body: 'serpent', size: 1, lowest: 1.5, walk: 1.1, run: 1.1, long: 55, room: 3.5, top: 7 },
   moonHare: { name: 'Moon hare', body: 'hare', coat: '#6f7fa3', size: 5, glows: '#4fc3e8', lowest: 1.5, walk: 3.2, run: 3.2, room: 2, top: 4.5 },
 };
+
+/** Golden eagles circle in rising air: the share of circling birds that are eagles, by large biome. Elsewhere none are. */
+export const EAGLES: Readonly<Record<string, number>> = { 'Dry steppe': 1, 'Meadow': 0.12, 'Wild wood': 0.12 };
 
 /** The part of the day in which something is met, in hours. May pass midnight. */
 export type Hours = readonly [from: number, to: number];
@@ -152,7 +170,17 @@ export const HERDS = {
   dell: [DEER, herd('Hares', 20, [['hare', 2, 4]]), herd('Foxes', 12, [['fox', 1, 2], ['foxCub', 0, 3]])],
   bog: [herd('Moose', 40, [['mooseBull', 1, 1]]), herd('Moose with calves', 35, [['mooseCow', 1, 1], ['mooseCalf', 1, 2]]), herd('Cranes', 25, [['crane', 2, 4]])],
   pool: [DEER],
-  steppe: [herd('Antelopes', 1, [['antelope', 3, 6]])],
+  steppe: [
+    herd('Antelopes', 30, [['antelope', 5, 10]]),
+    herd('Steppe horses', 21, [['dun', 2, 4], ['bay', 2, 3], ['grey', 0, 2], ['foal', 0, 2]]),
+    herd('Great bustards', 14, [['bustard', 2, 4]], [4.5, 20.5]),
+    herd('Vipers', 11, [['viper', 1, 2]], [7, 20]),
+    herd('Foxes', 9, [['fox', 1, 2], ['foxCub', 0, 3]]),
+    herd('Wolves', 13, [['wolf', 2, 4], ['darkWolf', 0, 1]], [18.5, 6.5]),
+    herd('Deer', 7, DEER.of),
+    herd('Wind horse among horses', 2.5, [['windHorse', 1, 1], ['dun', 2, 3], ['bay', 1, 2], ['grey', 0, 1]], [4, 8]),
+  ],
+  salt: [herd('Cranes', 50, [['crane', 3, 6]]), herd('Steppe horses', 25, [['dun', 2, 4], ['bay', 2, 3], ['grey', 0, 2], ['foal', 0, 2]]), herd('Antelopes', 25, [['antelope', 4, 8]])],
   snow: [herd('Reindeer', 1, [['reindeer', 3, 5]])],
   marsh: [herd('Cranes', 1, [['crane', 2, 4]])],
 } satisfies Record<string, readonly HerdKind[]>;
@@ -166,6 +194,10 @@ export interface GiantKind {
   clear: boolean;
   /** Rests until the balloon is this close, metres. */
   wakes: number;
+  /** Share of the map cells that hold one, if not that of CFG.animals.giants: the legendary ones are rarer still. */
+  share?: number;
+  /** Not a giant but a herd of these, which lives like other herds but shows from as far as a giant. */
+  herd?: readonly string[];
 }
 
 /** Very rare animals, seen from far away. At most one per map cell of CFG.animals.giants. */
@@ -176,4 +208,6 @@ export const GIANTS: readonly GiantKind[] = [
   { id: 'antlered', home: 'Wild wood', hours: [20.5, 4.5], clear: false, wakes: 110 },
   { id: 'mossback', home: 'Pine forest', hours: [6, 19], clear: false, wakes: 140 },
   { id: 'northernWolf', home: 'Pine forest', hours: [20.5, 4.5], clear: true, wakes: 130 },
+  { id: 'serpent', home: 'Dry steppe', hours: [6, 20], clear: false, wakes: 170, share: 0.35 },
+  { id: 'centaur', home: 'Dry steppe', hours: [5.5, 20], clear: false, wakes: 0, share: 0.35, herd: ['centaur', 'centaurArcher', 'centaurElder', 'centaurYoung', 'centaurGuard', 'centaurArcher'] },
 ];

@@ -56,6 +56,7 @@ export class Plants {
       for (const listed of cover.set[layer]) {
         if ((q -= listed.count) > 0) continue;
         const own = listed.by && cover.patches ? listed.by[patchAt(this.land.noise, cover.patches, x, z)] : listed;
+        if (!own) break;
         const e = own.instead && this.land.noise(x / 150 + 31, z / 150 + 12) > 0.25 ? own.instead : own, { clearings } = cover.set, room = ROOM[e.kind];
         const tree = big && !isRock(e.kind);
         if (e.grove && this.land.noise(x / 80 + 50, z / 80 + 9) < 0.4) break;

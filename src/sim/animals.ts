@@ -34,7 +34,17 @@ export interface Animal {
   /** Height above the ground or water, for those that fly, and one step earlier. Below 0 in a burrow. */
   up: number;
   pup: number;
+  /** Long bodies: where the head has been, newest first, one place every TRAIL metres; the body lies along it. */
+  trail?: { x: number; y: number; z: number }[];
+  /** How far the head has gone, metres. */
+  gone?: number;
 }
+
+/** Metres between the places a long body remembers. */
+export const TRAIL = 0.5;
+/** A long body winds: its head swings this far to both sides, radians, once in this many metres. */
+const SWING = 0.85, WAVE = 19;
+const swing = (gone: number) => SWING * Math.cos((gone / WAVE) * TAU);
 
 export interface Herd {
   all: Animal[];
@@ -61,6 +71,23 @@ export function pickHerd(kinds: readonly HerdKind[], hour: number, r: Rng): stri
 function newAnimal(id: string, x: number, z: number, i: number, r: Rng): Animal {
   const dir = r() * TAU;
   return { id, species: SPECIES[id], x, z, dir, px: x, pz: z, pdir: dir, turnTo: dir, state: i % 3 === 0 ? 'look' : 'graze', left: 2 + r() * 6, speed: 0, stride: r() * 6, homeX: x, homeZ: z, up: 0, pup: 0 };
+}
+
+/** Lays a long body out behind its head, as if it had come that way. */
+function layOut(a: Animal, land: Land): Animal {
+  const { long } = a.species;
+  if (!long) return a;
+  let { x, z } = a;
+  a.gone = 0;
+  a.trail = Array.from({ length: Math.ceil(long / TRAIL) + 3 }, (_, i) => {
+    if (i) {
+      const dir = a.dir + swing((0.5 - i) * TRAIL);
+      x -= Math.cos(dir) * TRAIL;
+      z += Math.sin(dir) * TRAIL;
+    }
+    return { x, y: land.ground(x, z), z };
+  });
+  return a;
 }
 
 const about = (k: GiantKind, now: Moment) => within(k.hours, now.hour) && (!k.clear || now.dark < 0.3);
@@ -160,7 +187,9 @@ export class Wildlife {
       const spot = this.giantIn(i, j, n);
       if (!spot) return this.giants.set(key, 'none');
       if (far(spot) > appear) return;
-      const herd: Herd = { all: [newAnimal(kind.id, spot.x, spot.z, 1, this.stream.rngAt(i, j, 20 + n))], giant: kind };
+      const r = this.stream.rngAt(i, j, 20 + n), herd: Herd = { giant: kind, all: kind.herd
+        ? kind.herd.map((id, k) => newAnimal(id, spot.x + Math.cos(k * 2.4) * (2 + k * 1.4), spot.z + Math.sin(k * 2.4) * (2 + k * 1.4), k, r))
+        : [layOut(newAnimal(kind.id, spot.x, spot.z, 1, r), this.land)] };
       this.herds.add(herd);
       this.giants.set(key, herd);
     });
@@ -168,11 +197,13 @@ export class Wildlife {
 
   /** Where the giant of this kind lives in a map cell, if there is one: level, open ground in its own biome. */
   giantIn(i: number, j: number, n: number): { x: number; z: number } | null {
-    const { cell: S, share } = CFG.animals.giants, r = this.stream.rngAt(i, j, 10 + n), kind = GIANTS[n], { room = 1, lowest } = SPECIES[kind.id];
-    if (r() > share) return null;
+    const { cell: S, share } = CFG.animals.giants, r = this.stream.rngAt(i, j, 10 + n), kind = GIANTS[n], { room: own = 1, lowest, long = 0 } = SPECIES[kind.id], room = kind.herd ? 10 : own;
+    if (r() > (kind.share ?? share)) return null;
     for (let t = 0; t < 16; t++) {
       const x = (i + r()) * S, z = (j + r()) * S;
-      if (this.land.nameAt(x, z) !== kind.home || this.landmarks.covers(x, z, undefined, room + 6)) continue;
+      if (this.land.nameAt(x, z) !== kind.home || this.landmarks.covers(x, z, undefined, room + 6 + long)) continue;
+      // room for all of a long body, whichever way it lies
+      if (long && Array.from({ length: 24 }, (_, k) => this.land.ground(x + Math.cos(k * 0.785) * long * (0.3 + 0.25 * (k % 3)), z + Math.sin(k * 0.785) * long * (0.3 + 0.25 * (k % 3)))).some((h) => h < lowest)) continue;
       const around = Array.from({ length: 6 }, (_, k) => this.land.ground(x + Math.cos((k / 6) * TAU) * (room + 1), z + Math.sin((k / 6) * TAU) * (room + 1)));
       if (Math.min(...around) < lowest + 1 || Math.max(...around) > 45 || Math.max(...around) - Math.min(...around) > 2.5 || !this.free(x, z, room + 1)) continue;
       return { x, z };
@@ -187,7 +218,7 @@ export class Wildlife {
         for (const a of h.all) Object.assign(a, { state: 'run', turnTo: dir + (this.motion() - 0.5) * 0.3, left: left + this.motion() });
       }
       for (const a of h.all) {
-        if (h.giant) this.stepGiant(a, h.giant, b, dt);
+        if (h.giant && !h.giant.herd) this.stepGiant(a, h.giant, b, dt);
         else if (a.species.flies && this.stepFlight(a, b, dt)) continue;
         else if (a.species.digs && this.stepBurrow(a, b, dt)) continue;
         else this.stepAnimal(a, h, b, dt);
@@ -197,7 +228,7 @@ export class Wildlife {
 
   /** Giants rest until the balloon comes near, then wander about. They let it come close, and push it gently aside. */
   private stepGiant(a: Animal, kind: GiantKind, b: Balloon, dt: number): void {
-    const { motion, land } = this, { room = 1, top = 1, walk, lowest } = a.species, dx = b.x - a.x, dz = b.z - a.z, d = Math.hypot(dx, dz);
+    const { motion, land } = this, { room = 1, top = 1, walk, lowest } = a.species, d = Math.hypot(b.x - a.x, b.z - a.z);
     if (d > kind.wakes * 1.6) a.state = 'graze';
     else if (d < kind.wakes && (a.left -= dt) < 0) {
       a.state = a.state === 'walk' ? 'look' : 'walk';
@@ -210,20 +241,39 @@ export class Wildlife {
       const shut = land.ground(x, z) < lowest || Math.abs(land.ground(x, z) - land.ground(a.x, a.z)) > 3 || Math.hypot(x - b.x, z - b.z) < 5 || this.landmarks.covers(x, z, undefined, room * 0.7) || !this.free(x, z, room * 0.6);
       if (shut) a.turnTo = a.dir + 1.2;
       a.dir = turn(a.dir, a.turnTo, Math.min(1, dt * 0.35));
-      if (!shut) {
+      if (a.trail) this.wind(a, dt); // winding on, or it could not turn away
+      else if (!shut) {
         a.x += Math.cos(a.dir) * a.speed * dt;
         a.z -= Math.sin(a.dir) * a.speed * dt;
       }
       a.stride += dt * a.speed * (1.6 / Math.sqrt(room));
     }
-    const near = room + 1.2 + 3 * clamp((land.ground(a.x, a.z) + top - b.y - 3) / 4, 0, 1); // the envelope is wider than the basket
-    if (d < near && b.y < land.ground(a.x, a.z) + top) {
-      const k = Math.min(near - d, 2.5 * dt), nx = d > 0.01 ? dx / d : 1, nz = d > 0.01 ? dz / d : 0, into = Math.min(0, b.vx * nx + b.vz * nz);
-      b.x += nx * k;
-      b.z += nz * k;
-      b.vx -= nx * into;
-      b.vz -= nz * into;
-    }
+    this.keepOff(a.x, a.z, room, top, b, dt);
+    if (a.trail && d < a.species.long! + 10) for (let i = 8; i < a.trail.length - 8; i += 4) this.keepOff(a.trail[i].x, a.trail[i].z, 1.6, 3, b, dt);
+  }
+
+  /** Moves a long body on along its winding path. */
+  private wind(a: Animal, dt: number): void {
+    const step = a.speed * dt, dir = a.dir + swing(a.gone!), before = Math.floor(a.gone! / TRAIL);
+    a.x += Math.cos(dir) * step;
+    a.z -= Math.sin(dir) * step;
+    a.gone! += step;
+    if (Math.floor(a.gone! / TRAIL) === before) return;
+    a.trail!.pop();
+    a.trail!.unshift({ x: a.x, y: this.land.ground(a.x, a.z), z: a.z });
+  }
+
+  /** Pushes the balloon gently out of a round body. */
+  private keepOff(x: number, z: number, room: number, top: number, b: Balloon, dt: number): void {
+    const dx = b.x - x, dz = b.z - z, d = Math.hypot(dx, dz);
+    if (d > room + 4.2) return;
+    const high = this.land.ground(x, z) + top, near = room + 1.2 + 3 * clamp((high - b.y - 3) / 4, 0, 1); // the envelope is wider than the basket
+    if (d >= near || b.y >= high) return;
+    const k = Math.min(near - d, 2.5 * dt), nx = d > 0.01 ? dx / d : 1, nz = d > 0.01 ? dz / d : 0, into = Math.min(0, b.vx * nx + b.vz * nz);
+    b.x += nx * k;
+    b.z += nz * k;
+    b.vx -= nx * into;
+    b.vz -= nz * into;
   }
 
   private free(x: number, z: number, room: number): boolean {
@@ -299,9 +349,10 @@ export class Wildlife {
 
   private stepAnimal(a: Animal, { pen }: Herd, b: Balloon, dt: number): void {
     const { land, motion } = this, dx = a.x - b.x, dz = a.z - b.z;
-    if (Math.hypot(dx, dz) < 16 && b.y - land.surface(a.x, a.z) < 9) {
-      if (a.state !== 'run') {
-        a.state = 'run';
+    const { bold } = a.species, flees = bold ? 'walk' : 'run';
+    if (Math.hypot(dx, dz) < (bold ? 6 : 16) && b.y - land.surface(a.x, a.z) < 9) {
+      if (a.state !== 'run' && (a.state !== flees || a.left < 0.5)) {
+        a.state = flees;
         a.turnTo = Math.atan2(-dz, dx) + (motion() - 0.5);
       }
       a.left = 2.5;

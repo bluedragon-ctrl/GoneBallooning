@@ -55,6 +55,22 @@ describe('touching', () => {
     }
     expect(b.x * w.x + b.z * w.z).toBeGreaterThan(300);
   });
+  test('it fits through the gate of the city of blue domes, and lands in its court and in that of the fortress', () => {
+    const c = Math.cos(0.7), s = Math.sin(0.7), at = (x: number, z: number) => ({ x: x * c + z * s, z: -x * s + z * c });
+    const { ground } = alone('domedCity'), from = at(0, 80), b = flying({ ...from, y: 5 }), w = { x: -s * 5, y: 0, z: -c * 5 };
+    for (let k = 0; k < 13 * 60; k++) {
+      b.heat = neutralHeat(b.y);
+      stepFlight(b, idle, w, ground, CFG.step);
+      expect(b.jolt).toBe(0);
+    }
+    expect(b.x * s + b.z * c).toBeLessThan(30); // behind the gate
+    for (const [kind, x, z] of [['domedCity', 0, 18], ['fortress', 9, 8]] as const) {
+      const down = flying({ ...at(x, z), y: 40, heat: 0.45 }), { ground: floor } = alone(kind);
+      for (let k = 0; k < 40 * 60; k++) stepFlight(down, vent, { x: 0, y: 0, z: 0 }, floor, CFG.step);
+      expect(down.landed, kind).toBe(true);
+      expect(down.y, kind).toBeLessThan(0.3);
+    }
+  });
   test('the crown of the giant tree slows the balloon and lets it through', () => {
     const { ground } = alone('giantTree'), b = flying({ x: -50, y: 78, z: 4, vx: 8 });
     let slowest = 9;

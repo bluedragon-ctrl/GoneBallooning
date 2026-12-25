@@ -11,7 +11,7 @@ A landmark is a reason to choose a wind: seen from far away, reached by height a
 |---|---|
 | The list of landmarks, all fields with comments, most models | [landmarks.ts](../../../src/data/landmarks.ts): `LandmarkKind`, `LANDMARKS` |
 | Pieces they are made of | [blocks.ts](../../../src/data/blocks.ts) |
-| Large ones made from steps, for the Wild wood, the Pine forest and the Heath | [wildwood.ts](../../../src/data/wildwood.ts), [pinewood.ts](../../../src/data/pinewood.ts), [heathland.ts](../../../src/data/heathland.ts) |
+| Large ones made from steps, for the Wild wood, the Pine forest, the Heath and the Dry steppe | [wildwood.ts](../../../src/data/wildwood.ts), [pinewood.ts](../../../src/data/pinewood.ts), [heathland.ts](../../../src/data/heathland.ts), [steppeland.ts](../../../src/data/steppeland.ts) |
 | Sizes | [scale.ts](../../../src/data/scale.ts) |
 | Placement | [sim/landmarks.ts](../../../src/sim/landmarks.ts), `CFG.landmarks` in [config.ts](../../../src/config.ts) |
 | What the balloon feels | [obstacles.ts](../../../src/sim/obstacles.ts) |
@@ -87,6 +87,7 @@ A landmark is a list of blocks and a line in `LANDMARKS`. Blocks are drawn and s
 | `sails`, `wheel`, `afloat` | move with wind or water | windmill, waterMill, boats |
 | `fire`, `glow` | shine at night; `glow` has blocks, a colour and lights | lighthouse, witchHut |
 | `smoke` | rises and shows the wind at every height | charcoal, treehouses |
+| `ribbons` | stream with the wind, hang down when it is calm | cairn |
 | `gardens` | plants around it | fairyRing, heart |
 | `pen`, `nest`, `ravens`, `butterflies` | animals that belong to it | shepherd, storkNest, abbey |
 | `chalk` | lines on the ground, needs no blocks | chalkHorse |

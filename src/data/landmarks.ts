@@ -4,6 +4,7 @@ import { box, cos, DEEP, limb, ring, round, sin, thin, type Block, type Crown } 
 import { longhouse, PADDOCK, peatCutter, runeStone, shipGraves, tor } from './heathland';
 import { sleepingGiant, staveChurch, woodcutters } from './pinewood';
 import { SCALE } from './scale';
+import { cairn, CAIRN_RIBBONS, domedCity, fortress, mound } from './steppeland';
 import { charcoal, heart, stairway, treehouses } from './wildwood';
 
 export type { Block, Crown } from './blocks';
@@ -48,6 +49,8 @@ export interface LandmarkKind {
   butterflies?: number;
   /** Where smoke rises. It bends with the wind. */
   smoke?: readonly Smoke[];
+  /** Ribbons that stream with the wind. */
+  ribbons?: readonly Ribbon[];
   /** A raven perches here, and another circles above. */
   ravens?: readonly [x: number, y: number, z: number];
   /** A stork sits here by its nest, this far above the foot, and another circles above. */
@@ -60,6 +63,8 @@ export interface LandmarkKind {
 
 /** Light in the air around something that shines, and how far it reaches. */
 export interface Light { x: number; y: number; z: number; r: number }
+/** Where a ribbon is tied, and its length. */
+export interface Ribbon { x: number; y: number; z: number; long: number }
 export interface Smoke { x: number; y: number; z: number; color: string }
 
 export type Stroke = readonly (readonly [number, number, number])[];
@@ -480,6 +485,10 @@ export const LANDMARKS = kind({
   giant: { name: 'Stone giant', rarity: 'legendary', home: ['Heath'], place: 'ground', radius: 27, level: 8, open: 34, blocks: giant },
   table: { name: 'Table rock', rarity: 'common', home: ['Dry steppe'], place: 'ground', radius: 60, level: 12, open: 0, blocks: table },
   arch: { name: 'Rock arch', rarity: 'rare', home: ['Dry steppe'], place: 'ground', radius: 60, level: 12, open: 30, blocks: arch },
+  cairn: { name: 'Stone cairn', rarity: 'common', home: ['Dry steppe'], place: 'ground', radius: 19, level: 4, open: 8, high: true, blocks: cairn(), ribbons: CAIRN_RIBBONS },
+  mound: { name: 'Burial mound', rarity: 'common', home: ['Dry steppe'], place: 'ground', radius: 40, level: 5, open: 32, blocks: mound() },
+  fortress: { name: 'Clay fortress', rarity: 'rare', home: ['Dry steppe'], place: 'ground', radius: 42, level: 5, open: 46, blocks: fortress() },
+  domedCity: { name: 'City of blue domes', rarity: 'legendary', home: ['Dry steppe'], place: 'ground', radius: 68, level: 7, open: 62, blocks: domedCity() },
   spires: { name: 'Ice spires', rarity: 'common', home: ['Snowfield'], place: 'ground', radius: 22, level: 9, open: 20, blocks: spires },
   ribs: { name: 'Giant ribs', rarity: 'legendary', home: ['Snowfield'], place: 'ground', radius: 70, level: 13, open: 24, blocks: ribs },
   chapel: { name: 'Mountain chapel', rarity: 'common', home: ['Mountains'], place: 'ground', radius: 13, level: 9, open: 15, high: true, blocks: chapel },

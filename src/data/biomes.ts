@@ -4,8 +4,9 @@ import type { Garden } from './landmarks';
 export type PlantKind =
   | 'beech' | 'copper' | 'lime' | 'cherry' | 'elder' | 'fallen' | 'fern' | 'foxglove' | 'lily'
   | 'heather' | 'oldHeather' | 'gorse' | 'windPine' | 'rowan' | 'granite' | 'graniteStack'
+  | 'featherGrass' | 'wormwood' | 'saxaul' | 'elm' | 'slab'
   | 'spruce' | 'scots' | 'bogpine' | 'boulder' | 'blueberry' | 'cotton'
-  | 'oak' | 'birch' | 'pine' | 'snowpine' | 'leafy' | 'acacia' | 'shrub' | 'dead' | 'reed' | 'tuft' | 'bloom' | 'rock';
+  | 'oak' | 'birch' | 'pine' | 'snowpine' | 'leafy' | 'shrub' | 'dead' | 'reed' | 'tuft' | 'bloom' | 'rock';
 
 /** Outline of the solid plants at size 1, as in render/plantModels.ts. Branches slow the balloon, trunks and rocks stop it. */
 export interface PlantShape {
@@ -35,7 +36,9 @@ export const PLANT_SHAPES: Partial<Record<PlantKind, PlantShape>> = {
   scots: { top: 14.8, wide: 4.8, from: 9.2, trunk: 0.48 },
   bogpine: { top: 4.3, wide: 1.55, from: 2.2, trunk: 0.16 },
   leafy: { top: 5.9, wide: 1.9, from: 2, trunk: 0.25 },
-  acacia: { top: 4.8, wide: 2.4, from: 2.9, trunk: 0.22 },
+  elm: { top: 10.4, wide: 4.3, from: 3.2, trunk: 0.6, off: 0.6 },
+  saxaul: { top: 3.1, wide: 2.1, from: 0.9, trunk: 0.2 },
+  slab: { top: 1.15, wide: 2, from: 0, trunk: 0 },
   dead: { top: 4.6, wide: 1, from: 1.8, trunk: 0.2 },
   shrub: { top: 1.15, wide: 1, from: 0, trunk: 0 },
   rock: { top: 0.95, wide: 1.25, from: 0, trunk: 0 },
@@ -48,7 +51,7 @@ export const PLANT_SHAPES: Partial<Record<PlantKind, PlantShape>> = {
 };
 
 /** Solid all through: the balloon can stand on them, and no rule for trees applies. */
-export const isRock = (kind: PlantKind) => kind === 'rock' || kind === 'boulder' || kind === 'granite' || kind === 'graniteStack';
+export const isRock = (kind: PlantKind) => kind === 'rock' || kind === 'boulder' || kind === 'granite' || kind === 'graniteStack' || kind === 'slab';
 
 /** No other tree stands this close to one of these. */
 export const ROOM: Partial<Record<PlantKind, number>> = { oak: 13, elder: 9 };
@@ -69,8 +72,8 @@ export interface PlantEntry {
   rise?: boolean;
   /** In patches of land this one grows instead. */
   instead?: PlantEntry;
-  /** One of these grows, by the patch of the biome it falls into. Only its own count matters. */
-  by?: readonly PlantEntry[];
+  /** One of these grows, by the patch of the biome it falls into, or nothing. Only its own count matters. */
+  by?: readonly (PlantEntry | null)[];
   /** All of them point almost the same way, as the wind has shaped them. */
   leans?: boolean;
 }
@@ -160,9 +163,15 @@ export const BIOMES: readonly Biome[] = [
     herds: HERDS.heath,
   },
   {
-    name: 'Dry steppe', at: [0.82, 0.26], hill: 7, ground: ['#d3ae58', '#c99a4d'],
-    big: [p('acacia', 15, 0.9, 1.7, ['#8d9a42', '#a5a048']), p('shrub', 22, 0.6, 1.3, ['#a99245', '#8f8c48']), p('rock', 9, 0.6, 2.6, ['#ffd9b8', '#f4c49c'])],
-    small: [p('tuft', 130, 0.8, 1.6, ['#e6c668', '#d9b355', '#c79c49'])],
+    // Central Asian: wide and almost bare, with a patch of plants here and there
+    name: 'Dry steppe', at: [0.82, 0.26], hill: 7, ground: ['#c7b06f', '#bca264'],
+    // feather grass, short golden grass, grey-green grass and stony ground
+    patches: { size: 330, levels: [0.42, -0.05, -0.38], grounds: [['#cfc28f', '#c5b681'], ['#c7b06f', '#bca264'], ['#aaa571', '#9f9b67'], ['#b89b72', '#ab8c65']] },
+    big: [{ ...p('saxaul', 75, 0.75, 1.2, LEAVES), grove: true }, p('elm', 0.14, 0.85, 1.1), p('slab', 1.8, 0.5, 1.7)],
+    small: [
+      { ...p('featherGrass', 165, 1, 1), by: [{ ...p('featherGrass', 0, 1.1, 2, ['#ffffff', '#f6f0e2', '#fff8e6']), company: 12, leans: true }, null, null, null] },
+      { ...p('wormwood', 45, 0.9, 1.8, ['#ffffff', '#f0f2e4']), grove: true, company: 11 }, p('tuft', 18, 0.7, 1.3, ['#d9c47c', '#c9b872', '#bdb27a']),
+    ],
     herds: HERDS.steppe,
   },
   {
@@ -266,6 +275,11 @@ export const SITES: readonly Site[] = [
       { kind: 'fern', per: 0.05, from: 0, to: 58, size: [0.7, 1.4], tints: ['#ffffff'], height: [0.5, 9] },
       { kind: 'tuft', per: 0.16, from: 0, to: 62, size: [0.8, 1.4], tints: ['#87a745', '#769c3c', '#a9bb4e'], height: [0.3, 9] },
     ],
+  },
+  { // shallow water that dries at its edges and leaves a white rim
+    name: 'Salt lake', home: 'Dry steppe', share: [0.34, 0.34], inland: 1, upland: 0.3, radius: [80, 150], edge: 0.35, floor: -0.55, ripple: 0, nameFrom: 0.5,
+    ground: '#ece6d8',
+    cover: { big: [], small: [], herds: HERDS.salt },
   },
 ];
 
