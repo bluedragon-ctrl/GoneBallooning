@@ -7,6 +7,7 @@ import type { Simulation } from '../sim/simulation';
 import { Refresh, type Frame } from './frame';
 import { glowShells, merge, part } from './geometry';
 import { blocksGeometry, chalkGeometry, LANDMARK_GEOMETRY, lightGeometry, sailGeometry, wheelGeometry } from './landmarkModels';
+import { Ribbons } from './ribbons';
 import { airLight, material } from './stage';
 
 interface Shown {
@@ -23,10 +24,14 @@ interface Shown {
   /** How bright that light is, compared with the usual. */
   strength?: number;
   chalk?: THREE.Mesh;
+  ribbons?: Ribbons;
 }
 
 /** A mill wheel turns this fast, radians per second. */
 const WHEEL = 0.45;
+
+/** Ribbons show up to this far, metres. Beyond, they are thinner than a point on the screen. */
+const RIBBONS = 1100;
 
 /** Draws landmarks as far as the land is drawn. Sails show the wind at their height. */
 export class LandmarkView {
@@ -53,7 +58,7 @@ export class LandmarkView {
     const { sim, w } = this, night = 1 - f.daylight;
     this.glowMaterial.opacity = night * 0.07;
     this.shineMaterial.color.setScalar(mix(1, 0.82, f.daylight));
-    for (const { landmark: l, group, sails, cap, flame, glow, wheel, light, strength = 1, chalk } of this.shown.values()) {
+    for (const { landmark: l, group, sails, cap, flame, glow, wheel, light, strength = 1, chalk, ribbons } of this.shown.values()) {
       const kind = landmarkKind(l.kind);
       group.position.set(l.x - f.origin.x, l.y, l.z - f.origin.z);
       if (kind.afloat && !f.calm) {
@@ -65,6 +70,14 @@ export class LandmarkView {
         const facing = Math.atan2(-w.x, -w.z) - l.turn; // the sails look into the wind
         cap.rotation.y = turn(cap.rotation.y, facing, 1 - Math.exp(-f.gameDt / 8));
         sails.rotation.z -= Math.hypot(w.x, w.z) * 0.13 * f.gameDt;
+      }
+      if (ribbons) {
+        ribbons.mesh.visible = Math.hypot(l.x - f.x, l.z - f.z) < RIBBONS;
+        if (ribbons.mesh.visible) {
+          sim.windAt(l.x, l.z, l.y + kind.ribbons![0].y, w);
+          const c = Math.cos(l.turn), s = Math.sin(l.turn);
+          ribbons.update(w.x * c - w.z * s, w.x * s + w.z * c, f.t, f.gameDt, f.calm);
+        }
       }
       if (wheel) wheel.rotation.z -= WHEEL * f.gameDt;
       if (light) {
@@ -87,6 +100,7 @@ export class LandmarkView {
     for (const [id, s] of this.shown) if (!now.has(id)) {
       this.scene.remove(s.group);
       s.chalk?.geometry.dispose();
+      s.ribbons?.dispose();
       s.light?.material.dispose();
       this.shown.delete(id);
     }
@@ -134,6 +148,7 @@ export class LandmarkView {
       out.strength = strength;
       group.add(out.light);
     }
+    if (kind.ribbons) group.add((out.ribbons = new Ribbons(kind.ribbons)).mesh);
     if (kind.chalk) {
       const { land } = this.sim, c = Math.cos(landmark.turn), s = Math.sin(landmark.turn);
       out.chalk = new THREE.Mesh(chalkGeometry(kind.chalk, (x, z) => land.ground(landmark.x + x * c + z * s, landmark.z - x * s + z * c) - landmark.y), material);

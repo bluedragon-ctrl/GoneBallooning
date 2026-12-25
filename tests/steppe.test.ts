@@ -1,9 +1,11 @@
 import * as THREE from 'three';
 import { describe, expect, test } from 'vitest';
 import { CFG } from '../src/config';
+import { landmarkKind } from '../src/data/landmarks';
 import { EAGLES, GIANTS, HERDS } from '../src/data/animals';
 import { BIOMES, isRock, SITES } from '../src/data/biomes';
 import type { Frame } from '../src/render/frame';
+import { Ribbons } from '../src/render/ribbons';
 import { SerpentView } from '../src/render/serpentView';
 import { pickHerd, TRAIL } from '../src/sim/animals';
 import { mulberry } from '../src/sim/random';
@@ -126,4 +128,17 @@ describe('legendary animals', () => {
     s.teleport(p.x + 900, p.z, 60);
     expect(here()).toBeUndefined();
   });
+});
+
+test('the ribbons of the cairn stream with the wind and hang down when it is calm', () => {
+  const ties = landmarkKind('cairn').ribbons!, r = new Ribbons(ties), at = r.mesh.geometry.attributes.position, each = at.count / ties.length;
+  /** Where the end of the first ribbon is, seen from its knot. */
+  const end = () => ({ x: at.getX(each - 1) - ties[0].x, y: at.getY(each - 1) - ties[0].y, z: at.getZ(each - 1) - ties[0].z });
+  for (let i = 0; i < 60; i++) r.update(0, 9, i / 10, 0.1);
+  expect(end().z).toBeGreaterThan(ties[0].long * 0.8);
+  expect(Math.abs(end().x)).toBeLessThan(1.5);
+  for (let i = 0; i < 100; i++) r.update(-5, 0, i / 10, 0.1);
+  expect(end().x).toBeLessThan(-ties[0].long * 0.6);
+  for (let i = 0; i < 200; i++) r.update(0, 0, i / 10, 0.1);
+  expect(end().y).toBeLessThan(-ties[0].long * 0.9);
 });
