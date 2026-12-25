@@ -1,6 +1,7 @@
 import { CFG } from '../config';
 import type { Land } from './land';
 import { clamp, mix, smooth, TAU } from './math';
+import { Recent } from './recent';
 import type { Sun } from './sun';
 
 /** Moving air. y is up. */
@@ -20,7 +21,7 @@ const CACHED = 8192;
  * and slopes send it up or down. Slopes that face the sun also warm the air, which then rises. Everything follows from the land, so it needs no randomness of its own.
  */
 export class Relief {
-  private readonly points = new Map<number, Float32Array>();
+  private readonly points = new Recent<number, Float32Array>(CACHED);
   private readonly here = new Float32Array(SIZE);
 
   constructor(private readonly land: Land) {}
@@ -72,12 +73,7 @@ export class Relief {
 
   private point(i: number, j: number): Float32Array {
     const key = i * 2 ** 26 + j; // unique far beyond any real flight
-    let p = this.points.get(key);
-    if (p) return p;
-    p = this.measure(i * CFG.relief.cell, j * CFG.relief.cell);
-    if (this.points.size >= CACHED) this.points.delete(this.points.keys().next().value!);
-    this.points.set(key, p);
-    return p;
+    return this.points.get(key) ?? this.points.set(key, this.measure(i * CFG.relief.cell, j * CFG.relief.cell));
   }
 
   private measure(x: number, z: number): Float32Array {

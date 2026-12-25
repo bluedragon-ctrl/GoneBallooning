@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { CFG } from '../config';
-import { clamp, mod } from '../sim/math';
+import { clamp, mod, TAU } from '../sim/math';
 import type { Simulation } from '../sim/simulation';
 import type { Frame } from './frame';
 
@@ -31,7 +31,7 @@ uniform sampler2D swayMap;
 uniform vec2 swayOrigin, swayGust[${LAYERS}];
 uniform float swayTime, swayPlay, swayFlex;
 float gustAt(vec2 p) { // whole numbers of waves, so the pattern repeats without a seam
-  p *= ${((Math.PI * 2) / REPEAT).toFixed(8)};
+  p *= ${(TAU / REPEAT).toFixed(8)};
   return 0.5 * sin(5. * p.x + 3. * p.y + 1.3 * sin(2. * p.y - p.x)) + 0.5 * sin(7. * p.y - 4. * p.x + sin(3. * p.x));
 }
 `;
@@ -74,10 +74,10 @@ export const swaying = (flex: number): SwayMaterial => ({
   shadow: bend(new THREE.MeshDepthMaterial(), flex, false),
 });
 
-/** Moves the gusts along. Reads the wind around the balloon, because swaying is only seen close by. */
 /** Plants lean as the wind blows at the height of a treetop; right at the ground it is calmer. */
 const CROWN = 10;
 
+/** Moves the gusts along. Reads the wind around the balloon, because swaying is only seen close by. */
 export class Sway {
   private readonly drift = vectors();
   private next = 0;

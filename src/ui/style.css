@@ -35,12 +35,14 @@ button.main{background:var(--red);color:#fff}
 #tools svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
 #msg{left:50%;transform:translateX(-50%);bottom:18px;width:max-content;max-width:min(560px,calc(100% - 400px));text-align:center;transition:opacity .6s}
 #msg.gone{opacity:0}
-#worlds{border:0;color:var(--ink);width:min(440px,calc(100% - 28px));padding:18px 22px;box-shadow:0 12px 40px #3a223066}
+dialog.card{border:0;color:var(--ink);padding:18px 22px;box-shadow:0 12px 40px #3a223066}
+dialog h2{margin:0;font-size:22px}
+dialog h3{font-size:16px}
+#worlds{width:min(440px,calc(100% - 28px))}
 #worlds::backdrop{background:#3a223055}
-#worlds h2{margin:0;font-size:22px}
 #worlds p{margin:6px 0 14px;overflow-wrap:anywhere}
 #worlds b{user-select:text}
-#worlds h3{margin:18px 0 4px;font-size:16px}
+#worlds h3{margin:18px 0 4px}
 #worlds #file-note{margin:10px 0}
 #worlds #file-note:empty{display:none}
 #others{margin-bottom:14px}
@@ -49,10 +51,9 @@ button.main{background:var(--red);color:#fff}
 #journeys span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #worlds input:not([hidden]){display:block;width:100%;font:inherit;color:inherit;background:#fff;border:2px solid #3a223033;border-radius:12px;padding:9px 12px;margin:4px 0 16px}
 #worlds .buttons{display:flex;gap:10px;flex-wrap:wrap}
-#settings{border:0;color:var(--ink);width:min(400px,calc(100% - 28px));padding:18px 22px;box-shadow:0 12px 40px #3a223066}
+#settings{width:min(400px,calc(100% - 28px))}
 #settings::backdrop{background:#3a223022}
-#settings h2{margin:0;font-size:22px}
-#settings h3{margin:16px 0 4px;font-size:16px}
+#settings h3{margin:16px 0 4px}
 #settings p{margin:2px 0 0;font-size:13px}
 #settings input{accent-color:var(--red);cursor:pointer}
 #settings input[type=range]{display:block;width:100%;height:24px;margin:0}

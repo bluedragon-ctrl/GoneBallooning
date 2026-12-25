@@ -4,7 +4,7 @@ import { landmarkKind } from '../data/landmarks';
 import type { Landmark } from '../sim/landmarks';
 import { mix, turn } from '../sim/math';
 import type { Simulation } from '../sim/simulation';
-import type { Frame } from './frame';
+import { Refresh, type Frame } from './frame';
 import { merge, part } from './geometry';
 import { LANDMARK_GEOMETRY, sailGeometry } from './landmarkModels';
 import { material } from './stage';
@@ -29,9 +29,7 @@ export class LandmarkView {
   private readonly glowGeometry = merge([0.22, 0.4, 0.6, 0.8, 1].map((r) => part(new THREE.IcosahedronGeometry(r, 2), '#ffffff', { vary: 0 })));
   private readonly glowMaterial = new THREE.MeshBasicMaterial({ color: '#ff9a3c', transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending });
   private readonly w = { x: 0, y: 0, z: 0 };
-  private wait = 0;
-  private atX = NaN;
-  private atZ = NaN;
+  private readonly look = new Refresh(3, 150);
 
   constructor(private readonly scene: THREE.Scene, private readonly sim: Simulation) {}
 
@@ -40,7 +38,7 @@ export class LandmarkView {
   }
 
   update(f: Frame): void {
-    if ((this.wait -= f.dt) < 0 || !(Math.hypot(f.x - this.atX, f.z - this.atZ) < 150)) this.refresh(f);
+    if (this.look.due(f)) this.refresh(f);
     const { sim, w } = this, night = 1 - f.daylight;
     this.glowMaterial.opacity = night * 0.07;
     for (const { landmark: l, group, sails, cap, flame, glow } of this.shown.values()) {
@@ -66,9 +64,6 @@ export class LandmarkView {
   }
 
   private refresh(f: Frame): void {
-    this.wait = 3;
-    this.atX = f.x;
-    this.atZ = f.z;
     const now = new Map(this.sim.landmarks.around(f.x, f.z, f.reach + CFG.world.chunk).map((l) => [l.id, l]));
     for (const [id, s] of this.shown) if (!now.has(id)) {
       this.scene.remove(s.group);

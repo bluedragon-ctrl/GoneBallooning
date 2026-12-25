@@ -1,3 +1,4 @@
+import { TAU } from '../sim/math';
 import { SCALE } from './scale';
 
 export type Rarity = 'common' | 'rare' | 'legendary';
@@ -82,7 +83,7 @@ const limb = (knots: readonly Knot[], sides: number, color: string, more: Extra 
     const a = knots[i];
     return round(a[0], a[2], a[1], b[1], a[3], b[3], sides, color, { lean: [b[0] - a[0], b[2] - a[2]], ...more });
   });
-const ring = <T>(n: number, make: (a: number, i: number) => T): T[] => Array.from({ length: n }, (_, i) => make((i / n) * Math.PI * 2, i));
+const ring = <T>(n: number, make: (a: number, i: number) => T): T[] => Array.from({ length: n }, (_, i) => make((i / n) * TAU, i));
 const cos = Math.cos, sin = Math.sin;
 
 const STONE = '#a89a8c', OLD = '#8f8479', DARK = '#6f645f', PLASTER = '#f4ecdc', ROOF = '#b5523c', WOOD = '#8a6248', MOSS = '#7f8f52', BONE = '#f6edd8';
@@ -163,7 +164,7 @@ const circle: Block[] = [
     return box(cos(a) * 20, sin(a) * 20, DEEP, tall, 1.3, 2.3, i % 2 ? OLD : STONE, { turn: -a, rough: 0.09, taper: [0.8, 0.82], lean: i === 6 ? [1.2, 1.2] : [0, 0] });
   }),
   ...[0.5, 2.5].map((k) => {
-    const a = (k / 9) * Math.PI * 2, r = 20 * cos(Math.PI / 9);
+    const a = (k / 9) * TAU, r = 20 * cos(Math.PI / 9);
     return box(cos(a) * r, sin(a) * r, 9.5, 11.5, 1.4, 8.6, OLD, { turn: -a, rough: 0.05 });
   }),
   box(0, 0, DEEP, 1.3, 2.8, 1.4, DARK, { rough: 0.06 }),

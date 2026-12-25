@@ -6,8 +6,7 @@ import { windEffects } from '../sim/effects';
 import { levelLever } from '../sim/flight';
 import { clamp, mod, TAU } from '../sim/math';
 import type { Simulation } from '../sim/simulation';
-
-export const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
+import { $ } from './dom';
 
 const HEADINGS = ['east', 'south-east', 'south', 'south-west', 'west', 'north-west', 'north', 'north-east'];
 const VIEW_BUTTON: Record<View, string> = { balloon: 'View from basket', basket: 'Watch the animals', animals: 'Back to balloon' };
@@ -48,13 +47,13 @@ export class Hud {
     this.burner();
     if ((this.wait -= dt) > 0) return;
     this.wait = 0.15;
-    const { sim, rig, w } = this, { land, balloon: b } = sim, speed = Math.hypot(b.vx, b.vz);
-    text('alt', Math.max(0, Math.round(b.y - land.surface(b.x, b.z))) + ' m');
+    const { sim, rig, w } = this, { land, balloon: b } = sim, speed = Math.hypot(b.vx, b.vz), ground = land.surface(b.x, b.z);
+    text('alt', Math.max(0, Math.round(b.y - ground)) + ' m');
     text('effect', windEffects(sim, b.x, b.z, b.y).map((e, i) => (i ? WIND_EFFECTS[e].toLowerCase() : WIND_EFFECTS[e])).join(', '));
     const rise = sim.windHere.y;
     text('air', Math.abs(rise) < 0.25 ? 'Air level' : `Air ${rise > 0 ? 'rising' : 'sinking'} ${Math.abs(rise).toFixed(1)} m/s`);
     const still = b.anchored ? 'Anchored' : b.floating ? 'Floating' : b.landed ? (speed < 0.5 ? 'Landed' : 'Skidding') : b.branches > 0.6 ? 'In the branches' : '';
-    text('climb', still ? still : Math.abs(b.vy) < 0.25 ? 'Level' : `${b.vy > 0 ? 'Climbing' : 'Sinking'} ${Math.abs(b.vy).toFixed(1)} m/s`);
+    text('climb', still || (Math.abs(b.vy) < 0.25 ? 'Level' : `${b.vy > 0 ? 'Climbing' : 'Sinking'} ${Math.abs(b.vy).toFixed(1)} m/s`));
     text('speed', speed < 0.5 ? 'Not moving' : `${Math.round(speed * 3.6)} km/h ${heading(b.vx, b.vz)}`);
     text('dist', (b.distance / 1000).toFixed(1) + ' km flown');
     text('place', land.nameAt(b.x, b.z));
@@ -67,7 +66,6 @@ export class Hud {
       cam.title = next + ' (C)';
     }
     const c = Math.cos(rig.yaw), s = Math.sin(rig.yaw);
-    const ground = land.surface(b.x, b.z);
     for (const r of this.rows) { // arrows are relative to the direction of view
       const y = r.layer * CFG.wind.layer;
       r.row.classList.toggle('under', y < ground - CFG.wind.layer / 2);

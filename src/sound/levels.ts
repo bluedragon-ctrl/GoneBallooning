@@ -1,5 +1,6 @@
 import { CFG } from '../config';
 import { mix, smooth } from '../sim/math';
+import { fixedChance as chance } from '../sim/random';
 
 /** What there is to hear right now. */
 export interface Scene {
@@ -33,12 +34,6 @@ export function levelsOf({ power, venting, away, speed, gust }: Scene): Levels {
     windTone: mix(180, 900, blow) * (1 + S.gusts.high * gust),
   };
 }
-
-/** The same number from 0 to 1 for the same n and k, without a pattern. */
-const chance = (n: number, k: number) => {
-  const v = Math.sin(n * 127.1 + k * 311.7) * 43758.5453;
-  return v - Math.floor(v);
-};
 
 /**
  * How gusty it sounds at second t: a slow swell between about -0.2 and 0.2, and now and then a gust of up to 1 on top.

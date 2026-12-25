@@ -1,9 +1,10 @@
 import { CFG } from '../config';
 import { landmarkKind, LANDMARKS, type Block, type LandmarkId, type LandmarkKind, type Rarity } from '../data/landmarks';
 import type { Camps } from './camps';
-import type { Land } from './land';
-import { clamp, mix, TAU } from './math';
+import { inSite, type Land } from './land';
+import { cellsWithin, clamp, mix, TAU } from './math';
 import type { Rng, Stream } from './random';
+import { Recent } from './recent';
 import type { Rivers } from './rivers';
 import type { Start } from './start';
 
@@ -91,7 +92,7 @@ export function toLocal(l: Landmark, x: number, z: number): [number, number] {
 export class Landmarks {
   /** A tall, common one in view of the starting place. */
   readonly first: Landmark | null;
-  private readonly cells = new Map<string, Landmark | null>();
+  private readonly cells = new Recent<string, Landmark | null>(CACHED);
 
   constructor(
     private readonly land: Land,
@@ -140,9 +141,7 @@ export class Landmarks {
   }
 
   private visit(layer: number, x: number, z: number, reach: number, see: (l: Landmark | null) => void): void {
-    const S = CFG.landmarks.cell[LAYERS[layer].rarity];
-    for (let i = Math.floor((x - reach) / S); i <= Math.floor((x + reach) / S); i++)
-      for (let j = Math.floor((z - reach) / S); j <= Math.floor((z + reach) / S); j++) see(this.inCell(layer, i, j));
+    for (const [i, j] of cellsWithin(x, z, reach, CFG.landmarks.cell[LAYERS[layer].rarity])) see(this.inCell(layer, i, j));
   }
 
   private inCell(n: number, i: number, j: number): Landmark | null {
@@ -160,9 +159,7 @@ export class Landmarks {
     });
     // in large cells one kind is picked first, or those of the largest biomes would win nearly always
     const found = (rarity !== 'common' && look([kinds[Math.floor(r() * kinds.length)]])) || look(kinds);
-    if (this.cells.size >= CACHED) this.cells.delete(this.cells.keys().next().value!);
-    this.cells.set(key, found);
-    return found;
+    return this.cells.set(key, found);
   }
 
   private find(id: string, kinds: readonly LandmarkId[], r: Rng, tries: number, pick: (r: Rng, t: number) => [number, number], free: (l: Landmark) => boolean): Landmark | null {
@@ -192,7 +189,7 @@ export class Landmarks {
     let low = Infinity, high = -Infinity, sum = 0, n = 0;
     for (const r of [0, k.radius / 2, k.radius]) for (let i = 0; i < (r ? 8 : 1); i++) {
       const l = land.at(x + Math.cos((i / 8) * TAU) * r, z + Math.sin((i / 8) * TAU) * r);
-      if (l.h < 2 || l.site.some((v) => v > 0.05)) return null;
+      if (l.h < 2 || inSite(l)) return null;
       low = Math.min(low, l.h);
       high = Math.max(high, l.h);
       sum += l.h;
@@ -210,7 +207,7 @@ export class Landmarks {
       for (let d = 2; d <= 75; d += 2) if (land.ground(x + Math.cos(a) * d, z - Math.sin(a) * d) >= road) return d;
       return Infinity;
     };
-    if (land.at(x, z).site.some((v) => v > 0.05)) return null;
+    if (inSite(land.at(x, z))) return null;
     let turn = 0, width = Infinity, shift = 0;
     for (let i = 0; i < 12; i++) {
       const a = (i / 12) * Math.PI, right = bank(a), left = bank(a + Math.PI);

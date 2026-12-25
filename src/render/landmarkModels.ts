@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { landmarkKind, LANDMARKS, type Block, type LandmarkId } from '../data/landmarks';
-import { mix } from '../sim/math';
+import { mix, TAU } from '../sim/math';
 import { merge, part, type Part } from './geometry';
 
 /** Always the same number from -1 to 1 for the same place in a model. */
@@ -18,7 +18,7 @@ function blockParts(b: Block, id: number): Part[] {
   const rings = Array.from({ length: layers + 1 }, (_, i) => {
     const k = i / layers, y = mix(b.y, b.top, k), inner = i > 0 && i < layers;
     return Array.from({ length: n }, (_, j) => {
-      const a = ((j + 0.5) / n) * Math.PI * 2, wide = 1 + rough * uneven(id, i, j);
+      const a = ((j + 0.5) / n) * TAU, wide = 1 + rough * uneven(id, i, j);
       const u = (b.sides ? Math.cos(a) : Math.SQRT2 * Math.cos(a)) * b.half[0] * mix(1, b.taper?.[0] ?? 1, k) * wide;
       const v = (b.sides ? Math.sin(a) : Math.SQRT2 * Math.sin(a)) * b.half[1] * mix(1, b.taper?.[1] ?? 1, k) * wide;
       return [
@@ -57,7 +57,7 @@ function blockParts(b: Block, id: number): Part[] {
   return out;
 }
 
-export function landmarkGeometry(id: LandmarkId): THREE.BufferGeometry {
+function landmarkGeometry(id: LandmarkId): THREE.BufferGeometry {
   const { blocks, crowns } = landmarkKind(id);
   return merge([
     ...blocks.flatMap(blockParts),
@@ -70,7 +70,7 @@ export const LANDMARK_GEOMETRY = Object.fromEntries((Object.keys(LANDMARKS) as L
 
 /** Four sails around the z axis, seen from the front. */
 export const sailGeometry = (length: number) => merge(Array.from({ length: 4 }, (_, i) => {
-  const a = (i / 4) * Math.PI * 2, at = (g: THREE.BufferGeometry) => g.rotateZ(a);
+  const a = (i / 4) * TAU, at = (g: THREE.BufferGeometry) => g.rotateZ(a);
   return [
     part(at(new THREE.BoxGeometry(0.4, length, 0.35).translate(0, length / 2, 0)), '#6b4334'),
     part(at(new THREE.BoxGeometry(2.5, length * 0.76, 0.12).translate(1.3, length * 0.6, 0)), '#fff6e2'),

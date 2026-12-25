@@ -115,6 +115,9 @@ export class Land {
   }
 }
 
+/** Whether a small biome, such as a lake or marsh, reaches this place. */
+export const inSite = (l: Readonly<LandSample>) => l.site.some((v) => v > 0.05);
+
 export function strongest(shares: ArrayLike<number>): number {
   let b = 0;
   for (let i = 1; i < shares.length; i++) if (shares[i] > shares[b]) b = i;

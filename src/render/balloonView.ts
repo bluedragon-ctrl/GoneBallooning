@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { clamp, mix } from '../sim/math';
+import { BASKET, ENVELOPE, PROFILE } from '../data/balloon';
+import { clamp, mix, TAU } from '../sim/math';
 import type { Simulation } from '../sim/simulation';
 import type { Frame } from './frame';
 import { loft, merge, part, type Part } from './geometry';
@@ -8,19 +9,15 @@ import { AnchorView } from './anchorView';
 import { LeafView } from './leafView';
 import { VentView } from './ventView';
 
-/** Envelope outline: radius and height. */
-const PROFILE = [[0.75, 0], [1.6, 1.2], [3, 3.1], [4.15, 5.3], [4.5, 7.2], [4.05, 9.1], [2.7, 10.6], [1.1, 11.35], [0, 11.5]];
 const SIDES = 16;
-/** Height of the envelope's top above the bottom of the basket. */
-const CROWN = 14.3;
 const RED = '#e04a33', CREAM = '#fff0d2', TEAL = '#2d7f86';
 const GLOW = 1.6;
 
 function balloonParts(): Part[] {
   const parts: Part[] = [];
   const at = (i: number, j: number) => {
-    const w = (j / SIDES) * Math.PI * 2;
-    return [Math.cos(w) * PROFILE[i][0], PROFILE[i][1] + 2.9, Math.sin(w) * PROFILE[i][0]];
+    const w = (j / SIDES) * TAU;
+    return [Math.cos(w) * PROFILE[i][0], PROFILE[i][1] + ENVELOPE.low, Math.sin(w) * PROFILE[i][0]];
   };
   for (let i = 0; i < PROFILE.length - 1; i++) for (let j = 0; j < SIDES; j++) {
     const q = new THREE.BufferGeometry(), a = at(i, j), b = at(i, j + 1), c = at(i + 1, j), d = at(i + 1, j + 1);
@@ -29,12 +26,12 @@ function balloonParts(): Part[] {
     parts.push(part(q, belt ? (j % 2 ? TEAL : CREAM) : crown ? TEAL : j % 2 ? CREAM : RED, { vary: 0.05 }));
   }
   parts.push(
-    part(new THREE.CylinderGeometry(0.85, 0.68, 1.15, 8), '#b57a44', { at: [0, 0.58, 0], vary: 0.2 }),
+    part(new THREE.CylinderGeometry(BASKET.radius, 0.68, 1.15, 8), '#b57a44', { at: [0, 0.58, 0], vary: 0.2 }),
     part(new THREE.CylinderGeometry(0.95, 0.95, 0.16, 8), '#7a4630', { at: [0, 1.2, 0] }),
     part(new THREE.CylinderGeometry(0.2, 0.26, 0.35, 6), '#5a5560', { at: [0, 2.85, 0] }),
   );
   for (let i = 0; i < 4; i++) {
-    const w = (i / 4) * Math.PI * 2 + 0.4, c = Math.cos(w), z = Math.sin(w);
+    const w = (i / 4) * TAU + 0.4, c = Math.cos(w), z = Math.sin(w);
     parts.push(
       part(loft([[c * 0.82, 1.2, 0.035, z * 0.82], [c * 0.78, 2.95, 0.035, z * 0.78]], 4), '#6b4334'),
       part(new THREE.IcosahedronGeometry(0.17, 0), '#e9c07a', { at: [c * 0.98, 0.75, z * 0.98], scale: [1, 1.4, 1] }),
@@ -92,7 +89,7 @@ export class BalloonView {
     group.rotation.set(this.leanX, 0, this.leanZ + wobble);
     this.anchor.update(f);
     this.leaves.update(f);
-    this.crown.set(0, CROWN, 0).applyEuler(group.rotation);
+    this.crown.set(0, ENVELOPE.crown, 0).applyEuler(group.rotation);
     this.vent.update(f, this.crown.set(this.crown.x + f.x, this.crown.y + f.y, this.crown.z + f.z));
     this.turning += ((b.landed || f.calm ? 0 : 1) - this.turning) * Math.min(1, f.dt * 2);
     body.rotation.y += this.turning * f.dt * 0.03;

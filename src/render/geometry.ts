@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { TAU } from '../sim/math';
 import { mulberry } from '../sim/random';
 
 /** Fixed sequence for the small colour differences of models. */
@@ -9,7 +10,7 @@ export interface Part {
   col: Float32Array;
 }
 
-type Triple = readonly [number, number, number];
+export type Triple = readonly [number, number, number];
 
 export interface PartOptions {
   at?: Triple;
@@ -78,7 +79,7 @@ export function loft(path: readonly Ring[], sides = 6): THREE.BufferGeometry {
     const t = V(b[0] - a[0], b[1] - a[1], (b[3] ?? 0) - (a[3] ?? 0)).normalize();
     const side = V(0, 0, 1).addScaledVector(t, -t.z).normalize(), up = V(0, 0, 0).crossVectors(side, t);
     return Array.from({ length: sides }, (_, j) => {
-      const w = ((j + 0.5) / sides) * Math.PI * 2;
+      const w = ((j + 0.5) / sides) * TAU;
       return V(q[0], q[1], q[3] ?? 0).addScaledVector(up, Math.cos(w) * q[2]).addScaledVector(side, Math.sin(w) * q[2] * (q[4] ?? 1));
     });
   });

@@ -17,7 +17,6 @@ export interface Stage {
   scene: THREE.Scene;
   camera: THREE.PerspectiveCamera;
   fog: THREE.Fog;
-  resize(): void;
 }
 
 /** Shared by land, plants, animals and the balloon. */
@@ -41,5 +40,5 @@ export function createStage(canvas: HTMLCanvasElement): Stage {
   };
   addEventListener('resize', resize);
   resize();
-  return { renderer, scene, camera, fog, resize };
+  return { renderer, scene, camera, fog };
 }
