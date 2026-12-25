@@ -2,10 +2,12 @@ import * as THREE from 'three';
 import { CFG } from '../config';
 import type { WeatherState } from '../data/weather';
 import { mod, smooth } from '../sim/math';
+import { groundMist, SPAN } from './groundMist';
 
 /**
  * Haze that shines towards the sun, and mist that lies on low land. The fog shader of three.js is extended here,
  * so land, plants, water and everything else get both at once, without a pass over the whole picture.
+ * In some biomes the mist lies on the ground instead of at water level, see groundMist.ts.
  */
 
 /** What the shaders read. Plain objects, because three.js would give each material its own copy of its vectors and colours. */
@@ -13,7 +15,7 @@ const air = {
   /** Towards the sun, or at night the moon. */
   sun: { x: 0, y: 1, z: 0 },
   glow: { r: 0, g: 0, b: 0 },
-  /** Colour of the mist, and last how dense it is at water level, per metre. Plain numbers would be copied too. */
+  /** Colour of the mist, and last how dense it is where it lies, per metre. Plain numbers would be copied too. */
   mist: { x: 0, y: 0, z: 0, w: 0 },
 };
 
@@ -30,19 +32,30 @@ const replaceOnce = (chunk: string, from: string, to: string) => {
 /** Returns the fog shaders of three.js with glow and mist added. Throws when an update of three.js moved the places they need. */
 export function withHaze({ fog_pars_vertex, fog_vertex, fog_pars_fragment, fog_fragment }: Record<'fog_pars_vertex' | 'fog_vertex' | 'fog_pars_fragment' | 'fog_fragment', string>) {
   return {
-    fog_pars_vertex: replaceOnce(fog_pars_vertex, 'varying float vFogDepth;', 'varying float vFogDepth;\nvarying vec3 vFogWay;'),
+    fog_pars_vertex: replaceOnce(fog_pars_vertex, 'varying float vFogDepth;', `varying float vFogDepth;
+varying vec3 vFogWay;
+varying vec2 vFogMist;
+uniform vec4 hazeMist;
+uniform sampler2D hazeGround;
+uniform vec2 hazeOrigin;`),
     // from the camera, along the axes of the world
-    fog_vertex: replaceOnce(fog_vertex, 'vFogDepth = - mvPosition.z;', 'vFogDepth = - mvPosition.z;\nvFogWay = mvPosition.xyz * mat3( viewMatrix );'),
+    fog_vertex: replaceOnce(fog_vertex, 'vFogDepth = - mvPosition.z;', `vFogDepth = - mvPosition.z;
+vFogWay = mvPosition.xyz * mat3( viewMatrix );
+vFogMist = hazeMist.w > 0. ? texture2D( hazeGround, ( cameraPosition.xz + vFogWay.xz + hazeOrigin ) / ${number(SPAN)} ).rg : vec2( 0., 1. );`),
     fog_pars_fragment: replaceOnce(fog_pars_fragment, 'varying float vFogDepth;', `varying float vFogDepth;
 varying vec3 vFogWay;
+varying vec2 vFogMist; // height where the mist lies here, and its strength
+uniform vec2 hazeEye; // the same at the camera
 uniform vec3 hazeSun, hazeGlow;
 uniform vec4 hazeMist;
 ${GLOW}
 // All the mist between the camera and here. It gets thinner with height, so a look down from above passes little of it.
+// The height where it lies is taken to change evenly along the way.
 float mistOnTheWay() {
-  float from = max( cameraPosition.y, 0. ) / ${number(CFG.mist.depth)}, to = max( cameraPosition.y + vFogWay.y, 0. ) / ${number(CFG.mist.depth)}, rise = to - from;
-  float mean = abs( rise ) < .01 ? exp( - from ) : ( exp( - from ) - exp( - to ) ) / rise;
-  return ${number(CFG.mist.most)} * ( 1. - exp( - hazeMist.w * length( vFogWay ) * mean ) );
+  float from = max( cameraPosition.y - hazeEye.x, 0. ) / ${number(CFG.mist.depth)}, to = max( cameraPosition.y + vFogWay.y - vFogMist.x, 0. ) / ${number(CFG.mist.depth)}, rise = to - from;
+  float atEye = exp( - from ), here = exp( - to ), mean = abs( rise ) < .01 ? atEye : ( atEye - here ) / rise;
+  float strength = ( hazeEye.y * atEye + vFogMist.y * here ) / max( atEye + here, 1e-6 ); // the thicker end counts more
+  return ${number(CFG.mist.most)} * ( 1. - exp( - hazeMist.w * strength * length( vFogWay ) * mean ) );
 }`),
     fog_fragment: replaceOnce(fog_fragment, 'gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, fogFactor );', `float mist = hazeMist.w > 0. ? mistOnTheWay() : 0.;
 #ifdef LIGHT_IN_AIR
@@ -58,7 +71,7 @@ float mistOnTheWay() {
 export function installHaze(): void {
   Object.assign(THREE.ShaderChunk, withHaze(THREE.ShaderChunk));
   for (const shader of Object.values(THREE.ShaderLib)) {
-    if ('fogColor' in shader.uniforms) Object.assign(shader.uniforms, { hazeSun: { value: air.sun }, hazeGlow: { value: air.glow }, hazeMist: { value: air.mist } });
+    if ('fogColor' in shader.uniforms) Object.assign(shader.uniforms, { hazeSun: { value: air.sun }, hazeGlow: { value: air.glow }, hazeMist: { value: air.mist }, hazeGround: { value: groundMist.map }, hazeOrigin: { value: groundMist.origin }, hazeEye: { value: groundMist.eye } });
   }
 }
 
