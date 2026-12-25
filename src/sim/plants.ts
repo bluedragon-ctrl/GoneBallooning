@@ -19,6 +19,10 @@ export interface Solid {
   x: number;
   z: number;
   r: number;
+  /** Height of its foot. */
+  y: number;
+  kind: PlantKind;
+  size: number;
 }
 
 const TREE_LINE = 78;
@@ -59,7 +63,7 @@ export class Plants {
     let s = this.solids.get(key);
     if (!s) {
       const S = CFG.world.chunk;
-      s = this.list(cx, cz, 'big').map((p) => ({ x: cx * S + p.lx, z: cz * S + p.lz, r: p.kind === 'rock' ? 2.2 : 1 }));
+      s = this.list(cx, cz, 'big').map((p) => ({ x: cx * S + p.lx, z: cz * S + p.lz, r: p.kind === 'rock' ? 2.2 : 1, y: p.y, kind: p.kind, size: p.size }));
       if (this.solids.size >= CACHED_CHUNKS) this.solids.delete(this.solids.keys().next().value!);
       this.solids.set(key, s);
     }

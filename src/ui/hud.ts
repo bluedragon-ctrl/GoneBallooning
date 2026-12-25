@@ -53,7 +53,8 @@ export class Hud {
     text('effect', windEffects(sim, b.x, b.z, b.y).map((e, i) => (i ? WIND_EFFECTS[e].toLowerCase() : WIND_EFFECTS[e])).join(', '));
     const rise = sim.windHere.y;
     text('air', Math.abs(rise) < 0.25 ? 'Air level' : `Air ${rise > 0 ? 'rising' : 'sinking'} ${Math.abs(rise).toFixed(1)} m/s`);
-    text('climb', b.landed ? 'Landed' : Math.abs(b.vy) < 0.25 ? 'Level' : `${b.vy > 0 ? 'Climbing' : 'Sinking'} ${Math.abs(b.vy).toFixed(1)} m/s`);
+    const still = b.anchored ? 'Anchored' : b.floating ? 'Floating' : b.landed ? (speed < 0.5 ? 'Landed' : 'Skidding') : b.branches > 0.6 ? 'In the branches' : '';
+    text('climb', still ? still : Math.abs(b.vy) < 0.25 ? 'Level' : `${b.vy > 0 ? 'Climbing' : 'Sinking'} ${Math.abs(b.vy).toFixed(1)} m/s`);
     text('speed', speed < 0.5 ? 'Not moving' : `${Math.round(speed * 3.6)} km/h ${heading(b.vx, b.vz)}`);
     text('dist', (b.distance / 1000).toFixed(1) + ' km flown');
     text('place', land.nameAt(b.x, b.z));

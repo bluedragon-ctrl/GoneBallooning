@@ -2,9 +2,11 @@ import { CFG } from '../config';
 import { FIRST_WEATHER, type WeatherId, type WeatherState } from '../data/weather';
 import { Wildlife } from './animals';
 import { Camps } from './camps';
-import { levelLever, newBalloon, stepFlight, type Balloon, type FlightInput } from './flight';
+import { levelLever, newBalloon, stepFlight, type Balloon, type FlightInput, type Ground } from './flight';
 import { Land } from './land';
+import { mix, smooth } from './math';
 import { createNoise } from './noise';
+import { Obstacles } from './obstacles';
 import { Plants } from './plants';
 import { mulberry, normalizeSeed, Stream } from './random';
 import { Relief, type Air } from './relief';
@@ -15,6 +17,9 @@ import { sunAt, type Sun } from './sun';
 import { hourAt } from './time';
 import { blendWeather, WeatherPlan, weatherStateOf } from './weather';
 import { Wind } from './wind';
+
+/** The relief's map can miss the real ground by this much at cliffs, with the calm air on top. */
+const ROUGH = 90;
 
 /** The whole game without any drawing. Always advanced by CFG.step. */
 export class Simulation {
@@ -36,6 +41,7 @@ export class Simulation {
   time = 0;
   /** Set by the debug panel; null follows the world's own weather. */
   weatherOverride: WeatherId | null = null;
+  private readonly ground: Ground;
   private readonly plan: WeatherPlan;
   private steps = 0;
   private readonly sunNow: Sun = { x: 0, z: 0, power: 0 };
@@ -50,6 +56,7 @@ export class Simulation {
     this.relief = new Relief(this.land);
     this.rivers = new Rivers(this.land, stream('wind rivers'));
     this.plants = new Plants(this.land, stream('plants'));
+    this.ground = { height: (x, z) => this.land.ground(x, z), obstacles: new Obstacles((i, j) => this.plants.solidsOf(i, j)) };
     this.wildlife = new Wildlife(this.land, this.plants, stream('herds'), mulberry(stream('animal motion').seed));
     this.plan = new WeatherPlan(stream('weather'));
 
@@ -98,14 +105,34 @@ export class Simulation {
   /** The wind at a place, bent by the land; inside a wind river, the river. strength is the weather's wind factor. */
   windAt(x: number, z: number, y: number, out: Air, strength = this.weather.wind): Air {
     this.wind.at(x, z, y, this.time, strength, out);
-    return this.rivers.shape(this.relief.shape(out, x, z, y, this.sun), x, z, y, strength);
+    this.relief.shape(out, x, z, y, this.sun);
+    const calm = this.groundCalm(x, z, y);
+    out.x *= calm;
+    out.y *= calm;
+    out.z *= calm;
+    return this.rivers.shape(out, x, z, y, strength);
+  }
+
+  /** Share of the wind that is left this close to the ground, 1 higher up. */
+  groundCalm(x: number, z: number, y: number): number {
+    const { left, top } = CFG.groundCalm;
+    if (y > this.relief.ground(x, z) + ROUGH) return 1; // the exact ground costs more to work out
+    return mix(left, 1, smooth(0, top, y - this.land.surface(x, z)));
+  }
+
+  /** Drops or raises the anchor. It only holds while the basket stands on the ground; false if it does not. */
+  toggleAnchor(): boolean {
+    const b = this.balloon;
+    if (!b.anchored && !b.landed) return false;
+    b.anchored = !b.anchored;
+    return true;
   }
 
   step(input: FlightInput): void {
     const dt = CFG.step, b = this.balloon;
     this.time += dt;
     blendWeather(this.weather, this.weatherId, dt);
-    stepFlight(b, input, this.windAt(b.x, b.z, b.y, this.windHere), this.surface, dt);
+    stepFlight(b, input, this.windAt(b.x, b.z, b.y, this.windHere), this.ground, dt);
     if (this.steps++ % 15 === 0) this.wildlife.populate(b);
     this.wildlife.step(b, dt);
   }
@@ -113,7 +140,7 @@ export class Simulation {
   /** For the debug panel. */
   teleport(x: number, z: number, above: number): void {
     const b = this.balloon;
-    Object.assign(b, { x, z, y: this.land.surface(x, z) + above, vx: 0, vy: 0, vz: 0 });
+    Object.assign(b, { x, z, y: this.land.surface(x, z) + above, vx: 0, vy: 0, vz: 0, anchored: false });
     this.levelLever();
     this.wildlife.populate(b);
   }
@@ -121,6 +148,4 @@ export class Simulation {
   private levelLever(): void {
     this.balloon.lever = levelLever(this.balloon.y);
   }
-
-  private readonly surface = (x: number, z: number) => this.land.surface(x, z);
 }

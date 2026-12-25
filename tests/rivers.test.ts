@@ -62,6 +62,8 @@ test('away from rivers nothing changes, and their edges are soft', () => {
     const x = (i % 300) * 30, z = Math.floor(i / 300) * 30, y = 60 + (i % 7) * 33;
     s.wind.at(x, z, y, 0, 1, plain);
     s.relief.shape(plain, x, z, y, s.sun);
+    const calm = s.groundCalm(x, z, y);
+    for (const k of ['x', 'y', 'z'] as const) plain[k] *= calm;
     s.windAt(x, z, y, w);
     if (s.rivers.at(x, z, y) > 0) inside++;
     else expect(w).toEqual(plain);

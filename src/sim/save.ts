@@ -9,8 +9,8 @@ import type { Simulation } from './simulation';
  * makes the same seed give a different world.
  */
 export const GENERATOR_VERSION = 1;
-/** 1: first format. 2: adds the burner lever. */
-export const SAVE_FORMAT = 2;
+/** 1: first format. 2: adds the burner lever. 3: adds the anchor. */
+export const SAVE_FORMAT = 3;
 
 export interface SaveData {
   format: number;
@@ -18,14 +18,14 @@ export interface SaveData {
   seed: string;
   time: number;
   weather: WeatherState;
-  balloon: { x: number; y: number; z: number; vx: number; vy: number; vz: number; heat: number; lever: number; distance: number; hovering: boolean };
+  balloon: { x: number; y: number; z: number; vx: number; vy: number; vz: number; heat: number; lever: number; distance: number; hovering: boolean; anchored: boolean };
 }
 
 export function toSave(sim: Simulation): SaveData {
-  const { x, y, z, vx, vy, vz, heat, lever, distance, hovering } = sim.balloon;
+  const { x, y, z, vx, vy, vz, heat, lever, distance, hovering, anchored } = sim.balloon;
   return {
     format: SAVE_FORMAT, generator: GENERATOR_VERSION, seed: sim.seed, time: sim.time, weather: { ...sim.weather },
-    balloon: { x, y, z, vx, vy, vz, heat, lever, distance, hovering },
+    balloon: { x, y, z, vx, vy, vz, heat, lever, distance, hovering, anchored },
   };
 }
 
@@ -42,13 +42,13 @@ export function parseSave(text: string): SaveData | null {
   } catch {
     return null;
   }
-  if (!numbers(d, ['format', 'generator', 'time']) || (d.format !== 1 && d.format !== SAVE_FORMAT) || d.time < 0) return null;
+  if (!numbers(d, ['format', 'generator', 'time']) || ![1, 2, SAVE_FORMAT].includes(d.format) || d.time < 0) return null;
   if (typeof d.seed !== 'string' || !(d.seed = normalizeSeed(d.seed))) return null;
   if (!numbers(d.balloon, ['x', 'y', 'z', 'vx', 'vy', 'vz', 'heat', 'distance']) || typeof d.balloon.hovering !== 'boolean') return null;
-  if (d.format === 1) {
-    d.format = SAVE_FORMAT;
-    d.balloon.lever = levelLever(d.balloon.y);
-  }
+  if (d.format === 1) d.balloon.lever = levelLever(d.balloon.y);
+  if (d.format < 3) d.balloon.anchored = false;
+  d.format = SAVE_FORMAT;
+  if (typeof d.balloon.anchored !== 'boolean') return null;
   if (!numbers(d.balloon, ['lever'])) return null;
   d.balloon.lever = clamp(d.balloon.lever, 0, 1);
   if (!numbers(d.weather, Object.keys(WEATHER.clear).filter((k) => typeof WEATHER.clear[k as keyof WeatherState] === 'number'))) return null;
