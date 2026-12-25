@@ -96,9 +96,9 @@ The bold line under the wind rows names what shapes the wind at the balloon now.
 ## Thin air
 
 - **Rule:** the burner has its full strength up to `flight.thinAir.from`, measured from water level. Above that it weakens steadily, to `flight.thinAir.left` at `flight.thinAir.high`. Around there even a full blast climbs no further. The height meant for flying ends at the top wind layer; the stretch above it is margin for rising air, and later for turbulence in storms. This is the only limit the player meets; `flight.ceiling` is a safety net far above it. Unlike all other effects it acts on the burner, not on the wind.
-- **Seen by:** the level mark on the burner knob, which moves towards full the higher the balloon is, and a message the first time.
+- **Seen by:** the level mark on the burner knob, which moves towards full the higher the balloon is, a message the first time, and frost. Ice grows slowly from the corners of the picture from `frost.from` on, and is full at `flight.thinAir.high`. It melts on the way down, and a blast of the burner melts some of it for a moment. It is thinner outside the basket, and only a sight: it changes nothing in flight.
 - **Use:** climb high for wide, fast winds and a far view, also above the clouds. Staying there takes a strong burner, and a sinking balloon is slow to catch.
-- **Code:** `burnerStrength()` in `src/sim/flight.ts`
+- **Code:** `burnerStrength()` in `src/sim/flight.ts`, `src/render/frostView.ts`
 
 ## Wind rivers
 
