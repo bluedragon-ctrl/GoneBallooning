@@ -34,10 +34,8 @@ export class Sky {
   constructor(scene: THREE.Scene, private readonly fog: THREE.Fog) {
     const { sun } = this;
     sun.castShadow = true;
-    sun.shadow.mapSize.set(4096, 4096);
     sun.shadow.bias = -0.0004;
     sun.shadow.normalBias = 0.2;
-    sun.shadow.camera.far = CFG.world.shadows;
     scene.add(this.hemi, sun, this.group);
     this.group.add(this.dome());
 
@@ -54,6 +52,16 @@ export class Sky {
     this.group.add(this.stars);
     this.sunDisc = this.disc(DISCS * 0.046, '#fff3cf');
     this.moonDisc = this.disc(DISCS * 0.028, '#e8ecff');
+  }
+
+  setShadows(size: number, reach: number): void {
+    const { shadow } = this.sun;
+    shadow.camera.far = reach;
+    if (shadow.mapSize.x === size) return;
+    shadow.mapSize.set(size, size);
+    shadow.map?.depthTexture?.dispose();
+    shadow.map?.dispose();
+    shadow.map = null; // made again at the new size
   }
 
   /** seen = how far the land can be seen in clear air. */

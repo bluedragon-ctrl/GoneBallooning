@@ -95,7 +95,7 @@ The bold line under the wind rows names what shapes the wind at the balloon now.
 - **Rule:** narrow streams of about `rivers.speed`, fixed in place by the seed. They never end or loop. Two sets cross each other at different heights (`rivers.heights`), and both rise over mountains. Neighbours in one set flow in opposite directions.
 - **Holding on:** air drifts towards the middle (`rivers.pull`), so a river keeps the balloon in sideways. Only height decides whether it stays in.
 - **Weather:** rivers feel the weather's wind factor only partly (`rivers.weather`).
-- **Seen by:** pale ribbons, gaps in the clouds, and a coloured mark at the nearest river's height in the wind panel. The panel does not say where the river is: the player finds it by its ribbons.
+- **Seen by:** pale ribbons, and gaps in the clouds. The wind panel does not mark them: the player finds a river by its ribbons.
 - **Use:** drift in at the right height, follow its rises and falls, and climb or sink to leave.
 - **Code:** `src/sim/rivers.ts`, `src/render/riverView.ts`
 

@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { CFG } from '../config';
+import { installSoftShadows } from './softShadows';
 
 /*
  * The POC was tuned on three.js r128: colours were used as they are, without colour management,
@@ -19,14 +20,18 @@ export interface Stage {
   fog: THREE.Fog;
 }
 
-/** Shared by land, plants, animals and the balloon. */
-export const material = new THREE.MeshLambertMaterial({ vertexColors: true });
+const lambert = () => new THREE.MeshLambertMaterial({ vertexColors: true });
+/**
+ * These look the same. Things drawn one by one, plants, and other things drawn many at once each need a shader of their
+ * own, and with one material for all, three.js would look the shader up again whenever they take turns.
+ */
+export const material = lambert(), plantMaterial = lambert(), crowdMaterial = lambert();
 
 export function createStage(canvas: HTMLCanvasElement): Stage {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
   renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
   renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFShadowMap;
+  installSoftShadows();
   const scene = new THREE.Scene(), fog = new THREE.Fog('#ffd9a6', 200, 1000);
   scene.fog = fog;
   const camera = new THREE.PerspectiveCamera(50, 1, 0.3, SKY_RADIUS * 1.1);

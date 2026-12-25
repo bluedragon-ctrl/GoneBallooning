@@ -125,7 +125,7 @@ async function start(): Promise<void> {
   const sim = new Simulation(opening.seed, opening.save);
   const askedDebug = new URLSearchParams(location.search).has('debug'), settings = loadSettings(store, { ...defaults(), debug: import.meta.env.DEV });
   if (askedDebug) settings.debug = true;
-  const view = new WorldView(stage, sim, matchMedia('(prefers-reduced-motion:reduce)').matches, settings.view), { rig } = view;
+  const view = new WorldView(stage, sim, matchMedia('(prefers-reduced-motion:reduce)').matches, settings.view, settings.shadows), { rig } = view;
   const hud = new Hud(sim, rig), sound = new Sound(sim, rig, settings);
   hud.showWind(settings.windPanel);
 
@@ -146,6 +146,7 @@ async function start(): Promise<void> {
     if (name === 'sound') sound.switched();
     else if (name === 'windPanel') hud.showWind(settings.windPanel);
     else if (name === 'view') view.setReach(settings.view);
+    else if (name === 'shadows') view.setShadows(settings.shadows);
     else if (name === 'debug') void showDebug();
   }, () => input.release());
   const press = keyActions(sim, rig, messages, settings, change);

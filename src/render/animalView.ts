@@ -1,32 +1,37 @@
-import * as THREE from 'three';
+import type * as THREE from 'three';
 import type { Animal } from '../sim/animals';
 import { clamp, mix, smooth, turn } from '../sim/math';
 import type { Simulation } from '../sim/simulation';
 import { buildAnimal, type AnimalModel } from './animalModels';
+import { Crowd } from './crowd';
 import type { Frame } from './frame';
+import { crowdMaterial } from './stage';
 
 /** Draws the animals of the simulation. */
 export class AnimalView {
   private readonly shown = new Map<Animal, AnimalModel & { pose: number }>();
 
-  constructor(private readonly scene: THREE.Scene, private readonly sim: Simulation) {}
+  private readonly crowd: Crowd;
+
+  constructor(scene: THREE.Scene, private readonly sim: Simulation) {
+    this.crowd = new Crowd(scene, crowdMaterial, true);
+  }
 
   update(f: Frame): void {
-    const alive = new Set<Animal>();
+    const alive = new Set<Animal>(), { crowd } = this;
+    crowd.start();
     for (const h of this.sim.wildlife.herds) for (const a of h.all) {
       alive.add(a);
       let m = this.shown.get(a);
       if (!m) {
         m = { ...buildAnimal(a.id, a.species), pose: 0 };
         this.shown.set(a, m);
-        this.scene.add(m.root);
       }
       this.pose(a, m, f);
+      crowd.add(m.root);
     }
-    for (const [a, m] of this.shown) if (!alive.has(a)) {
-      this.scene.remove(m.root); // geometry is shared per species
-      this.shown.delete(a);
-    }
+    crowd.finish();
+    for (const a of this.shown.keys()) if (!alive.has(a)) this.shown.delete(a); // geometry is shared per species
   }
 
   private pose(a: Animal, m: AnimalModel & { pose: number }, f: Frame): void {

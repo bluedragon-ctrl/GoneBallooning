@@ -11,8 +11,28 @@ const siteGround = SITES.map((s) => (s.ground ? C(s.ground) : null));
 const sand = C('#e6c98c'), rock = C('#98867f'), snow = C('#f6f4f0'), bed = C('#587a6c');
 const c = new THREE.Color(), t = new THREE.Color();
 
+/** Triangles of a piece of ground, three numbers for each corner. */
+export interface Ground {
+  position: Float32Array;
+  normal: Float32Array;
+  color: Float32Array;
+}
+
+export interface Terrain extends Ground {
+  /** Its lowest place. */
+  low: number;
+}
+
+export function terrainGeometry({ position, normal, color }: Ground): THREE.BufferGeometry {
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.BufferAttribute(position, 3));
+  geometry.setAttribute('normal', new THREE.BufferAttribute(normal, 3));
+  geometry.setAttribute('color', new THREE.BufferAttribute(color, 3));
+  return geometry;
+}
+
 /** Terrain of one chunk, in chunk coordinates. lod 0 is the finest. */
-export function terrain(land: Land, cells: CellRandom, cx: number, cz: number, lod: number): { geometry: THREE.BufferGeometry; low: number } {
+export function terrain(land: Land, cells: CellRandom, cx: number, cz: number, lod: number): Terrain {
   const S = CFG.world.chunk, GRID = CFG.world.grid;
   const step = 1 << lod, n = GRID / step, u = S / GRID, N = n + 1;
   const P = new Float32Array(N * N * 3), K = new Float32Array(N * N * 3), mount = new Float32Array(N * N), snowLine = new Float32Array(N * N);
@@ -87,9 +107,5 @@ export function terrain(land: Land, cells: CellRandom, cx: number, cz: number, l
     wall(a * N, (a + 1) * N);
     wall((a + 1) * N + n, a * N + n);
   }
-  const geometry = new THREE.BufferGeometry();
-  geometry.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-  geometry.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
-  geometry.setAttribute('color', new THREE.BufferAttribute(col, 3));
-  return { geometry, low };
+  return { position: pos, normal: nor, color: col, low };
 }

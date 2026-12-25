@@ -16,7 +16,7 @@
 <div class="hud card" id="burner" role="img" aria-label="Burner lever">
   <kbd>W</kbd><div id="lever"><div id="fire"></div><div id="level" title="Holds this height"></div><div id="knob"></div></div><kbd>S</kbd>
 </div>
-<div class="hud card" id="wind"><h2>Wind, km/h</h2><div id="rows"><div id="river"></div><div id="me"></div></div><p id="effect"></p><p id="air"></p></div>
+<div class="hud card" id="wind"><h2>Wind, km/h</h2><div id="rows"><div id="me"></div></div><p id="effect"></p><p id="air"></p></div>
 <div class="hud" id="tools">
   <button id="cam" type="button" aria-label="Change the view" title="Change the view (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12Q12 0 22 12 12 24 2 12Z"/><circle cx="12" cy="12" r="3.2"/></svg></button>
   <button id="save" type="button" aria-label="Save" title="Save (Ctrl+S). The game also saves by itself."><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h12.5L20 7.5V20H4ZM8 4v5h7V4M7.5 20v-6.5h9V20"/></svg></button>
@@ -49,7 +49,8 @@
     <label class="slide" for="set-wind">Wind<output id="show-wind"></output></label><input id="set-wind" type="range">
     <h3>Picture</h3>
     <label class="slide" for="set-view">How far you see on a clear day<output id="show-view"></output></label><input id="set-view" type="range" aria-describedby="view-note">
-    <p id="view-note">A shorter distance makes the game run faster on slow computers.</p>
+    <label class="slide" for="set-shadows">Shadows<select id="set-shadows" aria-describedby="view-note"><option value="low">Low</option><option value="medium">Medium</option><option value="high">High, soft</option></select></label>
+    <p id="view-note">A shorter distance and lower shadows make the game run faster on slow computers.</p>
     <h3>Panels</h3>
     <label class="check"><input id="set-windPanel" type="checkbox">Wind panel <kbd>H</kbd></label>
     <label class="check"><input id="set-debug" type="checkbox">Debug panel, for testing</label>

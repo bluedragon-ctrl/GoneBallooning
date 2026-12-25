@@ -9,6 +9,8 @@ import type { Sky } from './sky';
 /** Clouds fill a square this far to each side, with 16 of them per square km. A shorter view keeps fewer, equally dense. */
 const MOST = CFG.world.view, CLOUDS = Math.round((MOST / 500) ** 2 * 16), SHAPES = 8;
 const DROPS = 1700, BOX_W = 90, BOX_H = 60;
+/** The wind at a cloud is worked out again after this many frames, a few clouds at a time. */
+const FRESH = 8;
 const between = (a: number, b: number) => a + modelRandom() * (b - a);
 
 interface Cloud {
@@ -20,6 +22,12 @@ interface Cloud {
   shown: number;
   /** Appears once the cloud cover is above this. */
   at: number;
+  /** Wind at its place, and how much of it wind rivers leave. */
+  wx: number;
+  wz: number;
+  whole: number;
+  /** Just put somewhere else, so its wind is unknown. */
+  moved: boolean;
 }
 
 /** Clouds, each drifting with the wind at its own height and trailing a tail, and rain or snow around the camera. */
@@ -33,6 +41,7 @@ export class WeatherView {
   private readonly pos = new Float32Array(DROPS * 6);
   private readonly drops: THREE.LineSegments<THREE.BufferGeometry, THREE.LineBasicMaterial>;
   private reach = MOST;
+  private frames = 0;
   private readonly fallen = { x: 0, y: 0, z: 0 };
   private readonly w = { x: 0, y: 0, z: 0 };
   private readonly white = new THREE.Color('#ffffff');
@@ -50,7 +59,7 @@ export class WeatherView {
     }
     for (let i = 0; i < CLOUDS; i++) {
       const at = (i + 0.5) / CLOUDS;
-      this.clouds.push({ mesh: this.shapes[i % SHAPES], x: sim.balloon.x + between(-MOST, MOST), z: sim.balloon.z + between(-MOST, MOST), y: between(190, 330), size: between(1.5, 4.2), shown: at < sim.weather.cover ? 1 : 0, at });
+      this.clouds.push({ mesh: this.shapes[i % SHAPES], x: sim.balloon.x + between(-MOST, MOST), z: sim.balloon.z + between(-MOST, MOST), y: between(190, 330), size: between(1.5, 4.2), shown: at < sim.weather.cover ? 1 : 0, at, wx: 0, wz: 0, whole: 1, moved: true });
     }
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(this.pos, 3));
@@ -64,35 +73,45 @@ export class WeatherView {
     this.cloudMaterial.opacity = airOpacity(f.daylight);
     this.cloudMaterial.emissive.copy(sky.tone.horizon).multiplyScalar(0.36 * (1 - dark * 0.3));
     for (const m of this.shapes) m.count = 0;
+    this.frames++;
     const R = f.reach, share = (R / MOST) ** 2;
     if (R !== this.reach) {
       this.reach = R;
       for (const c of this.clouds) {
         c.x = f.x + between(-R, R);
         c.z = f.z + between(-R, R);
+        c.moved = true;
       }
     }
     for (let i = 0; i < CLOUDS; i++) {
       if (Math.floor(i * share) === Math.floor((i + 1) * share)) continue; // evenly among those of light and of full cover
       const c = this.clouds[i];
-      sim.windAt(c.x, c.z, c.y, w);
-      c.x += w.x * f.gameDt;
-      c.z += w.z * f.gameDt;
+      if (c.moved || (this.frames + i) % FRESH === 0) {
+        sim.windAt(c.x, c.z, c.y, w);
+        c.wx = w.x;
+        c.wz = w.z;
+        c.whole = 1 - smooth(0, 0.4, sim.rivers.at(c.x, c.z, c.y));
+        c.moved = false;
+      }
+      c.x += c.wx * f.gameDt;
+      c.z += c.wz * f.gameDt;
       // clouds that leave the square come back on the other side, at a new spot so they never bunch up
       if (Math.abs(c.x - f.x) > R) {
         c.x = f.x + mod(c.x - f.x + R, 2 * R) - R;
         c.z = f.z + between(-R, R);
+        c.moved = true;
       }
       if (Math.abs(c.z - f.z) > R) {
         c.z = f.z + mod(c.z - f.z + R, 2 * R) - R;
         c.x = f.x + between(-R, R);
+        c.moved = true;
       }
       const rx = c.x - f.x, rz = c.z - f.z;
       c.shown += ((c.at < cover ? 1 : 0) - c.shown) * Math.min(1, f.gameDt * 0.4);
       // wind rivers tear clouds apart, so the way along them stays clear
-      const s = c.size * c.shown * (1 - smooth(0, 0.4, sim.rivers.at(c.x, c.z, c.y))) * (1 - smooth(0.82 * R, R, Math.hypot(rx, rz)));
+      const s = c.size * c.shown * c.whole * (1 - smooth(0.82 * R, R, Math.hypot(rx, rz)));
       if (s < 0.05) continue;
-      c.mesh.setMatrixAt(c.mesh.count++, place.makeRotationY(-Math.atan2(w.z, w.x)).scale(this.size.setScalar(s)).setPosition(f.x + rx - f.origin.x, c.y, f.z + rz - f.origin.z));
+      c.mesh.setMatrixAt(c.mesh.count++, place.makeRotationY(-Math.atan2(c.wz, c.wx)).scale(this.size.setScalar(s)).setPosition(f.x + rx - f.origin.x, c.y, f.z + rz - f.origin.z));
     }
     for (const m of this.shapes) m.instanceMatrix.needsUpdate = true;
     this.fall(f, eye, camera, sky);

@@ -20,7 +20,7 @@ Play: https://bluedragon-ctrl.github.io/GoneBallooning/ (published from `main`)
 
 The buttons at the bottom left change the view, save, open the worlds and open the settings.
 
-**Settings** (the cog) holds the loudness of burner and wind, the wind and debug panels, and how far you see. A shorter distance runs faster on slow computers. The browser remembers it all.
+**Settings** (the cog) holds the loudness of burner and wind, the wind and debug panels, how far you see, and shadows in three steps. A shorter distance and lower shadows run faster on slow computers. The browser remembers it all.
 
 The **Worlds** button (the globe) shows the seed and opens other worlds. The seed is also in the address, so sharing the link shares the world, never your journey.
 
