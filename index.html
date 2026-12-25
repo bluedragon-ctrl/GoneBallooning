@@ -20,6 +20,13 @@
     <g id="knob"><circle r="25"/><path d="M0-10V-20"/></g>
   </svg>
 </div>
+<div class="hud card" id="compass" role="img" aria-label="Compass">
+  <svg viewBox="-48 -48 96 96" aria-hidden="true">
+    <circle class="track" r="42"/><path d="M0-48V-38"/>
+    <g id="points"><text class="north">N</text><text>E</text><text>S</text><text>W</text></g>
+    <path id="drift" d="M0-19 11 0H4V17h-8V0H-11Z"/>
+  </svg>
+</div>
 <div class="hud card" id="wind"><h2>Wind</h2>
   <div id="now"><svg id="now-arrow" viewBox="-12 -12 24 24" aria-hidden="true"><path d="M0-10 7 1H2.5V10h-5V1H-7Z" fill="currentColor"/></svg><div><b id="now-speed"></b><span id="now-heading"></span></div></div>
   <div id="rows"><div id="me"></div></div><p id="effect"></p><p id="air"></p></div>
@@ -69,6 +76,7 @@
       <summary>Flying hints</summary>
       <ul>
         <li>Every height has its own wind. Choose a height to choose a direction.</li>
+        <li>The top of the compass is where you look. Its arrow shows where the balloon drifts.</li>
         <li>The blue mark on the burner knob keeps you level.</li>
         <li>Smoke, clouds and birds show the wind at their own height.</li>
         <li>Low down, the wind follows the valley. Narrow passes are fast.</li>
