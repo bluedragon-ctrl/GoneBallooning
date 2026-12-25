@@ -1,57 +1,23 @@
 import { TAU } from '../sim/math';
 import type { PlantKind } from './biomes';
+import { box, cos, DEEP, limb, ring, round, sin, type Block, type Crown } from './blocks';
 import { SCALE } from './scale';
+import { charcoal, heart, stairway, treehouses } from './wildwood';
+
+export type { Block, Crown } from './blocks';
 
 export type Rarity = 'common' | 'rare' | 'legendary';
-
-/**
- * A piece of a landmark: an upright prism that may narrow and lean. Drawn by render/landmarkModels.ts and solid for the
- * balloon in sim/obstacles.ts, so both always agree. Lengths in metres; y counts from the landmark's foot.
- */
-export interface Block {
-  x: number;
-  z: number;
-  y: number;
-  top: number;
-  /** Half its length along x and z at the foot. For round ones the first is the radius. */
-  half: readonly [number, number];
-  color: string;
-  /** Size of the top compared with the foot, along x and z. */
-  taper?: readonly [number, number];
-  /** How far the top is moved sideways from the foot. */
-  lean?: readonly [number, number];
-  turn?: number;
-  /** Number of sides of a round one; left out for a box. */
-  sides?: number;
-  /** How uneven its corners are drawn, as a share of its size. */
-  rough?: number;
-  /** Colours of layers one above another, instead of one colour. */
-  bands?: readonly string[];
-  /** Too thin or light to stop the balloon. */
-  thin?: boolean;
-}
-
-/** A cloud of leaves: slows the balloon but lets it through. */
-export interface Crown {
-  x: number;
-  y: number;
-  z: number;
-  /** Radius sideways and up. */
-  wide: number;
-  tall: number;
-  color: string;
-}
 
 export interface LandmarkKind {
   name: string;
   rarity: Rarity;
   /** Where it stands: names from Land.nameAt(). */
   home: readonly string[];
-  /** On dry ground, on open water, across a river with the river along its z axis, or on a bank with the river in front (+z). */
-  place: 'ground' | 'water' | 'across' | 'bank';
+  /** On dry ground, on open water, across a river with the river along its z axis, on a bank with the river in front (+z), or around a forest pool, with its foot at the water. */
+  place: 'ground' | 'water' | 'across' | 'bank' | 'pool';
   /** Room it needs around its middle. */
   radius: number;
-  /** Greatest difference in height of the ground inside that room. */
+  /** Greatest difference in height of the ground inside that room; around a pool, the greatest height of its shore. */
   level: number;
   /** Prefers high places. */
   high?: boolean;
@@ -74,12 +40,12 @@ export interface LandmarkKind {
   /** A wheel that turns in the water around an axle along z. */
   wheel?: { x: number; y: number; z: number; radius: number };
   /** Parts that shine at night, with light around them in this colour. */
-  glow?: { blocks: readonly Block[]; color: string; y: number; radius: number };
+  glow?: { blocks: readonly Block[]; color: string; lights: readonly Light[]; strength?: number };
   /** Strokes drawn on the ground: points with x, metres up the slope, and half width. */
   chalk?: readonly Stroke[];
   butterflies?: number;
-  /** Smoke rises here and bends with the wind. */
-  smoke?: { x: number; y: number; z: number; color: string };
+  /** Where smoke rises. It bends with the wind. */
+  smoke?: readonly Smoke[];
   /** A raven perches here, and another circles above. */
   ravens?: readonly [x: number, y: number, z: number];
   /** A stork sits here by its nest, this far above the foot, and another circles above. */
@@ -89,6 +55,10 @@ export interface LandmarkKind {
   /** Plants around its middle. */
   gardens?: readonly Garden[];
 }
+
+/** Light in the air around something that shines, and how far it reaches. */
+export interface Light { x: number; y: number; z: number; r: number }
+export interface Smoke { x: number; y: number; z: number; color: string }
 
 export type Stroke = readonly (readonly [number, number, number])[];
 
@@ -105,24 +75,6 @@ export interface Garden {
   /** Only where the ground lies between these heights. Below 0 is water. */
   height?: readonly [number, number];
 }
-
-/** Feet reach this far down, so that no gap shows on a slope. */
-const DEEP = -9;
-type Extra = Partial<Block>;
-type Knot = readonly [x: number, y: number, z: number, radius: number];
-
-const round = (x: number, z: number, y: number, top: number, r: number, upper: number, sides: number, color: string, more: Extra = {}): Block =>
-  ({ x, z, y, top, half: [r, r], taper: [upper / r, upper / r], sides, color, ...more });
-const box = (x: number, z: number, y: number, top: number, hx: number, hz: number, color: string, more: Extra = {}): Block =>
-  ({ x, z, y, top, half: [hx, hz], color, ...more });
-/** Round pieces through knots, each higher than the one before. */
-const limb = (knots: readonly Knot[], sides: number, color: string, more: Extra = {}): Block[] =>
-  knots.slice(1).map((b, i) => {
-    const a = knots[i];
-    return round(a[0], a[2], a[1], b[1], a[3], b[3], sides, color, { lean: [b[0] - a[0], b[2] - a[2]], ...more });
-  });
-const ring = <T>(n: number, make: (a: number, i: number) => T): T[] => Array.from({ length: n }, (_, i) => make((i / n) * TAU, i));
-const cos = Math.cos, sin = Math.sin;
 
 const STONE = '#a89a8c', OLD = '#8f8479', DARK = '#6f645f', PLASTER = '#f4ecdc', ROOF = '#b5523c', WOOD = '#8a6248', MOSS = '#7f8f52', BONE = '#f6edd8';
 
@@ -409,6 +361,8 @@ const witchHut: Block[] = [
   ...([[8.6, 7.6, 1.2], [9.3, 8.4, 0.8], [-8.4, 5.2, 1.3], [-9, 6.3, 0.9], [2.3, 5.4, 0.8]] as const).flatMap(([x, z, k]) => [round(x, z, -0.5, 0.45 * k, 0.11 * k, 0.08 * k, 5, '#f3e9d6', thin), round(x, z, 0.4 * k, 0.68 * k, 0.33 * k, 0.03, 7, CAP, thin)]),
 ];
 
+const village = treehouses(), old = heart(), kiln = charcoal(), stairs = stairway();
+
 const kind = <T extends Record<string, LandmarkKind>>(kinds: T) => kinds;
 
 /**
@@ -422,7 +376,7 @@ export const LANDMARKS = kind({
   storkNest: { name: 'Stork nest', rarity: 'common', home: ['Meadow'], place: 'ground', radius: 7, level: 2.5, open: 10, blocks: storkNest, nest: NEST + 0.72 },
   chalkHorse: { name: 'Chalk horse', rarity: 'rare', home: ['Meadow'], place: 'ground', radius: 48, level: 40, slope: 5, open: 54, blocks: [], chalk: chalkHorse },
   fairyRing: {
-    name: 'Fairy ring', rarity: 'rare', home: ['Meadow'], place: 'ground', radius: 20, level: 4, open: 22, blocks: fairies.blocks, glow: { blocks: fairies.glow, color: '#5fe0a8', y: 3, radius: 20 },
+    name: 'Fairy ring', rarity: 'rare', home: ['Meadow'], place: 'ground', radius: 20, level: 4, open: 22, blocks: fairies.blocks, glow: { blocks: fairies.glow, color: '#5fe0a8', lights: [{ x: 0, y: 3, z: 0, r: 20 }] },
     gardens: [{ kind: 'tuft', per: 1.6, from: 11, to: 20, size: [0.9, 1.5], tints: ['#4f8a44', '#5c9850'], ragged: 2 }, { kind: 'bloom', per: 0.4, from: 0, to: 12, size: [0.8, 1.3], tints: ['#f6f1e4', '#b9a4ea'] }],
   },
   butterflies: {
@@ -433,9 +387,33 @@ export const LANDMARKS = kind({
   abbey: { name: 'Abbey ruin', rarity: 'common', home: ['Wild wood'], place: 'ground', radius: 34, level: 7, open: 44, blocks: abbey, ravens: [0, 35, 0] },
   leaning: { name: 'Leaning tower', rarity: 'rare', home: ['Wild wood', 'Meadow'], place: 'ground', radius: 11, level: 4, open: 28, blocks: leaning, ravens: [6, 53, 0] },
   witchHut: {
-    name: 'Witch\'s hut', rarity: 'rare', home: ['Wild wood'], place: 'ground', radius: 13, level: 3.5, open: 30, blocks: witchHut, smoke: { x: -4.8, y: 13.5, z: -0.4, color: '#a5e08a' }, ravens: [4.5, 16.3, 0.3],
-    glow: { blocks: [...witchGlow, round(6, 6.2, 1.6, 1.74, 0.66, 0.66, 8, GLOW, thin)], color: '#7dff6a', y: 3.5, radius: 13 },
+    name: 'Witch\'s hut', rarity: 'rare', home: ['Wild wood'], place: 'ground', radius: 13, level: 3.5, open: 30, blocks: witchHut, smoke: [{ x: -4.8, y: 13.5, z: -0.4, color: '#a5e08a' }], ravens: [4.5, 16.3, 0.3],
+    glow: { blocks: [...witchGlow, round(6, 6.2, 1.6, 1.74, 0.66, 0.66, 8, GLOW, thin)], color: '#7dff6a', lights: [{ x: 0, y: 3.5, z: 0, r: 13 }] },
     gardens: [{ kind: 'tuft', per: 0.35, from: 10, to: 28, size: [0.8, 1.4], tints: ['#4f7a3a', '#446e36'], ragged: 5 }, { kind: 'fern', per: 0.04, from: 9, to: 28, size: [0.8, 1.4], tints: ['#ffffff'] }, { kind: 'foxglove', per: 0.03, from: 9, to: 24, size: [0.8, 1.2], tints: ['#ffffff'] }],
+  },
+  treehouses: {
+    name: 'Treehouse village', rarity: 'rare', home: ['Wild wood'], place: 'ground', radius: 27, level: 6, open: 40, blocks: village.blocks, crowns: village.crowns, smoke: village.smoke,
+    glow: { blocks: village.glow, color: '#ffb45a', lights: village.lights },
+    gardens: [{ kind: 'fern', per: 0.035, from: 3, to: 42, size: [0.8, 1.5], tints: ['#ffffff'] }, { kind: 'tuft', per: 0.2, from: 0, to: 42, size: [0.8, 1.4], tints: ['#4f7a3a', '#5d8842', '#446e36'] }, { kind: 'foxglove', per: 0.014, from: 8, to: 40, size: [0.8, 1.2], tints: ['#ffffff'] }],
+  },
+  charcoal: {
+    name: 'Charcoal burner\'s hut', rarity: 'common', home: ['Wild wood'], place: 'ground', radius: 14, level: 3.5, open: 27, blocks: kiln.blocks, smoke: kiln.smoke,
+    glow: { blocks: kiln.glow, color: '#ff9a4a', lights: kiln.lights },
+    gardens: [{ kind: 'tuft', per: 0.25, from: 13, to: 30, size: [0.8, 1.4], tints: ['#4f7a3a', '#5d8842', '#446e36'], ragged: 5 }, { kind: 'fern', per: 0.05, from: 17, to: 30, size: [0.8, 1.5], tints: ['#ffffff'] }, { kind: 'foxglove', per: 0.02, from: 17, to: 29, size: [0.8, 1.2], tints: ['#ffffff'] }],
+  },
+  stairway: {
+    name: 'Sunken stairway', rarity: 'rare', home: ['Wild wood'], place: 'ground', radius: 14, level: 2.2, open: 26, blocks: stairs.blocks,
+    glow: { blocks: stairs.glow, color: '#ff9a4a', lights: stairs.lights, strength: 1.2 },
+    gardens: [{ kind: 'tuft', per: 0.25, from: 20, to: 30, size: [0.8, 1.4], tints: ['#4f7a3a', '#5d8842', '#446e36'] }, { kind: 'fern', per: 0.05, from: 20, to: 30, size: [0.8, 1.5], tints: ['#ffffff'] }, { kind: 'foxglove', per: 0.02, from: 20, to: 29, size: [0.8, 1.2], tints: ['#ffffff'] }],
+  },
+  heart: {
+    name: 'Heart of the wood', rarity: 'legendary', home: ['Wild wood', 'Forest pool'], place: 'pool', radius: 30, level: 8, open: 46, blocks: old.blocks, crowns: old.crowns,
+    glow: { blocks: old.glow, color: '#5fe0c8', lights: old.lights, strength: 0.7 },
+    gardens: [
+      { kind: 'lily', per: 0.07, from: 0, to: 19, size: [0.9, 1.5], tints: ['#ffffff'], height: [-3, -0.7], ragged: 12 },
+      { kind: 'fern', per: 0.09, from: 20, to: 47, size: [0.9, 1.7], tints: ['#ffffff'], height: [0.5, 14] },
+      { kind: 'foxglove', per: 0.02, from: 22, to: 46, size: [0.8, 1.2], tints: ['#ffffff'], height: [0.7, 14] },
+    ],
   },
   lookout: { name: 'Lookout tower', rarity: 'common', home: ['Pine forest'], place: 'ground', radius: 8, level: 5, open: 11, high: true, blocks: lookout },
   needles: { name: 'Rock needles', rarity: 'rare', home: ['Pine forest'], place: 'ground', radius: 28, level: 10, open: 20, blocks: needles },

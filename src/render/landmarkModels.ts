@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { landmarkKind, LANDMARKS, type Block, type Crown, type LandmarkId, type Stroke } from '../data/landmarks';
+import { landmarkKind, LANDMARKS, type Block, type Crown, type LandmarkId, type Light, type Stroke } from '../data/landmarks';
 import { mix, TAU } from '../sim/math';
 import { merge, part, type Part } from './geometry';
 
@@ -60,12 +60,18 @@ function blockParts(b: Block, id: number): Part[] {
 export const blocksGeometry = (blocks: readonly Block[], crowns: readonly Crown[] = []): THREE.BufferGeometry =>
   merge([
     ...blocks.flatMap(blockParts),
-    ...crowns.map((c, i) => part(new THREE.IcosahedronGeometry(1, 2), c.color, { jitter: 0.07, id: i, vary: 0.17, scale: [c.wide, c.tall, c.wide], at: [c.x, c.y, c.z] })),
+    ...crowns.map((c, i) => part(new THREE.IcosahedronGeometry(1, c.wide < 1.5 ? 1 : 2), c.color, { jitter: 0.07, id: i, vary: 0.17, scale: [c.wide, c.tall, c.wide], at: [c.x, c.y, c.z] })),
   ]);
 const landmarkGeometry = (id: LandmarkId) => blocksGeometry(landmarkKind(id).blocks, landmarkKind(id).crowns);
 
 /** One model per kind, shared by all landmarks of that kind. Never dispose these. */
 export const LANDMARK_GEOMETRY = Object.fromEntries((Object.keys(LANDMARKS) as LandmarkId[]).map((id) => [id, landmarkGeometry(id)])) as Record<LandmarkId, THREE.BufferGeometry>;
+
+/** The lights of one landmark as a single mesh: shells one inside another, so that each fades outwards. */
+export const lightGeometry = (lights: readonly Light[], shells = 16) => merge(lights.flatMap((l) => Array.from({ length: shells }, (_, i) => {
+  const r = l.r * mix(0.2, 1, i / (shells - 1));
+  return part(new THREE.IcosahedronGeometry(1, 2), '#ffffff', { vary: 0, scale: [r, r * 0.6, r], at: [l.x, l.y, l.z] });
+})));
 
 /** A water wheel around the z axis. */
 export const wheelGeometry = (radius: number) => {

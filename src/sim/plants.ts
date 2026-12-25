@@ -91,16 +91,16 @@ export class Plants {
   /** What grows around some landmarks and small biomes. */
   private addGardens(cx: number, cz: number, built: readonly Landmark[], out: Plant[]): void {
     const S = CFG.world.chunk, r = this.stream.rngAt(cx, cz, 3);
-    const plant = (l: { x: number; z: number }, g: Garden) => this.scatter(cx, cz, l.x, l.z, g.to, g.per, r, (x, z, pick) => {
+    const plant = (l: { x: number; z: number }, g: Garden, built: readonly Landmark[]) => this.scatter(cx, cz, l.x, l.z, g.to, g.per, r, (x, z, pick) => {
       const d = Math.hypot(x - l.x, z - l.z) + (g.ragged ?? 0) * this.land.noise(x / 13, z / 13);
       if (d < g.from || pick > smooth(g.to, g.to * 0.8, d)) return;
       const y = this.land.ground(x, z);
       if (g.height ? y < g.height[0] || y > g.height[1] || (built.length && this.landmarks!.covers(x, z, built)) : y <= 1) return;
       out.push({ kind: g.kind, lx: x - cx * S, y, lz: z - cz * S, size: mix(g.size[0], g.size[1], r()), turn: r() * TAU, tint: g.tints[Math.floor(r() * g.tints.length)] });
     });
-    for (const l of built) for (const g of landmarkKind(l.kind).gardens ?? []) plant(l, g);
+    for (const l of built) for (const g of landmarkKind(l.kind).gardens ?? []) plant(l, g, landmarkKind(l.kind).place === 'pool' ? built.filter((o) => o !== l) : built); // those around a pool grow in its own clearing
     const x = (cx + 0.5) * S, z = (cz + 0.5) * S;
-    for (const s of this.land.sitesAround(x, z)) for (const g of SITES[s.type].gardens ?? []) if (Math.hypot(s.x - x, s.z - z) < g.to + S) plant(s, g);
+    for (const s of this.land.sitesAround(x, z)) for (const g of SITES[s.type].gardens ?? []) if (Math.hypot(s.x - x, s.z - z) < g.to + S) plant(s, g, built);
   }
 
   /** Calls grow for random places in the part of a square around (x, z) that lies in this chunk, per square metre. */
