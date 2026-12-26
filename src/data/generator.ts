@@ -116,7 +116,7 @@ export const GENERATOR = {
     cell: 800,
     share: 0.95,
     tries: 14,
-    lakeTries: 40,
+    lakeTries: 28,
     /** Share that begins in a mountain lake, where the land allows one. */
     lakes: 0.8,
     /** Least height at which they begin, their longest way, and how high a rise they may cut through. */

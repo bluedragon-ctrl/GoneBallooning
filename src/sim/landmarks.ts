@@ -134,7 +134,7 @@ export class Landmarks {
     return near.some((l) => {
       const kind = landmarkKind(l.kind);
       if (Math.hypot(l.x - x, l.z - z) < kind.open) return true;
-      const [lx, lz] = toLocal(l, x, z), y = Math.max(0, this.land.ground(x, z)) - l.y;
+      const [lx, lz] = toLocal(l, x, z), y = Math.max(0, this.land.bare.ground(x, z)) - l.y;
       return kind.blocks.some((b) => b.y < y + 12 && b.top > y && gapTo(b, lx, lz, Math.max(y, b.y), l.stretch, gap).distance < room);
     });
   }
@@ -175,11 +175,11 @@ export class Landmarks {
   private find(id: string, kinds: readonly LandmarkId[], r: Rng, tries: number, pick: (r: Rng, t: number) => [number, number], free: (l: Landmark) => boolean): Landmark | null {
     let best: Landmark | null = null, wanted = 0;
     for (let t = 0; t < tries && (!best || wanted > 0); t++) {
-      const [x, z] = pick(r, t / tries), turn = r() * TAU, choice = r(), name = this.land.nameAt(x, z);
+      const [x, z] = pick(r, t / tries), turn = r() * TAU, choice = r(), name = this.land.bare.nameAt(x, z);
       const fits = best ? [best.kind].filter((k) => landmarkKind(k).home.includes(name)) : kinds.filter((k) => landmarkKind(k).home.includes(name));
       if (!fits.length) continue;
       const kind = fits[Math.floor(choice * fits.length)], l = this.settle(id, kind, x, z, turn);
-      if (!l || (best && l.y <= best.y) || !this.clear(l) || !free(l)) continue;
+      if (!l || (best && l.y <= best.y) || !this.clear(l) || !free(l) || !this.land.untouched(l.x, l.z, landmarkKind(l.kind).radius * l.stretch + 4)) continue; // in this order: the last costs most
       if (!best && landmarkKind(kind).high) wanted = 5; // a few more looks for a higher place
       best = l;
       wanted--;
@@ -189,7 +189,7 @@ export class Landmarks {
 
   /** Puts a landmark here if the ground suits it. */
   private settle(id: string, kind: LandmarkId, x: number, z: number, turn: number): Landmark | null {
-    const { land } = this, k = landmarkKind(kind);
+    const { bare: land } = this.land, k = landmarkKind(kind);
     if (k.place === 'across') return this.across(id, kind, x, z);
     if (k.place === 'bank') return this.bank(id, kind, x, z);
     if (k.place === 'pool') return this.pool(id, kind, x, z, turn);
@@ -238,7 +238,7 @@ export class Landmarks {
 
   /** From a point in a river to its middle, and square to it. */
   private across(id: string, kind: LandmarkId, x: number, z: number): Landmark | null {
-    const { land } = this, k = landmarkKind(kind), road = k.road ?? 3;
+    const { bare: land } = this.land, k = landmarkKind(kind), road = k.road ?? 3;
     /** Metres until the ground reaches the road. */
     const bank = (a: number) => {
       for (let d = 2; d <= 75; d += 2) if (land.ground(x + Math.cos(a) * d, z - Math.sin(a) * d) >= road) return d;
@@ -265,7 +265,7 @@ export class Landmarks {
 
   /** From a place in the wood to the nearest forest pool, if that lies deep in the wood and its shore is even enough. */
   private pool(id: string, kind: LandmarkId, x: number, z: number, turn: number): Landmark | null {
-    const { land } = this, { radius, level } = landmarkKind(kind), far = (p: { x: number; z: number }) => Math.hypot(p.x - x, p.z - z);
+    const { bare: land } = this.land, { radius, level } = landmarkKind(kind), far = (p: { x: number; z: number }) => Math.hypot(p.x - x, p.z - z);
     const [near] = land.sitesAround(x, z).filter((p) => SITES[p.type].name === 'Forest pool').sort((a, b) => far(a) - far(b));
     if (!near) return null;
     const middle = land.at(near.x, near.z);
@@ -279,7 +279,7 @@ export class Landmarks {
 
   /** From a point in a river to the nearest shore, with the water in front. */
   private bank(id: string, kind: LandmarkId, x: number, z: number): Landmark | null {
-    const { land } = this, k = landmarkKind(kind);
+    const { bare: land } = this.land, k = landmarkKind(kind);
     let best = Infinity, dir = 0;
     for (let i = 0; i < 24; i++) {
       const a = (i / 24) * TAU;
@@ -300,7 +300,7 @@ export class Landmarks {
 
   /** Whether its upper half shows from just above the starting place. */
   private inSight(l: Landmark): boolean {
-    const { land, start } = this, from = land.surface(start.x, start.z) + 16, to = l.y + heightOf(l.kind) / 2;
+    const { start } = this, { bare: land } = this.land, from = land.surface(start.x, start.z) + 16, to = l.y + heightOf(l.kind) / 2;
     for (let k = 0.05; k < 0.95; k += 0.05) if (land.ground(mix(start.x, l.x, k), mix(start.z, l.z, k)) + 6 > mix(from, to, k)) return false;
     return true;
   }
@@ -308,7 +308,7 @@ export class Landmarks {
   /** Away from the starting place and wind rivers. */
   private clear(l: Landmark): boolean {
     const { start, rivers } = this, { radius } = landmarkKind(l.kind), reach = radius * l.stretch;
-    if (Math.hypot(l.x - start.x, l.z - start.z) < reach + 120 || this.land.falls.near(l.x, l.z, reach + 4)) return false;
+    if (Math.hypot(l.x - start.x, l.z - start.z) < reach + 120) return false;
     const top = l.y + heightOf(l.kind);
     const { halfHeight, halfWidth } = CFG.rivers;
     return rivers.near(l.x, l.z, halfWidth + reach).every((p) => p.y - halfHeight > top + 15);

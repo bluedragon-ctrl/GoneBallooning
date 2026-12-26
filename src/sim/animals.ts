@@ -226,12 +226,13 @@ export class Wildlife {
     if (r() > (kind.share ?? share)) return null;
     for (let t = 0; t < (kind.ledge ? 90 : 16); t++) {
       const x = (i + r()) * S, z = (j + r()) * S;
-      if (this.land.nameAt(x, z) !== kind.home || this.landmarks.covers(x, z, undefined, room + 6 + long) || this.land.falls.near(x, z, room + 4)) continue;
+      if (this.land.bare.nameAt(x, z) !== kind.home || this.landmarks.covers(x, z, undefined, room + 6 + long)) continue;
       // room for all of a long body, whichever way it lies
-      if (long && Array.from({ length: 24 }, (_, k) => this.land.ground(x + Math.cos(k * 0.785) * long * (0.3 + 0.25 * (k % 3)), z + Math.sin(k * 0.785) * long * (0.3 + 0.25 * (k % 3)))).some((h) => h < lowest)) continue;
-      const around = Array.from({ length: 6 }, (_, k) => this.land.ground(x + Math.cos((k / 6) * TAU) * (room + 1), z + Math.sin((k / 6) * TAU) * (room + 1)));
-      if (Math.min(...around) < lowest + 1 || Math.max(...around) > (kind.ledge ? 200 : 45) || Math.max(...around) - Math.min(...around) > 2.5 || !this.free(x, z, room + 1)) continue;
+      if (long && Array.from({ length: 24 }, (_, k) => this.land.bare.ground(x + Math.cos(k * 0.785) * long * (0.3 + 0.25 * (k % 3)), z + Math.sin(k * 0.785) * long * (0.3 + 0.25 * (k % 3)))).some((h) => h < lowest)) continue;
+      const around = Array.from({ length: 6 }, (_, k) => this.land.bare.ground(x + Math.cos((k / 6) * TAU) * (room + 1), z + Math.sin((k / 6) * TAU) * (room + 1)));
+      if (Math.min(...around) < lowest + 1 || Math.max(...around) > (kind.ledge ? 200 : 45) || Math.max(...around) - Math.min(...around) > 2.5) continue;
       if (kind.ledge && !this.onLedge(x, z)) continue;
+      if (!this.land.untouched(x, z, room + 4 + long) || !this.free(x, z, room + 1)) continue;
       return { x, z };
     }
     return null;
@@ -239,9 +240,9 @@ export class Wildlife {
 
   /** High up but not deep in the snow, with land that drops away on some side. */
   private onLedge(x: number, z: number): boolean {
-    const { h, warm, biome } = this.land.at(x, z);
+    const { h, warm, biome } = this.land.bare.at(x, z);
     if (biome[MOUNTAINS] < 0.6 || h < LEDGE.least || h > snowLineIn(warm) + LEDGE.snowy) return false;
-    return [0, 1, 2, 3, 4, 5, 6, 7].some((i) => this.land.ground(x + LEDGE.away * Math.cos((i / 8) * TAU), z + LEDGE.away * Math.sin((i / 8) * TAU)) < h - LEDGE.drop);
+    return [0, 1, 2, 3, 4, 5, 6, 7].some((i) => this.land.bare.ground(x + LEDGE.away * Math.cos((i / 8) * TAU), z + LEDGE.away * Math.sin((i / 8) * TAU)) < h - LEDGE.drop);
   }
 
   step(b: Balloon, dt: number): void {

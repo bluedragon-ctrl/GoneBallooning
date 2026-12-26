@@ -76,6 +76,9 @@ const toRiver = (ramp: number) => Math.abs(ramp - Math.round(ramp)) * G.rivers.a
 const between = ([a, b]: readonly [number, number], v: number) => smooth(a, b, v);
 const CACHED_CELLS = 400;
 
+/** The land without mountain streams and lakes. Much quicker over large areas: for a search whose result is then checked with untouched(). */
+export type BareLand = Pick<Land, 'at' | 'ground' | 'surface' | 'nameAt' | 'sitesAround'>;
+
 /** The land. Everything follows from (x, z) and the seed. */
 export class Land {
   private readonly sample: LandSample = {
@@ -99,9 +102,16 @@ export class Land {
 
   readonly flowers: Flowers;
   readonly falls: Falls;
+  readonly bare: BareLand = {
+    at: (x, z) => this.raw(x, z),
+    ground: (x, z) => this.raw(x, z).h,
+    surface: (x, z) => Math.max(0, this.raw(x, z).h),
+    nameAt: (x, z) => this.nameOf(this.raw(x, z), x, z),
+    sitesAround: (x, z) => this.sitesAround(x, z),
+  };
 
   constructor(readonly noise: Noise, private readonly cells: CellRandom, flowers: CellRandom = cells, falls: CellRandom = cells) {
-    this.falls = new Falls((x, z) => this.raw(x, z), falls);
+    this.falls = new Falls((x, z) => this.raw(x, z), (x, z) => this.point(Math.round(x / POINT), Math.round(z / POINT))[At.crest], falls);
     this.flowers = new Flowers(this, flowers);
     const a = cells.cell(0, 0, 5) * TAU;
     this.acrossX = Math.cos(a);
@@ -364,6 +374,14 @@ export class Land {
     return this.at(x, z).h;
   }
 
+  /** Whether no mountain stream or lake has changed the land in this circle. */
+  untouched(x: number, z: number, r: number): boolean {
+    if (!this.falls.around(x, z).length) return true;
+    if (this.falls.near(x, z, r)) return false;
+    for (const d of [0, r / 2, r]) for (let i = 0; i < (d ? 8 : 1); i++) if (this.at(x + d * Math.cos((i / 8) * TAU), z + d * Math.sin((i / 8) * TAU)).carved) return false;
+    return true;
+  }
+
   /** How high dry ground lies; under water, how deep: below 0, at any height. For whatever grows and walks. */
   footing(x: number, z: number): number {
     const { h, water } = this.at(x, z);
@@ -377,7 +395,10 @@ export class Land {
   }
 
   nameAt(x: number, z: number): string {
-    const l = this.at(x, z);
+    return this.nameOf(this.at(x, z), x, z);
+  }
+
+  private nameOf(l: Readonly<LandSample>, x: number, z: number): string {
     for (let i = 0; i < SITES.length; i++) if (l.site[i] > SITES[i].nameFrom) return SITES[i].name;
     if (l.water > 0 && l.h < l.water) return this.falls.around(x, z).some(({ tarn: t }) => t && Math.hypot(t.x - x, t.z - z) < 1.35 * t.r) ? 'Mountain lake' : 'Stream';
     if (l.h < 0) return l.lake > 0.4 ? 'Lake' : l.stream ? 'Stream' : 'River';

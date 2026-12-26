@@ -123,7 +123,7 @@ test('hearts of the wood stand around forest pools, each pool at most once, with
     expect(water.length, 'lilies').toBeGreaterThan(10);
   }
   for (const c of landmarkKind('heart').crowns!) if (c.wide > 2) expect(Math.hypot(c.x, c.z) - c.wide, 'the gap in the leaves').toBeGreaterThan(8);
-});
+}, 150_000); // looks through three worlds, 64 km wide
 
 test('the treehouse village smokes, shines, and its huts have room for people', () => {
   const { smoke, glow, blocks } = landmarkKind('treehouses');

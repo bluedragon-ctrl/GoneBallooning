@@ -5,7 +5,7 @@ import type { CellRandom } from './random';
 import { Recent } from './recent';
 import { snowLineIn } from './snow';
 
-const G = GENERATOR.waterfalls;
+const G = GENERATOR.waterfalls, CACHED_CELLS = 20000;
 
 /** A place on the way of a mountain stream. */
 export interface Step {
@@ -57,14 +57,15 @@ export const cliffHalf = (f: Fall) => f.half + 5 + 0.1 * (f.top - f.foot);
 
 /** Mountain streams, their falls and lakes: the only water that does not lie at height 0. */
 export class Falls {
-  private readonly drafts = new Recent<number, Cascade | null>(400);
-  private readonly kept = new Recent<number, Cascade | null>(400);
+  // nearly all cells are empty, so remembering many takes little room
+  private readonly drafts = new Recent<number, Cascade | null>(CACHED_CELLS);
+  private readonly kept = new Recent<number, Cascade | null>(CACHED_CELLS);
   private cellI = NaN;
   private cellJ = NaN;
   private here: Cascade[] = [];
 
-  /** raw is the land without them. */
-  constructor(private readonly raw: (x: number, z: number) => Readonly<LandSample>, private readonly cells: CellRandom) {}
+  /** raw is the land without them; crest, much cheaper, says about how far up a mountain a place lies, 0 to 1. */
+  constructor(private readonly raw: (x: number, z: number) => Readonly<LandSample>, private readonly crest: (x: number, z: number) => number, private readonly cells: CellRandom) {}
 
   /** Those that may reach this place. Uses the land's reused sample. */
   around(x: number, z: number): readonly Cascade[] {
@@ -114,18 +115,26 @@ export class Falls {
     const key = a * 2 ** 26 + b, known = this.drafts.get(key);
     if (known !== undefined) return known;
     const { cells } = this;
-    let best: Cascade | null = null, most = 0;
+    let best: Cascade | null = null, most = 0, found = 0;
     // a mountain lake where one is wanted and finds a place, else a spring
-    if (cells.cell(a, b, 0) < G.share) for (const lake of cells.cell(a, b, 1) < G.lakes ? [true, false] : [false]) for (let t = 0; t < (lake ? G.lakeTries : G.tries) && (lake ? !best || t < G.tries : !best?.tarn); t++) {
+    if (cells.cell(a, b, 0) < G.share && this.mountains(a, b)) for (const lake of cells.cell(a, b, 1) < G.lakes ? [true, false] : [false]) for (let t = 0; t < (lake ? G.lakeTries : G.tries) && found < (lake ? 1 : 3) && !(best?.tarn && !lake); t++) {
       const x = (a + 0.15 + 0.7 * cells.cell(a, b, 10 + 3 * t)) * G.cell, z = (b + 0.15 + 0.7 * cells.cell(a, b, 11 + 3 * t)) * G.cell;
       const c = this.from(x, z, lake, cells.cell(a, b, 12 + 3 * t), cells.cell(a, b, 2) < G.high.share);
       const worth = c ? Math.max(...c.falls.map((f) => f.top - f.foot)) : 0;
+      if (c) found++;
       if (worth > most) [best, most] = [c, worth];
     }
     return this.drafts.set(key, best);
   }
 
+  /** Whether there may be mountains in a cell. Nearly all cells end here, so this has to be quick. */
+  private mountains(a: number, b: number): boolean {
+    for (const i of [0.5, 0.15, 0.85]) for (const j of [0.5, 0.15, 0.85]) if (this.crest((a + i) * G.cell, (b + j) * G.cell) > 0.08) return true;
+    return false;
+  }
+
   private from(x: number, z: number, lake: boolean, luck: number, high: boolean): Cascade | null {
+    if (this.crest(x, z) < 0.12) return null;
     const { h, mount, warm } = this.raw(x, z), ground = (x: number, z: number) => this.raw(x, z).h;
     if (mount < (lake ? 0.1 : 0.25) || h < G.start || h > snowLineIn(warm) + 5) return null;
     let tarn: Tarn | undefined, dx = 0, dz = 0;
@@ -140,6 +149,7 @@ export class Falls {
       x += dx * out;
       z += dz * out;
     }
+    if (!this.scout(x, z, dx, dz, tarn?.y ?? h)) return null;
     const way = this.trace(x, z, dx, dz, tarn?.y ?? h);
     if (!way) return null;
     const steps = stepped(way, high ? G.high.drop : mix(G.drop[0], G.drop[1], luck)), falls: Fall[] = [];
@@ -154,18 +164,36 @@ export class Falls {
     return { tarn, steps, falls, x: (x0 + x1) / 2, z: (z0 + z1) / 2, r: Math.hypot(x1 - x0, z1 - z0) / 2 + G.valley };
   }
 
+  /** Most ways end in some hollow. This finds that out with long strides, before the way is followed closely. */
+  private scout(x: number, z: number, dx: number, dz: number, low: number): boolean {
+    const ground = (x: number, z: number) => this.raw(x, z).h, far = 3 * STRIDE, E = 14;
+    for (let n = 0; n * far < G.longest; n++) {
+      const h = ground(x, z), gx = h - ground(x + E, z), gz = h - ground(x, z + E), g = Math.hypot(gx, gz) || 1;
+      if (n && h < 3) return true; // close to water, or on its way there
+      if (n && h > low + G.through) return false;
+      low = Math.min(low, h);
+      dx = dx * 0.4 + (gx / g) * 0.6;
+      dz = dz * 0.4 + (gz / g) * 0.6;
+      const d = Math.hypot(dx, dz) || 1;
+      x += (dx /= d) * far;
+      z += (dz /= d) * far;
+    }
+    return false;
+  }
+
   /** Follows the slope down to water. Null if it finds none, or would have to run uphill. */
   private trace(x: number, z: number, dx: number, dz: number, y: number): { x: number; z: number; h: number }[] | null {
     const way = [{ x, z, h: y }], ground = (x: number, z: number) => this.raw(x, z).h, E = 14;
     let low = y;
     for (let n = 0; n * STRIDE < G.longest; n++) {
-      let gx = ground(x - E, z) - ground(x + E, z), gz = ground(x, z - E) - ground(x, z + E);
-      const g = Math.hypot(gx, gz) || 1;
-      gx = dx * 0.65 + (gx / g) * 0.35;
-      gz = dz * 0.65 + (gz / g) * 0.35;
-      const d = Math.hypot(gx, gz) || 1;
-      dx = gx / d;
-      dz = gz / d;
+      if (n % 2 === 0) { // looking around costs most, so only at every second step
+        const gx = ground(x - E, z) - ground(x + E, z), gz = ground(x, z - E) - ground(x, z + E), g = Math.hypot(gx, gz) || 1;
+        dx = dx * 0.45 + (gx / g) * 0.55;
+        dz = dz * 0.45 + (gz / g) * 0.55;
+        const d = Math.hypot(dx, dz) || 1;
+        dx /= d;
+        dz /= d;
+      }
       x += dx * STRIDE;
       z += dz * STRIDE;
       const h = ground(x, z);
