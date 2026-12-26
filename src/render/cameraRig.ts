@@ -57,7 +57,7 @@ export class CameraRig {
     const tall = Math.max(1, 1.15 / camera.aspect), c = Math.cos(this.pitch), s = Math.sin(this.pitch), sx = Math.sin(this.yaw), sz = Math.cos(this.yaw);
     if (animal) {
       const x = mix(animal.px, animal.x, f.alpha), z = mix(animal.pz, animal.z, f.alpha), big = Math.max(1, (animal.species.top ?? 0) / 2.2), r = 7 * big * this.zoom * Math.min(1.5, tall);
-      wantLook.set(x, land.ground(x, z) + 1.55 * big, z);
+      wantLook.set(x, (animal.species.swims ? land.surface(x, z) : land.ground(x, z)) + 1.55 * big, z);
       wantEye.set(x + sx * r, wantLook.y + 0.7 + s * 5.5 * big, z + sz * r);
     } else if (this.view === 'basket') {
       wantEye.set(f.x + sx * 0.15, f.y + 1.95, f.z + sz * 0.15);
@@ -94,6 +94,7 @@ export class CameraRig {
   private nearestAnimal(from: { x: number; z: number }): Animal | null {
     let best = Infinity, found: Animal | null = null;
     for (const h of this.sim.wildlife.herds) for (const a of h.all) {
+      if (a.species.deep) continue; // seen best from above
       const d = (a.x - from.x) ** 2 + (a.z - from.z) ** 2;
       if (d < best) {
         best = d;

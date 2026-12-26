@@ -278,7 +278,7 @@ export class Wildlife {
     a.speed += ((a.state === 'walk' ? walk : 0) - a.speed) * Math.min(1, dt);
     if (a.speed > 0.03) {
       const reach = room + 3, x = a.x + Math.cos(a.dir) * reach, z = a.z - Math.sin(a.dir) * reach;
-      const shut = this.unfit(x, z, a.species) || (a.species.swims && land.nameAt(x, z) !== kind.home) || Math.abs(land.ground(x, z) - land.ground(a.x, a.z)) > 3 || Math.hypot(x - b.x, z - b.z) < 5 || this.landmarks.covers(x, z, undefined, room * 0.7) || !this.free(x, z, room * 0.6);
+      const shut = this.unfit(x, z, a.species) || (a.species.swims && land.nameAt(x, z) !== kind.home) || (!a.species.swims && Math.abs(land.ground(x, z) - land.ground(a.x, a.z)) > 3) || Math.hypot(x - b.x, z - b.z) < 5 || this.landmarks.covers(x, z, undefined, room * 0.7) || !this.free(x, z, room * 0.6);
       if (shut) a.turnTo = a.dir + 1.2;
       a.dir = turn(a.dir, a.turnTo, Math.min(1, dt * 0.35));
       if (a.trail) this.wind(a, dt); // winding on, or it could not turn away
@@ -365,7 +365,7 @@ export class Wildlife {
   private keepOff(x: number, z: number, room: number, top: number, b: Balloon, dt: number): void {
     const dx = b.x - x, dz = b.z - z, d = Math.hypot(dx, dz);
     if (d > room + 4.2) return;
-    const high = this.land.ground(x, z) + top, near = room + 1.2 + 3 * clamp((high - b.y - 3) / 4, 0, 1); // the envelope is wider than the basket
+    const high = this.land.surface(x, z) + top, near = room + 1.2 + 3 * clamp((high - b.y - 3) / 4, 0, 1); // the envelope is wider than the basket
     if (d >= near || b.y >= high) return;
     const k = Math.min(near - d, 2.5 * dt), nx = d > 0.01 ? dx / d : 1, nz = d > 0.01 ? dz / d : 0, into = Math.min(0, b.vx * nx + b.vz * nz);
     b.x += nx * k;

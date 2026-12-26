@@ -3,7 +3,7 @@ import { merge } from '../src/render/geometry';
 import { PLANT_GEOMETRY } from '../src/render/plantModels';
 import * as A from './animals';
 import * as W from './water';
-import { balloon, person, Sheet, solid, type Height } from './sheet';
+import { person, Sheet, solid, type Height } from './sheet';
 
 /*
  * Pictures of drafts for the user to judge before anything goes into the game. Add a sheet with a person for scale to
@@ -42,18 +42,6 @@ const sheets: Record<string, () => Sheet> = {
     s.add(M(W.lodge()), 6.4, -2.2, 0.4, 'Beaver lodge', -s.height(6.4, -2.2) - 0.2, 3.2); s.add(M(W.beaver()), 2.6, -1.6, -0.9, 'Beaver', 0, 1.4); s.add(M(W.beaver()), 4.6, 2.6, 2.4, '', -s.height(4.6, 2.6) - 0.3);
     s.add(person(), -5.6, -3.6, 0.3, 'Person', 0, 3); return s.look([0.6, 3.6, 14], [0.6, 0.9, 0]);
   },
-  'w3-fish': () => {
-    const s = new Sheet('Fish of rivers and lakes', false, () => -30, 400, 10, ['#5b9196']); s.scene.background = null; s.scene.background = s.scene.fog!.color.set('#6fa9ad');
-    const row = (y: number, list: [keyof typeof W.FISH, number, number, string][]) => list.forEach(([k, l, x, n]) => s.add(M(W.bent(W.scaled(W.fish(W.FISH[k]), l), 0.05, l)), x, 0, 0.32, n, 30 + y, 30 + y - 0.28 * l * 0.5 - 0.62));
-    row(3.2, [['bleak', 0.7, -5.6, 'Bleak 0.7 m'], ['roach', 0.9, -3.3, 'Roach 0.9 m'], ['perch', 1.2, -0.7, 'Perch 1.2 m'], ['trout', 1.4, 2.3, 'Trout 1.4 m'], ['carp', 2, 5.5, 'Carp 2 m']]);
-    row(0.7, [['salmon', 1.9, -4.7, 'Salmon 1.9 m'], ['pike', 2.8, -0.9, 'Pike 2.8 m'], ['catfish', 3.6, 3.9, 'Catfish 3.6 m']]); row(-1.7, [['sturgeon', 4.4, -2.6, 'Sturgeon 4.4 m']]);
-    s.add(person(), 3.8, 0, 0, 'Person', 27.0, 26.8); return s.look([0, 1.6, 17], [0, 0.7, 0]);
-  },
-  'w4-jump': () => {
-    const s = new Sheet('Jumping fish', false, () => -2.2, 400, 60, BED).water().shadows(14);
-    for (const [k, l, x, z, y, a] of [['salmon', 1.9, -2.8, 0, 1.25, 0.55], ['trout', 1.4, 2, 1.4, 0.95, -0.35], ['carp', 2, 5.6, -4, 0.75, 0.9]] as const) { s.add(M(W.tilted(W.bent(W.scaled(W.fish(W.FISH[k]), l), 0.16, l), a)), x, z, 0.15, k[0].toUpperCase() + k.slice(1), y + 2.2, y + 3.5); s.add(M(W.splash(0.8 * l * 0.7)), x - 0.7 * l * 0.6, z, 0, '', 2.2); }
-    return s.look([0.6, 2.6, 12], [0.8, 0.8, 0]);
-  },
   'w5-eagle': () => {
     const s = new Sheet('Fishing eagle', false, () => -3, 400, 80, BED).water().shadows(20);
     s.add(M(W.tilted(W.fishingEagle(true), 0.12)), -1.8, 0, 0.5, 'With its catch', 6, 3.2 + 1.2); s.add(M(W.fishingEagle(false)), 5.2, -7, 2.3, 'Circling', 9, 7.4); s.add(M(W.splash(1.2)), -5.2, 2, 0, '', 3);
@@ -69,8 +57,6 @@ const sheets: Record<string, () => Sheet> = {
     for (const [x, z, a, p] of [[-3.2, -1.2, -0.5, false], [-0.4, -2.3, 3.5, false], [-1.6, -0.6, 0.2, true], [3.4, -4.4, -0.8, false], [-5.4, -3.4, 0.3, false]] as const) { const m = M(W.seal(p)); if (p) m.scale.setScalar(0.5); s.add(m, x, z, a, x === -1.6 ? 'Pup' : '', 0, 1.2); }
     s.add(M(W.tilted(W.seal(), 0.5)), 2.4, 3.6, 2.6, '', -s.height(2.4, 3.6) - 0.75); s.add(person(), 5.8, -4.6, 0, 'Person', 0, 3); return s.look([0, 3.6, 13.5], [0, 0.7, 0]);
   },
-  'm1-longneck': () => { const s = new Sheet('Lake monster A: the long neck', false, () => -12, 600, 60, ['#3f7078', '#3a6a72']).water('#4a8a90').shadows(50); s.add(M(W.longNeck()), -2, 0, 0.35, '', 12); s.add(balloon(), 19, -10, 0, 'Your balloon', 14, 13.2); return s.look([2, 13, 52], [2, 5, 0]); },
-  'm2-serpent': () => { const s = new Sheet('Lake monster B: the lake serpent', false, () => -12, 600, 60, ['#3f7078', '#3a6a72']).water('#4a8a90').shadows(50); s.add(M(W.lakeSerpent()), 2, 0, 0.35, '', 12); s.add(balloon(), 21, -10, 0, 'Your balloon', 14, 13.2); return s.look([2, 13, 52], [2, 5, 0]); },
 };
 
 const only = new URLSearchParams(location.search).get('only'), pictures: Record<string, string> = {};

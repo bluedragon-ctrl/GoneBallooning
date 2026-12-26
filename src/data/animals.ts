@@ -35,6 +35,8 @@ export interface Species {
   soars?: { round: number; high: number };
   /** Lives on the water: `lowest` is then the highest ground under it, and it swims instead of walking. */
   swims?: boolean;
+  /** Giant fish: swims this many metres below the surface. The balloon floats over it. */
+  deep?: number;
   /** Now and then the whole herd gallops, without being scared. */
   gallops?: boolean;
   /** Does not flee, only steps aside when the balloon is about to touch it. */
@@ -150,6 +152,9 @@ export const SPECIES: Readonly<Record<string, Species>> = {
   ibexKid: { ...ibex, name: 'Ibex kid', colors: DOE, size: 0.48, marked: true },
   marmot: { name: 'Marmot', body: 'marmot', size: 1, sizes: SIZES, lowest: 0.9, walk: 0.8, run: 6, digs: { shy: 40, below: 32 } },
   griffin: { name: 'Griffin', body: 'griffin', size: 1, lowest: 1.5, walk: 0, run: 14, room: 3.2, top: 5, soars: { round: 34, high: 7 } },
+  oldCatfish: { name: 'Old catfish', body: 'giantFish', size: 26, swims: true, deep: 2.6, lowest: -6.5, walk: 1.3, run: 1.3, room: 14, top: -2 },
+  giantKoi: { name: 'Giant koi', body: 'giantFish', size: 24, swims: true, deep: 2.6, lowest: -6.5, walk: 1.5, run: 1.5, room: 14, top: -2 },
+  longNeck: { name: 'Long neck of the lake', body: 'longNeck', size: 1, swims: true, lowest: -7, walk: 1.5, run: 1.5, room: 9, top: 10 },
   moonHare: { name: 'Moon hare', body: 'hare', colors: { coat: '#6f7fa3' }, size: 5, glows: '#4fc3e8', lowest: 1.5, walk: 3.2, run: 3.2, room: 2, top: 4.5 },
 };
 
@@ -288,4 +293,7 @@ export const GIANTS: readonly GiantKind[] = [
   { id: 'mammoth', home: 'Snowfield', hours: [6, 20], clear: false, wakes: 0, share: 0.35, herd: ['mammoth', 'mammothCalf', 'mammothRed', 'mammothCow'], spread: 3 },
   { id: 'griffin', home: 'Mountains', hours: [6, 19.5], clear: false, wakes: 150, share: 0.35, ledge: true },
   { id: 'lanternMaw', home: 'Marsh', hours: [20.5, 4.5], clear: false, wakes: 130, share: 1, tries: 150 },
+  { id: 'oldCatfish', home: 'Lake', hours: [5, 20.5], clear: false, wakes: 420, share: 0.7, tries: 60 },
+  { id: 'giantKoi', home: 'Lake', hours: [20.5, 5], clear: true, wakes: 420, share: 0.7, tries: 60 },
+  { id: 'longNeck', home: 'Lake', hours: [5, 20.5], clear: false, wakes: 230, share: 0.35, tries: 60 },
 ];

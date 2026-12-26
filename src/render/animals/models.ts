@@ -9,7 +9,9 @@ import { centaur } from './centaurs';
 import { antlered, grovewalker, livingTree, moonHare, mossback, northernWolf } from './giants';
 import { flyingGriffin, griffin, GRIFFIN_SHOULDER, griffinWing } from './griffin';
 import { boar, cattle, chamois, deer, horse, ibex, mammoth, moose, muskOx, pony, pooka, sheep, windHorse } from './hoofed';
+import { giantKoi, oldCatfish } from './fish';
 import { lanternMaw } from './lanternMaw';
+import { longNeck } from './longNeck';
 import { wingPair, type Moves, type Shape } from './parts';
 import { earthSerpent, viper } from './snakes';
 
@@ -189,6 +191,8 @@ const MAKERS: { [K in BodyKind]: Maker<K> } = {
   bustard: bird(bustard, bustardWing, WING.bustard),
   duck: bird(duck, duckWing, WING.duck, -1.15),
   lanternMaw: (id) => assemble(id, lanternMaw),
+  longNeck: (id) => assemble(id, longNeck),
+  giantFish: (id) => assemble(id, () => ({ body: id === 'giantKoi' ? giantKoi() : oldCatfish() })), // only for its size: fishView draws it
   viper: viperModel,
   windHorse: (id) => assemble(id, windHorse),
   centaur: (id, s, c) => assemble(id, () => centaur(c, s)),

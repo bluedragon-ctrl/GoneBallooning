@@ -9,6 +9,7 @@ import { DRAFT } from './animals/birds';
 import { buildAnimal, type AnimalModel } from './animals/models';
 import { beat } from './animals/parts';
 import { AFLOAT } from './animals/lanternMaw';
+import { DEPTH } from './animals/longNeck';
 import { VIPER_WAVE } from './animals/snakes';
 import { Crowd } from './crowd';
 import type { Frame } from './frame';
@@ -26,6 +27,9 @@ const { grow: GROW } = CFG.animals;
 const HALOS = 12;
 /** A resting lantern beast sinks this far, so that only its eyes, its moss and its light stay above the water, and shuts its mouth, radians. */
 const SINKS = 3, SHUTS = -0.24;
+
+/** The long neck at rest: how far it sinks, metres, and how far its neck lies down, radians. */
+const NECK = { sinks: 1.5, lies: -1.35 };
 
 /** The ground where an animal stands: its height, and its slope along the animal. */
 interface Footing { x: number; z: number; dir: number; y: number; slope: number }
@@ -65,6 +69,7 @@ export class AnimalView {
       const [first] = h.all, near = fade(Math.hypot(first.x - f.x, first.z - f.z), h.giant ? CFG.animals.giants.vanish : CFG.animals.vanish, GROW.shrinks);
       for (const a of h.all) {
         if (a.trail) this.serpents.draw(a, f);
+        else if (a.species.deep) continue; // see fishView.ts
         else this.draw(a, near, f);
       }
     }
@@ -130,6 +135,7 @@ export class AnimalView {
   private pose(a: Animal, m: Shown, f: Frame): void {
     if (a.species.body === 'tortoise') return this.poseTortoise(a, m, f);
     if (a.species.body === 'lanternMaw') return this.poseLanternMaw(a, m, f);
+    if (a.species.body === 'longNeck') return this.poseLongNeck(a, m, f);
     if (a.species.body === 'tree') return this.poseTree(a, m, f);
     if (a.species.soars) return this.poseGriffin(a, m, f);
     if (a.species.flies) return this.poseGrouse(a, m, f);
@@ -232,6 +238,17 @@ export class AnimalView {
     m.rest += ((a.state === 'graze' ? 1 : 0) - m.rest) * (1 - Math.exp(-f.gameDt / 2.2));
     m.root.position.y = on.y - AFLOAT - SINKS * m.rest + 0.12 * Math.sin(t * 0.7);
     m.neck.rotation.z = mix(0.04 + 0.06 * Math.sin(t * 0.45), SHUTS, m.rest);
+  }
+
+  /** At rest only its humps show. As the balloon comes near, it rises and lifts its long neck out of the water, and looks about. */
+  private poseLongNeck(a: Animal, m: Shown, f: Frame): void {
+    const on = this.stand(a, m, f, 0), t = f.calm ? 0 : f.t, b = this.sim.balloon, k = 1 - Math.exp(-f.gameDt / 1.8);
+    m.rest += ((a.state === 'graze' ? 1 : 0) - m.rest) * (1 - Math.exp(-f.gameDt / 3));
+    m.root.position.y = on.y - DEPTH - NECK.sinks * m.rest + 0.16 * Math.sin(t * 0.6);
+    m.body.rotation.z = 0.012 * Math.sin(t * 0.45);
+    const to = Math.atan2(a.z - b.z, b.x - a.x) - a.dir, side = a.state === 'look' ? clamp(Math.atan2(Math.sin(to), Math.cos(to)), -0.7, 0.7) : 0;
+    m.pose += (side - m.pose) * k;
+    m.neck.rotation.set(0, m.pose, mix(0.03 * Math.sin(t * 0.5) - (a.state === 'walk' ? 0.12 : 0), NECK.lies, m.rest));
   }
 
   /** At rest it looks like any old tree. Then its eyes open, the roots come out as legs and its boughs sink down as arms. */

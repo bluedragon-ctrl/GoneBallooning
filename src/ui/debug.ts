@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { CFG } from '../config';
 import { GIANTS, HERDS, SPECIES } from '../data/animals';
+import { SCHOOLS } from '../data/fish';
 import { BIOMES, SITES } from '../data/biomes';
 import { LANDMARKS, type LandmarkId } from '../data/landmarks';
 import { WEATHER, type WeatherId } from '../data/windAndWeather';
@@ -12,6 +13,7 @@ import type { RiverPoint } from '../sim/rivers';
 import type { Peak } from '../sim/peaks';
 import { SOUTH, skyPath } from '../sim/sun';
 import { nightAt } from '../sim/aurora';
+import { along } from '../sim/fish';
 import { DAY_SECONDS, nextTimeAt } from '../sim/time';
 import type { Simulation } from '../sim/simulation';
 import { weatherStateOf } from '../sim/weather';
@@ -34,7 +36,7 @@ export function createDebug(sim: Simulation, view: WorldView, stage: Stage, stat
   box.innerHTML = `<h2>Debug</h2>
     <label>Go to<select id="d-place"><option value="">…</option>${options([...BIOMES, ...SITES].map((b) => b.name).concat('Lake', 'River', 'Stream', BESIDE, INSIDE, SUNNY, LIGHTS, FALL, HIGH_FALL, TARN, SEA, RINGS, GLOWING, PLUMES, CAP, GREEN))}</select></label>
     <label>Landmark<select id="d-landmark"><option value="">…</option>${Object.entries(LANDMARKS).map(([id, k]) => `<option value="${id}">${k.name} (${k.rarity})</option>`).join('')}</select></label>
-    <label>Animals<select id="d-animals"><option value="">…</option>${options([...GIANTS.map((g) => SPECIES[g.id].name), ...Object.values(HERDS).flat().map((h) => h.name).filter((n, i, all) => all.indexOf(n) === i)])}</select></label>
+    <label>Animals<select id="d-animals"><option value="">…</option>${options([...GIANTS.map((g) => SPECIES[g.id].name), ...Object.values(HERDS).flat().map((h) => h.name).filter((n, i, all) => all.indexOf(n) === i), ...SCHOOLS.map((k) => k.name)])}</select></label>
     <label>Weather<select id="d-weather"><option value="">by seed</option>${options(Object.keys(WEATHER))}</select></label>
     <label>Hour<input id="d-hour" type="range" min="0" max="23.75" step="0.25"></label>
     <label class="check"><input id="d-layers" type="checkbox">Show wind layers</label>
@@ -209,9 +211,25 @@ export function createDebug(sim: Simulation, view: WorldView, stage: Stage, stat
       return l;
     }
   };
+  /** Low over the nearest school of fish of this name. */
+  const goToFish = (name: string) => {
+    const b = sim.balloon, far = (p: { x: number; z: number }) => Math.hypot(p.x - b.x, p.z - b.z);
+    for (let reach = 400; reach < 13000; reach *= 2) {
+      const [s] = sim.fishes.within(b.x, b.z, reach).filter((q) => q.kind.name === name && far(q) > 60).sort((p, q) => far(p) - far(q));
+      if (!s) continue;
+      const at = along(s, sim.time + 8, 0, { x: 0, z: 0, dir: 0 });
+      sim.teleport(at.x, at.z + 14, 12);
+      view.rig.setView('balloon');
+      view.rig.yaw = 0.35;
+      view.rig.pitch = 0.6;
+      view.settle();
+      return;
+    }
+  };
   /** A herd is put beside the balloon. To a giant it travels, at its hour and in its weather. */
   const goToAnimals = (name: string) => {
     const b = sim.balloon, n = GIANTS.findIndex((g) => SPECIES[g.id].name === name), S = CFG.animals.giants.cell;
+    if (SCHOOLS.some((k) => k.name === name)) return goToFish(name);
     if (n < 0) {
       const kind = Object.values(HERDS).flat().find((h) => h.name === name), a = view.rig.yaw;
       if (kind) sim.wildlife.add(b.x - Math.sin(a) * 35, b.z - Math.cos(a) * 35, kind.of.flatMap(([id, , most]) => Array<string>(most).fill(id)), Math.random);
@@ -228,9 +246,12 @@ export function createDebug(sim: Simulation, view: WorldView, stage: Stage, stat
     if (best === Infinity) return;
     if (GIANTS[n].clear) setWeather('clear');
     sim.time = nextTimeAt(sim.time, (GIANTS[n].hours[0] + 3) % 24);
-    sim.teleport(spot.x, spot.z + 60, Math.max(22, sim.land.ground(spot.x, spot.z) + 14 - sim.land.surface(spot.x, spot.z + 60))); // level with a ledge
+    const { deep } = SPECIES[GIANTS[n].id];
+    if (deep) sim.teleport(spot.x, spot.z + 26, 24); // seen from above
+    else sim.teleport(spot.x, spot.z + 60, Math.max(22, sim.land.ground(spot.x, spot.z) + 14 - sim.land.surface(spot.x, spot.z + 60))); // level with a ledge
     view.rig.setView('balloon');
-    view.rig.yaw = 0;
+    view.rig.yaw = deep ? 0.4 : 0;
+    if (deep) view.rig.pitch = 0.6;
     view.settle();
   };
   const animals = get<HTMLSelectElement>('d-animals');

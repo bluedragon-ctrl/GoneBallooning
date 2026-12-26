@@ -40,7 +40,7 @@ export const COATS = {
   antlered: { coat: '#a08c68' },
   /** The drake: the hen has the same model. band: the blue on its wings. */
   duck: { coat: '#c3c4c2', back: '#8d8378', breast: '#6e4030', head: '#2f7a58', collar: '#f7f4ec', bill: '#e0b43c', tail: '#2f2d35', band: '#4a66c4' },
-  lanternMaw: {}, tortoise: {}, tree: {}, pooka: {}, mossback: {}, northernWolf: {}, windHorse: {}, serpent: {}, griffin: {},
+  lanternMaw: {}, longNeck: {}, giantFish: {}, tortoise: {}, tree: {}, pooka: {}, mossback: {}, northernWolf: {}, windHorse: {}, serpent: {}, griffin: {},
 } as const satisfies Readonly<Record<string, Readonly<Record<string, string>>>>;
 
 /** All kinds of animal models. */

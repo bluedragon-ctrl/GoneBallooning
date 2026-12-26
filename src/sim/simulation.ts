@@ -5,6 +5,7 @@ import { Aurora } from './aurora';
 import { levelLever, newBalloon, stepFlight, type Balloon, type FlightInput, type Ground } from './flight';
 import { Land } from './land';
 import { Landmarks } from './landmarks';
+import { Fishes } from './fish';
 import { GiantLilies } from './lilies';
 import { mix, smooth } from './math';
 import { createNoise } from './noise';
@@ -39,6 +40,7 @@ export class Simulation {
   readonly wildlife: Wildlife;
   readonly landmarks: Landmarks;
   readonly lilies: GiantLilies;
+  readonly fishes: Fishes;
   readonly aurora: Aurora;
   readonly peaks: Peaks;
   readonly mountainAir: MountainAir;
@@ -74,6 +76,7 @@ export class Simulation {
     this.startYaw = start.yaw;
     this.landmarks = new Landmarks(this.land, this.rivers, stream('landmarks'), start);
     this.lilies = new GiantLilies(this.land, stream('lilies'), this.landmarks);
+    this.fishes = new Fishes(this.land, stream('fish'), this.landmarks);
     this.plants = new Plants(this.land, stream('plants'), this.landmarks);
     this.ground = { height: (x, z) => this.land.ground(x, z), water: (x, z) => this.land.at(x, z).water, cliffs: (b) => stopAtFall(b, this.land.falls), obstacles: new Obstacles((i, j) => this.plants.solidsOf(i, j), this.landmarks) };
     this.wildlife = new Wildlife(this.land, this.plants, this.landmarks, stream('herds'), mulberry(stream('animal motion').seed));
