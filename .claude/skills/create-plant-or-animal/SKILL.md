@@ -93,7 +93,7 @@ Then let it live somewhere, steps 4 to 6 below.
 2. Add its colours to `COATS` (coats.ts), which also makes its `BodyKind`, and its line to `MAKERS` (models.ts): `bird` for one that flees through the air, with its shoulders in `WING` (birds.ts), `digger` for one with a burrow.
 3. Add it to `SPECIES`: size, `sizes`, `lowest` ground it walks on (below 0 it wades), how fast it walks and runs.
 4. Let it live somewhere:
-   - `HERDS`: `share` is its chance against the other herds of the same land. `hours` if it is met only at some time of day.
+   - `HERDS`: `share` is its chance against the other herds of the same land. `hours` if it is met only at some time of day, `warm` if only in land of some warmth, such as reindeer in the cold part of the Pine forest.
    - `flies` or `digs` in its species if it flees through the air or into a burrow.
    - `GIANTS`, for the very rare: it also needs `room` and `top` in its species, and rests until the balloon comes near. Add new ones at the end; their places depend on the order. `herd` makes it a whole herd that shows from afar, `share` rarer than the others.
 5. Changing herds or giants changes which ones the player meets in existing worlds. Tell the user.

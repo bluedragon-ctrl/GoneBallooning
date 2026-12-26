@@ -46,7 +46,7 @@ export function createDebug(sim: Simulation, view: WorldView, stage: Stage, stat
   box.innerHTML = `<h2>Debug</h2>
     <label>Go to<select id="d-place"><option value="">…</option>${options([...BIOMES, ...SITES].map((b) => b.name).concat('Lake', 'River', 'Stream', BESIDE, INSIDE, SUNNY, LIGHTS, FALL, HIGH_FALL, TARN, SEA, RINGS, GLOWING, PLUMES, CAP, GREEN))}</select></label>
     <label>Landmark<select id="d-landmark"><option value="">…</option>${Object.entries(LANDMARKS).map(([id, k]) => `<option value="${id}">${k.name} (${k.rarity})</option>`).join('')}</select></label>
-    <label>Animals<select id="d-animals"><option value="">…</option>${options([...GIANTS.map((g) => SPECIES[g.id].name), ...Object.values(HERDS).flat().map((h) => h.name).filter((n, i, all) => all.indexOf(n) === i), ...SHORE_HERDS.map((k) => k.name).filter((n) => n !== 'Ducks'), LODGES.beavers.name, EAGLE, ...SCHOOLS.map((k) => k.name)])}</select></label>
+    <label>Animals<select id="d-animals"><option value="">…</option>${options([...GIANTS.map((g) => SPECIES[g.id].name), ...Object.values(HERDS).flat().map((h) => h.name), ...SHORE_HERDS.map((k) => k.name)].filter((n, i, all) => all.indexOf(n) === i).concat(LODGES.beavers.name, EAGLE, SCHOOLS.map((k) => k.name)))}</select></label>
     <label>Weather<select id="d-weather"><option value="">by seed</option>${options(Object.keys(WEATHER))}</select></label>
     <label>Hour<input id="d-hour" type="range" min="0" max="23.75" step="0.25"></label>
     <label class="check"><input id="d-layers" type="checkbox">Show wind layers</label>

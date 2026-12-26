@@ -9,7 +9,7 @@ import { Recent } from './recent';
 
 interface Place { x: number; z: number }
 /** A place where water and land meet: deep enough to swim, and the bank beside it. */
-export interface Shore { water: Place; bank: Place; name: ShoreWater; /** Its large biome, and whether that is not blended with another. */ land: string; pure: boolean }
+export interface Shore { water: Place; bank: Place; /** Height of the water. */ y: number; name: ShoreWater; /** Its large biome, and whether that is not blended with another. */ land: string; pure: boolean }
 export interface Lodge extends Place { /** Height of the water. */ y: number; turn: number }
 /** A fishing eagle's place: the middle of its circle, over deep water. */
 export interface Fisher extends Place { y: number; way: number; own: number }
@@ -77,24 +77,31 @@ export class Shores {
     return BIOMES[strongest(this.land.at(x, z).biome)].name;
   }
 
+  /** How high dry ground lies above a water whose surface is at y; under any water, how deep. */
+  above(x: number, z: number, y: number): number {
+    const { h, water } = this.land.at(x, z);
+    return h < water ? h - water : h - y;
+  }
+
   private findShore(i: number, j: number): Shore | null {
-    const { cell, share, empty, tries, bank, deep } = SHORE, r = this.stream.rngAt(i, j), luck = r(), { land } = this;
+    const { cell, share, empty, tries, bank, deep: usual, shallow } = SHORE, r = this.stream.rngAt(i, j), luck = r(), { land } = this;
     if (luck > share) return null;
     for (let t = 0; t < tries; t++) {
       const x = (i + r()) * cell, z = (j + r()) * cell;
-      if (land.footing(x, z) > -deep) continue;
-      const name = land.nameAt(x, z) as ShoreWater;
-      if (!SHORE_HERDS.some((k) => k.waters[name])) continue;
+      const under = -land.footing(x, z);
+      if (under < Math.min(usual, ...Object.values(shallow))) continue;
+      const name = land.nameAt(x, z) as ShoreWater, deep = shallow[name] ?? usual, y = land.at(x, z).water;
+      if (under < deep || !SHORE_HERDS.some((k) => k.waters[name])) continue;
       for (let d = 3; d <= bank; d += 3) for (let k = 0; k < 8; k++) {
-        const c = Math.cos((k / 8) * TAU), s = Math.sin((k / 8) * TAU), px = x + d * c, pz = z + d * s, h = land.footing(px, pz);
+        const c = Math.cos((k / 8) * TAU), s = Math.sin((k / 8) * TAU), px = x + d * c, pz = z + d * s, h = this.above(px, pz, y), next = this.above(px + 4 * c, pz + 4 * s, y);
         // a low bank that goes on a little, no cliff
-        if (h < DRY || h > 1.6 || land.at(px, pz).rock > 0.4 || land.footing(px + 4 * c, pz + 4 * s) < DRY || land.footing(px + 4 * c, pz + 4 * s) > 3) continue;
+        if (h < DRY || h > 1.6 || land.at(px, pz).rock > 0.4 || next < DRY || next > 3) continue;
         if (this.landmarks.covers(px, pz, undefined, 4) || this.landmarks.covers(x, z, undefined, 4)) continue;
         const home = this.biome(px, pz);
         if (luck > share * (1 - (empty[home] ?? 0))) return null;
         let swim = 0; // as close to the bank as the water is deep enough
         while (swim + 3 < d && land.footing(x + (swim + 3) * c, z + (swim + 3) * s) < -deep) swim += 3;
-        return { name, land: home, pure: Math.max(...land.at(px, pz).biome) > 0.75, water: { x: x + swim * c, z: z + swim * s }, bank: { x: px + c, z: pz + s } };
+        return { name, land: home, pure: Math.max(...land.at(px, pz).biome) > 0.75, y, water: { x: x + swim * c, z: z + swim * s }, bank: { x: px + c, z: pz + s } };
       }
     }
     return null;

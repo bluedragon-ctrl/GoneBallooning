@@ -71,6 +71,20 @@ test('ibex keep to the rocks, deer and foxes to the foot, and marmots sleep at n
   for (const zone of [0, 1, 2, 3]) expect(share(23, zone, 'marmot')).toBe(0);
 });
 
+test('warmth decides who lives in a land', () => {
+  const met = (kinds: Parameters<typeof pickHerd>[0], warm: number, patch?: number) => { const r = mulberry(5); return new Set(Array.from({ length: 3000 }, () => pickHerd(kinds, 12, r, patch, warm)).flat()); };
+  for (const [kinds, zone] of [[HERDS.mountain, 1], [HERDS.pine, undefined]] as const) {
+    expect(met(kinds, 0.15, zone).has('reindeer')).toBe(true);
+    expect(met(kinds, 0.4, zone).has('reindeer')).toBe(false);
+  }
+  expect(met(HERDS.mountain, 0.4, 0).has('snowGrouse')).toBe(true);
+  expect(met(HERDS.mountain, 0.7, 0).has('snowGrouse')).toBe(false);
+  expect(met(HERDS.marsh, 0.4).has('mooseBull')).toBe(true);
+  expect(met(HERDS.marsh, 0.8).has('mooseBull')).toBe(false);
+  // someone lives everywhere, at any hour
+  for (const kinds of Object.values(HERDS)) for (const hour of [0, 5, 12, 21]) for (const warm of [0, 0.3, 0.5, 1]) for (const zone of [0, 1, 2, 3]) expect(pickHerd(kinds, hour, mulberry(1), zone, warm).length).toBeGreaterThan(0);
+});
+
 describe('the griffin', () => {
   const n = GIANTS.findIndex((g) => g.id === 'griffin'), { round } = SPECIES.griffin.soars!;
   const all = worlds.flatMap((s) => { const out = []; for (let i = -5; i < 5; i++) for (let j = -5; j < 5; j++) { const p = s.wildlife.giantIn(i, j, n); if (p) out.push({ s, p }); } return out; });

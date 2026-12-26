@@ -79,9 +79,9 @@ export interface Moment {
   dark: number;
 }
 
-/** Picks a herd by chance among those that are about at this hour, and in this patch of their biome. */
-export function pickHerd(kinds: readonly HerdKind[], hour: number, r: Rng, patch?: number): string[] {
-  const about = kinds.filter((k) => (!k.hours || within(k.hours, hour)) && (!k.patches || patch === undefined || k.patches.includes(patch)));
+/** Picks a herd by chance among those that are about at this hour, in this patch of their biome, and in land this warm. */
+export function pickHerd(kinds: readonly HerdKind[], hour: number, r: Rng, patch?: number, warm?: number): string[] {
+  const about = kinds.filter((k) => (!k.hours || within(k.hours, hour)) && (!k.patches || patch === undefined || k.patches.includes(patch)) && (!k.warm || warm === undefined || (warm >= k.warm[0] && warm < k.warm[1])));
   let q = r() * about.reduce((sum, k) => sum + k.share, 0);
   const kind = about.find((k) => (q -= k.share) <= 0) ?? about[about.length - 1];
   return members(kind, r);
@@ -192,7 +192,7 @@ export class Wildlife {
       if (luck > herdChance * (biome.herdShare ?? 1)) continue;
       let kinds = biome.herds;
       SITES.forEach((s, k) => { if (s.cover && l.site[k] > s.nameFrom) kinds = s.cover.herds; });
-      const herd = this.add(x, z, pickHerd(kinds, now.hour, r, biome.patches?.byHeight ? patchAt(this.land.noise, biome.patches, x, z, above) : undefined), r);
+      const herd = this.add(x, z, pickHerd(kinds, now.hour, r, biome.patches?.byHeight ? patchAt(this.land.noise, biome.patches, x, z, above) : undefined, l.warm), r);
       if (herd.all.length) this.cells.set(key, herd);
     }
   }
@@ -211,7 +211,7 @@ export class Wildlife {
       const key = i + ',' + j;
       if (this.banks.has(key) || far((i + 0.5) * S, (j + 0.5) * S) > appear) continue;
       const met = this.shores.herdAt(i, j, now.hour);
-      this.banks.set(key, met && this.settle(met.ids, (s) => (s.swims ? met.shore.water : met.shore.bank), this.stream.rngAt(i, j, 3)));
+      this.banks.set(key, met && this.settle(met.ids, (s) => (s.swims ? met.shore.water : met.shore.bank), this.stream.rngAt(i, j, 3), 0, met.shore.y));
     }
     for (const [key, h] of this.banks) {
       if (h && this.herds.has(h)) continue;
@@ -220,14 +220,14 @@ export class Wildlife {
     }
   }
 
-  /** Puts each animal at the nearest place around its part of the shore that suits it. near = metres it stays away from there. */
-  private settle(ids: readonly string[], where: (s: Species) => { x: number; z: number }, r: Rng, near = 0): Herd | null {
+  /** Puts each animal at the nearest place around its part of the shore that suits it. near = metres it stays away from there, y = height of the water. */
+  private settle(ids: readonly string[], where: (s: Species) => { x: number; z: number }, r: Rng, near = 0, y = 0): Herd | null {
     const herd: Herd = { all: [] };
     ids.forEach((id, i) => {
       const species = SPECIES[id], { x, z } = where(species), first = r() * TAU;
       for (let t = 0; t < 14; t++) {
         const a = first + (i + t) * 2.4, d = near + 1.5 * Math.sqrt(i + t) + 0.5, ax = x + Math.cos(a) * d, az = z + Math.sin(a) * d;
-        if (this.blocked(ax, az, species) || (!species.swims && this.land.footing(ax, az) > 3) || herd.all.some((o) => Math.hypot(o.x - ax, o.z - az) < 1.3)) continue;
+        if (this.blocked(ax, az, species) || (!species.swims && this.shores.above(ax, az, y) > 3) || herd.all.some((o) => Math.hypot(o.x - ax, o.z - az) < 1.3)) continue;
         const hole = species.dives && !species.swims ? this.shores.waterNear(ax, az) : undefined;
         if (hole === null) continue;
         herd.all.push({ ...newAnimal(id, ax, az, i, r), hole });

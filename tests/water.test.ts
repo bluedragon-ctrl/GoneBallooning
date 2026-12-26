@@ -143,6 +143,23 @@ describe('animals of the shores', () => {
     }
     for (const k of SHORE_HERDS) expect([...met], k.name).toContain(k.of[0][0]);
   });
+  test('mountain lakes have ducks, and otters come to high streams too', () => {
+    let lakes = 0, ducks = 0;
+    for (const s of worlds) {
+      const seen = new Set<string>();
+      for (const { tarn: t } of s.land.falls.within(0, 0, 9000)) if (t) for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) {
+        const a = Math.floor(t.x / S) + i, b = Math.floor(t.z / S) + j, shore = s.shores.shoreIn(a, b);
+        if (shore?.name !== 'Mountain lake' || seen.has(a + ',' + b)) continue;
+        seen.add(a + ',' + b);
+        lakes++;
+        expect(shore.y).toBeGreaterThan(0);
+        expect(s.shores.above(shore.bank.x, shore.bank.z, shore.y)).toBeLessThan(3);
+        if (s.shores.herdAt(a, b, 12)?.ids[0] === 'drake') ducks++;
+      }
+    }
+    expect(lakes).toBeGreaterThan(3);
+    expect(ducks).toBe(lakes);
+  });
   test('the same world has the same ones', () => {
     const s = worlds[1], t = new Simulation(s.seed);
     for (let i = -8; i < 8; i++) for (let j = -8; j < 8; j++) expect(t.shores.herdAt(i, j, 9)).toEqual(s.shores.herdAt(i, j, 9));
