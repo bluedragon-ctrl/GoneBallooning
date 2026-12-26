@@ -25,6 +25,8 @@ export const SHORE = {
   empty: { Snowfield: 0.5 } as Readonly<Record<string, number>>,
   /** Farthest way from the water to its bank, metres, and the depth that swimmers need. */
   bank: 36, deep: 0.9,
+  /** Waters too shallow for that, where less will do. */
+  shallow: { 'Salt lake': 0.5 } as Partial<Record<ShoreWater, number>>,
 };
 
 const COLD = { Snowfield: 0, Mountains: 0.3 };
@@ -34,6 +36,7 @@ export const SHORE_HERDS: readonly ShoreKind[] = [
   { name: 'Grey geese', share: 22, of: [['goose', 5, 10]], waters: { Lake: 1, River: 1, Pond: 0.3 }, lands: { Mountains: 0.3, Snowfield: 0.5 } },
   { name: 'Ducks', share: 26, of: [['drake', 1, 3], ['duck', 2, 4]], waters: { Lake: 0.8, River: 1, Pond: 1.2, Stream: 0.7, 'Mountain lake': 1 }, lands: { Snowfield: 0.3 } },
   { name: 'Otters', share: 24, of: [['otter', 2, 3], ['otterAfloat', 0, 1]], waters: { River: 1, Stream: 1.2, Lake: 0.5 }, lands: { 'Dry steppe': 0.3, Snowfield: 0.5 }, hours: [4.5, 22] },
+  { name: 'Grey heron', share: 16, of: [['heron', 1, 1]], waters: { Lake: 1, River: 1, Pond: 1.2, Stream: 0.6 }, lands: { ...COLD, 'Dry steppe': 0 } },
   { name: 'Pelicans', share: 60, of: [['pelican', 4, 8]], waters: { Lake: 1, 'Salt lake': 1.4, River: 0.3 }, lands: { 'Dry steppe': 1 }, elsewhere: 0 },
   { name: 'Seals', share: 60, of: [['seal', 3, 5], ['sealPup', 0, 2]], waters: { Lake: 1, River: 0.7 }, lands: { Snowfield: 1 }, elsewhere: 0 },
 ];
