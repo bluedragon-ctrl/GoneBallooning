@@ -55,6 +55,18 @@ describe('touching', () => {
     }
     expect(b.x * w.x + b.z * w.z).toBeGreaterThan(300);
   });
+  test('it fits between the river guardians', () => {
+    const { ground } = alone('guardians'), a = 0.7, w = { x: Math.sin(a) * 6, y: 0, z: Math.cos(a) * 6 };
+    for (const y of [12, 30, 45]) {
+      const b = flying({ x: -w.x * 12, z: -w.z * 12, y });
+      for (let k = 0; k < 30 * 60; k++) {
+        b.heat = neutralHeat(b.y);
+        stepFlight(b, idle, w, ground, CFG.step);
+        expect(b.jolt).toBe(0);
+      }
+      expect(b.x * w.x + b.z * w.z).toBeGreaterThan(300);
+    }
+  });
   test('it fits through the gate of the city of blue domes, and lands in its court and in that of the fortress', () => {
     const c = Math.cos(0.7), s = Math.sin(0.7), at = (x: number, z: number) => ({ x: x * c + z * s, z: -x * s + z * c });
     const { ground } = alone('domedCity'), from = at(0, 80), b = flying({ ...from, y: 5 }), w = { x: -s * 5, y: 0, z: -c * 5 };

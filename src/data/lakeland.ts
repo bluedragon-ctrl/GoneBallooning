@@ -1,10 +1,10 @@
-import { box, cos, DEEP, limb, ring, round, sin, thin, type Block, type Extra, type Knot, type Log } from '../src/data/blocks';
-import type { Light } from '../src/data/landmarks';
-import { TAU } from '../src/sim/math';
+import { box, cos, DEEP, limb, ring, round, sin, thin, type Block, type Crown, type Extra, type Knot, type Log } from './blocks';
+import type { Fire, Light, Ribbon, Smoke } from './landmarks';
+import { TAU } from '../sim/math';
 
-/* Drafts of the landmarks of lakes and rivers. Water lies at y = 0. */
+/* Landmarks of lakes and rivers. Their foot is the water, y = 0. */
 
-export interface Draft { blocks: Block[]; logs?: Log[]; glow?: Block[]; lights?: Light[]; color?: string }
+interface Model { blocks: Block[]; logs?: Log[]; crowns?: Crown[]; glow?: Block[]; lights?: Light[]; smoke?: Smoke[]; fires?: Fire[]; ribbons?: Ribbon[] }
 
 const STONE = '#a89a8c', OLD = '#8f8479', PLASTER = '#efe3cc', WOOD = '#8a6248', BEAM = '#5f4637', GREY = '#8d7f72', THATCH = '#c9a660', ROOF = '#b5523c', MOSS = '#7f8f52', LIT = '#ffc766', PANE = '#56647a';
 const gable = (x: number, z: number, y: number, top: number, hx: number, hz: number, color: string, more: Extra = {}) => box(x, z, y, top, hx, hz, color, { taper: [1, 0.03], ...more });
@@ -12,11 +12,12 @@ const gable = (x: number, z: number, y: number, top: number, hx: number, hz: num
 const front = (x: number, z: number, y: number, tall: number, half: number, color: string) => box(x, z, y, y + tall, half, 0.14, color, thin);
 const side = (x: number, z: number, y: number, tall: number, half: number, color: string) => box(x, z, y, y + tall, 0.14, half, color, thin);
 const line = (a: readonly number[], b: readonly number[], r: number, color: string, sag = 0, n = sag ? 8 : 1): Log =>
+  // a path straight along z has no side to begin from, so it bends by a centimetre
   ({ path: Array.from({ length: n + 1 }, (_, i): Knot => { const k = i / n; return [a[0] + (b[0] + 0.01 - a[0]) * k, a[1] + (b[1] - a[1]) * k - sag * 4 * k * (1 - k), a[2] + (b[2] - a[2]) * k, r]; }), sides: 4, color });
 const rowboat = (x: number, z: number, turn: number, color: string) => [box(x, z, -0.4, 0.75, 2.3, 0.75, color, { turn, taper: [1.25, 1.35] }), box(x, z, 0.75, 0.8, 2.6, 0.82, '#5a4338', { turn, thin: true })];
 
 /* ---------- Fishing hut: on stilts, with a great square net on a pole ---------- */
-export function fishingHut(): Draft {
+export function fishingHut(): Model {
   const y = 3, e = y + 5.4, net = { x: 11.5, y: 4.2, z: 1, r: 4.6 }, tip = [11.5, 12.6, 1];
   const corners = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => [net.x + a * net.r, net.y + 0.6, net.z + b * net.r]);
   const mesh = (k: number, way: boolean): Log => { const at = (s: number): Knot => { const u = way ? k : s, v = way ? s : k; return [net.x + u * net.r, net.y + 0.6 - 1.9 * (1 - u * u) * (1 - v * v), net.z + v * net.r, 0.05]; }; return { path: [-1, -0.5, 0, 0.5, 1].map(at), sides: 3, color: '#d9d2b8' }; };
@@ -31,19 +32,19 @@ export function fishingHut(): Draft {
       // a jetty back to the shore, and nets that dry on it
       ...Array.from({ length: 4 }, (_, i) => [-1, 1].map((s) => round(s * 1.1, -7.5 - i * 5, DEEP, 3.4 - i * 0.2, 0.18, 0.16, 5, BEAM))).flat(), box(0, -14, 2.3, 2.6, 1.2, 9.2, GREY), box(5.4, 4.7, y, y + 1.2, 0.1, 0.1, BEAM, thin),
       ...[-6, 6.6].map((x) => box(x, 4.8, y, y + 1.2, 0.1, 0.1, BEAM, thin)), box(-3.6, 4.8, y + 1.1, y + 1.25, 2.4, 0.08, BEAM, thin), ...rowboat(-2, 8.6, 0.25, '#4f7a86'),
-      ...[-0.8, 0.8].map((s) => box(2.8 + s * 0, 4.9 + s * 0.12, -0.5, y, 0.06, 0.06, BEAM, thin)),
+      ...[-1, 1].map((s) => box(2.8 + s * 0.4, 5, -0.5, y, 0.06, 0.06, BEAM, thin)),
       ...[0, 1, 2, 3, 4].map((i) => box(-5.4 + i * 0.75, 4.8, y + 0.35, y + 1.1, 0.06, 0.18, '#c8cfcf', thin)),
     ],
     logs: [line([3.4, 5, 1], tip, 0.16, WOOD), line([5.6, 7.4, 1], [5.9, 3.9, 1], 0.2, BEAM), ...corners.map((c) => line(tip, c, 0.06, '#7a6a55')), ...corners.map((c, i) => line(c, corners[(i + 1) % 4], 0.1, WOOD)), ...[-0.66, -0.33, 0, 0.33, 0.66].flatMap((k) => [mesh(k, true), mesh(k, false)]), line(tip, [5.4, 4.2, 1], 0.05, '#7a6a55')],
-    glow: [front(-3.2, 2.78, y + 1.85, 1.3, 0.55, LIT), side(3.08, -0.8, y + 1.85, 1.3, 0.55, LIT)], lights: [{ x: -3, y: y + 2.5, z: 3, r: 8 }],
+    glow: [front(-3.2, 2.78, y + 1.85, 1.3, 0.55, LIT), side(3.08, -0.8, y + 1.85, 1.3, 0.55, LIT)], lights: [{ x: -3, y: y + 2.5, z: 3, r: 8 }], smoke: [{ x: -3.6, y: e + 5.7, z: -2, color: '#d6d2cc' }],
   };
 }
 
 /* ---------- Ferry raft: on a rope across a river ---------- */
-export const FERRY = 26;
-export function ferry(): Draft {
-  const mast = (s: number) => [...[-1, 1].map((z) => round(s * (FERRY + 3), z * 1.9, -3, 8.4, 0.34, 0.26, 6, BEAM, { lean: [0, -z * 1.5] })), box(s * (FERRY + 3), 0, 4, 4.4, 0.2, 1.5, BEAM), round(s * (FERRY + 3), 0, 6.6, 7.6, 0.8, 0.8, 8, WOOD), box(s * (FERRY - 0.5), 0, -0.3, 1.1, 3.6, 2.4, GREY, { taper: [1, 1], lean: [s * 0.8, 0] })];
-  const rx = 5, hx = -36, h = 1.4;
+const FERRY = 26;
+export function ferry(): Model {
+  const mast = (s: number) => [...[-1, 1].map((z) => round(s * (FERRY + 3), z * 1.9, -3, 9.6, 0.34, 0.26, 6, BEAM, { lean: [0, -z * 1.5] })), box(s * (FERRY + 3), 0, 6, 6.4, 0.2, 1.3, BEAM), round(s * (FERRY + 3), 0, 7.8, 8.8, 0.8, 0.8, 8, WOOD), ...[0, 1, 2, 3].map((i) => box(s * (FERRY - 3 + i * 1.9), 0, -4, 0.7 + i * 0.75, 1.2, 2.4, i % 2 ? GREY : '#978a7d'))];
+  const rx = 5, hx = -32, hz = -14, h = 4.6, b = 3.4;
   return {
     blocks: [
       ...mast(-1), ...mast(1),
@@ -51,21 +52,25 @@ export function ferry(): Draft {
       ...[-1, 1].flatMap((z) => [box(rx, z * 2.8, 1.7, 1.86, 4.6, 0.09, BEAM, thin), ...[-4.5, 0, 4.5].map((x) => box(rx + x, z * 2.8, 0.5, 1.8, 0.1, 0.1, BEAM, thin))]), ...[-4.4, 4.4].map((x) => box(rx + x, 0, 0.5, 5, 0.16, 0.16, BEAM)),
       box(rx + 1.8, -1.2, 0.72, 1.9, 0.7, 0.7, '#a87a55'), round(rx + 0.2, -1.5, 0.72, 2, 0.5, 0.42, 7, '#75523f'),
       // the house of the ferryman, his bell and his lamp
-      box(hx, -9, DEEP, h + 1, 5.2, 4, STONE, { rough: 0.03 }), box(hx, -9, h + 1, h + 5.6, 5, 3.8, PLASTER), ...[-4.9, -1.6, 1.6, 4.9].map((x) => front(hx + x, -5.2, h + 1, 4.6, 0.2, BEAM)), front(hx, -5.2, h + 3.7, 0.3, 5, BEAM),
-      gable(hx, -9, h + 5.3, h + 10.4, 6, 5.1, THATCH), box(hx, -9, h + 10, h + 10.7, 5.6, 0.45, '#a98545'), box(hx + 2.8, -10.4, h + 5, h + 12, 0.7, 0.7, OLD, { rough: 0.04 }), front(hx, -5.1, h, 3, 0.8, '#6b4a35'), ...[-3.3, 3.3].map((x) => front(hx + x, -5.1, h + 1.7, 1.7, 0.65, PANE)), side(hx + 5.05, -9, h + 1.7, 1.7, 0.7, PANE),
-      ...[-1, 1].map((s) => box(-31 + s * 1.1, 5, -2, h + 4, 0.15, 0.15, BEAM)), gable(-31, 5, h + 4, h + 5.2, 1.9, 0.9, ROOF), round(-31, 5, h + 2.5, h + 3.7, 0.62, 0.28, 8, '#c49a45'),
-      ...rowboat(-21, 6.5, 1.2, '#75523f'),
+      box(hx, hz, DEEP, h + 1, 5.2, 4, STONE, { rough: 0.03 }), box(hx, hz, h + 1, h + 5.6, 5, 3.8, PLASTER), ...[-4.9, -1.6, 1.6, 4.9].map((x) => front(hx + x, hz + 3.8, h + 1, 4.6, 0.2, BEAM)), front(hx, hz + 3.8, h + 3.7, 0.3, 5, BEAM),
+      gable(hx, hz, h + 5.3, h + 10.4, 6, 5.1, THATCH), box(hx, hz, h + 10, h + 10.7, 5.6, 0.45, '#a98545'), box(hx + 2.8, hz - 1.4, h + 5, h + 12, 0.7, 0.7, OLD, { rough: 0.04 }), front(hx, hz + 4.05, h, 3, 0.8, '#6b4a35'), ...[-3.3, 3.3].map((x) => front(hx + x, hz + 3.9, h + 1.7, 1.7, 0.65, PANE)), side(hx + 5.05, hz, h + 1.7, 1.7, 0.7, PANE),
+      ...[-1, 1].map((s) => box(-28.5 + s * 1.1, 6, -2, b + 4, 0.15, 0.15, BEAM)), gable(-28.5, 6, b + 4, b + 5.2, 1.9, 0.9, ROOF), round(-28.5, 6, b + 2.5, b + 3.7, 0.62, 0.28, 8, '#c49a45'),
+      ...rowboat(-20, 7.5, 1.2, '#75523f'),
     ],
-    logs: [line([-FERRY - 3, 7.1, 0], [rx - 4.4, 4.8, 0], 0.09, '#d8c9a0', 0.9), line([rx - 4.4, 4.8, 0], [rx + 4.4, 4.8, 0], 0.09, '#d8c9a0'), line([rx + 4.4, 4.8, 0], [FERRY + 3, 7.1, 0], 0.09, '#d8c9a0', 0.6)],
-    glow: [...[-3.3, 3.3].map((x) => front(hx + x, -4.98, h + 1.85, 1.4, 0.5, LIT))], lights: [{ x: hx, y: 4, z: -4, r: 9 }],
+    logs: [line([-FERRY - 3, 8.3, 0], [rx - 4.4, 4.8, 0], 0.09, '#d8c9a0', 1.2), line([rx - 4.4, 4.8, 0], [rx + 4.4, 4.8, 0], 0.09, '#d8c9a0'), line([rx + 4.4, 4.8, 0], [FERRY + 3, 8.3, 0], 0.09, '#d8c9a0', 0.9)],
+    glow: [...[-3.3, 3.3].map((x) => front(hx + x, hz + 4.02, h + 1.85, 1.4, 0.5, LIT))], lights: [{ x: hx, y: h + 2.5, z: hz + 5, r: 9 }], smoke: [{ x: hx + 2.8, y: h + 12.1, z: hz - 1.4, color: '#d6d2cc' }],
   };
 }
 
 /* ---------- Island ruin: a small castle on a rock in the lake ---------- */
-export function islandRuin(): Draft {
+export function islandRuin(): Model {
   const y = 6, S = '#bdb1a2', O = '#a79b8e', wall = [0, 6, 4.4, 2.6, 5.5, 8.5, 9.5, 7.5, 9, 10, 7, 3.2, 1.6];
+  const birch = (x: number, z: number, k: number) => ({ trunk: limb([[x, y - 0.5, z, 0.24 * k], [x + 0.2, y + 5 * k, z, 0.16 * k], [x, y + 8 * k, z, 0.05]], 5, '#e9e4d8'), crown: [{ x: x + 0.2, y: y + 5.6 * k, z, wide: 1.45 * k, tall: 2.6 * k, color: '#8fb03e' }, { x: x - 0.1, y: y + 7.4 * k, z: z + 0.2, wide: 1 * k, tall: 1.8 * k, color: '#a3bf4c' }] });
+  const trees = [birch(3, 2, 1), birch(-13, 6, 0.8), birch(10, -4, 0.9)];
   return {
+    crowns: trees.flatMap((t) => t.crown),
     blocks: [
+      ...trees.flatMap((t) => t.trunk),
       round(0, 0, DEEP * 1.6, y - 2.4, 25, 20.5, 11, '#8d827c', { rough: 0.09 }), round(-1, -1, y - 2.8, y, 20, 17.5, 11, '#988d85', { rough: 0.05 }), round(-1, -1, y - 0.2, y + 0.4, 17.4, 16, 11, MOSS, { rough: 0.05 }),
       ...[[23, 9, 6, 3], [-19, 17, 7, 4.5], [-25, -5, 5, 2.4], [12, -22, 6, 5], [30, -4, 3.4, 1.5]].map(([x, z, r, h]) => round(x, z, DEEP * 1.6, h, r, r * 0.3, 7, '#857a75', { rough: 0.13 })),
       // the keep, open at the top and torn on one side
@@ -87,8 +92,8 @@ export function islandRuin(): Draft {
 }
 
 /* ---------- Sunken village: roofs and a church tower out of the water ---------- */
-export const BED = -8;
-export function sunkenVillage(): Draft {
+const BED = -11;
+export function sunkenVillage(): Model {
   const tiles = ['#9c5a48', '#8a6a58', '#a86450', '#7d6a5c'], slip = 1.7;
   const home = (x: number, z: number, turn: number, ridge: number, i: number, open = false): Block[] => {
     const e = ridge - 5, c = cos(turn), s = sin(turn), at = (u: number, v: number) => [x + u * c + v * s, z - u * s + v * c] as const, [cx, cz] = at(3.6, -1.3);
@@ -100,17 +105,17 @@ export function sunkenVillage(): Draft {
       // the church: its tower leans a little
       box(-13, 0, BED - 2, 15, 3.9, 3.9, STONE, { lean: [-slip, 0.6], rough: 0.02 }), box(-14.7, 0.6, 15, 15.9, 4.4, 4.4, OLD), box(-14.7, 0.6, 15.9, 29, 4, 4, '#6f7f78', { taper: [0.03, 0.03], lean: [-1.2, 0.4] }), box(-15.9, 1, 28.6, 31.4, 0.1, 0.1, '#c49a45', thin), box(-15.9, 1, 30, 30.25, 0.75, 0.1, '#c49a45', thin),
       ...[-1.1, 1.1].flatMap((x) => [box(-14.4 + x, 4.4, 10.4, 13.6, 0.7, 0.2, '#3f3b3c', thin), box(-14.4 + x, -3.5, 10.4, 13.6, 0.7, 0.2, '#3f3b3c', thin)]), ...[-1.1, 1.1].flatMap((z) => [box(-10.3, 0.5 + z, 10.4, 13.6, 0.2, 0.7, '#3f3b3c', thin), box(-18.4, 0.5 + z, 10.4, 13.6, 0.2, 0.7, '#3f3b3c', thin)]), box(-13.6, 4.2, 4.5, 6.7, 0.5, 0.2, '#3f3b3c', thin),
-      box(1.2, 0, BED - 2, 0.2, 11, 5.6, '#cdbfa8'), gable(1.2, 0, 0.2, 7.4, 11.5, 6.3, '#8a6a58'), box(1.2, 0, 7, 7.6, 11.5, 0.35, '#6f5548'), ...[-6, -2, 2, 6].flatMap((x) => [5.65, -5.65].map((z) => box(1.2 + x, z, -6, -1.6, 0.8, 0.12, PANE, thin))),
+      box(1.2, 0, BED - 2, 0.2, 11, 5.6, '#cdbfa8'), gable(1.2, 0, 0.2, 7.4, 11.5, 6.3, '#8a6a58'), box(1.2, 0, 7, 7.6, 11.5, 0.35, '#6f5548'), ...[-6, -2, 2, 6].flatMap((x) => [5.65, -5.65].map((z) => box(1.2 + x, z, -5.6, -1.4, 0.8, 0.12, PANE, thin))),
       ...home(-6, 17, 0.25, 4.2, 0), ...home(12, 19, -0.35, 2.6, 1, true), ...home(27, 8, 1.2, 3.8, 2), ...home(23, -12, 0.5, 1.4, 3), ...home(5, -18, -0.15, 4.6, 0), ...home(-14, -19, 0.7, 2.2, 1), ...home(-30, -9, 1.45, 3.4, 2), ...home(-29, 13, -0.5, 0.6, 3),
       ...[[16, 5], [-21, 24], [33, -4]].flatMap(([x, z], i) => [...limb([[x, BED - 1, z, 0.6], [x + 0.4, 1, z, 0.42], [x, 5 + i, z + 0.4, 0.2], [x + 0.6, 8 + i, z, 0.05]], 5, '#8d8278'), ...limb([[x + 0.3, 2.2, z, 0.25], [x + 2.6, 5.6, z + 1, 0.05]], 4, '#8d8278'), ...limb([[x + 0.2, 3.2, z, 0.22], [x - 2.2, 6.4, z - 1, 0.05]], 4, '#8d8278')]),
     ],
-    glow: [...[-6, -2, 2, 6].flatMap((x) => [5.8, -5.8].map((z) => box(1.2 + x, z, -5.8, -1.7, 0.7, 0.12, '#9ff2d8', thin))), ...[-1.1, 1.1].map((x) => box(-14.4 + x, 4.52, 10.5, 13.4, 0.5, 0.15, '#9ff2d8', thin)), ...[-1.1, 1.1].map((z) => box(-10.18, 0.5 + z, 10.5, 13.4, 0.15, 0.5, '#9ff2d8', thin))],
-    lights: [{ x: 1, y: -1, z: 0, r: 17 }, { x: -14.5, y: 12, z: 0.5, r: 9 }], color: '#8fe8d0',
+    glow: [...[-6, -2, 2, 6].flatMap((x) => [5.8, -5.8].map((z) => box(1.2 + x, z, -5.4, -1.6, 0.7, 0.12, '#9ff2d8', thin))), ...[-1.1, 1.1].map((x) => box(-14.4 + x, 4.52, 10.5, 13.4, 0.5, 0.15, '#9ff2d8', thin)), ...[-1.1, 1.1].map((z) => box(-10.18, 0.5 + z, 10.5, 13.4, 0.15, 0.5, '#9ff2d8', thin))],
+    lights: [{ x: 1, y: -1, z: 0, r: 17 }, { x: -14.5, y: 12, z: 0.5, r: 9 }],
   };
 }
 
 /* ---------- Shipwreck: an old wooden ship on a sandbar ---------- */
-export function shipwreck(): Draft {
+export function shipwreck(): Model {
   const heel = 0.42, H = '#6f5a4a', H2 = '#7f6856', RIB = '#8d7762';
   /** A place in the ship: along, up from the keel and to the side, then laid over on its side. */
   const lay = (x: number, y: number, z: number): [number, number, number] => [x, y * cos(heel) - z * sin(heel) - 0.6 + x * 0.05, y * sin(heel) + z * cos(heel)];
@@ -118,8 +123,12 @@ export function shipwreck(): Draft {
   const strip = (from: number, to: number, v: number, r: number, color: string, n = 9): Log => ({ path: Array.from({ length: n + 1 }, (_, i): Knot => [...hull(from + ((to - from) * i) / n, v), r]), sides: 4, color });
   const rib = (u: number, top: number, low: number): Log => ({ path: Array.from({ length: 13 }, (_, i): Knot => { const v = -low + ((low + top) * i) / 12; return [...hull(u, v), 0.3]; }), sides: 5, color: RIB });
   const ends = [0.3, 0.2, 0.38, 0.12, 0.24, 0.02, 0.16, -0.08, 0.04, -0.2], foot = lay(-1, 1, 0), top = lay(-2.5, 17, 0), up = (x: number, y: number, z = 0) => lay(x, y, z), st = lay(-14, 9, 0);
+  const mast = limb([[foot[0], foot[1], foot[2], 0.5], [top[0], top[1], top[2], 0.3]], 6, '#7d6a58');
+  /** What is left of the sail: strips that hang straight down from the yard. */
+  const sail = [[-4.6, 5.2], [-3.1, 7.8], [-1.6, 4], [-0.1, 6.5], [1.4, 2.6], [2.9, 4.8], [4.4, 3]].map(([z, l], i) => { const [x, y, d] = lay(-2.2, 14.98 + z * 0.08, z); return box(x, d, y - l, y, 0.05, 0.3, i % 2 ? '#e4d9bd' : '#d8ccae', { thin: true, taper: [1, 2.2] }); });
   return {
     blocks: [
+      ...mast, ...sail, ...limb([up(17, 3.4), up(18.6, 8.5), up(20.4, 12.4)].map(([x, y, z]): Knot => [x, y, z, 0.3]), 5, '#5a4839'),
       ...[-12, -8, -4].map((x) => { const [a, b, c] = lay(x, 3, 0); return box(a, c, DEEP, b + 1.4, 2.3, 2.6, '#4a3d35'); }),
       box(st[0], st[2], st[1] - 1.4, st[1] - 0.9, 3.2, 3.6, H2, thin),
     ],
@@ -136,16 +145,11 @@ export function shipwreck(): Draft {
       { path: [[...foot, 0.55], [...top, 0.36]], sides: 7, color: '#7d6a58' }, line(up(-2.4, 14.5, -5.8), up(-2.2, 15.4, 5.2), 0.22, '#7d6a58'), line(top, up(-13, 11.8, 3.5), 0.05, '#c9b88f', 1), line(top, up(18, 9), 0.05, '#c9b88f', 1.4), line(top, up(-3, 8, -4.8), 0.05, '#c9b88f'),
       line([16, 0.4, 11], [25, 0.7, 14], 0.4, RIB), line([-6, 0.2, 14.5], [2, 0.5, 12.5], 0.3, H2),
     ],
-    glow: [],
+    ribbons: [{ x: top[0], y: top[1] - 0.2, z: top[2], long: 4.5, color: '#b5523c' }],
   };
 }
-/** The torn sail as strips of cloth between two lines, for the draft only. */
-export const wreckSail = (): number[][][] => {
-  const heel = 0.42, lay = (x: number, y: number, z: number) => [x, y * cos(heel) - z * sin(heel) - 0.6 + x * 0.05, y * sin(heel) + z * cos(heel)];
-  return [[-5.4, 5.2], [-3.9, 7.8], [-2.4, 4], [-0.9, 6.5], [0.6, 2.6], [2.1, 4.8], [3.6, 3]].map(([z, l]) => { const y = (q: number) => 14.6 + (q + 5) * 0.08, drop = (q: number, d: number): number[] => { const p = lay(-2.2, y(q), q); return [p[0] + 0.12 * d, p[1] - d, p[2]]; }; return [drop(z, 0), drop(z + 1.5, 0), drop(z + 1.3, l * 0.8), drop(z + 0.5, l)]; });
-};
-
 /* ---------- River guardians: two huge stone figures ---------- */
+/** How far each stands from the middle of the river. */
 export const GATE = 44;
 function figure(x: number, lady: boolean): Block[] {
   const A = '#a39a90', B = '#958b81', C = '#877d74', at = (b: Block): Block => ({ ...b, x: b.x + x }), flat = (dx: number, dz: number, y: number, top: number, w: number, d: number, k: number, color: string, more: Extra = {}): Block => ({ x: dx, z: dz, y, top, half: [w, d], taper: [k, k], sides: 10, color, ...more });
@@ -173,12 +177,10 @@ function figure(x: number, lady: boolean): Block[] {
     ...[-1, 1].map((s) => round(s * (lady ? 4.4 : 7.2), -0.4, lady ? 43.8 : 45.6, lady ? 45 : 47, 1.9, 0.9, 6, MOSS, { rough: 0.1 })), box(4, -5, 7.4, 8.3, 4.6, 3, MOSS, { rough: 0.06 }), box(-8.6, 2, 4.8, 5.6, 1.6, 6, MOSS, { rough: 0.06 }),
   ].map(at);
 }
-export const guardians = (): Draft => ({
-  blocks: [...figure(-GATE, false), ...figure(GATE, true)], glow: [...[0, 1, 2, 3, 4].map((i) => round(GATE + cos(i * 2.5) * 1.6, 8.6 + sin(i * 2.5) * 1.6, 36.8, 39.2 + (i % 3) * 0.9, 1.5, 0.1, 5, i % 2 ? '#ffd36a' : '#ff9a3c', thin))], lights: [{ x: GATE, y: 40, z: 10, r: 20 }], color: '#ffb45a',
-});
+export const guardians = (): Model => ({ blocks: [...figure(-GATE, false), ...figure(GATE, true)], fires: [{ x: GATE, y: 36.9, z: 8.8, kind: 'bonfire' }] });
 
 /* ---------- Lake palace: white towers on an island, lit at night ---------- */
-export function palace(): Draft {
+export function palace(): Model {
   const W = ['#f3eee4', '#e6dfd2', '#fbf7ee'], T = '#3f7f86', T2 = '#4f959a', GOLD = '#d8ac4c', glow: Block[] = [], blocks: Block[] = [];
   const win = (x: number, z: number, y: number, a: number, r: number, tall = 2.2) => { const at = (q: number) => [x + cos(a) * q, z + sin(a) * q] as const; blocks.push(box(...at(r), y, y + tall, 0.16, 0.6, PANE, { turn: -a, thin: true })); glow.push(box(...at(r + 0.1), y + 0.1, y + tall - 0.1, 0.14, 0.5, LIT, { turn: -a, thin: true })); };
   const tower = (x: number, z: number, from: number, to: number, r: number, roof: number, onion = false) => {

@@ -11,7 +11,7 @@ A landmark is a reason to choose a wind: seen from far away, reached by height a
 |---|---|
 | The list of landmarks, all fields with comments, most models | [landmarks.ts](../../../src/data/landmarks.ts): `LandmarkKind`, `LANDMARKS` |
 | Pieces they are made of | [blocks.ts](../../../src/data/blocks.ts) |
-| Large ones made from steps, for the Wild wood, the Pine forest, the Heath, the Dry steppe, the Snowfield, the Mountains and the Marshes | [wildwood.ts](../../../src/data/wildwood.ts), [pinewood.ts](../../../src/data/pinewood.ts), [heathland.ts](../../../src/data/heathland.ts), [steppeland.ts](../../../src/data/steppeland.ts), [snowland.ts](../../../src/data/snowland.ts), [mountland.ts](../../../src/data/mountland.ts), [marshland.ts](../../../src/data/marshland.ts) |
+| Large ones made from steps, for the Wild wood, the Pine forest, the Heath, the Dry steppe, the Snowfield, the Mountains and the Marshes | [wildwood.ts](../../../src/data/wildwood.ts), [pinewood.ts](../../../src/data/pinewood.ts), [heathland.ts](../../../src/data/heathland.ts), [steppeland.ts](../../../src/data/steppeland.ts), [snowland.ts](../../../src/data/snowland.ts), [mountland.ts](../../../src/data/mountland.ts), [marshland.ts](../../../src/data/marshland.ts), [lakeland.ts](../../../src/data/lakeland.ts) for lakes and rivers |
 | Sizes | [scale.ts](../../../src/data/scale.ts) |
 | Placement | [sim/landmarks.ts](../../../src/sim/landmarks.ts), `CFG.landmarks` in [config.ts](../../../src/config.ts) |
 | What the balloon feels | [obstacles.ts](../../../src/sim/obstacles.ts) |
@@ -75,7 +75,8 @@ A landmark is a list of blocks and a line in `LANDMARKS`. Blocks are drawn and s
 - `rough` for rock and ruins, 0.03 to 0.13; `bands` for layers; a few colours from the constants at the top. Rough blocks take their shape from their number in the list, so putting one in between changes those after it.
 
 **Placement**
-- `place`: `ground`, `water`, `across` a river (with `road`, the height of its road at the banks; it is stretched to fit), `bank` (river in front) `pool` (around a forest pool) or `marsh` (in shallow water; `level` is then the highest ground around it, below 0 for water).
+- `place`: `ground`, `water`, `across` a river (with `road`, the height of its road at the banks; it is stretched to fit), `bank` (river in front) `pool` (around a forest pool) or `marsh` (in shallow water; `level` is then the highest ground around it, below 0 for water), `shore` (in the water, with the shore behind it) or `shoal` (on a sandbank or flat shore).
+- `needs` lists places in the model where the ground has to lie between two heights: under a house on a bank, below a boat.
 - `radius` is the room it needs, `level` the height difference it accepts. Too strict and it hardly appears; loosen `level` and reach deeper with the foot.
 - `high` looks for a high spot, `slope` for a hillside, `against` for one that stands with its back to a hillside and brings its own rock, `hollow` for a dip. `open` keeps trees away.
 - Stay within `WIDEST` (100 m from the middle). Placement already keeps clear of wind rivers and other landmarks.

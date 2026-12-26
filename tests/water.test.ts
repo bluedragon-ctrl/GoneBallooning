@@ -8,10 +8,26 @@ import { FishView } from '../src/render/fishView';
 import type { Frame } from '../src/render/frame';
 import { FISHERS, LODGES, SHORE, SHORE_HERDS } from '../src/data/shores';
 import { along } from '../src/sim/fish';
+import { toWorld } from '../src/sim/landmarks';
 import { fishing } from '../src/sim/shores';
 import { Simulation } from '../src/sim/simulation';
 
 const worlds = ['2', '3'].map((seed) => new Simulation(seed));
+
+test('landmarks of lakes and rivers stand where the ground suits them', () => {
+  const met = new Set<string>();
+  for (const s of worlds) for (const l of s.landmarks.around(0, 0, 9000)) {
+    const { needs, place, level } = landmarkKind(l.kind);
+    for (const [x, z, from, to] of needs ?? []) {
+      const h = s.land.bare.ground(...toWorld(l, x, z)) - l.y;
+      expect(h, l.id + ' ' + l.kind).toBeGreaterThanOrEqual(from);
+      expect(h, l.id + ' ' + l.kind).toBeLessThanOrEqual(to);
+    }
+    if (place === 'water') expect(s.land.ground(l.x, l.z), l.id).toBeLessThanOrEqual(Math.min(-1.2, level));
+    met.add(l.kind);
+  }
+  for (const kind of ['fishingHut', 'ferry', 'islandRuin', 'sunkenVillage']) expect([...met], kind).toContain(kind);
+});
 
 describe('fish', () => {
   const all = worlds.map((s) => ({ s, schools: s.fishes.within(0, 0, 3500) }));
@@ -41,7 +57,7 @@ describe('fish', () => {
     let some = 0, none = 0;
     for (const s of worlds) for (const l of s.landmarks.around(0, 0, 4000)) {
       const { place, radius } = landmarkKind(l.kind);
-      if (!['water', 'across', 'bank'].includes(place)) continue;
+      if (!['water', 'across', 'bank', 'shore', 'shoal'].includes(place)) continue;
       if (s.fishes.within(l.x, l.z, radius + FISH.landmark).length) some++;
       else none++;
     }

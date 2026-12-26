@@ -51,7 +51,7 @@ export class Fishes {
     const near = (s: School | null) => (s && Math.hypot(s.x - x, s.z - z) < reach + s.a ? [s] : []);
     return [
       ...cellsWithin(x, z, reach, FISH.cell).flatMap(([i, j]) => near(this.known(i + ',' + j, () => this.inCell(i, j)))),
-      ...this.landmarks.around(x, z, reach).filter((l) => ['water', 'across', 'bank'].includes(landmarkKind(l.kind).place)).flatMap((l) => near(this.known('at ' + l.id, () => this.atLandmark(l)))),
+      ...this.landmarks.around(x, z, reach).filter((l) => ['water', 'across', 'bank', 'shore', 'shoal'].includes(landmarkKind(l.kind).place)).flatMap((l) => near(this.known('at ' + l.id, () => this.atLandmark(l)))),
     ];
   }
 

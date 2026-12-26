@@ -96,6 +96,9 @@ const SHALLOW = -2.6;
 /** For landmarks with their back to a hillside, metres: where their door and their front lie, how far the ground may cover the threshold, how far it may drop in front, and how far down the slope to look for a place. */
 const AGAINST = { door: -9, front: 26, sunk: 2.5, drop: 13, look: [0, 30, -30, 60, -60, 90, -90] };
 
+/** For landmarks at a shore, metres: how far to look for one, how far out in the water a hut stands, and how far up or down the beach a wreck lies. */
+const SHORE = { look: 260, out: [20, 18, 16, 14], on: [0, 4, -4, 8] };
+
 /**
  * Large things worth flying to. Each rarity has a map of its own with at most one landmark per cell, and what stands
  * there follows from the biome. They stand on the land as it is and never change it.
@@ -160,10 +163,10 @@ export class Landmarks {
   private inCell(n: number, i: number, j: number): Landmark | null {
     const key = n + ',' + i + ',' + j, known = this.cells.get(key);
     if (known !== undefined) return known;
-    const { name, rarity, kinds } = LAYERS[n], S = CFG.landmarks.cell[rarity], { apart, apartWater, tries } = CFG.landmarks, r = this.stream.rngAt(i, j, n);
+    const { name, rarity, kinds } = LAYERS[n], S = CFG.landmarks.cell[rarity], { apart, apartWater, tries, waterTries } = CFG.landmarks, r = this.stream.rngAt(i, j, n);
     const at = (r: Rng) => 0.1 + 0.8 * r(); // neighbours keep some distance
     const gap = name === 'water' ? apartWater : apart;
-    const look = (wanted: readonly LandmarkId[]) => this.find(`${name} ${i} ${j}`, wanted, r, tries, () => [(i + at(r)) * S, (j + at(r)) * S], ({ kind, x, z }) => {
+    const look = (wanted: readonly LandmarkId[], tries: number) => this.find(`${name} ${i} ${j}`, wanted, r, tries, () => [(i + at(r)) * S, (j + at(r)) * S], ({ kind, x, z }) => {
       // a pool may lie in the next cell, which would then find it too
       if (landmarkKind(kind).place === 'pool' && [x / S - i, z / S - j].some((k) => k < 0.1 || k > 0.9)) return false;
       let free = true;
@@ -173,7 +176,8 @@ export class Landmarks {
       return free;
     });
     // in large cells one kind is picked first, or those of the largest biomes would win nearly always, and boats over bridges
-    const found = ((rarity !== 'common' || name === 'water') && look([kinds[Math.floor(r() * kinds.length)]])) || look(kinds);
+    const own = kinds[Math.floor(r() * kinds.length)], more = rarity !== 'common' && ['Lake', 'River'].includes(landmarkKind(own).home[0]) ? waterTries[rarity] : 1;
+    const found = ((rarity !== 'common' || name === 'water') && look([own], tries * more)) || look(kinds, tries);
     return this.cells.set(key, found);
   }
 
@@ -183,13 +187,23 @@ export class Landmarks {
       const [x, z] = pick(r, t / tries), turn = r() * TAU, choice = r(), name = this.land.bare.nameAt(x, z);
       const fits = best ? [best.kind].filter((k) => landmarkKind(k).home.includes(name)) : kinds.filter((k) => landmarkKind(k).home.includes(name));
       if (!fits.length) continue;
-      const kind = fits[Math.floor(choice * fits.length)], l = this.settle(id, kind, x, z, turn);
+      const kind = fits[Math.floor(choice * fits.length)], l = this.suited(this.settle(id, kind, x, z, turn));
       if (!l || (best && l.y <= best.y) || !this.clear(l) || !free(l) || !this.land.untouched(l.x, l.z, landmarkKind(l.kind).radius * l.stretch + 4)) continue; // in this order: the last costs most
       if (!best && landmarkKind(kind).high) wanted = 5; // a few more looks for a higher place
       best = l;
       wanted--;
     }
     return best;
+  }
+
+  /** Whether the ground is right wherever it matters to this kind; one across a river may be turned round. */
+  private suited(l: Landmark | null): Landmark | null {
+    const { needs, place } = l ? landmarkKind(l.kind) : {};
+    if (!l || !needs) return l;
+    const suits = (q: Landmark) => needs.every(([x, z, from, to]) => { const h = this.land.bare.ground(...toWorld(q, x, z)) - q.y; return h >= from && h <= to; });
+    if (suits(l)) return l;
+    const round = { ...l, turn: l.turn + Math.PI };
+    return place === 'across' && suits(round) ? round : null;
   }
 
   /** Puts a landmark here if the ground suits it. */
@@ -204,10 +218,12 @@ export class Landmarks {
     }
     if (k.place === 'water') {
       for (const [r, n] of [[0, 1], [k.radius, 8]]) for (let i = 0; i < n; i++)
-        if (land.ground(x + Math.cos((i / n) * TAU) * r, z + Math.sin((i / n) * TAU) * r) > -1.2) return null;
+        if (land.ground(x + Math.cos((i / n) * TAU) * r, z + Math.sin((i / n) * TAU) * r) > Math.min(-1.2, k.level)) return null;
       return { id, kind, x, y: 0, z, turn, stretch: 1 };
     }
     if (k.place === 'marsh') return this.marsh(id, kind, x, z, turn);
+    if (k.place === 'shore') return this.shore(id, kind, x, z);
+    if (k.place === 'shoal') return this.shoal(id, kind, x, z);
     if (k.hollow) { // down to the bottom
       for (let step = 0; step < 14; step++) {
         let lowest = land.ground(x, z), nx = x, nz = z;
@@ -285,8 +301,9 @@ export class Landmarks {
     z -= Math.sin(turn) * shift;
     if (land.at(x, z).h > -0.5) return null;
     const stretch = k.road ? (width / 2 + 3) / k.radius : 1;
-    if (stretch < 0.5 || stretch > 1.5) return null;
-    for (const s of [-1, 1]) if (land.ground(x + Math.cos(turn) * s * k.radius * stretch, z - Math.sin(turn) * s * k.radius * stretch) > road + (k.road ? 5 : k.level)) return null;
+    const [least, most] = k.stretch ?? [0.5, 1.5];
+    if (stretch < least || stretch > most) return null;
+    for (const s of [-1, 1]) if (land.ground(x + Math.cos(turn) * s * k.radius * stretch, z - Math.sin(turn) * s * k.radius * stretch) > road + (k.level || 5)) return null;
     return { id, kind, x, y: 0, z, turn, stretch };
   }
 
@@ -314,6 +331,43 @@ export class Landmarks {
     for (const d of [0, 20, 40, 60]) for (let i = 0; i < (d ? 8 : 1); i++) {
       const px = x + Math.cos((i / 8) * TAU + d) * d, pz = z + Math.sin((i / 8) * TAU + d) * d;
       if (suits(px, pz) && home.includes(land.nameAt(px, pz))) return { id, kind, x: px, y: 0, z: pz, turn, stretch: 1 };
+    }
+    return null;
+  }
+
+  /** Which way the nearest dry ground lies, and how far. */
+  private nearestShore(x: number, z: number): { dir: number; far: number } | null {
+    let far = Infinity, dir = 0;
+    for (let i = 0; i < 24; i++) {
+      const a = (i / 24) * TAU;
+      for (let d = 4; d < Math.min(far, SHORE.look); d += 4) if (this.land.bare.ground(x + Math.sin(a) * d, z + Math.cos(a) * d) > 0) {
+        far = d;
+        dir = a;
+        break;
+      }
+    }
+    return far < Infinity ? { dir, far } : null;
+  }
+
+  /** From a point in the water toward the nearest shore, as far out as its jetty reaches. */
+  private shore(id: string, kind: LandmarkId, x: number, z: number): Landmark | null {
+    const near = this.nearestShore(x, z);
+    if (!near) return null;
+    for (const out of SHORE.out) {
+      const px = x + Math.sin(near.dir) * (near.far - out), pz = z + Math.cos(near.dir) * (near.far - out), l = { id, kind, x: px, y: 0, z: pz, turn: near.dir + Math.PI, stretch: 1 };
+      if (!inSite(this.land.bare.at(px, pz)) && this.suited(l)) return l;
+    }
+    return null;
+  }
+
+  /** From a point in the water to a sandbank or a flat shore near it, along the water's edge. */
+  private shoal(id: string, kind: LandmarkId, x: number, z: number): Landmark | null {
+    const { bare: land } = this.land, { radius, level } = landmarkKind(kind), near = this.nearestShore(x, z);
+    if (!near) return null;
+    for (const on of SHORE.on) {
+      const px = x + Math.sin(near.dir) * (near.far + on), pz = z + Math.cos(near.dir) * (near.far + on), l = { id, kind, x: px, y: 0, z: pz, turn: near.dir + 0.25, stretch: 1 };
+      if (inSite(land.at(px, pz)) || !this.suited(l)) continue;
+      if (Array.from({ length: 8 }, (_, i) => land.ground(px + Math.cos((i / 8) * TAU) * radius, pz + Math.sin((i / 8) * TAU) * radius)).every((h) => h <= level)) return l;
     }
     return null;
   }
