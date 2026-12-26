@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { CFG } from '../config';
-import { BIOMES, SITES } from '../data/biomes';
+import { BIOMES, MARSH, SITES } from '../data/biomes';
 import type { Land } from '../sim/land';
 import { mod } from '../sim/math';
 import type { Frame } from './frame';
@@ -24,18 +24,18 @@ class SharedTexture extends THREE.DataTexture {
   }
 }
 
-const map = new SharedTexture(new Uint16Array(CELLS * CELLS * 2), CELLS, CELLS, THREE.RGFormat, THREE.HalfFloatType);
+const map = new SharedTexture(new Uint16Array(CELLS * CELLS * 4), CELLS, CELLS, THREE.RGBAFormat, THREE.HalfFloatType);
 map.wrapS = map.wrapT = THREE.RepeatWrapping;
 map.magFilter = map.minFilter = THREE.LinearFilter;
 
 /** What the haze shader reads, see haze.ts. Plain objects for the same reason as there. */
 export const groundMist = {
-  /** At each place, the height where the mist lies, and how thick it is there: 1 = as over lakes. */
+  /** At each place, the height where the mist lies, how thick it is there (1 = as over lakes), and how much of the place is marsh. */
   map,
   /** Turns drawn positions into places on the map. */
   origin: { x: 0, y: 0 },
-  /** The same two numbers as in the map, at the eye. */
-  eye: { x: 0, y: 1 },
+  /** The same numbers as in the map, at the eye. */
+  eye: { x: 0, y: 1, z: 0 },
 };
 
 /** Height of the mist and its strength at one place, before they are evened out. In most biomes it lies at water level. */
@@ -56,6 +56,7 @@ export class GroundMist {
   private readonly atX = new Float64Array(CELLS * CELLS).fill(NaN);
   private readonly atZ = new Float64Array(CELLS * CELLS).fill(NaN);
   private readonly found = new Float32Array(CELLS * CELLS * 2);
+  private readonly marsh = new Float32Array(CELLS * CELLS);
   /** Height of the ground, how much of the place is mountains, and the floor of the valley. */
   private readonly ground = new Float32Array(CELLS * CELLS);
   private readonly mountains = new Float32Array(CELLS * CELLS);
@@ -63,7 +64,7 @@ export class GroundMist {
   /** How much the mist fills the valleys of the mountains, 0 to 1. Set it before update(). */
   sea = 0;
   /** The same, evened out. */
-  private readonly even = new Float32Array(CELLS * CELLS * 2);
+  private readonly even = new Float32Array(CELLS * CELLS * 3);
   private next = 0;
 
   constructor(private readonly land: Land) {}
@@ -90,13 +91,14 @@ export class GroundMist {
   }
 
   /** Height and strength at a place, blended between the points just as the graphics card does it. */
-  at(x: number, z: number, out: { x: number; y: number }): void {
+  at(x: number, z: number, out: { x: number; y: number; z?: number }): void {
     const { even } = this, a = x / CELL - 0.5, b = z / CELL - 0.5, i = Math.floor(a), j = Math.floor(b), u = a - i, v = b - j;
-    out.x = out.y = 0;
+    out.x = out.y = out.z = 0;
     for (let q = 0; q < 2; q++) for (let p = 0; p < 2; p++) {
-      const n = 2 * (mod(j + q, CELLS) * CELLS + mod(i + p, CELLS)), k = (p ? u : 1 - u) * (q ? v : 1 - v);
+      const n = 3 * (mod(j + q, CELLS) * CELLS + mod(i + p, CELLS)), k = (p ? u : 1 - u) * (q ? v : 1 - v);
       out.x += even[n] * k;
       out.y += even[n + 1] * k;
+      out.z += even[n + 2] * k;
     }
   }
 
@@ -111,6 +113,7 @@ export class GroundMist {
     const l = this.land.at(x, z);
     this.ground[n] = Math.max(0, l.h);
     this.mountains[n] = l.biome[MOUNTAINS];
+    this.marsh[n] = l.site[MARSH];
   }
 
   private lowest(n: number): void {
@@ -123,20 +126,23 @@ export class GroundMist {
 
   /** Returns whether the point changed. */
   private smooth(n: number): boolean {
-    const { found, even, mountains, floor } = this, { deep, strength: thick } = CFG.mountainAir.sea, i = n % CELLS, j = Math.floor(n / CELLS), data = map.image.data as Uint16Array;
-    let level = 0, strength = 0;
+    const { found, even, mountains, floor, marsh } = this, { deep, strength: thick } = CFG.mountainAir.sea, i = n % CELLS, j = Math.floor(n / CELLS), data = map.image.data as Uint16Array;
+    let level = 0, strength = 0, wet = 0;
     for (let b = -AROUND; b <= AROUND; b++) for (let a = -AROUND; a <= AROUND; a++) {
       const m = ((j + b + CELLS) % CELLS) * CELLS + ((i + a + CELLS) % CELLS), sea = this.sea * mountains[m];
       level += found[m * 2] + (sea && sea * (floor[m] + deep));
       strength += found[m * 2 + 1] + sea * (thick - 1);
+      wet += marsh[m];
     }
     level = Math.fround(level * SHARE);
     strength = Math.fround(strength * SHARE);
-    if (level === even[n * 2] && strength === even[n * 2 + 1]) return false;
-    even[n * 2] = level;
-    even[n * 2 + 1] = strength;
-    data[n * 2] = THREE.DataUtils.toHalfFloat(level);
-    data[n * 2 + 1] = THREE.DataUtils.toHalfFloat(strength);
+    wet = Math.fround(wet * SHARE);
+    const now = [level, strength, wet];
+    if (now.every((v, k) => v === even[n * 3 + k])) return false;
+    now.forEach((v, k) => {
+      even[n * 3 + k] = v;
+      data[n * 4 + k] = THREE.DataUtils.toHalfFloat(v);
+    });
     return true;
   }
 }
