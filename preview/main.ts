@@ -22,27 +22,36 @@ const birds = (kind: A.SmallBird, title: string) => {
 };
 /* ---------- Landmarks of the Mountains ---------- */
 const MEADOW = ['#8fa544', '#7f9c42', '#98ab4b'], SCREE = ['#a29a8c', '#958e82', '#aea596', '#8f9a5a'];
-/** Ribbons in a light wind from the left. */
-const ribbon = (r: { x: number; y: number; z: number; long: number; color?: string }) => {
-  const n = 7, v: number[] = [], at = (i: number, s: number) => { const k = i / n; return [r.x + k * r.long * 0.93, r.y - 0.35 * k * r.long * k + 0.16 * Math.sin(k * 7 + r.x), r.z + 0.25 * Math.sin(k * 8 + r.x * 2)].map((q, j) => (j === 1 ? q + s * 0.2 : q)); };
-  for (let i = 0; i < n; i++) { const a = at(i, 1), b = at(i, -1), c = at(i + 1, 1), d = at(i + 1, -1); v.push(...a, ...b, ...c, ...c, ...b, ...d); }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(v), 3)); g.computeVertexNormals();
-  return new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color: r.color, side: THREE.DoubleSide, flatShading: true }));
-};
 const flame = () => { const g = new THREE.Group(); for (const [r, h, c] of [[1.6, 4.2, '#ff8a2c'], [1, 3, '#ffd25a']] as const) { const m = new THREE.Mesh(new THREE.ConeGeometry(r, h, 6), new THREE.MeshBasicMaterial({ color: c })); m.position.y = h / 2; g.add(m); } return g; };
 const mountain = (title: string, p: M.Place, night = false, ground = MEADOW, height: Height = flat, size = 700, r = 60, light = '#ffb84a') => {
   const s = new Sheet(title, night, height, size, 110, ground).shadows(r); s.scene.add(solid(blocksGeometry(p.blocks)));
   if (p.glow.length) { s.shine(blocksGeometry(p.glow), p.lights, light); s.scene.children[s.scene.children.length - 1 - (night ? p.lights.length : 0)].position.y = 0; }
-  for (const q of p.smoke) s.smoke(q); for (const q of p.ribbons) s.scene.add(ribbon(q)); for (const f of p.fires) { const m = flame(); m.position.set(f.x, f.y, f.z); s.scene.add(m); }
+  for (const q of p.smoke) s.smoke(q); for (const f of p.fires) { const m = flame(); m.position.set(f.x, f.y, f.z); s.scene.add(m); }
   return s;
 };
 const woods = (s: Sheet, inner: number, r = 110, kinds: PlantKind[] = ['pine', 'larch'] as PlantKind[], n = 26) => { kinds.forEach((k) => s.trees(k, n, r, 7, (x, z) => Math.hypot(x, z) > inner && z < 40, 1, k === 'larch' ? ['#d9a03a', '#8fa04a', '#c9b04a'] : ['#ffffff'])); return s; };
 /** Land that rises behind a landmark. */
 const slope = (from: number, up: number): Height => (x, z) => flat(x, z) + (z < from ? Math.min(120, (from - z) * up) : 0);
-const hill: Height = (x, z) => flat(x, z) * 0.5 - Math.max(0, Math.hypot(x, z) - 10) * 0.45;
+
+/** Lines of flags in a wind from the left, which lifts them. */
+const flagSheet = (title: string) => {
+  const p = M.prayerFlags(), s = mountain(title, p, false, SCREE, (x, z) => flat(x, z) * 0.5 - Math.max(0, Math.hypot(x, z) - 18) * 0.4, 700, 30), tri: Record<string, number[]> = {}, V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
+  const quad = (c: string, a: THREE.Vector3, b: THREE.Vector3, d: THREE.Vector3, e: THREE.Vector3) => (tri[c] ??= []).push(...[a, b, d, d, b, e].flatMap((v) => v.toArray()));
+  p.lines.forEach((l, k) => {
+    const A = V(...l.from), B = V(...l.to), n = Math.round(A.distanceTo(B) / 1.42), at = (t: number) => A.clone().lerp(B, t).add(V(0.5 * 4 * t * (1 - t), -l.sag * 4 * t * (1 - t), 0));
+    for (let i = 0; i < n * 2; i++) { const a = at(i / n / 2), b = at((i + 1) / n / 2); quad('#5a4a40', a.clone().add(V(0, 0.045, 0)), a.clone().add(V(0, -0.045, 0)), b.clone().add(V(0, 0.045, 0)), b.clone().add(V(0, -0.045, 0))); }
+    for (let i = 0; i < n; i++) {
+      const a = at((i + 0.12) / n), b = at((i + 0.88) / n), w = 0.75 + 0.35 * Math.sin(i * 2.3 + k * 1.7), mid = V(Math.sin(w) * 0.6, -Math.cos(w) * 0.6, 0.12 * Math.sin(i + k)), end = V(Math.sin(w + 0.35) * 0.6, -Math.cos(w + 0.35) * 0.6, 0.1 * Math.cos(i * 2 + k)).add(mid), c = M.FLAGS[i % 5];
+      quad(c, a, a.clone().add(mid), b, b.clone().add(mid)); quad(c, a.clone().add(mid), a.clone().add(end), b.clone().add(mid), b.clone().add(end));
+    }
+  });
+  for (const [c, v] of Object.entries(tri)) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(v), 3)); g.computeVertexNormals(); const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color: c, side: THREE.DoubleSide, flatShading: true })); m.castShadow = true; s.scene.add(m); }
+  return s;
+};
 
 const sheets: Record<string, () => Sheet> = {
-  'mt-cross': () => { const s = mountain('Draft: Summit cross (common)', M.summitCross(), false, SCREE, hill, 700, 24); s.add(person(), 3.2, 5.4, 0.4, 'Person', 0, 2.9); return s.look([13, 5, 31], [0.6, 7, 0]); },
+  'mt-flags': () => { const s = flagSheet('Draft: Prayer flags (common)'); s.add(person(), 5, 6.5, 0.4, 'Person', 0, 2.9); return s.look([12, 7.5, 40], [0, 6.2, 0]); },
+  'mt-flags-far': () => { const s = flagSheet('Draft: Prayer flags from the balloon, 110 m away'); s.add(person(), 5, 6.5); return s.look([-50, 42, 88], [0, 3, 0], 30); },
   'mt-wizard': () => { const s = woods(mountain('Draft: Wizard tower (rare)', M.wizardTower(), false, MEADOW, flat, 700, 80), 26); s.add(person(), 14, 22, 0, 'Person', 0, 3.2); s.add(balloon(), 34, 6, 0.4, '', 42); return s.look([42, 36, 146], [6, 39, 0]); },
   'mt-wizard-top': () => { const s = mountain('Draft: Wizard tower, balcony with telescope', M.wizardTower(), false, MEADOW, flat, 700, 80); const q = person(); s.scene.add(q); q.position.set(3, 52, 6.4); return s.look([24, 64, 40], [0.5, 61, 0]); },
   'mt-wizard-night': () => { const s = woods(mountain('Draft: Wizard tower at night', M.wizardTower('#c79bf5'), true, MEADOW, flat, 700, 80, '#9a6ae0'), 26); return s.look([42, 36, 146], [6, 39, 0]); },

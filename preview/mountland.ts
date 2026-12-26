@@ -1,28 +1,30 @@
 import { box, cos, DEEP, limb, ring, round, sin, thin, type Block, type Extra } from '../src/data/blocks';
-import type { Light, Ribbon, Smoke } from '../src/data/landmarks';
+import type { Light, Smoke } from '../src/data/landmarks';
 import { SCALE } from '../src/data/scale';
 import { put } from '../src/data/steppeland';
 
 /** Drafts of the landmarks of the Mountains. */
-export interface Place { blocks: Block[]; glow: Block[]; lights: Light[]; smoke: Smoke[]; ribbons: Ribbon[]; fires: { x: number; y: number; z: number }[] }
-const place = (p: Partial<Place>): Place => ({ blocks: [], glow: [], lights: [], smoke: [], ribbons: [], fires: [], ...p });
+export interface Place { blocks: Block[]; glow: Block[]; lights: Light[]; smoke: Smoke[]; fires: { x: number; y: number; z: number }[] }
+const place = (p: Partial<Place>): Place => ({ blocks: [], glow: [], lights: [], smoke: [], fires: [], ...p });
 
 const ROCK = ['#8f8a82', '#817c76', '#9b948a', '#76726e'], STONE = '#a89f92', PALE = '#b9b0a2', OLD = '#8f877d', DARK = '#5d5652', BEAM = '#5e4334', PLANK = '#9a7250', DOOR = '#6b4a35', LAMP = '#ffcf73', GOLD = '#d8a83c', BRASS = '#cf9a3a';
 const hash = (i: number) => { const q = Math.sin(i * 127.1 + 3.7) * 43758.5; return q - Math.floor(q); };
 
-/* ---------- Summit cross ---------- */
+/* ---------- Prayer flags ---------- */
 
-/** A tall cross of dark beams in a heap of stones, with ribbons that show the wind. */
-export function summitCross(): Place {
-  const b: Block[] = [], wood = '#6d4c38', H = 15.5, arm = 11.4;
-  b.push(round(0, 0, DEEP, 0.5, 5.4, 4.6, 9, ROCK[1], { rough: 0.08 }), round(0.2, 0, 0.4, 1.5, 3.7, 2.7, 8, ROCK[0], { rough: 0.1 }), round(0, -0.1, 1.4, 2.6, 2.4, 1.4, 7, ROCK[2], { rough: 0.12 }));
-  for (let i = 0; i < 11; i++) { const a = i * 2.4, q = 3.6 + 1.8 * hash(i), r = 0.5 + 0.5 * hash(i + 40); b.push(round(cos(a) * q, sin(a) * q, -0.8, r * 0.75, r * 1.25, r * 0.6, 5, ROCK[i % 4], { rough: 0.12, turn: i })); }
-  b.push(box(0, 0, 1, H, 0.42, 0.42, wood), box(0, 0, arm, arm + 0.84, 4.1, 0.36, wood), box(0, 0, H, H + 0.25, 0.6, 0.6, '#4c382c', { taper: [0.5, 0.5] }));
-  for (const s of [-1, 1]) b.push(box(s * 4.1, 0, arm - 0.08, arm + 0.92, 0.16, 0.44, '#4c382c'), box(s * 0.5, 0, 9.4, arm + 0.1, 0.16, 0.16, wood, { lean: [s * 1.8, 0] }));
-  // a bench to rest on after the climb
-  b.push(box(5.6, 2.6, 0.75, 0.95, 1.6, 0.4, PLANK, thin), ...[-1, 1].map((s) => box(5.6 + s * 1.1, 2.6, -1, 0.75, 0.16, 0.3, ROCK[1], thin)));
-  const color = ['#d8503c', '#f1ead9', '#e2ac3a', '#3f7f9f'];
-  return place({ blocks: b, ribbons: [-3.9, -2.7, 2.5, 3.8].map((x, i) => ({ x, y: arm + 0.4 - (i % 2) * 0.3, z: 0.42, long: 4.8 - (i % 2) * 1, color: color[i] })) });
+/** A line between two points that sags, with small flags along it. */
+export interface Line { from: readonly [number, number, number]; to: readonly [number, number, number]; sag: number }
+/** Blue, white, red, green, yellow, always in this order: sky, air, fire, water, earth. */
+export const FLAGS = ['#2f6fb5', '#f4f1e8', '#cf3f35', '#3f9a5a', '#efbd3a'];
+/** A tall pole in a heap of stones, from which lines of small flags run out to all sides. */
+export function prayerFlags(): Place & { lines: Line[] } {
+  const b: Block[] = [], H = 15, lines: Line[] = [], heap = (x: number, z: number, r: number, i: number) => b.push(round(x, z, DEEP, r * 0.55, r * 1.25, r, 7, ROCK[i % 4], { rough: 0.1, turn: i }), round(x + 0.1, z, r * 0.5, r * 1.15, r * 0.85, r * 0.45, 6, ROCK[(i + 2) % 4], { rough: 0.12, turn: i * 2 }));
+  heap(0, 0, 2.9, 0); b.push(round(0, 0, 3.1, 4.2, 1.35, 0.7, 6, ROCK[2], { rough: 0.12 }));
+  b.push(round(0, 0, 2, H, 0.24, 0.17, 6, BEAM), round(0, 0, H, H + 0.35, 0.45, 0.5, 8, GOLD, thin), round(0, 0, H + 0.35, H + 1.5, 0.42, 0.05, 8, GOLD, thin));
+  for (let i = 0; i < 7; i++) { const a = i * 0.9 + 0.32 + 0.16 * sin(i * 5), q = 14.5 + 2.4 * sin(i * 3.1), x = cos(a) * q, z = sin(a) * q; heap(x, z, 0.85, i); b.push(box(x, z, -1, 1.9, 0.09, 0.09, BEAM, thin)); lines.push({ from: [0, H - 0.3 - (i % 3) * 0.5, 0], to: [x, 1.75, z], sag: 1.7 }); }
+  // flat stones with carved signs lean against the heap
+  for (const a of [0.9, 1.5, 2.2]) b.push(box(cos(a) * 3.9, sin(a) * 3.9, -0.6, 1.5, 0.62, 0.13, '#b9b1a6', { ...thin, turn: Math.PI / 2 - a, lean: [-cos(a) * 0.5, -sin(a) * 0.5], taper: [0.8, 1] }));
+  return { ...place({ blocks: b }), lines };
 }
 
 /* ---------- Wizard tower ---------- */
