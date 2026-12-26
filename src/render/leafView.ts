@@ -1,10 +1,23 @@
 import * as THREE from 'three';
+import { PLANTS } from '../data/plants';
 import { TAU } from '../sim/math';
+import type { Solid } from '../sim/plants';
 import type { Simulation } from '../sim/simulation';
 import type { Frame } from './frame';
+import { PLANT_GEOMETRY } from './plants/models';
 
 const COUNT = 48, LIFE = 2.2, PER_SECOND = 26;
-const COLORS = ['#6f9148', '#4a8156', '#a9b348'];
+/** Leaves of the crowns of landmarks. */
+const GREENS = ['#6f9148', '#4a8156', '#a9b348'].map((c) => new THREE.Color(c));
+const color = new THREE.Color(), tint = new THREE.Color();
+
+/** The colour of a facet of this plant anywhere in its branches: a leaf, a flower, sometimes a twig. */
+function torn({ kind, tint: t }: Solid): THREE.Color {
+  const { position, color: c } = PLANT_GEOMETRY[kind].near.attributes, from = PLANTS[kind].shape?.from ?? 0;
+  let i = 0;
+  for (let tries = 0; tries < 12; tries++) if (position.getY((i = Math.floor(Math.random() * position.count))) > from) break;
+  return color.fromBufferAttribute(c as THREE.BufferAttribute, i).multiply(tint.set(t ?? '#ffffff'));
+}
 
 /** Leaves and twigs that fly off while the balloon brushes through branches. */
 export class LeafView {
@@ -16,7 +29,7 @@ export class LeafView {
 
   constructor(scene: THREE.Scene, private readonly sim: Simulation) {
     this.mesh = new THREE.InstancedMesh(new THREE.CircleGeometry(0.16, 4), new THREE.MeshLambertMaterial({ side: THREE.DoubleSide, flatShading: true }), COUNT);
-    this.leaves.forEach((_, i) => this.mesh.setColorAt(i, new THREE.Color(COLORS[i % COLORS.length])));
+    this.leaves.forEach((_, i) => this.mesh.setColorAt(i, GREENS[i % GREENS.length]));
     this.mesh.frustumCulled = false;
     scene.add(this.mesh);
   }
@@ -25,7 +38,9 @@ export class LeafView {
     const { balloon: b } = this.sim, { dummy, mesh, leaves } = this, speed = Math.hypot(b.vx, b.vy, b.vz);
     this.owed += f.calm ? 0 : Math.min(1, b.branches) * Math.min(1, speed / 2) * PER_SECOND * f.gameDt;
     for (; this.owed >= 1; this.owed--) {
-      const a = Math.random() * TAU, r = 0.8 + Math.random() * 2, l = leaves[this.next++ % COUNT];
+      const a = Math.random() * TAU, r = 0.8 + Math.random() * 2, i = this.next++ % COUNT, l = leaves[i], plant = this.sim.ground.obstacles?.brushed;
+      mesh.setColorAt(i, plant ? torn(plant) : GREENS[i % GREENS.length]);
+      mesh.instanceColor!.needsUpdate = true;
       Object.assign(l, {
         x: f.x + Math.cos(a) * r, y: f.y + Math.random() * 5, z: f.z + Math.sin(a) * r,
         vx: b.vx * 0.6 + Math.cos(a), vy: 1 + Math.random(), vz: b.vz * 0.6 + Math.sin(a), left: LIFE, spin: Math.random() * 6,
