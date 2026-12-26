@@ -10,7 +10,8 @@ const LAYER_AT = HEIGHTS.slice(1).map((h, i) => `clamp((y - ${HEIGHTS[i].toFixed
 /** The pattern of gusts repeats after this many metres. */
 const REPEAT = 600;
 /** Wind near the ground around the balloon, as a map of CELLS by CELLS points that wraps around. */
-const CELLS = 32, CELL = 40, SPAN = CELLS * CELL;
+const CELLS = 32, CELL = 40;
+export const SPAN = CELLS * CELL;
 /** Map points worked out again per frame. */
 const FRESH = 64;
 const map = new THREE.DataTexture(new Uint16Array(CELLS * CELLS * 2), CELLS, CELLS, THREE.RGFormat, THREE.HalfFloatType);
@@ -19,7 +20,7 @@ map.magFilter = map.minFilter = THREE.LinearFilter;
 const vectors = () => Array.from({ length: LAYERS }, () => new THREE.Vector2());
 
 /** Shared by all plants. Wind at the ground, and how far the gusts of each height layer have travelled. */
-const uniforms = {
+export const uniforms = {
   swayMap: { value: map },
   /** Turns drawn positions into places on the map. */
   swayOrigin: { value: new THREE.Vector2() },
@@ -28,7 +29,7 @@ const uniforms = {
   swayPlay: { value: 1 },
 };
 
-const HEAD = `
+export const HEAD = `
 uniform sampler2D swayMap;
 uniform vec2 swayOrigin, swayGust[${LAYERS}];
 uniform float swayTime, swayPlay, swayFlex;

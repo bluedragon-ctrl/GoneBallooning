@@ -1,5 +1,5 @@
 import { CFG } from '../config';
-import { BIOMES, FLOWER_FIELDS, isRock, PLANT_SHAPES, ROOM, SITES, TRIES_BIG, TRIES_SMALL, type Cover, type Patches, type PlantKind } from '../data/biomes';
+import { BIOMES, FLOWER_FIELDS, isRock, PLANT_SHAPES, REEDS, ROOM, SITES, TRIES_BIG, TRIES_SMALL, type Cover, type Patches, type PlantKind } from '../data/biomes';
 import { landmarkKind, type Garden } from '../data/landmarks';
 import { RAGGED } from './flowers';
 import type { Land } from './land';
@@ -85,11 +85,27 @@ export class Plants {
         break;
       }
     }
+    this.addShores(cx, cz, big, built, out);
     if (!big) {
       this.addFields(cx, cz, built, out);
       this.addGardens(cx, cz, built, out);
     }
     return lone.length ? out.filter((p) => isRock(p.kind) || !big || lone.every((o) => o === p || Math.hypot(o.lx - p.lx, o.lz - p.lz) > ROOM[o.kind]!)) : out;
+  }
+
+  /** Reeds in the shallows, and boulders below cliffs and on banks of gravel. */
+  private addShores(cx: number, cz: number, big: boolean, built: readonly Landmark[], out: Plant[]): void {
+    const S = CFG.world.chunk;
+    if (!this.land.nearBanks((cx + 0.5) * S, (cz + 0.5) * S, S / 2)) return;
+    const r = this.stream.rngAt(cx, cz, big ? 4 : 5), [low, high] = big ? [-1.3, 1.6] : [-0.9, 0.7];
+    for (let n = big ? 110 : 420; n > 0; n--) {
+      const lx = r() * S, lz = r() * S, pick = r(), size = r(), turn = r() * TAU, tint = r(), x = cx * S + lx, z = cz * S + lz;
+      if (!this.land.nearBanks(x, z, 0)) continue;
+      const l = this.land.at(x, z), y = l.h;
+      if (y < low || y > high || l.carved || l.site.some((v) => v > 0.3) || pick > (big ? Math.max(l.rock, 0.3 * l.gravel) : l.reeds)) continue;
+      if (built.length && this.landmarks!.covers(x, z, built)) continue;
+      out.push(big ? { kind: 'boulder', lx, y, lz, size: mix(0.4, 2, size * size), turn, tint: '#ffffff' } : { kind: 'reedBed', lx, y, lz, size: mix(0.8, 1.35, size), turn, tint: REEDS[Math.floor(tint * REEDS.length)] });
+    }
   }
 
   /** Flowers of the large fields. */

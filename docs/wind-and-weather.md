@@ -79,9 +79,17 @@ The bold line under the wind rows names what shapes the wind at the balloon now.
 ## Calm near the ground
 
 - **Rule:** at the ground, and at the water, only `groundCalm.left` of the wind is left, rising and sinking air included. It grows back to full strength at `groundCalm.top` above the ground.
-- **Seen by:** the lowest row of the wind panel, and streaks and smoke close to the ground. In the Snowfield, snow drifts low over the ground as the wind blows there (`src/render/snowDrift.ts`); in a calm it lies still. Plants lean as the wind blows at the height of a treetop.
+- **Seen by:** the lowest row of the wind panel, and streaks and smoke close to the ground. Water shows the wind too, see "Wind on the water". In the Snowfield, snow drifts low over the ground as the wind blows there (`src/render/snowDrift.ts`); in a calm it lies still. Plants lean as the wind blows at the height of a treetop.
 - **Use:** come down early and let the last metres slow you before the basket touches. After take-off, expect the wind to pick up again.
 - **Code:** `Simulation.groundCalm()`
+
+## Wind on the water
+
+- **Rule:** lakes and rivers show the wind that blows over them at the height of a treetop. Where gusts touch the water it is rough and dark, and the patches are drawn out along the wind and drift with it (`waterWind.rough`). In still air the water is pale and smooth. Stronger wind makes higher waves (`waterWind.waves`) and white crests (`waterWind.crests`). It is only a sight and does not move the balloon.
+- **Seen by:** the water itself, close by and from high up.
+- **Player:** Dark patches on the water are gusts. They drift the way the wind blows down there.
+- **Use:** read the low wind from above before you come down over a lake.
+- **Code:** `src/render/water.ts`, with the map of the wind from `src/render/sway.ts`
 
 ## Sun lift
 

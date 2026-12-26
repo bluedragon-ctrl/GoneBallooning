@@ -105,6 +105,10 @@ export interface Biome extends Cover {
   at: readonly [number, number] | null;
   hill: number;
   ground: readonly [string, string];
+  /** Colour of lakes and rivers: in the shallows, and in the deep. It is the colour of their bed, seen through the water. */
+  water: readonly [shallow: string, deep: string];
+  /** How much of the banks is cliff (lakes only), gravel and reeds, 0 to 1. The rest is sand. See `banks` in generator.ts. */
+  banks: { cliffs: number; gravel: number; reeds: number };
   /** Splits the land into patches with a cover and a ground of their own. */
   patches?: Patches;
   /** Low mist lies on the ground here instead of at water level, and is this many times as thick as over lakes. */
@@ -136,7 +140,7 @@ const p = (kind: PlantKind, count: number, min: number, max: number, tints?: rea
 const LEAVES = ['#ffffff', '#f4ffdc', '#e2f2d6', '#fff8dc'];
 
 /** Reeds, most of them gold. */
-const REEDS = ['#c2a75c', '#b59b55', '#a39c50'];
+export const REEDS = ['#c2a75c', '#b59b55', '#a39c50'];
 
 const HEATHER = ['#ffffff', '#fff2fa', '#f0e8ea'];
 
@@ -148,12 +152,14 @@ const ALPINE = ['#4f66d0', '#fbf8ee', '#f4b93a', '#ee8fb0'];
 export const BIOMES: readonly Biome[] = [
   {
     name: 'Meadow', at: [0.52, 0.42], hill: 9, ground: ['#8fa544', '#6d9440'],
+    water: ['#8fd0b4', '#1c6078'], banks: { cliffs: 0.5, gravel: 0.1, reeds: 1 },
     big: [p('leafy', 40, 0.8, 1.5, ['#8fae3f', '#a9b348', '#769c3c']), p('pine', 12, 0.8, 1.3), p('rock', 7, 0.4, 1.8), { ...p('birch', 200, 0.7, 1.15), grove: true }, p('oak', 0.4, 0.85, 1.05)],
     small: [p('tuft', 90, 0.6, 1.3, ['#a9bb4e', '#c9b551', '#87a745']), p('bloom', 45, 0.7, 1.2, ['#ffffff', '#ffd84f', '#f08a9a'])],
     herds: HERDS.meadow,
   },
   {
     name: 'Wild wood', at: [0.64, 0.68], hill: 13, ground: ['#466838', '#3a5832'], mist: 1.6,
+    water: ['#7fae8a', '#1d4a4c'], banks: { cliffs: 0.45, gravel: 0.2, reeds: 0.9 },
     big: [
       { ...p('beech', 250, 0.8, 1.2, LEAVES), instead: p('lime', 0, 0.75, 1.2, LEAVES) }, p('lime', 48, 0.75, 1.15, LEAVES), p('copper', 3, 0.85, 1.15), { ...p('cherry', 45, 0.75, 1.1), edge: true },
       p('elder', 1.6, 0.85, 1.05), p('fallen', 3, 0.7, 1.1), p('rock', 5, 0.5, 1.7),
@@ -164,6 +170,7 @@ export const BIOMES: readonly Biome[] = [
   },
   {
     name: 'Pine forest', at: [0.32, 0.7], hill: 18, ground: ['#55733f', '#456339'], mist: 1.6, north: 0.3,
+    water: ['#7fa8a0', '#17405c'], banks: { cliffs: 0.8, gravel: 0.75, reeds: 0.55 },
     big: [
       { ...p('spruce', 205, 0.7, 1.2, LEAVES), company: 2 }, p('pine', 40, 0.9, 1.6), { ...p('spruce', 45, 0.35, 0.55), edge: true }, { ...p('scots', 36, 0.8, 1.1), rise: true }, p('scots', 3, 0.85, 1.1),
       p('leafy', 5, 0.8, 1.2, ['#8fa544']), p('boulder', 13, 0.5, 2.1),
@@ -174,6 +181,7 @@ export const BIOMES: readonly Biome[] = [
   },
   {
     name: 'Heath', at: [0.33, 0.3], hill: 16, ground: ['#956a83', '#77704c'], mist: 1.3,
+    water: ['#a89a6c', '#2f3c40'], banks: { cliffs: 1, gravel: 0.6, reeds: 0.35 },
     // blooming heather, old heather and golden grass
     patches: { size: 190, levels: [0.02, -0.3], grounds: [['#8a6581', '#7a5774'], ['#77704d', '#676242'], ['#ab9a5b', '#998d51']] },
     big: [{ ...p('gorse', 150, 0.6, 1.25), grove: true }, p('gorse', 5, 0.6, 1.1), { ...p('granite', 45, 0.5, 2.2), rise: true }, p('granite', 9, 0.4, 1.5), { ...p('graniteStack', 5, 0.7, 1.35), rise: true }, { ...p('windPine', 6, 0.75, 1.1), rise: true, leans: true }],
@@ -185,6 +193,7 @@ export const BIOMES: readonly Biome[] = [
   {
     // Central Asian: wide and almost bare, with a patch of plants here and there
     name: 'Dry steppe', at: [0.82, 0.26], hill: 7, ground: ['#c7b06f', '#bca264'],
+    water: ['#a8e4cc', '#1b7f90'], banks: { cliffs: 0.75, gravel: 0.1, reeds: 0.3 },
     // feather grass, short golden grass, grey-green grass and stony ground
     patches: { size: 330, levels: [0.42, -0.05, -0.38], grounds: [['#cfc28f', '#c5b681'], ['#c7b06f', '#bca264'], ['#aaa571', '#9f9b67'], ['#b89b72', '#ab8c65']] },
     big: [{ ...p('saxaul', 75, 0.75, 1.2, LEAVES), grove: true }, p('elm', 0.14, 0.85, 1.1), p('slab', 1.8, 0.5, 1.7)],
@@ -197,6 +206,7 @@ export const BIOMES: readonly Biome[] = [
   {
     // bare and empty, at the user's wish: every single thing in it stands out
     name: 'Snowfield', at: [0.1, 0.5], hill: 12, ground: ['#d3d9dd', '#c5d0d7'], north: 1, herdShare: 0.12,
+    water: ['#b4dde4', '#2a6a8e'], banks: { cliffs: 0.7, gravel: 0.8, reeds: 0 },
     // the few places with trees, fresh snow, snow packed by the wind, and stony ground blown free
     patches: { size: 380, levels: [0.42, -0.02, -0.62], // not quite white, or the noon sun would leave no shades in it
       grounds: [['#d3d9dd', '#c5d0d7'], ['#d3d9dd', '#c5d0d7'], ['#b3c7d4', '#a3bccc'], ['#a5a4a2', '#918f8c']] },
@@ -210,6 +220,7 @@ export const BIOMES: readonly Biome[] = [
   {
     // green below and harsh on top, at the user's wish
     name: 'Mountains', at: null, hill: 14, ground: ['#87a04a', '#769142'], north: 1,
+    water: ['#8fdcd2', '#1f748e'], banks: { cliffs: 1, gravel: 1, reeds: 0.1 },
     // bare rock and moss, broken stone, high meadows, and the wooded foot
     patches: { size: 90, byHeight: true, levels: [-18, -42, -80], grounds: [['#858779', '#76796a'], ['#a09a8f', '#8d877d'], ['#87994d', '#768a45'], ['#73913f', '#618039']] },
     big: [
