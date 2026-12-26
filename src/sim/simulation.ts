@@ -7,7 +7,7 @@ import { Land } from './land';
 import { Landmarks } from './landmarks';
 import { mix, smooth } from './math';
 import { createNoise } from './noise';
-import { Obstacles } from './obstacles';
+import { Obstacles, stopAtFall } from './obstacles';
 import { Plants } from './plants';
 import { mulberry, normalizeSeed, Stream } from './random';
 import { Relief, type Air } from './relief';
@@ -44,7 +44,8 @@ export class Simulation {
   time = 0;
   /** Set by the debug panel; null follows the world's own weather. */
   weatherOverride: WeatherId | null = null;
-  private readonly ground: Ground;
+  /** What the balloon can touch. */
+  readonly ground: Ground;
   private readonly plan: WeatherPlan;
   private steps = 0;
   private readonly sunNow: Sun = { x: 0, z: 0, power: 0 };
@@ -57,7 +58,7 @@ export class Simulation {
   constructor(seed: string | number, save?: SaveData) {
     this.seed = normalizeSeed(save?.seed ?? seed);
     const stream = (name: string) => new Stream(this.seed, name);
-    this.land = new Land(createNoise(stream('land').rng()), stream('sites'), stream('flower fields'));
+    this.land = new Land(createNoise(stream('land').rng()), stream('sites'), stream('flower fields'), stream('waterfalls'));
     this.wind = new Wind(createNoise(stream('wind').rng()));
     this.relief = new Relief(this.land);
     this.rivers = new Rivers(this.land, stream('wind rivers'));
@@ -65,7 +66,7 @@ export class Simulation {
     this.startYaw = start.yaw;
     this.landmarks = new Landmarks(this.land, this.rivers, stream('landmarks'), start);
     this.plants = new Plants(this.land, stream('plants'), this.landmarks);
-    this.ground = { height: (x, z) => this.land.ground(x, z), obstacles: new Obstacles((i, j) => this.plants.solidsOf(i, j), this.landmarks) };
+    this.ground = { height: (x, z) => this.land.ground(x, z), water: (x, z) => this.land.at(x, z).water, cliffs: (b) => stopAtFall(b, this.land.falls), obstacles: new Obstacles((i, j) => this.plants.solidsOf(i, j), this.landmarks) };
     this.wildlife = new Wildlife(this.land, this.plants, this.landmarks, stream('herds'), mulberry(stream('animal motion').seed));
     this.plan = new WeatherPlan(stream('weather'));
     this.aurora = new Aurora(stream('northern lights'));

@@ -308,7 +308,7 @@ export class Landmarks {
   /** Away from the starting place and wind rivers. */
   private clear(l: Landmark): boolean {
     const { start, rivers } = this, { radius } = landmarkKind(l.kind), reach = radius * l.stretch;
-    if (Math.hypot(l.x - start.x, l.z - start.z) < reach + 120) return false;
+    if (Math.hypot(l.x - start.x, l.z - start.z) < reach + 120 || this.land.falls.near(l.x, l.z, reach + 4)) return false;
     const top = l.y + heightOf(l.kind);
     const { halfHeight, halfWidth } = CFG.rivers;
     return rivers.near(l.x, l.z, halfWidth + reach).every((p) => p.y - halfHeight > top + 15);

@@ -60,7 +60,7 @@ export class Flowers {
     if (c.cell(a, b, 0) > F.share) return null;
     const x = (a + 0.2 + 0.6 * c.cell(a, b, 1)) * F.cell, z = (b + 0.2 + 0.6 * c.cell(a, b, 2)) * F.cell, l = this.land.at(x, z);
     const { h, warm } = l, meadow = l.biome[0] >= 0.6, high = l.biome[MOUNTAINS] >= 0.6;
-    if (!(meadow || high) || h < 3 || inSite(l)) return null;
+    if (!(meadow || high) || h < 3 || inSite(l) || this.land.falls.near(x, z, 15)) return null;
     if (high && (patchAt(this.land.noise, BIOMES[MOUNTAINS].patches!, x, z, h - snowLineIn(warm)) < HIGH_MEADOW || [0, 1, 2, 3].some((i) => Math.abs(this.land.ground(x + STEEP_AWAY * Math.cos(i * TAU / 4), z + STEEP_AWAY * Math.sin(i * TAU / 4)) - h) > STEEP))) return null;
     const colors = high ? F.alpine : F.colors;
     return {

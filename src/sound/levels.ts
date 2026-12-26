@@ -13,6 +13,8 @@ export interface Scene {
   speed: number;
   /** From gustAt(). */
   gust: number;
+  /** Waterfalls: how high each is, and how far from the ear. */
+  falls?: readonly { high: number; away: number }[];
 }
 
 /** What should be heard. Loudness is 1 for a strong sound (gusts go above it), tones are in Hz. */
@@ -22,16 +24,26 @@ export interface Levels {
   vent: number;
   wind: number;
   windTone: number;
+  water: number;
+  waterTone: number;
 }
 
-export function levelsOf({ power, venting, away, speed, gust }: Scene): Levels {
+export function levelsOf({ power, venting, away, speed, gust, falls = [] }: Scene): Levels {
   const S = CFG.sound, blow = 1 - Math.exp(-speed / S.windSpeed), near = 1 / (1 + away / S.burnerReach);
+  let water = 0, deep = 0;
+  for (const { high, away } of falls) {
+    const loud = Math.min(1, high / S.falls.high) ** 0.5 / (1 + (away / S.falls.reach) ** 2);
+    water = Math.hypot(water, loud);
+    deep = Math.max(deep, loud);
+  }
   return {
     burner: power ** S.burnerCurve * near,
     burnerTone: mix(350, 1100, power),
     vent: venting ? near : 0,
     wind: blow * (1 + S.gusts.loud * gust),
     windTone: mix(180, 900, blow) * (1 + S.gusts.high * gust),
+    water,
+    waterTone: mix(450, 1500, deep), // from afar only the deep part arrives
   };
 }
 

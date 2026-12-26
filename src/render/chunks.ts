@@ -126,7 +126,8 @@ export class Chunks {
   }
 
   private build(cx: number, cz: number, lod: number): Chunk {
-    const ground = terrain(this.land, this.cells, cx, cz, lod), wet = ground.low < 0.3, list = this.plants.list(cx, cz, 'big');
+    // mountain streams are too narrow for coarse ground: it would cover them
+    const wild = this.land.falls.within((cx + 0.5) * S, (cz + 0.5) * S, S * 0.71).length > 0, ground = terrain(this.land, this.cells, cx, cz, wild ? Math.max(0, lod - 1) : lod), wet = ground.low < 0.3, list = this.plants.list(cx, cz, 'big');
     if (lod === 0) list.push(...this.plants.list(cx, cz, 'small'));
     const plants = plantings(list);
     if (lod) {

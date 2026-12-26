@@ -139,7 +139,7 @@ export class Wildlife {
       const species = SPECIES[id], a = i * 2.4, d = 3 + i * (species.size < 0.7 || species.body === 'hare' || species.flies ? 1.1 : 1.6), ax = x + Math.cos(a) * d, az = z + Math.sin(a) * d;
       // no burrow on a steep slope
       if (species.digs && Math.hypot(this.land.ground(ax + 1.5, az) - this.land.ground(ax - 1.5, az), this.land.ground(ax, az + 1.5) - this.land.ground(ax, az - 1.5)) > 1.4) return;
-      if (this.land.ground(ax, az) < Math.min(0.6, species.lowest) || this.landmarks.covers(ax, az, undefined, 3)) return;
+      if (this.land.footing(ax, az) < Math.min(0.6, species.lowest) || this.landmarks.covers(ax, az, undefined, 3)) return;
       herd.all.push(newAnimal(id, ax, az, i, r));
     });
     if (herd.all.length) this.herds.add(herd);
@@ -167,7 +167,7 @@ export class Wildlife {
       if (luck > herdChance) continue;
       const x = (i + 0.2 + r() * 0.6) * S, z = (j + 0.2 + r() * 0.6) * S, l = this.land.at(x, z);
       const biome = BIOMES[strongest(l.biome)], above = l.h - snowLineIn(l.warm);
-      if (l.h < 0.2 || (biome.patches?.byHeight ? above > SNOWY : l.h > 60)) continue;
+      if (l.h < l.water + 0.2 || (biome.patches?.byHeight ? above > SNOWY : l.h > 60)) continue;
       if (luck > herdChance * (biome.herdShare ?? 1)) continue;
       let kinds = biome.herds;
       SITES.forEach((s, k) => { if (s.cover && l.site[k] > s.nameFrom) kinds = s.cover.herds; });
@@ -226,7 +226,7 @@ export class Wildlife {
     if (r() > (kind.share ?? share)) return null;
     for (let t = 0; t < (kind.ledge ? 90 : 16); t++) {
       const x = (i + r()) * S, z = (j + r()) * S;
-      if (this.land.nameAt(x, z) !== kind.home || this.landmarks.covers(x, z, undefined, room + 6 + long)) continue;
+      if (this.land.nameAt(x, z) !== kind.home || this.landmarks.covers(x, z, undefined, room + 6 + long) || this.land.falls.near(x, z, room + 4)) continue;
       // room for all of a long body, whichever way it lies
       if (long && Array.from({ length: 24 }, (_, k) => this.land.ground(x + Math.cos(k * 0.785) * long * (0.3 + 0.25 * (k % 3)), z + Math.sin(k * 0.785) * long * (0.3 + 0.25 * (k % 3)))).some((h) => h < lowest)) continue;
       const around = Array.from({ length: 6 }, (_, k) => this.land.ground(x + Math.cos((k / 6) * TAU) * (room + 1), z + Math.sin((k / 6) * TAU) * (room + 1)));
@@ -272,7 +272,7 @@ export class Wildlife {
     a.speed += ((a.state === 'walk' ? walk : 0) - a.speed) * Math.min(1, dt);
     if (a.speed > 0.03) {
       const reach = room + 3, x = a.x + Math.cos(a.dir) * reach, z = a.z - Math.sin(a.dir) * reach;
-      const shut = land.ground(x, z) < lowest || Math.abs(land.ground(x, z) - land.ground(a.x, a.z)) > 3 || Math.hypot(x - b.x, z - b.z) < 5 || this.landmarks.covers(x, z, undefined, room * 0.7) || !this.free(x, z, room * 0.6);
+      const shut = land.footing(x, z) < lowest || Math.abs(land.ground(x, z) - land.ground(a.x, a.z)) > 3 || Math.hypot(x - b.x, z - b.z) < 5 || this.landmarks.covers(x, z, undefined, room * 0.7) || !this.free(x, z, room * 0.6);
       if (shut) a.turnTo = a.dir + 1.2;
       a.dir = turn(a.dir, a.turnTo, Math.min(1, dt * 0.35));
       if (a.trail) this.wind(a, dt); // winding on, or it could not turn away
@@ -465,7 +465,7 @@ export class Wildlife {
     } else if (this.blocked(ax, az, a.species.lowest)) a.turnTo = a.dir + 1.3;
     a.dir = turn(a.dir, a.turnTo, Math.min(1, dt * 2.6));
     const nx = a.x + Math.cos(a.dir) * a.speed * dt, nz = a.z - Math.sin(a.dir) * a.speed * dt;
-    if (pen ? Math.hypot(nx - pen.x, nz - pen.z) < pen.r : land.ground(nx, nz) > a.species.lowest - 0.4) {
+    if (pen ? Math.hypot(nx - pen.x, nz - pen.z) < pen.r : land.footing(nx, nz) > a.species.lowest - 0.4) {
       a.x = nx;
       a.z = nz;
     }
@@ -473,7 +473,7 @@ export class Wildlife {
   }
 
   private blocked(x: number, z: number, lowest: number): boolean {
-    if (this.land.ground(x, z) < lowest) return true;
+    if (this.land.footing(x, z) < lowest || this.land.falls.before(x, this.land.ground(x, z), z, 3)) return true;
     if (this.landmarks.covers(x, z, undefined, 1)) return true;
     const S = CFG.world.chunk;
     return this.plants.solidsOf(Math.floor(x / S), Math.floor(z / S)).some((q) => (q.x - x) ** 2 + (q.z - z) ** 2 < (q.r + 0.8) ** 2);

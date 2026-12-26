@@ -1,5 +1,6 @@
 import { BIOMES, MARSH, MOUNTAINS, SITE_CELL, SITES } from '../data/biomes';
 import { GENERATOR as G } from '../data/generator';
+import { Falls } from './falls';
 import { Flowers } from './flowers';
 import { cellsWithin, clamp, mix, smooth, TAU } from './math';
 import type { Noise } from './noise';
@@ -7,8 +8,10 @@ import type { CellRandom } from './random';
 import { Recent } from './recent';
 
 export interface LandSample {
-  /** Height of the ground. Water lies at 0 everywhere. */
+  /** Height of the ground. */
   h: number;
+  /** Height of the water, if there is any here: where the ground lies below it. 0 everywhere but in mountain lakes and streams. */
+  water: number;
   /** Share of each large biome, same order as BIOMES, adding up to 1. */
   biome: Float32Array;
   /** Strength of each small biome, same order as SITES. */
@@ -19,6 +22,8 @@ export interface LandSample {
   warm: number;
   /** Whether water here is only a stream. */
   stream: boolean;
+  /** Whether a mountain stream or lake has shaped the ground here. */
+  carved: boolean;
 }
 
 export interface PlacedSite {
@@ -74,7 +79,7 @@ const CACHED_CELLS = 400;
 /** The land. Everything follows from (x, z) and the seed. */
 export class Land {
   private readonly sample: LandSample = {
-    h: 0, biome: new Float32Array(BIOMES.length), site: new Float32Array(SITES.length), mount: 0, lake: 0, warm: 0, stream: false,
+    h: 0, water: 0, biome: new Float32Array(BIOMES.length), site: new Float32Array(SITES.length), mount: 0, lake: 0, warm: 0, stream: false, carved: false,
   };
   private readonly branches = new Recent<number, Branch | null>(CACHED_CELLS);
   private readonly large = new Float64Array(At.count);
@@ -93,8 +98,10 @@ export class Land {
   private near: PlacedSite[] = [];
 
   readonly flowers: Flowers;
+  readonly falls: Falls;
 
-  constructor(readonly noise: Noise, private readonly cells: CellRandom, flowers: CellRandom = cells) {
+  constructor(readonly noise: Noise, private readonly cells: CellRandom, flowers: CellRandom = cells, falls: CellRandom = cells) {
+    this.falls = new Falls((x, z) => this.raw(x, z), falls);
     this.flowers = new Flowers(this, flowers);
     const a = cells.cell(0, 0, 5) * TAU;
     this.acrossX = Math.cos(a);
@@ -275,8 +282,15 @@ export class Land {
     return cellsWithin(x, z, reach, SITE_CELL).flatMap(([i, j]) => this.siteOf(i, j) ?? []).filter((s) => Math.hypot(s.x - x, s.z - z) < reach);
   }
 
-  /** The result is one reused object: read what you need before calling again. */
-  at(x: number, z: number): Readonly<LandSample> {
+  /** The result is one reused object: read what you need before calling again. drawn is the ground as it is drawn, behind the rock of the waterfalls. */
+  at(x: number, z: number, drawn = false): Readonly<LandSample> {
+    const near = this.falls.around(x, z), l = this.raw(x, z); // the falls first: they use the same reused sample
+    if (near.length) this.falls.shape(l, x, z, near, drawn);
+    return l;
+  }
+
+  /** The land without mountain lakes and streams. */
+  private raw(x: number, z: number): LandSample {
     // sites first: working them out uses the same reused shape
     const sites = this.sitesAround(x, z), { noise, sample: L } = this, { climate: C, plains, mountains: M, lakes, rivers: R } = G, S = this.shape(x, z);
     const away = toRiver(S[At.ramp]);
@@ -333,6 +347,8 @@ export class Land {
       L.site[s.type] = Math.max(L.site[s.type], k);
     }
     L.h = h;
+    L.water = 0;
+    L.carved = false;
     L.mount = mount;
     L.lake = lake;
     L.warm = warm;
@@ -348,14 +364,22 @@ export class Land {
     return this.at(x, z).h;
   }
 
+  /** How high dry ground lies; under water, how deep: below 0, at any height. For whatever grows and walks. */
+  footing(x: number, z: number): number {
+    const { h, water } = this.at(x, z);
+    return h < water ? h - water : h;
+  }
+
   /** Ground or water, whichever is higher. */
   surface(x: number, z: number): number {
-    return Math.max(0, this.at(x, z).h);
+    const l = this.at(x, z);
+    return Math.max(l.water, l.h);
   }
 
   nameAt(x: number, z: number): string {
     const l = this.at(x, z);
     for (let i = 0; i < SITES.length; i++) if (l.site[i] > SITES[i].nameFrom) return SITES[i].name;
+    if (l.water > 0 && l.h < l.water) return this.falls.around(x, z).some(({ tarn: t }) => t && Math.hypot(t.x - x, t.z - z) < 1.35 * t.r) ? 'Mountain lake' : 'Stream';
     if (l.h < 0) return l.lake > 0.4 ? 'Lake' : l.stream ? 'Stream' : 'River';
     return BIOMES[strongest(l.biome)].name;
   }

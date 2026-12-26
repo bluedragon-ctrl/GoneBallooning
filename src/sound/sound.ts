@@ -1,5 +1,6 @@
 import { CFG } from '../config';
 import type { CameraRig } from '../render/cameraRig';
+import { clamp } from '../sim/math';
 import type { Air } from '../sim/relief';
 import type { Simulation } from '../sim/simulation';
 import type { Settings } from '../ui/settings';
@@ -8,6 +9,8 @@ import { Voices } from './voices';
 
 /** The burner sits this far above the bottom of the basket. */
 const BURNER = 3;
+/** Waterfalls farther away than this are not heard. */
+const HEARD = 600;
 
 /** Plays what the simulation does. Reads it, never changes it. Without audio support the game just stays silent. */
 export class Sound {
@@ -44,12 +47,20 @@ export class Sound {
       away: Math.hypot(eye.x - b.x, eye.y - b.y - BURNER, eye.z - b.z),
       speed: Math.hypot(w.x, w.y, w.z),
       gust: gustAt(this.t),
+      falls: this.falls(),
     });
     // squared, because ears hear loudness that way
     l.burner *= settings.burner ** 2;
     l.vent *= settings.burner ** 2;
     l.wind *= settings.wind ** 2;
+    l.water *= settings.wind ** 2;
     voices.set(l);
+  }
+
+  private falls() {
+    const { x, y, z } = this.rig.eye, out = [];
+    for (const c of this.sim.land.falls.within(x, z, HEARD)) for (const f of c.falls) out.push({ high: f.top - f.foot, away: Math.hypot(f.x - x, clamp(y, f.foot, f.top) - y, f.z - z) });
+    return out;
   }
 
   private get volume(): number {
