@@ -1,10 +1,11 @@
 import * as THREE from 'three';
 import type { BodyKind, Species } from '../../data/animals';
+import { COATS, type Palette } from '../../data/coats';
 import { merge, type Part } from '../geometry';
 import { crowdMaterial } from '../stage';
 import { bear, burrow, fox, groundSquirrel, hare, wolf } from './beasts';
 import { blackGrouse, blackGrouseWing, bustard, bustardWing, capercaillie, capercaillieWing, crane, stork } from './birds';
-import { centaur, CENTAURS } from './centaurs';
+import { centaur } from './centaurs';
 import { antlered, grovewalker, livingTree, moonHare, mossback, northernWolf } from './giants';
 import { boar, cattle, deer, horse, moose, pony, pooka, sheep, windHorse } from './hoofed';
 import { wingPair, type Shape } from './parts';
@@ -35,7 +36,7 @@ export interface AnimalModel {
   wings?: THREE.Mesh[];
 }
 
-/** Geometry is made once per species and shared by all its animals. */
+/** Geometry is made once per look of a species and shared by all animals that have it. */
 const cache = new Map<string, THREE.BufferGeometry>();
 function mesh(key: string, parts: () => Part[]): THREE.Mesh {
   let g = cache.get(key);
@@ -43,9 +44,11 @@ function mesh(key: string, parts: () => Part[]): THREE.Mesh {
   return new THREE.Mesh(g, crowdMaterial);
 }
 
-export const buildAnimal = (id: string, s: Species): AnimalModel => {
-  const m = MAKERS[s.body](id, s);
-  m.root.scale.setScalar(s.size);
+/** look: which of the coats of its species. */
+export const buildAnimal = (id: string, s: Species, look = 0, size = s.size): AnimalModel => {
+  const colors = { ...COATS[s.body], ...s.colors, ...s.coats?.[look][1] } as Palette<BodyKind>;
+  const m = (MAKERS[s.body] as Maker<BodyKind>)(look ? id + ' look ' + look : id, s, colors);
+  m.root.scale.setScalar(size);
   return m;
 };
 
@@ -75,8 +78,8 @@ function assemble(id: string, make: () => Shape): AnimalModel {
   return { ...s, legs: all, glow: glow && mesh(id + ' glow', () => glow), headGlow: headGlow && mesh(id + ' head glow', () => headGlow) };
 }
 
-function hareModel(id: string, { coat = '', glows }: Species): AnimalModel {
-  const make = glows ? moonHare : hare, sits = assemble(id, () => make(coat, true)), leaps = assemble(id + ' leaping', () => make(coat, false));
+function hareModel(id: string, { glows }: Species, c: Palette<'hare'>): AnimalModel {
+  const make = glows ? moonHare : hare, sits = assemble(id, () => make(c, true)), leaps = assemble(id + ' leaping', () => make(c, false));
   const glow = sits.glow && new THREE.Group();
   if (glow) {
     glow.add(sits.glow!);
@@ -102,72 +105,74 @@ function treeModel(id: string): AnimalModel {
   return { ...m, arms, asleep };
 }
 
-function grouseModel(id: string): AnimalModel {
-  const m = assemble(id, () => ({ body: capercaillie('walk') })), leap = new THREE.Group(), shows = mesh(id + ' showing', () => capercaillie('show'));
-  const wing = mesh(id + ' wing', capercaillieWing).geometry, wings = wingPair(wing, [0, 0.1, 0.2]);
-  leap.add(mesh(id + ' flying', () => capercaillie('fly')), ...wings);
+function grouseModel(id: string, _: Species, c: Palette<'grouse'>): AnimalModel {
+  const m = assemble(id, () => ({ body: capercaillie(c, 'walk') })), leap = new THREE.Group(), shows = mesh(id + ' showing', () => capercaillie(c, 'show'));
+  const wing = mesh(id + ' wing', () => capercaillieWing(c)).geometry, wings = wingPair(wing, [0, 0.1, 0.2]);
+  leap.add(mesh(id + ' flying', () => capercaillie(c, 'fly')), ...wings);
   m.root.add(leap, shows);
   leap.visible = shows.visible = false;
   return { ...m, leap, shows, wings };
 }
 
-function blackGrouseModel(id: string, { marked: hen = false }: Species): AnimalModel {
-  const m = assemble(id, () => ({ body: blackGrouse('walk', hen) })), leap = new THREE.Group(), wings = wingPair(mesh(id + ' wing', () => blackGrouseWing(hen)).geometry, [0, 0.08, 0.14]);
-  leap.add(mesh(id + ' flying', () => blackGrouse('fly', hen)), ...wings);
+function blackGrouseModel(id: string, { marked: hen = false }: Species, c: Palette<'blackGrouse'>): AnimalModel {
+  const m = assemble(id, () => ({ body: blackGrouse(c, 'walk', hen) })), leap = new THREE.Group(), wings = wingPair(mesh(id + ' wing', () => blackGrouseWing(c)).geometry, [0, 0.08, 0.14]);
+  leap.add(mesh(id + ' flying', () => blackGrouse(c, 'fly', hen)), ...wings);
   m.root.add(leap);
   leap.visible = false;
   return { ...m, leap, wings };
 }
 
-function bustardModel(id: string): AnimalModel {
-  const m = assemble(id, () => ({ body: bustard('walk') })), leap = new THREE.Group(), wings = wingPair(mesh(id + ' wing', bustardWing).geometry, [0, 0.12, 0.2]);
-  leap.add(mesh(id + ' flying', () => bustard('fly')), ...wings);
+function bustardModel(id: string, _: Species, c: Palette<'bustard'>): AnimalModel {
+  const m = assemble(id, () => ({ body: bustard(c, 'walk') })), leap = new THREE.Group(), wings = wingPair(mesh(id + ' wing', () => bustardWing(c)).geometry, [0, 0.12, 0.2]);
+  leap.add(mesh(id + ' flying', () => bustard(c, 'fly')), ...wings);
   m.root.add(leap);
   leap.visible = false;
   return { ...m, leap, wings };
 }
 
 const WAVES = 8;
-function viperModel(id: string): AnimalModel {
-  const m = assemble(id, () => ({ body: viper('coil') })), waves = Array.from({ length: WAVES }, (_, i) => mesh(id + ' crawling ' + i, () => viper('crawl', (i / WAVES) * 2 * Math.PI)));
+function viperModel(id: string, _: Species, c: Palette<'viper'>): AnimalModel {
+  const m = assemble(id, () => ({ body: viper(c, 'coil') })), waves = Array.from({ length: WAVES }, (_, i) => mesh(id + ' crawling ' + i, () => viper(c, 'crawl', (i / WAVES) * 2 * Math.PI)));
   for (const w of waves) w.visible = false;
   m.root.add(...waves);
   return { ...m, waves };
 }
 
-function squirrelModel(id: string): AnimalModel {
-  const m = assemble(id, () => ({ body: groundSquirrel('feed') })), shows = mesh(id + ' looking', () => groundSquirrel('look'));
+function squirrelModel(id: string, _: Species, c: Palette<'squirrel'>): AnimalModel {
+  const m = assemble(id, () => ({ body: groundSquirrel(c, 'feed') })), shows = mesh(id + ' looking', () => groundSquirrel(c, 'look'));
   m.root.add(shows);
   shows.visible = false;
   return { ...m, shows, burrow: mesh(id + ' burrow', burrow) };
 }
 
-const MAKERS: Record<BodyKind, (id: string, s: Species) => AnimalModel> = {
-  deer: (id, { coat = '#a9643a', antlers, marked }) => assemble(id, () => deer({ coat, antlers, marked })),
-  crane: (id) => assemble(id, crane),
+/** Gets a name for its shapes, the species, and all colours of its kind of model. */
+type Maker<K extends BodyKind> = (id: string, s: Species, c: Palette<K>) => AnimalModel;
+const MAKERS: { [K in BodyKind]: Maker<K> } = {
+  deer: (id, s, c) => assemble(id, () => deer(c, s)),
+  crane: (id, _, c) => assemble(id, () => crane(c)),
   hare: hareModel,
-  horse: (id, { coat = '', dark = '', marked }) => assemble(id, () => horse({ coat, mane: dark, marked })),
-  sheep: (id, { coat = '', dark = '' }) => assemble(id, () => sheep(coat, dark)),
-  boar: (id, { coat = '', marked = false }) => assemble(id, () => boar(coat, marked)),
-  fox: (id, { coat = '' }) => assemble(id, () => fox(coat)),
-  bear: (id, { coat = '' }) => assemble(id, () => bear(coat)),
-  moose: (id, { coat = '', dark = '', antlers, marked }) => assemble(id, () => moose({ coat, dark, antlers, calf: marked })),
-  wolf: (id, { coat = '', dark = '', pale = '' }) => assemble(id, () => wolf({ coat, back: dark, pale, eye: '#f0b63e' })),
+  horse: (id, s, c) => assemble(id, () => horse(c, s)),
+  sheep: (id, _, c) => assemble(id, () => sheep(c)),
+  boar: (id, s, c) => assemble(id, () => boar(c, s)),
+  fox: (id, _, c) => assemble(id, () => fox(c)),
+  bear: (id, _, c) => assemble(id, () => bear(c)),
+  moose: (id, s, c) => assemble(id, () => moose(c, s)),
+  wolf: (id, _, c) => assemble(id, () => wolf(c)),
   grouse: grouseModel,
   blackGrouse: blackGrouseModel,
   squirrel: squirrelModel,
-  pony: (id, { coat = '', dark = '', pale = '' }) => assemble(id, () => pony({ coat, mane: dark, light: pale })),
-  cattle: (id, { coat = '', dark = '', pale = '', marked }) => assemble(id, () => cattle({ coat, dark, light: pale, calf: marked })),
+  pony: (id, _, c) => assemble(id, () => pony(c)),
+  cattle: (id, s, c) => assemble(id, () => cattle(c, s)),
   pooka: (id) => assemble(id, pooka),
   mossback: (id) => assemble(id, mossback),
   northernWolf: (id) => assemble(id, northernWolf),
   tree: treeModel,
-  antlered: (id, { coat = '' }) => assemble(id, () => antlered(coat)),
+  antlered: (id, _, c) => assemble(id, () => antlered(c)),
   tortoise: (id) => assemble(id, grovewalker),
   bustard: bustardModel,
   viper: viperModel,
   windHorse: (id) => assemble(id, windHorse),
-  centaur: (id) => assemble(id, () => centaur(CENTAURS[id])),
+  centaur: (id, s, c) => assemble(id, () => centaur(c, s)),
   serpent: (id) => assemble(id, () => ({ body: earthSerpent() })), // only for its size: serpentView draws it
-  stork: (id) => assemble(id, stork),
+  stork: (id, _, c) => assemble(id, () => stork(c)),
 };

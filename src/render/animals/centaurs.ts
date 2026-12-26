@@ -1,12 +1,13 @@
 import * as THREE from 'three';
+import type { Species } from '../../data/animals';
+import { COATS, type Palette } from '../../data/coats';
 import { part, type Triple } from '../geometry';
 import { horse } from './hoofed';
 import { ball, both, EYE, tube, type Shape } from './parts';
 
-interface Centaur { coat: string; hair: string; skin: string; cloth: string; holds?: 'bow' | 'spear'; beard?: boolean; short?: boolean; marked?: boolean }
 /** A centaur: body and legs of the horse we have, with a rider's upper half in its place of the neck. About 3.7 m tall. */
-export function centaur({ coat, hair, skin, cloth, holds, beard, short, marked }: Centaur): Shape {
-  const s = horse({ coat, mane: hair, marked }), arm = (z: number, hand: Triple, elbow: Triple) => [
+export function centaur({ coat, hair, skin, cloth }: Palette<'centaur'>, { rider: { holds, beard, short } = {}, marked }: Pick<Species, 'rider' | 'marked'>): Shape {
+  const s = horse({ ...COATS.horse, coat, mane: hair }, { marked }), arm = (z: number, hand: Triple, elbow: Triple) => [
     tube([[-0.02, 1.08, 0.13, z * 0.36], [elbow[0], elbow[1], 0.1, elbow[2]], [hand[0], hand[1], 0.075, hand[2]]], skin, 5), ball(0.1, skin, hand), tube([[(elbow[0] + hand[0]) / 2, (elbow[1] + hand[1]) / 2, 0.115, (elbow[2] + hand[2]) / 2], [hand[0], hand[1], 0.095, hand[2]]], '#7a4d33', 5),
   ];
   const right: Triple = holds === 'spear' ? [0.5, 0.75, 0.56] : [0.32, 0.22, 0.5], left: Triple = holds === 'bow' ? [0.72, 0.85, -0.5] : [0.3, 0.2, -0.5];
@@ -23,11 +24,3 @@ export function centaur({ coat, hair, skin, cloth, holds, beard, short, marked }
     ],
   };
 }
-/** Each species of centaur in data/animals.ts looks like one of these. */
-export const CENTAURS: Readonly<Record<string, Centaur>> = {
-  centaur: { coat: '#8d5434', hair: '#2e211d', skin: '#c98e68', cloth: '#5d7f86', holds: 'spear', beard: true, short: true, marked: true },
-  centaurArcher: { coat: '#c9b18c', hair: '#6b4028', skin: '#d6a07a', cloth: '#a3503d', holds: 'bow' },
-  centaurElder: { coat: '#b9b4b0', hair: '#ece8e2', skin: '#b97f5c', cloth: '#c79a4a', beard: true },
-  centaurGuard: { coat: '#54463f', hair: '#2e211d', skin: '#b97f5c', cloth: '#7d6a4a', holds: 'spear', beard: true, short: true },
-  centaurYoung: { coat: '#a5683f', hair: '#6b4028', skin: '#d6a07a', cloth: '#a3503d' },
-};

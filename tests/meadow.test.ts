@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { describe, expect, test } from 'vitest';
 import { CFG } from '../src/config';
 import { GIANTS, HERDS, SPECIES } from '../src/data/animals';
+import { COATS } from '../src/data/coats';
 import { FLOWER_FIELDS, isRock } from '../src/data/biomes';
 import { BANK, landmarkKind, type LandmarkId } from '../src/data/landmarks';
 import { BirdView } from '../src/render/birdView';
@@ -190,6 +191,24 @@ describe('animals', () => {
       expect(walked, kind.id).toBeGreaterThan(3);
       expect(s.land.ground(a.x, a.z)).toBeGreaterThan(1);
     });
+  });
+  test('colours of a species are ones its model has', () => {
+    for (const [id, s] of Object.entries(SPECIES)) for (const c of [s.colors, ...(s.coats ?? []).map(([, more]) => more)]) for (const name of Object.keys(c ?? {})) expect(Object.keys(COATS[s.body]), `${id} ${name}`).toContain(name);
+  });
+  test('animals of one species differ in size and coat, the same each time', () => {
+    const meet = () => {
+      const s = new Simulation(1), { x, z } = giant(1).p;
+      return Array.from({ length: 40 }, (_, i) => s.wildlife.add(x + i * 5, z, ['arcticFox', 'viper'], mulberry(i)).all).flat();
+    };
+    const all = meet(), foxes = all.filter((a) => a.id === 'arcticFox'), dark = foxes.filter((a) => a.look === 1).length, [least, most] = SPECIES.arcticFox.sizes!, own = foxes.map((a) => a.size / a.species.size);
+    expect(meet()).toEqual(all);
+    expect(foxes.length).toBeGreaterThan(20);
+    expect(dark).toBeGreaterThan(0);
+    expect(dark).toBeLessThan(foxes.length / 2);
+    expect(Math.min(...own)).toBeGreaterThanOrEqual(least);
+    expect(Math.max(...own)).toBeLessThanOrEqual(most);
+    expect(Math.max(...own) - Math.min(...own)).toBeGreaterThan(0.08);
+    for (const a of all) if (a.id === 'viper') expect(a.size).toBe(SPECIES.viper.size);
   });
   test('every species has a model that stands on the ground, and all can be drawn', () => {
     for (const [id, k] of Object.entries(SPECIES)) {

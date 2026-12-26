@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import type { Palette } from '../../data/coats';
 import { part, type Part } from '../geometry';
 import { ball, both, EYE, tube } from './parts';
 
@@ -23,15 +24,14 @@ function headed(parts: Part[], [x, y, z]: Point, turn: number, k = 1): Part[] {
   for (const { pos } of parts) for (let i = 0; i < pos.length; i += 3) { const a = pos[i] * k, b = pos[i + 2] * k; pos[i] = x + a * c + b * s; pos[i + 1] = y + pos[i + 1] * k; pos[i + 2] = z - a * s + b * c; }
   return parts;
 }
-const SAND = '#c3a673', BAND = '#5e4632', PALE = '#ead9b0';
-const viperHead = (): Part[] => [
-  tube([[-0.12, 0, 0.075], [0.04, 0.02, 0.15], [0.2, 0.015, 0.12], [0.36, -0.01, 0.055]], SAND, 6, 1.1), tube([[-0.05, -0.05, 0.07], [0.2, -0.055, 0.09], [0.34, -0.045, 0.04]], PALE, 5, 1.1),
-  ...both((s) => [tube([[-0.1, 0.08, 0.03, s * 0.09], [0.14, 0.09, 0.035, s * 0.09]], BAND, 4), ball(0.032, '#f0a63a', [0.2, 0.07, s * 0.115]), ball(0.017, EYE, [0.215, 0.075, s * 0.14]), tube([[0.36, -0.03, 0.008], [0.5, -0.03, 0.006, s * 0.02], [0.57, -0.02, 0.002, s * 0.07]], '#a03a3a', 3)]),
+const viperHead = ({ coat, bands, belly, eyes, tongue }: Palette<'viper'>): Part[] => [
+  tube([[-0.12, 0, 0.075], [0.04, 0.02, 0.15], [0.2, 0.015, 0.12], [0.36, -0.01, 0.055]], coat, 6, 1.1), tube([[-0.05, -0.05, 0.07], [0.2, -0.055, 0.09], [0.34, -0.045, 0.04]], belly, 5, 1.1),
+  ...both((s) => [tube([[-0.1, 0.08, 0.03, s * 0.09], [0.14, 0.09, 0.035, s * 0.09]], bands, 4), ball(0.032, eyes, [0.2, 0.07, s * 0.115]), ball(0.017, EYE, [0.215, 0.075, s * 0.14]), tube([[0.36, -0.03, 0.008], [0.5, -0.03, 0.006, s * 0.02], [0.57, -0.02, 0.002, s * 0.07]], tongue, 3)]),
 ];
 /** How far a viper crawls while one wave runs down its body. */
 export const VIPER_WAVE = (3 * 2 * Math.PI) / 15;
 /** Steppe viper, 3.4 m long: far larger than life, or it could not be seen from the balloon. phase moves the waves of its body. */
-export function viper(pose: 'crawl' | 'coil', phase = 0): Part[] {
+export function viper(colors: Palette<'viper'>, pose: 'crawl' | 'coil', phase = 0): Part[] {
   const crawl = pose === 'crawl', n = crawl ? 24 : 34;
   const wide = (k: number) => 0.02 + 0.115 * Math.min(1, k * 3.2) * (1 - 0.35 * Math.max(0, (k - 0.8) / 0.2));
   const at = (k: number): Point => {
@@ -42,7 +42,7 @@ export function viper(pose: 'crawl' | 'coil', phase = 0): Part[] {
   };
   const path = Array.from({ length: n + 1 }, (_, i) => at(i / n)), last = path[n], before = path[n - 2];
   const zigzag = path.slice(2, -2).map(([x, y, z, r], i): Point => { const a = path[i + 1], b = path[i + 3], l = Math.hypot(b[0] - a[0], b[2] - a[2]), q = (i % 2 ? 1 : -1) * r * 0.36; return [x - ((b[2] - a[2]) / l) * q, y + r * 0.74, z + ((b[0] - a[0]) / l) * q, r * 0.32]; });
-  return [creep(path, 5, SAND), creep(zigzag, 3, BAND, 0.5), ...headed(viperHead(), last, Math.atan2(before[2] - last[2], last[0] - before[0]))];
+  return [creep(path, 5, colors.coat), creep(zigzag, 3, colors.bands, 0.5), ...headed(viperHead(colors), last, Math.atan2(before[2] - last[2], last[0] - before[0]))];
 }
 
 /** Length of the earth serpent without its head. */

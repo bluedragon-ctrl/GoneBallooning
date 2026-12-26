@@ -85,7 +85,7 @@ export class AnimalView {
       alive.add(a);
       let m = this.shown.get(a);
       if (!m) {
-        m = { ...buildAnimal(a.id, a.species), pose: 0, rest: 1, on: { x: NaN, z: NaN, dir: 0, y: 0, slope: 0 } };
+        m = { ...buildAnimal(a.id, a.species, a.look, a.size), pose: 0, rest: 1, on: { x: NaN, z: NaN, dir: 0, y: 0, slope: 0 } };
         this.shown.set(a, m);
       }
       this.pose(a, m, f);
@@ -93,7 +93,7 @@ export class AnimalView {
       if (m.burrow) this.dig(a, m.burrow, f);
       if (m.glow) {
         m.root.matrixWorld.decompose(m.glow.position, m.glow.quaternion, m.glow.scale);
-        m.glow.position.y += m.body.position.y * a.species.size;
+        m.glow.position.y += m.body.position.y * a.size;
         m.glow.rotateZ(m.body.rotation.z);
         lights.add(m.glow);
       }
@@ -117,7 +117,7 @@ export class AnimalView {
     }
     crowd.finish();
     lights.finish();
-    for (const a of this.shown.keys()) if (!alive.has(a)) this.shown.delete(a); // geometry is shared per species
+    for (const a of this.shown.keys()) if (!alive.has(a)) this.shown.delete(a); // geometry is shared per look of a species
   }
 
   /** Puts the animal where it is and turns it. half = half its length for the slope, 0 if it does not lean. Most animals stand still, so the ground is remembered. */
@@ -140,7 +140,7 @@ export class AnimalView {
     if (m.waves) return this.poseViper(a, m, f);
     const how = POSE[a.species.body];
     const on = this.stand(a, m, f, how.lean ? 1 : 0), run = smooth(3, 8, a.speed), w = Math.min(1, a.speed), wave = Math.sin(a.stride);
-    const hop = m.leap ? smooth(0.4, 1.2, a.speed) * a.species.size : run;
+    const hop = m.leap ? smooth(0.4, 1.2, a.speed) * a.size : run;
     m.root.position.y = on.y - 0.05 + Math.abs(wave) * hop * how.bound;
     if (m.leap) {
       m.leap.visible = a.speed > 0.6;

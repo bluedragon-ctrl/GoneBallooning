@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { COATS, type Palette } from '../../data/coats';
 import { ring } from '../../data/blocks';
 import { leaves, loft, moved, part, type Part, type Triple } from '../geometry';
 import { hare, wolf } from './beasts';
@@ -40,8 +41,8 @@ export function grovewalker(): Shape {
 }
 
 /** A giant hare with antlers whose markings glow at night. `glow` holds the shining parts. */
-export function moonHare(coat: string, alert: boolean): Shape {
-  const shape = hare(coat, alert);
+export function moonHare(colors: Palette<'hare'>, alert: boolean): Shape {
+  const shape = hare(colors, alert);
   shape.neck!.push(...both((z) => [
     tube([[0.0, 0.18, 0.024, z * 0.07], [0.04, 0.36, 0.02, z * 0.19], [0.0, 0.54, 0.016, z * 0.27], [0.08, 0.7, 0.005, z * 0.26]], '#efe6d2', 4),
     tube([[0.04, 0.35, 0.016, z * 0.19], [0.17, 0.48, 0.005, z * 0.22]], '#efe6d2', 4), tube([[0.0, 0.52, 0.014, z * 0.27], [-0.1, 0.65, 0.005, z * 0.34]], '#efe6d2', 4),
@@ -104,8 +105,8 @@ export function livingTree(): Shape & { asleep: Part[]; arms: { at: Triple; part
 }
 
 /** What makes a stag the Old antlered one: moss, branches for antlers with small trees on them, and mushrooms that shine. At a deer's size 1. */
-export function antlered(coat: string): Shape {
-  const stag = deer({ coat });
+export function antlered({ coat }: Palette<'antlered'>): Shape {
+  const stag = deer({ ...COATS.deer, coat });
   const wood = '#6d5743', moss = ['#5f8238', '#73953f', '#4f7032'];
   const cap = (at: Triple, r: number) => part(new THREE.ConeGeometry(r * 1.6, r * 1.3, 7), '#8ff5d0', { at, vary: 0.05 });
   const tree = (x: number, y: number, z: number, r: number) => [tube([[x, y - 0.12, 0.025, z], [x, y + r, 0.015, z]], wood, 4), leaves([x, y + r * 1.0, z], r, r * 0.8, GREENS[1], 0), leaves([x + r * 0.2, y + r * 1.7, z], r * 0.72, r * 0.7, GREENS[4], 0)];
@@ -144,7 +145,7 @@ const sprig = ([x, y, z]: Triple, h: number): Part[] => [
 ];
 /** An old bull moose as high as the trees, with a small forest on its back. Written at a moose's size 1. */
 export function mossback(): Shape {
-  const s = moose({ coat: '#6a5748', dark: '#4a3d35', antlers: true });
+  const s = moose({ ...COATS.moose, coat: '#6a5748', dark: '#4a3d35' }, { antlers: true });
   return {
     ...s,
     body: [
@@ -166,7 +167,7 @@ export function mossback(): Shape {
 
 /** A pale wolf as high as a house, with marks like northern lights. `glow` hangs on the body, `headGlow` on the neck. */
 export function northernWolf(): Shape {
-  const s = wolf({ coat: '#aab7cc', back: '#7f8fb0', pale: '#e8eef6', eye: '#d6fff0' }), G = '#8dffd0', V = '#b79bff';
+  const s = wolf({ ...COATS.wolf, coat: '#aab7cc', back: '#7f8fb0', belly: '#e8eef6', eyes: '#d6fff0' }), G = '#8dffd0', V = '#b79bff';
   const line = (path: readonly Triple[], c: string, r = 0.018) => tube(path.map(([x, y, z], i) => [x, y, i && i < path.length - 1 ? r : r * 0.3, z] as const), c, 4);
   // how far out the flank is, so that the marks lie on the fur
   const side = (x: number, y: number) => { const r = x < -0.35 ? 0.255 : x < 0.2 ? 0.25 + ((x + 0.35) / 0.55) * 0.1 : 0.35; return 0.79 * Math.sqrt(Math.max(0.01, r * r - (y - 1.08) ** 2)) + 0.02; };

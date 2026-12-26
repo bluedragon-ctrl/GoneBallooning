@@ -1,3 +1,5 @@
+import type { Colors } from './coats';
+
 export type BodyKind = 'deer' | 'crane' | 'stork' | 'horse' | 'sheep' | 'hare' | 'boar' | 'fox' | 'bear' | 'tortoise' | 'tree' | 'antlered'
   | 'pony' | 'cattle' | 'blackGrouse' | 'squirrel' | 'pooka' | 'moose' | 'wolf' | 'grouse' | 'mossback' | 'northernWolf'
   | 'bustard' | 'viper' | 'windHorse' | 'centaur' | 'serpent';
@@ -5,16 +7,19 @@ export type BodyKind = 'deer' | 'crane' | 'stork' | 'horse' | 'sheep' | 'hare' |
 export interface Species {
   name: string;
   body: BodyKind;
-  coat?: string;
-  /** Second colour: mane of a horse or pony, head and legs of a sheep, nose of a moose, back of a wolf, hanging hair of cattle. */
-  dark?: string;
-  /** Third colour: belly and legs of a wolf, light strands of ponies and cattle. */
-  pale?: string;
+  /** Only what differs from the colours of its model in coats.ts. */
+  colors?: Colors;
+  /** Several looks of one species: how often each is met compared with the others, and what it changes of its colours. Each look costs draws of its own. */
+  coats?: readonly (readonly [share: number, colors: Colors])[];
   /** At 1, a deer's back is 1.75 m high, and a crane stands 2.7 m tall. See scale.ts for what else is how large. */
   size: number;
+  /** Smallest and largest, as shares of its size: each animal has its own. Without it all are the same. */
+  sizes?: readonly [least: number, most: number] | undefined;
   antlers?: boolean;
   /** Spots of a fawn, stripes of a piglet, white blaze and socks of a horse; a calf among moose and cattle, a hen among black grouse. */
   marked?: boolean;
+  /** The upper half of a centaur: what is in its hand, a beard, and short hair. */
+  rider?: { holds?: 'bow' | 'spear'; beard?: boolean; short?: boolean };
   /** Its marks shine at night, with a soft light of this colour around it. */
   glows?: string;
   /** Strength of that light. Without it 1. */
@@ -40,74 +45,81 @@ export interface Species {
   top?: number;
 }
 
-const deer = { body: 'deer', lowest: 0.7, walk: 1.4, run: 9 } as const;
-const horse = { body: 'horse', lowest: 0.7, walk: 1.5, run: 11, gallops: true } as const;
-const sheep = { body: 'sheep', lowest: 0.7, walk: 0.8, run: 5 } as const;
-const boar = { body: 'boar', lowest: 0.7, walk: 1.2, run: 8 } as const;
-const fox = { body: 'fox', lowest: 0.7, walk: 1.5, run: 10 } as const;
-const bear = { body: 'bear', lowest: -0.2, walk: 1.1, run: 7 } as const;
-const moose = { body: 'moose', lowest: -0.6, walk: 1.2, run: 8 } as const;
-const pony = { body: 'pony', lowest: 0.7, walk: 1.3, run: 10, gallops: true } as const;
-const cattle = { body: 'cattle', lowest: 0.3, walk: 0.9, run: 6 } as const;
-const grouse = { body: 'blackGrouse', size: 1, lowest: 0.7, walk: 0.7, run: 12, flies: { high: 13, shy: 40, below: 32 } } as const;
-const wolf = { body: 'wolf', lowest: 0.5, walk: 1.7, run: 11 } as const;
-const centaur = { body: 'centaur', size: 1, lowest: 0.7, walk: 1.5, run: 11, gallops: true, bold: true } as const;
+/** Grown animals of one kind differ this much. Giants, vipers and the one-of-a-kind animals do not. */
+const SIZES = [0.92, 1.08] as const;
+const deer = { body: 'deer', sizes: SIZES, lowest: 0.7, walk: 1.4, run: 9 } as const;
+const horse = { body: 'horse', sizes: SIZES, lowest: 0.7, walk: 1.5, run: 11, gallops: true } as const;
+const sheep = { body: 'sheep', sizes: SIZES, lowest: 0.7, walk: 0.8, run: 5 } as const;
+const hare = { body: 'hare', size: 1, sizes: SIZES, lowest: 0.7, walk: 2.4, run: 11 } as const;
+const boar = { body: 'boar', sizes: SIZES, lowest: 0.7, walk: 1.2, run: 8 } as const;
+const fox = { body: 'fox', sizes: SIZES, lowest: 0.7, walk: 1.5, run: 10 } as const;
+const bear = { body: 'bear', sizes: SIZES, lowest: -0.2, walk: 1.1, run: 7 } as const;
+const moose = { body: 'moose', sizes: SIZES, lowest: -0.6, walk: 1.2, run: 8 } as const;
+const pony = { body: 'pony', sizes: SIZES, lowest: 0.7, walk: 1.3, run: 10, gallops: true } as const;
+const cattle = { body: 'cattle', sizes: SIZES, lowest: 0.3, walk: 0.9, run: 6 } as const;
+const grouse = { body: 'blackGrouse', size: 1, sizes: SIZES, lowest: 0.7, walk: 0.7, run: 12, flies: { high: 13, shy: 40, below: 32 } } as const;
+const wolf = { body: 'wolf', sizes: SIZES, lowest: 0.5, walk: 1.7, run: 11 } as const;
+const centaur = { body: 'centaur', size: 1, sizes: SIZES, lowest: 0.7, walk: 1.5, run: 11, gallops: true, bold: true } as const;
 
 export const SPECIES: Readonly<Record<string, Species>> = {
-  fawn: { ...deer, name: 'Fawn', coat: '#cf8a4e', size: 0.57, marked: true },
-  buck: { ...deer, name: 'Buck', coat: '#a9643a', size: 1, antlers: true },
-  doe: { ...deer, name: 'Doe', coat: '#bd7644', size: 0.88 },
-  reindeer: { ...deer, name: 'Reindeer', coat: '#8d7f78', size: 0.93, antlers: true },
-  antelope: { ...deer, name: 'Antelope', coat: '#d9a55c', size: 0.77 },
-  whiteStag: { ...deer, name: 'White stag', coat: '#f3f0ea', size: 1.25, antlers: true },
-  crane: { name: 'Crane', body: 'crane', size: 0.83, lowest: -0.35, walk: 1.4, run: 9 },
-  stork: { name: 'Stork', body: 'stork', size: 0.85, lowest: 0.3, walk: 0.9, run: 7 },
-  bay: { ...horse, name: 'Bay horse', coat: '#8d5434', dark: '#2e211d', marked: true, size: 1 },
-  dun: { ...horse, name: 'Dun horse', coat: '#c9b18c', dark: '#4c3a30', size: 0.96 },
-  grey: { ...horse, name: 'Grey horse', coat: '#b9b4b0', dark: '#ece8e2', size: 1.03 },
-  foal: { ...horse, name: 'Foal', coat: '#a5683f', dark: '#3a2923', size: 0.62 },
-  sheep: { ...sheep, name: 'Sheep', coat: '#f3ecdf', dark: '#40383a', size: 1 },
-  darkSheep: { ...sheep, name: 'Dark sheep', coat: '#6b5648', dark: '#2f2625', size: 1 },
-  lamb: { ...sheep, name: 'Lamb', coat: '#fbf6ea', dark: '#57494a', size: 0.6 },
-  hare: { name: 'Hare', body: 'hare', coat: '#a8825c', size: 1, lowest: 0.7, walk: 2.4, run: 11 },
-  boar: { ...boar, name: 'Wild boar', coat: '#5a4438', size: 1.05 },
-  piglet: { ...boar, name: 'Piglet', coat: '#a5764c', size: 0.42, marked: true },
+  fawn: { ...deer, name: 'Fawn', colors: { coat: '#cf8a4e' }, size: 0.57, marked: true },
+  buck: { ...deer, name: 'Buck', size: 1, antlers: true },
+  doe: { ...deer, name: 'Doe', colors: { coat: '#bd7644' }, size: 0.88 },
+  reindeer: { ...deer, name: 'Reindeer', colors: { coat: '#8d7f78' }, size: 0.93, antlers: true },
+  antelope: { ...deer, name: 'Antelope', colors: { coat: '#d9a55c' }, size: 0.77 },
+  whiteStag: { ...deer, name: 'White stag', colors: { coat: '#f3f0ea' }, size: 1.25, sizes: undefined, antlers: true },
+  crane: { name: 'Crane', body: 'crane', size: 0.83, sizes: SIZES, lowest: -0.35, walk: 1.4, run: 9 },
+  stork: { name: 'Stork', body: 'stork', size: 0.85, sizes: SIZES, lowest: 0.3, walk: 0.9, run: 7 },
+  bay: { ...horse, name: 'Bay horse', marked: true, size: 1 },
+  dun: { ...horse, name: 'Dun horse', colors: { coat: '#c9b18c', mane: '#4c3a30' }, size: 0.96 },
+  grey: { ...horse, name: 'Grey horse', colors: { coat: '#b9b4b0', mane: '#ece8e2' }, size: 1.03 },
+  foal: { ...horse, name: 'Foal', colors: { coat: '#a5683f', mane: '#3a2923' }, size: 0.62 },
+  sheep: { ...sheep, name: 'Sheep', size: 1 },
+  darkSheep: { ...sheep, name: 'Dark sheep', colors: { fleece: '#6b5648', face: '#2f2625' }, size: 1 },
+  lamb: { ...sheep, name: 'Lamb', colors: { fleece: '#fbf6ea', face: '#57494a' }, size: 0.6 },
+  hare: { ...hare, name: 'Hare' },
+  boar: { ...boar, name: 'Wild boar', size: 1.05 },
+  piglet: { ...boar, name: 'Piglet', colors: { coat: '#a5764c', legs: '#a5764c' }, size: 0.42, marked: true },
   grovewalker: { name: 'Grovewalker', body: 'tortoise', size: 1, lowest: 1.5, walk: 0.55, run: 0.55, room: 7, top: 6.4 },
-  fox: { ...fox, name: 'Fox', coat: '#d06f34', size: 1 },
-  foxCub: { ...fox, name: 'Fox cub', coat: '#d57c43', size: 0.55 },
-  bear: { ...bear, name: 'Bear', coat: '#6b4a35', size: 1 },
-  bearCub: { ...bear, name: 'Bear cub', coat: '#7d5840', size: 0.45 },
+  fox: { ...fox, name: 'Fox', size: 1 },
+  foxCub: { ...fox, name: 'Fox cub', colors: { coat: '#d57c43' }, size: 0.55 },
+  bear: { ...bear, name: 'Bear', size: 1 },
+  bearCub: { ...bear, name: 'Bear cub', colors: { coat: '#7d5840' }, size: 0.45 },
+  polarBear: { ...bear, name: 'Polar bear', colors: { coat: '#f1ead9', muzzle: '#dccfb8', feet: '#d3c7b2' }, size: 1.3 },
+  polarCub: { ...bear, name: 'Polar bear cub', colors: { coat: '#f6f1e4', muzzle: '#e2d7c2', feet: '#d9cebb' }, size: 0.55 },
+  arcticFox: { ...fox, name: 'Arctic fox', colors: { coat: '#f3f1ec', belly: '#ffffff', legs: '#dcd8d2', ears: '#c9c5c2' }, coats: [[4, {}], [1, { coat: '#7d8794', belly: '#a3abb4', legs: '#59616d', ears: '#4b525d' }]], size: 0.95 },
+  whiteHare: { ...hare, name: 'White hare', colors: { coat: '#f0eee9', belly: '#ffffff', tail: '#ffffff' } },
   livingTree: { name: 'Living tree', body: 'tree', size: 1, lowest: 1.5, walk: 0.9, run: 0.9, room: 4.5, top: 20 },
-  antlered: { name: 'Old antlered one', body: 'antlered', coat: '#a08c68', size: 3.1, glows: '#7df0c8', shine: 0.3, lowest: 1.5, walk: 1.5, run: 1.5, room: 3, top: 11 },
-  mooseBull: { ...moose, name: 'Moose bull', coat: '#5e4436', dark: '#3d2e29', size: 1, antlers: true },
-  mooseCow: { ...moose, name: 'Moose cow', coat: '#6d5040', dark: '#3d2e29', size: 0.95 },
-  mooseCalf: { ...moose, name: 'Moose calf', coat: '#9a6844', dark: '#6b4a35', size: 0.55, marked: true },
-  wolf: { ...wolf, name: 'Wolf', coat: '#8b8580', dark: '#4f4c50', pale: '#d9d0c2', size: 1 },
-  darkWolf: { ...wolf, name: 'Dark wolf', coat: '#55515a', dark: '#35333b', pale: '#8f8a90', size: 1 },
-  capercaillie: { name: 'Capercaillie', body: 'grouse', size: 1, lowest: 0.7, walk: 0.7, run: 12, flies: { high: 17, shy: 42, below: 34 } },
+  antlered: { name: 'Old antlered one', body: 'antlered', size: 3.1, glows: '#7df0c8', shine: 0.3, lowest: 1.5, walk: 1.5, run: 1.5, room: 3, top: 11 },
+  mooseBull: { ...moose, name: 'Moose bull', size: 1, antlers: true },
+  mooseCow: { ...moose, name: 'Moose cow', colors: { coat: '#6d5040' }, size: 0.95 },
+  mooseCalf: { ...moose, name: 'Moose calf', colors: { coat: '#9a6844', dark: '#6b4a35' }, size: 0.55, marked: true },
+  wolf: { ...wolf, name: 'Wolf', size: 1 },
+  darkWolf: { ...wolf, name: 'Dark wolf', colors: { coat: '#55515a', back: '#35333b', belly: '#8f8a90' }, size: 1 },
+  capercaillie: { name: 'Capercaillie', body: 'grouse', size: 1, sizes: SIZES, lowest: 0.7, walk: 0.7, run: 12, flies: { high: 17, shy: 42, below: 34 } },
   mossback: { name: 'Mossback', body: 'mossback', size: 3.4, lowest: 1.5, walk: 1.3, run: 1.3, room: 6, top: 13.5 },
   northernWolf: { name: 'Northern wolf', body: 'northernWolf', size: 4.6, glows: '#6fe6c0', shine: 0.4, lowest: 1.5, walk: 1.9, run: 1.9, room: 6, top: 9.5 },
-  duncoat: { ...pony, name: 'Dun pony', coat: '#b79a72', dark: '#4c3c33', pale: '#80664f', size: 0.96 },
-  chestnut: { ...pony, name: 'Chestnut pony', coat: '#7b4a34', dark: '#d9bd8c', pale: '#efdcb4', size: 1 },
-  darkPony: { ...pony, name: 'Dark pony', coat: '#54463f', dark: '#2b2527', pale: '#6e5d52', size: 1 },
-  ponyFoal: { ...pony, name: 'Pony foal', coat: '#93614a', dark: '#e2cba0', pale: '#f1e2c2', size: 0.6 },
-  redCow: { ...cattle, name: 'Long-haired cow', coat: '#b0602f', dark: '#8d4825', pale: '#ca7d42', size: 1 },
-  darkCow: { ...cattle, name: 'Dark long-haired cow', coat: '#8d4a28', dark: '#6b361f', pale: '#a96337', size: 0.96 },
-  cowCalf: { ...cattle, name: 'Long-haired calf', coat: '#cf8a4e', dark: '#b06d38', pale: '#e2a566', size: 0.6, marked: true },
+  duncoat: { ...pony, name: 'Dun pony', colors: { coat: '#b79a72', mane: '#4c3c33', light: '#80664f' }, size: 0.96 },
+  chestnut: { ...pony, name: 'Chestnut pony', size: 1 },
+  darkPony: { ...pony, name: 'Dark pony', colors: { coat: '#54463f', mane: '#2b2527', light: '#6e5d52' }, size: 1 },
+  ponyFoal: { ...pony, name: 'Pony foal', colors: { coat: '#93614a', mane: '#e2cba0', light: '#f1e2c2' }, size: 0.6 },
+  redCow: { ...cattle, name: 'Long-haired cow', size: 1 },
+  darkCow: { ...cattle, name: 'Dark long-haired cow', colors: { coat: '#8d4a28', dark: '#6b361f', light: '#a96337' }, size: 0.96 },
+  cowCalf: { ...cattle, name: 'Long-haired calf', colors: { coat: '#cf8a4e', dark: '#b06d38', light: '#e2a566' }, size: 0.6, marked: true },
   blackcock: { ...grouse, name: 'Black grouse' },
-  greyhen: { ...grouse, name: 'Black grouse hen', marked: true },
-  squirrel: { name: 'Ground squirrel', body: 'squirrel', size: 1, lowest: 0.9, walk: 1.1, run: 7, digs: { shy: 38, below: 30 } },
+  greyhen: { ...grouse, name: 'Black grouse hen', colors: { coat: '#8e6748', breast: '#b08a62', wings: '#77543a' }, marked: true },
+  squirrel: { name: 'Ground squirrel', body: 'squirrel', size: 1, sizes: SIZES, lowest: 0.9, walk: 1.1, run: 7, digs: { shy: 38, below: 30 } },
   pooka: { name: 'Pooka', body: 'pooka', size: 1, glows: '#ffb530', eyeLight: 0.42, lowest: 0.7, walk: 1.5, run: 13 },
-  bustard: { name: 'Great bustard', body: 'bustard', size: 1, lowest: 0.7, walk: 0.8, run: 13, flies: { high: 14, shy: 48, below: 36 } },
+  bustard: { name: 'Great bustard', body: 'bustard', size: 1, sizes: SIZES, lowest: 0.7, walk: 0.8, run: 13, flies: { high: 14, shy: 48, below: 36 } },
   viper: { name: 'Steppe viper', body: 'viper', size: 1, lowest: 0.7, walk: 0.7, run: 2.6 },
-  windHorse: { ...horse, name: 'Wind horse', body: 'windHorse', size: 1.25, run: 13 },
-  centaur: { ...centaur, name: 'Centaurs' },
-  centaurArcher: { ...centaur, name: 'Centaur archer' },
-  centaurElder: { ...centaur, name: 'Old centaur', size: 1.04 },
-  centaurGuard: { ...centaur, name: 'Centaur guard' },
-  centaurYoung: { ...centaur, name: 'Young centaur', size: 0.62 },
+  windHorse: { ...horse, name: 'Wind horse', body: 'windHorse', size: 1.25, sizes: undefined, run: 13 },
+  centaur: { ...centaur, name: 'Centaurs', rider: { holds: 'spear', beard: true, short: true }, marked: true },
+  centaurArcher: { ...centaur, name: 'Centaur archer', colors: { coat: '#c9b18c', hair: '#6b4028', skin: '#d6a07a', cloth: '#a3503d' }, rider: { holds: 'bow' } },
+  centaurElder: { ...centaur, name: 'Old centaur', colors: { coat: '#b9b4b0', hair: '#ece8e2', skin: '#b97f5c', cloth: '#c79a4a' }, rider: { beard: true }, size: 1.04 },
+  centaurGuard: { ...centaur, name: 'Centaur guard', colors: { coat: '#54463f', skin: '#b97f5c', cloth: '#7d6a4a' }, rider: { holds: 'spear', beard: true, short: true } },
+  centaurYoung: { ...centaur, name: 'Young centaur', colors: { coat: '#a5683f', hair: '#6b4028', skin: '#d6a07a', cloth: '#a3503d' }, size: 0.62 },
   serpent: { name: 'Earth serpent', body: 'serpent', size: 1, lowest: 1.5, walk: 1.1, run: 1.1, long: 55, room: 3.5, top: 7 },
-  moonHare: { name: 'Moon hare', body: 'hare', coat: '#6f7fa3', size: 5, glows: '#4fc3e8', lowest: 1.5, walk: 3.2, run: 3.2, room: 2, top: 4.5 },
+  moonHare: { name: 'Moon hare', body: 'hare', colors: { coat: '#6f7fa3' }, size: 5, glows: '#4fc3e8', lowest: 1.5, walk: 3.2, run: 3.2, room: 2, top: 4.5 },
 };
 
 /** Golden eagles circle in rising air: the share of circling birds that are eagles, by large biome. Elsewhere none are. */
@@ -181,7 +193,12 @@ export const HERDS = {
     herd('Wind horse among horses', 2.5, [['windHorse', 1, 1], ['dun', 2, 3], ['bay', 1, 2], ['grey', 0, 1]], [4, 8]),
   ],
   salt: [herd('Cranes', 50, [['crane', 3, 6]]), herd('Steppe horses', 25, [['dun', 2, 4], ['bay', 2, 3], ['grey', 0, 2], ['foal', 0, 2]]), herd('Antelopes', 25, [['antelope', 4, 8]])],
-  snow: [herd('Reindeer', 1, [['reindeer', 3, 5]])],
+  snow: [
+    herd('Reindeer', 45, [['reindeer', 3, 5]]),
+    herd('White hares', 23, [['whiteHare', 2, 4]]),
+    herd('Arctic foxes', 22, [['arcticFox', 1, 3]]),
+    herd('Polar bears', 10, [['polarBear', 1, 1], ['polarCub', 0, 2]]),
+  ],
   marsh: [herd('Cranes', 1, [['crane', 2, 4]])],
 } satisfies Record<string, readonly HerdKind[]>;
 

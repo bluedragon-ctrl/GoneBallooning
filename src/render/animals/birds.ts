@@ -1,49 +1,47 @@
 import * as THREE from 'three';
+import { COATS, type Palette } from '../../data/coats';
 import { moved, part, type Part, type Triple } from '../geometry';
 import { ball, both, EYE, tube, wing, type Shape } from './parts';
 
 /** The grey crane of the marshes. */
-export const crane = (): Shape => {
-  const white = '#e9eaee', dark = '#4b4a57';
-  return {
-    body: [tube([[-0.75, 1.3, 0.05], [-0.4, 1.42, 0.2], [0.1, 1.45, 0.26], [0.5, 1.5, 0.1]], white), tube([[-0.95, 1.2, 0.04], [-0.55, 1.42, 0.17]], dark, 5)],
-    neckAt: [0.42, 1.5, 0],
-    neck: [
-      tube([[0, 0, 0.1], [0.2, 0.35, 0.06], [0.12, 0.8, 0.05], [0.2, 1.05, 0.08], [0.36, 1.05, 0.05]], white, 5),
-      tube([[0.34, 1.05, 0.04], [0.8, 0.98, 0.008]], '#c9873e', 4), ball(0.075, '#d8432f', [0.2, 1.13, 0]),
-    ],
-    legs: [-0.1, 0.1].map((z) => ({ at: [-0.05, 1.3, z], back: false })),
-    leg: () => [tube([[0, 0, 0.04], [-0.05, -0.65, 0.025], [0, -1.3, 0.025]], dark, 4)],
-  };
-};
+export const crane = ({ coat, tail, legs, bill, crown }: Palette<'crane'>): Shape => ({
+  body: [tube([[-0.75, 1.3, 0.05], [-0.4, 1.42, 0.2], [0.1, 1.45, 0.26], [0.5, 1.5, 0.1]], coat), tube([[-0.95, 1.2, 0.04], [-0.55, 1.42, 0.17]], tail, 5)],
+  neckAt: [0.42, 1.5, 0],
+  neck: [
+    tube([[0, 0, 0.1], [0.2, 0.35, 0.06], [0.12, 0.8, 0.05], [0.2, 1.05, 0.08], [0.36, 1.05, 0.05]], coat, 5),
+    tube([[0.34, 1.05, 0.04], [0.8, 0.98, 0.008]], bill, 4), ball(0.075, crown, [0.2, 1.13, 0]),
+  ],
+  legs: [-0.1, 0.1].map((z) => ({ at: [-0.05, 1.3, z], back: false })),
+  leg: () => [tube([[0, 0, 0.04], [-0.05, -0.65, 0.025], [0, -1.3, 0.025]], legs, 4)],
+});
 
-const WHITE = '#f4f1ea', BLACK = '#2f2d35', RED = '#e2492f';
-const storkBody = () => [
-  tube([[-0.72, 1.28, 0.06], [-0.35, 1.42, 0.22], [0.12, 1.46, 0.27], [0.5, 1.52, 0.12]], WHITE),
-  tube([[-1.0, 1.16, 0.03], [-0.6, 1.4, 0.2], [-0.25, 1.5, 0.21]], BLACK, 6, 1.15),
+type Stork = Palette<'stork'>;
+const storkBody = ({ coat, wings }: Stork) => [
+  tube([[-0.72, 1.28, 0.06], [-0.35, 1.42, 0.22], [0.12, 1.46, 0.27], [0.5, 1.52, 0.12]], coat),
+  tube([[-1.0, 1.16, 0.03], [-0.6, 1.4, 0.2], [-0.25, 1.5, 0.21]], wings, 6, 1.15),
 ];
 /** From where it joins the body. */
-const storkNeck = () => [
-  tube([[0, 0, 0.12], [0.18, 0.33, 0.075], [0.1, 0.68, 0.06], [0.2, 0.9, 0.09], [0.34, 0.9, 0.05]], WHITE), tube([[0.3, 0.9, 0.05], [0.83, 0.76, 0.01]], RED, 4),
+const storkNeck = ({ coat, bill }: Stork) => [
+  tube([[0, 0, 0.12], [0.18, 0.33, 0.075], [0.1, 0.68, 0.06], [0.2, 0.9, 0.09], [0.34, 0.9, 0.05]], coat), tube([[0.3, 0.9, 0.05], [0.83, 0.76, 0.01]], bill, 4),
   ...both((z) => [ball(0.032, EYE, [0.25, 0.93, z * 0.085])]),
 ];
 /** A white stork. Black flight feathers and red legs and beak tell it from the grey crane of the marshes. */
-export const stork = (): Shape => ({
-  body: storkBody(), neckAt: [0.42, 1.52, 0], neck: storkNeck(),
-  leg: () => [tube([[0, 0, 0.045], [-0.03, -0.6, 0.03], [0.02, -1.28, 0.028]], RED, 4), tube([[-0.03, -1.28, 0.025], [0.25, -1.28, 0.02]], RED, 4)],
+export const stork = (c: Stork): Shape => ({
+  body: storkBody(c), neckAt: [0.42, 1.52, 0], neck: storkNeck(c),
+  leg: () => [tube([[0, 0, 0.045], [-0.03, -0.6, 0.03], [0.02, -1.28, 0.028]], c.legs, 4), tube([[-0.03, -1.28, 0.025], [0.25, -1.28, 0.02]], c.legs, 4)],
   legs: [-0.1, 0.1].map((z) => ({ at: [-0.05, 1.3, z], back: false })),
 });
 /** Sitting, its belly at height 0. */
-export const storkSitting = (): { body: Part[]; neck: Part[]; neckAt: Triple } => ({ body: moved(storkBody(), 0, -1.2, 0), neck: storkNeck(), neckAt: [0.42, 0.32, 0] });
-export const storkGliding = (): Part[] => [
-    tube([[-0.75, 0, 0.05], [-0.35, 0.02, 0.2], [0.15, 0, 0.24], [0.5, 0.03, 0.12], [0.95, 0.06, 0.065], [1.3, 0.08, 0.09], [1.45, 0.07, 0.05]], WHITE),
-    tube([[1.4, 0.07, 0.05], [2.0, 0.02, 0.01]], RED, 4), ball(0.03, EYE, [1.36, 0.12, 0.07]), ball(0.03, EYE, [1.36, 0.12, -0.07]),
-    part(new THREE.ConeGeometry(0.2, 0.45, 5), WHITE, { rot: [0, 0, -1.57], scale: [1, 0.3, 1], at: [-0.85, 0, 0] }),
+export const storkSitting = (c: Stork = COATS.stork): { body: Part[]; neck: Part[]; neckAt: Triple } => ({ body: moved(storkBody(c), 0, -1.2, 0), neck: storkNeck(c), neckAt: [0.42, 0.32, 0] });
+export const storkGliding = ({ coat, wings, legs, bill }: Stork = COATS.stork): Part[] => [
+    tube([[-0.75, 0, 0.05], [-0.35, 0.02, 0.2], [0.15, 0, 0.24], [0.5, 0.03, 0.12], [0.95, 0.06, 0.065], [1.3, 0.08, 0.09], [1.45, 0.07, 0.05]], coat),
+    tube([[1.4, 0.07, 0.05], [2.0, 0.02, 0.01]], bill, 4), ball(0.03, EYE, [1.36, 0.12, 0.07]), ball(0.03, EYE, [1.36, 0.12, -0.07]),
+    part(new THREE.ConeGeometry(0.2, 0.45, 5), coat, { rot: [0, 0, -1.57], scale: [1, 0.3, 1], at: [-0.85, 0, 0] }),
     ...both((s) => [
-      wing(s, [[0.1, 0.42, 0.02, 0.1], [0.9, 0.5, 0.06, 0.2], [1.7, 0.4, 0.12, 0.24]], WHITE),
-      wing(s, [[0.1, 0.02, -0.42, 0.1], [0.9, 0.06, -0.42, 0.2], [1.7, 0.12, -0.36, 0.24]], BLACK),
-      ...[0, 1, 2, 3, 4].map((i) => wing(s, [[1.68, 0.4 - i * 0.15, 0.24 - i * 0.15, 0.24], [2.45 - i * 0.1, 0.34 - i * 0.2, 0.24 - i * 0.2, 0.34 - i * 0.015]], BLACK)),
-      tube([[-0.5, -0.05, 0.03, s * 0.07], [-1.55, -0.02, 0.022, s * 0.06]], RED, 4),
+      wing(s, [[0.1, 0.42, 0.02, 0.1], [0.9, 0.5, 0.06, 0.2], [1.7, 0.4, 0.12, 0.24]], coat),
+      wing(s, [[0.1, 0.02, -0.42, 0.1], [0.9, 0.06, -0.42, 0.2], [1.7, 0.12, -0.36, 0.24]], wings),
+      ...[0, 1, 2, 3, 4].map((i) => wing(s, [[1.68, 0.4 - i * 0.15, 0.24 - i * 0.15, 0.24], [2.45 - i * 0.1, 0.34 - i * 0.2, 0.24 - i * 0.2, 0.34 - i * 0.015]], wings)),
+      tube([[-0.5, -0.05, 0.03, s * 0.07], [-1.55, -0.02, 0.022, s * 0.06]], legs, 4),
     ]),
 ];
 
@@ -140,68 +138,66 @@ export const owlWing = (): Part[] => [
 
 /* The Pine forest. */
 
-const COAL = '#2a2d36', SLATE = '#434b58', WOOD = '#6d5140';
 /** Capercaillie, a grouse 1.4 m long: larger than life, like all birds here. Showing off with a raised fan, or in the air. */
-export function capercaillie(pose: 'show' | 'walk' | 'fly'): Part[] {
+export function capercaillie({ coat, head, breast, wings, spots, comb, bill, legs, feet }: Palette<'grouse'>, pose: 'show' | 'walk' | 'fly'): Part[] {
   const fly = pose === 'fly', y = fly ? 0 : 0.72, show = pose === 'show', h: Triple = show ? [0.52, y + 0.74, 0] : [0.68, y + 0.42, 0];
   const fan = (i: number) => { const a = (i - 3.5) * 0.3; return show
-    ? tube([[-0.45, y + 0.05, 0.05], [-0.7, y + 0.1 + Math.cos(a) * 0.45, 0.11, Math.sin(a) * 0.45], [-0.82, y + 0.1 + Math.cos(a) * 0.86, 0.085, Math.sin(a) * 0.86]], i % 2 ? COAL : SLATE, 4)
-    : tube([[-0.45, y, 0.06], [-1.1, y - (fly ? 0 : 0.14), 0.08, (i - 3.5) * (fly ? 0.09 : 0.03)]], i % 2 ? COAL : SLATE, 4); };
+    ? tube([[-0.45, y + 0.05, 0.05], [-0.7, y + 0.1 + Math.cos(a) * 0.45, 0.11, Math.sin(a) * 0.45], [-0.82, y + 0.1 + Math.cos(a) * 0.86, 0.085, Math.sin(a) * 0.86]], i % 2 ? head : coat, 4)
+    : tube([[-0.45, y, 0.06], [-1.1, y - (fly ? 0 : 0.14), 0.08, (i - 3.5) * (fly ? 0.09 : 0.03)]], i % 2 ? head : coat, 4); };
   return [
-    tube([[-0.6, y, 0.1], [-0.3, y, 0.32], [0.12, y + 0.02, 0.36], [0.42, y + 0.14, 0.22]], SLATE, 8, 0.9), tube([[0.12, y + 0.02, 0.33], [0.4, y + 0.12, 0.26], [0.5, y + 0.26, 0.15]], '#2f7565', 7, 0.95),
-    tube([[0.32, y + 0.14, 0.2], [(h[0] + 0.36) / 2 + 0.05, (h[1] + y + 0.16) / 2, 0.14], [h[0], h[1], 0.13]], COAL, 6), ball(0.17, COAL, h, [1.1, 0.95, 0.9], 1), part(new THREE.ConeGeometry(0.075, 0.24, 5), '#efe2bd', { rot: [0, 0, -1.75], at: [h[0] + 0.24, h[1] - 0.02, 0] }),
-    tube([[h[0] + 0.1, h[1] - 0.1, 0.07], [h[0] + 0.06, h[1] - 0.3, 0.015]], COAL, 4), ...Array.from({ length: 8 }, (_, i) => fan(i)),
+    tube([[-0.6, y, 0.1], [-0.3, y, 0.32], [0.12, y + 0.02, 0.36], [0.42, y + 0.14, 0.22]], coat, 8, 0.9), tube([[0.12, y + 0.02, 0.33], [0.4, y + 0.12, 0.26], [0.5, y + 0.26, 0.15]], breast, 7, 0.95),
+    tube([[0.32, y + 0.14, 0.2], [(h[0] + 0.36) / 2 + 0.05, (h[1] + y + 0.16) / 2, 0.14], [h[0], h[1], 0.13]], head, 6), ball(0.17, head, h, [1.1, 0.95, 0.9], 1), part(new THREE.ConeGeometry(0.075, 0.24, 5), bill, { rot: [0, 0, -1.75], at: [h[0] + 0.24, h[1] - 0.02, 0] }),
+    tube([[h[0] + 0.1, h[1] - 0.1, 0.07], [h[0] + 0.06, h[1] - 0.3, 0.015]], head, 4), ...Array.from({ length: 8 }, (_, i) => fan(i)),
     ...both((s) => [
-      ball(0.055, '#e2432f', [h[0] + 0.06, h[1] + 0.1, s * 0.12], [1.3, 0.7, 0.8]), ball(0.028, EYE, [h[0] + 0.08, h[1] + 0.03, s * 0.15]), ball(0.07, '#f4efe4', [0.2, y + 0.12, s * 0.31]),
-      ...(fly ? [] : [tube([[-0.62, y - 0.06, 0.04, s * 0.2], [-0.15, y - 0.02, 0.2, s * 0.25], [0.22, y + 0.06, 0.12, s * 0.28]], WOOD, 6), tube([[0, y - 0.25, 0.11, s * 0.14], [0, 0.18, 0.05, s * 0.14]], '#8d8078', 5), tube([[-0.08, 0.04, 0.03, s * 0.14], [0.22, 0.03, 0.02, s * 0.15]], '#5b4c43', 4)]),
+      ball(0.055, comb, [h[0] + 0.06, h[1] + 0.1, s * 0.12], [1.3, 0.7, 0.8]), ball(0.028, EYE, [h[0] + 0.08, h[1] + 0.03, s * 0.15]), ball(0.07, spots, [0.2, y + 0.12, s * 0.31]),
+      ...(fly ? [] : [tube([[-0.62, y - 0.06, 0.04, s * 0.2], [-0.15, y - 0.02, 0.2, s * 0.25], [0.22, y + 0.06, 0.12, s * 0.28]], wings, 6), tube([[0, y - 0.25, 0.11, s * 0.14], [0, 0.18, 0.05, s * 0.14]], legs, 5), tube([[-0.08, 0.04, 0.03, s * 0.14], [0.22, 0.03, 0.02, s * 0.15]], feet, 4)]),
     ]),
   ];
 }
 
 /** One wing, spread along +z from the shoulder. */
-export const capercaillieWing = (): Part[] => [wing(1, [[0, 0.3, -0.26, 0], [0.45, 0.36, -0.26, 0]], WOOD), wing(1, [[0.45, 0.36, -0.26, 0], [0.85, 0.2, -0.24, 0], [1.05, -0.04, -0.18, 0]], COAL)];
+export const capercaillieWing = ({ wings, head }: Palette<'grouse'>): Part[] => [wing(1, [[0, 0.3, -0.26, 0], [0.45, 0.36, -0.26, 0]], wings), wing(1, [[0.45, 0.36, -0.26, 0], [0.85, 0.2, -0.24, 0], [1.05, -0.04, -0.18, 0]], head)];
 
 /* The Heath. */
 
-const JET = '#262a3a', BLUE = '#3c4c7a', SNOWY = '#f6f3ec';
 /** Black grouse, 1.1 m long: the cock with a tail like a lyre, white below, and the brown hen. */
-export function blackGrouse(pose: 'walk' | 'fly', hen: boolean): Part[] {
-  const fly = pose === 'fly', y = fly ? 0 : 0.56, back = hen ? '#8e6748' : JET, breast = hen ? '#b08a62' : BLUE, h: Triple = [0.54, y + 0.36, 0];
+export function blackGrouse({ coat, breast, wings, white, comb, bill, legs, feet }: Palette<'blackGrouse'>, pose: 'walk' | 'fly', hen: boolean): Part[] {
+  const fly = pose === 'fly', y = fly ? 0 : 0.56, h: Triple = [0.54, y + 0.36, 0];
   return [
-    tube([[-0.48, y, 0.08], [-0.24, y, 0.25], [0.1, y + 0.01, 0.28], [0.34, y + 0.11, 0.17]], back, 8, 0.92), tube([[0.08, y, 0.26], [0.32, y + 0.09, 0.2], [0.42, y + 0.22, 0.12]], breast, 7),
-    tube([[0.26, y + 0.12, 0.16], [0.44, y + 0.26, 0.1], [h[0], h[1], 0.1]], breast, 6), ball(0.135, back, h, [1.1, 0.95, 0.9], 1), part(new THREE.ConeGeometry(0.05, 0.17, 5), '#2a2526', { rot: [0, 0, -1.75], at: [h[0] + 0.18, h[1] - 0.02, 0] }),
-    ...(hen ? [tube([[-0.4, y, 0.12], [-0.8, y - 0.04, 0.1]], '#77543a', 5, 1.4)] : [ball(0.15, SNOWY, [-0.46, y - 0.05, 0], [1.3, 0.75, 1])]),
+    tube([[-0.48, y, 0.08], [-0.24, y, 0.25], [0.1, y + 0.01, 0.28], [0.34, y + 0.11, 0.17]], coat, 8, 0.92), tube([[0.08, y, 0.26], [0.32, y + 0.09, 0.2], [0.42, y + 0.22, 0.12]], breast, 7),
+    tube([[0.26, y + 0.12, 0.16], [0.44, y + 0.26, 0.1], [h[0], h[1], 0.1]], breast, 6), ball(0.135, coat, h, [1.1, 0.95, 0.9], 1), part(new THREE.ConeGeometry(0.05, 0.17, 5), bill, { rot: [0, 0, -1.75], at: [h[0] + 0.18, h[1] - 0.02, 0] }),
+    ...(hen ? [tube([[-0.4, y, 0.12], [-0.8, y - 0.04, 0.1]], wings, 5, 1.4)] : [ball(0.15, white, [-0.46, y - 0.05, 0], [1.3, 0.75, 1])]),
     ...both((s) => [
       ...(hen ? [ball(0.022, EYE, [h[0] + 0.07, h[1] + 0.03, s * 0.115])] : [
-        ball(0.055, '#e8402f', [h[0] + 0.03, h[1] + 0.09, s * 0.09], [1.4, 0.8, 0.9]), ball(0.022, EYE, [h[0] + 0.07, h[1] + 0.02, s * 0.12]),
-        ...[0, 1].map((i) => tube([[-0.42, y + 0.03, 0.05, s * 0.05], [-0.72, y + (fly ? 0 : 0.02), 0.06, s * (0.1 + i * 0.05)], [-0.9 + i * 0.08, y - 0.02, 0.05, s * (0.22 + i * 0.09)], [-0.88 + i * 0.12, y - 0.08, 0.015, s * (0.4 + i * 0.08)]], i ? BLUE : JET, 4)),
+        ball(0.055, comb, [h[0] + 0.03, h[1] + 0.09, s * 0.09], [1.4, 0.8, 0.9]), ball(0.022, EYE, [h[0] + 0.07, h[1] + 0.02, s * 0.12]),
+        ...[0, 1].map((i) => tube([[-0.42, y + 0.03, 0.05, s * 0.05], [-0.72, y + (fly ? 0 : 0.02), 0.06, s * (0.1 + i * 0.05)], [-0.9 + i * 0.08, y - 0.02, 0.05, s * (0.22 + i * 0.09)], [-0.88 + i * 0.12, y - 0.08, 0.015, s * (0.4 + i * 0.08)]], i ? breast : coat, 4)),
       ]),
-      ...(fly ? [] : [tube([[-0.5, y - 0.03, 0.03, s * 0.15], [-0.12, y, 0.15, s * 0.19], [0.17, y + 0.05, 0.09, s * 0.21]], hen ? '#77543a' : '#4b3e42', 6), ...(hen ? [] : [ball(0.06, SNOWY, [-0.12, y - 0.02, s * 0.33], [2, 0.55, 0.5])]), tube([[0, y - 0.18, 0.08, s * 0.11], [0, 0.03, 0.035, s * 0.11]], '#a89c90', 5), tube([[-0.06, 0.03, 0.025, s * 0.11], [0.17, 0.02, 0.015, s * 0.12]], '#5b4c43', 4)]),
+      ...(fly ? [] : [tube([[-0.5, y - 0.03, 0.03, s * 0.15], [-0.12, y, 0.15, s * 0.19], [0.17, y + 0.05, 0.09, s * 0.21]], wings, 6), ...(hen ? [] : [ball(0.06, white, [-0.12, y - 0.02, s * 0.33], [2, 0.55, 0.5])]), tube([[0, y - 0.18, 0.08, s * 0.11], [0, 0.03, 0.035, s * 0.11]], legs, 5), tube([[-0.06, 0.03, 0.025, s * 0.11], [0.17, 0.02, 0.015, s * 0.12]], feet, 4)]),
     ]),
   ];
 }
 /** One wing, spread along +z from the shoulder. */
-export const blackGrouseWing = (hen: boolean): Part[] => [
-  wing(1, [[0, 0.24, -0.22, 0], [0.42, 0.3, -0.22, 0]], hen ? '#8e6748' : JET), wing(1, [[0.08, -0.02, -0.12, 0.02], [0.42, -0.02, -0.14, 0.02]], SNOWY), wing(1, [[0.42, 0.3, -0.22, 0], [0.76, 0.14, -0.2, 0], [0.92, -0.06, -0.15, 0]], hen ? '#77543a' : '#4b3e42'),
+export const blackGrouseWing = ({ coat, wings, white }: Palette<'blackGrouse'>): Part[] => [
+  wing(1, [[0, 0.24, -0.22, 0], [0.42, 0.3, -0.22, 0]], coat), wing(1, [[0.08, -0.02, -0.12, 0.02], [0.42, -0.02, -0.14, 0.02]], white), wing(1, [[0.42, 0.3, -0.22, 0], [0.76, 0.14, -0.2, 0], [0.92, -0.06, -0.15, 0]], wings),
 ];
 
 /** Great bustard, a cock 1.9 m tall: heavy, with a grey neck and barred, rust-red back. */
-export function bustard(pose: 'walk' | 'fly'): Part[] {
-  const fly = pose === 'fly', y = fly ? 0 : 0.98, GREY = '#b9bcc0', RUST = '#b9723f', DARK = '#5a3b2b', h: Triple = fly ? [1.12, y + 0.34, 0] : [0.62, y + 0.86, 0];
+export function bustard({ coat, head, belly, breast, bars, wings, whiskers, bill, legs, feet }: Palette<'bustard'>, pose: 'walk' | 'fly'): Part[] {
+  const fly = pose === 'fly', y = fly ? 0 : 0.98, h: Triple = fly ? [1.12, y + 0.34, 0] : [0.62, y + 0.86, 0];
   return [
-    tube([[-0.62, y + 0.04, 0.1], [-0.36, y, 0.32], [0.08, y - 0.02, 0.39], [0.44, y + 0.08, 0.26]], '#f4efe4', 8, 0.92), tube([[-0.68, y + 0.12, 0.08], [-0.34, y + 0.14, 0.3], [0.1, y + 0.13, 0.34], [0.42, y + 0.2, 0.2]], RUST, 7, 0.95),
-    ...[-0.42, -0.16, 0.1].map((x) => tube([[x, y + 0.145, 0.318 + x * 0.05], [x + 0.045, y + 0.145, 0.322 + x * 0.05]], DARK, 7, 0.95)), tube([[0.3, y + 0.05, 0.27], [0.5, y + 0.2, 0.2]], '#c98a54', 7),
-    tube([[0.4, y + 0.14, 0.2], [(h[0] + 0.44) / 2 + 0.02, (h[1] + y + 0.16) / 2, 0.12], [h[0] - 0.02, h[1], 0.1]], GREY, 6), ball(0.14, GREY, h, [1.25, 0.95, 0.9], 1), part(new THREE.ConeGeometry(0.05, 0.22, 5), '#7d7a72', { rot: [0, 0, -1.65], at: [h[0] + 0.25, h[1] - 0.01, 0] }),
-    tube([[-0.55, y + 0.12, 0.15], [-0.98, y + (fly ? 0.1 : 0.2), 0.12]], RUST, 6, 2), tube([[-0.97, y + (fly ? 0.1 : 0.2), 0.12], [-1.1, y + (fly ? 0.1 : 0.23), 0.1]], '#f4efe4', 6, 2.3),
+    tube([[-0.62, y + 0.04, 0.1], [-0.36, y, 0.32], [0.08, y - 0.02, 0.39], [0.44, y + 0.08, 0.26]], belly, 8, 0.92), tube([[-0.68, y + 0.12, 0.08], [-0.34, y + 0.14, 0.3], [0.1, y + 0.13, 0.34], [0.42, y + 0.2, 0.2]], coat, 7, 0.95),
+    ...[-0.42, -0.16, 0.1].map((x) => tube([[x, y + 0.145, 0.318 + x * 0.05], [x + 0.045, y + 0.145, 0.322 + x * 0.05]], bars, 7, 0.95)), tube([[0.3, y + 0.05, 0.27], [0.5, y + 0.2, 0.2]], breast, 7),
+    tube([[0.4, y + 0.14, 0.2], [(h[0] + 0.44) / 2 + 0.02, (h[1] + y + 0.16) / 2, 0.12], [h[0] - 0.02, h[1], 0.1]], head, 6), ball(0.14, head, h, [1.25, 0.95, 0.9], 1), part(new THREE.ConeGeometry(0.05, 0.22, 5), bill, { rot: [0, 0, -1.65], at: [h[0] + 0.25, h[1] - 0.01, 0] }),
+    tube([[-0.55, y + 0.12, 0.15], [-0.98, y + (fly ? 0.1 : 0.2), 0.12]], coat, 6, 2), tube([[-0.97, y + (fly ? 0.1 : 0.2), 0.12], [-1.1, y + (fly ? 0.1 : 0.23), 0.1]], belly, 6, 2.3),
     ...both((s) => [
-      ball(0.024, EYE, [h[0] + 0.09, h[1] + 0.03, s * 0.12]), tube([[h[0] + 0.12, h[1] - 0.05, 0.03, s * 0.07], [h[0] - 0.08, h[1] - 0.12, 0.012, s * 0.24]], '#f8f5ec', 4),
-      ...(fly ? [] : [tube([[-0.6, y + 0.05, 0.03, s * 0.2], [-0.14, y + 0.08, 0.17, s * 0.26], [0.24, y + 0.1, 0.1, s * 0.27]], '#a7653a', 6), tube([[0, y - 0.25, 0.1, s * 0.15], [0.02, 0.45, 0.045, s * 0.15], [0, 0.03, 0.04, s * 0.15]], '#8d8a80', 5), tube([[-0.06, 0.03, 0.035, s * 0.15], [0.24, 0.02, 0.02, s * 0.17]], '#6f6c64', 4)]),
+      ball(0.024, EYE, [h[0] + 0.09, h[1] + 0.03, s * 0.12]), tube([[h[0] + 0.12, h[1] - 0.05, 0.03, s * 0.07], [h[0] - 0.08, h[1] - 0.12, 0.012, s * 0.24]], whiskers, 4),
+      ...(fly ? [] : [tube([[-0.6, y + 0.05, 0.03, s * 0.2], [-0.14, y + 0.08, 0.17, s * 0.26], [0.24, y + 0.1, 0.1, s * 0.27]], wings, 6), tube([[0, y - 0.25, 0.1, s * 0.15], [0.02, 0.45, 0.045, s * 0.15], [0, 0.03, 0.04, s * 0.15]], legs, 5), tube([[-0.06, 0.03, 0.035, s * 0.15], [0.24, 0.02, 0.02, s * 0.17]], feet, 4)]),
     ]),
   ];
 }
 /** One wing of a bustard in the air, from its shoulder outwards. */
-export const bustardWing = (): Part[] => [
-  wing(1, [[0, 0.34, -0.36, 0], [0.6, 0.44, -0.3, 0]], '#b9723f'), wing(1, [[0.6, 0.44, -0.3, 0], [1.15, 0.32, -0.28, 0]], '#f4efe4'), wing(1, [[1.15, 0.32, -0.28, 0], [1.7, -0.05, -0.3, 0]], '#4b3a34'),
+export const bustardWing = ({ coat, belly, tips }: Palette<'bustard'>): Part[] => [
+  wing(1, [[0, 0.34, -0.36, 0], [0.6, 0.44, -0.3, 0]], coat), wing(1, [[0.6, 0.44, -0.3, 0], [1.15, 0.32, -0.28, 0]], belly), wing(1, [[1.15, 0.32, -0.28, 0], [1.7, -0.05, -0.3, 0]], tips),
 ];
 
 /** Golden eagle on still wings, as large as the birds that circle today. */
