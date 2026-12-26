@@ -70,6 +70,17 @@ const sheets: Record<string, () => Sheet> = {
     afloat(s, solid(merge([...lily.plant, ...lily.flower])), -6, 0, 0, 'A: Giant water lily', 4); s.add(solid(merge(M.giantSundew())), 7, 0, 0, '', -s.height(7, 0) + 0.1); s.labels.push(['B: Giant sundew', new THREE.Vector3(7, 7, 0)]); const mud = solid(merge([{ ...M.mound() }])); mud.position.set(7, 0, 0); s.scene.add(mud);
     boatman(s, 0.6, 3); return s.look([2, 7, 25], [0.6, 2.2, 0]);
   },
+  'marsh-ducks': () => {
+    const s = marsh('Draft: Ducks', 13), put = (c: M.Duck, pose: 'swim' | 'up' | 'down', x: number, z: number, y: number, turn: number, label = '') => { afloat(s, solid(merge(M.duck(c, pose))), x, z, turn, label, y + 1.05).scene.children.at(-1)!.position.y = y; };
+    put(M.DRAKE, 'swim', -2.2, 1, 0, -0.4, 'Drake'); put(M.HEN, 'swim', -0.2, 1.4, 0, -0.5, 'Hen'); put(M.HEN, 'swim', -3.7, -0.8, 0, 0.5); put(M.DRAKE, 'up', 1.4, -1, 2, 0.35, 'Bursting up'); put(M.HEN, 'down', 3.1, -1.8, 2.7, 0.3); put(M.DRAKE, 'down', -0.6, -2.4, 2.5, 0.5);
+    boatman(s, 3.9, 0.6); return s.look([0.3, 3, 12.5], [0.2, 1.5, 0]);
+  },
+  'marsh-willow': () => {
+    const s = marsh('Draft: Old willow', 0.1), at = (g: THREE.BufferGeometry, x: number, z: number, turn = 0, size = 1) => { const m = solid(g); m.scale.setScalar(size); s.add(m, x, z, turn); }, w = merge(M.willow());
+    console.info('willow facets', w.attributes.position.count / 3);
+    at(w, 0, 4); at(w, -20, -36, 2, 1.1); at(PLANT_GEOMETRY.dead.near, -10, 3, 0, 1.4); at(PLANT_GEOMETRY.birch.near, 11, 0); s.labels.push(['Birch', new THREE.Vector3(11, 11.2, 0)], ['Dead tree', new THREE.Vector3(-10, 8, 3)]);
+    s.add(person(), 4.6, 8, 0, 'Person', 0, 3.2); return s.look([3, 7, 38], [0.5, 4.6, 0]);
+  },
   'marsh-birds': () => {
     const s = marsh('Common and very rare, from models we have', 0.1), look = (id: string, x: number, colors: Record<string, string>, body: 'crane' | 'stork', label: string, size = 1) => { const m = buildAnimal(id + label, { ...SPECIES[body], colors, size: size * SPECIES[body].size }); m.root.traverse((q) => { q.castShadow = true; }); m.root.position.set(x, s.height(x, 6), 6); m.root.rotation.y = -0.35; s.scene.add(m.root); s.labels.push([label, new THREE.Vector3(x, s.height(x, 6) + 3.3, 6)]); };
     look('a', -4.5, {}, 'crane', 'Crane (today)'); look('b', -1.2, M.HERON, 'stork', 'Grey heron'); look('c', 2.2, M.WHITE, 'crane', 'White crane', 1.1); const p = person(); p.position.set(5.2, s.height(5.2, 6), 6); s.scene.add(p); s.labels.push(['Person', new THREE.Vector3(5.2, s.height(5.2, 6) + 3.3, 6)]);

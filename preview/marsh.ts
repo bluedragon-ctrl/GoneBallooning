@@ -159,3 +159,27 @@ export const giantSundew = (): Part[] => {
 export const boat = () => part(new THREE.CylinderGeometry(1.3, 1, 0.55, 8), '#5d4c3f', { scale: [2, 1, 0.75], at: [0, 0.1, 0] });
 export const mound = () => part(new THREE.CylinderGeometry(2.6, 4.2, 1.3, 10), '#6d7443', { at: [0, -0.5, 0], jitter: 0.2 });
 export const HERON = { coat: '#8f9ba8', wings: '#4a5462', legs: '#8a7a4e', bill: '#d9a441' }, WHITE = { coat: '#fbf8f0', tail: '#ece6da', legs: '#6b6470', bill: '#d9a441', crown: '#e0503c' };
+
+/* Ducks, about 1 m long: larger than life, or they could not be seen from the balloon. */
+export interface Duck { coat: string; back: string; breast: string; head: string; collar: string; bill: string; tail: string }
+export const DRAKE: Duck = { coat: '#c3c4c2', back: '#8d8378', breast: '#6e4030', head: '#2f7a58', collar: '#f7f4ec', bill: '#e0b43c', tail: '#2f2d35' };
+export const HEN: Duck = { coat: '#a98660', back: '#7f6146', breast: '#b8946a', head: '#94734f', collar: '#a98660', bill: '#c98a45', tail: '#cdb48c' };
+export function duck(c: Duck, pose: 'swim' | 'up' | 'down'): Part[] {
+  const fly = pose !== 'swim', lift = pose === 'up' ? 0.5 : -0.28, hx = fly ? 0.74 : 0.42, hy = fly ? 0.2 : 0.5;
+  const plank = (s: number, chords: [number, number, number, number][], color: string): Part => { const t: number[] = []; const p = chords.flatMap(([z, f, b, y]) => [[f, y, s * z], [b, y, s * z]]); for (let i = 0; i + 3 < p.length; i += 2) for (const [a, b, d] of [[0, 1, 2], [1, 3, 2]]) t.push(...p[i + a], ...p[i + b], ...p[i + d], ...p[i + a], ...p[i + d], ...p[i + b]); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(t), 3)); return part(g, color); };
+  return [
+    tube([[-0.6, 0.2, 0.04], [-0.42, 0.13, 0.16], [-0.05, 0.08, 0.25], [0.24, 0.1, 0.2]], c.coat, 7), tube([[0.12, 0.09, 0.235], [0.3, 0.12, 0.19], [0.42, 0.18, 0.09]], c.breast, 7), tube([[-0.5, 0.24, 0.07], [-0.1, 0.24, 0.16], [0.18, 0.22, 0.09]], c.back, 6), cone([-0.62, 0.24, 0], 0.09, 0.26, c.tail, [0, 0, 1.25]),
+    tube([[0.27, 0.17, 0.12], [hx - 0.07, hy - 0.13, 0.085]], c.collar, 6), ball(0.145, c.head, [hx, hy, 0], [1.12, 1, 0.9], 1), tube([[hx - 0.08, hy - 0.14, 0.095], [hx - 0.02, hy - 0.02, 0.11]], c.head, 6), part(new THREE.BoxGeometry(0.2, 0.045, 0.11), c.bill, { at: [hx + 0.21, hy - 0.04, 0] }),
+    ...both((s) => [ball(0.024, EYE, [hx + 0.07, hy + 0.045, s * 0.12]), ...(fly ? [plank(s, [[0.1, 0.22, -0.2, 0.22], [0.5, 0.26, -0.12, 0.22 + lift * 0.5]], c.back), plank(s, [[0.24, -0.06, -0.19, 0.225 + lift * 0.17], [0.5, 0, -0.13, 0.23 + lift * 0.5]], '#4a66c4'), plank(s, [[0.5, 0.26, -0.12, 0.22 + lift * 0.5], [0.85, 0.1, -0.12, 0.22 + lift], [1.02, -0.06, -0.12, 0.22 + lift * 1.2]], c.back)] : [tube([[-0.46, 0.24, 0.03, s * 0.12], [-0.12, 0.2, 0.12, s * 0.17], [0.12, 0.18, 0.04, s * 0.17]], c.back, 5), part(new THREE.BoxGeometry(0.14, 0.06, 0.02), '#4a66c4', { at: [-0.26, 0.2, s * 0.25], rot: [0, 0, -0.1] })])]),
+  ];
+}
+/** An old willow: a thick, leaning, hollow trunk under a crown that hangs down in curtains. About 10 m. */
+export const willow = (): Part[] => {
+  const LEAF = ['#8fa65a', '#a2b566', '#7b9550'];
+  return [
+    tube([[-0.5, -1.5, 1.35], [-0.35, 0.4, 0.95], [0.15, 2.4, 0.78], [0.5, 4.2, 0.95]], '#6f6152', 7), part(new THREE.OctahedronGeometry(1, 0), '#2e2722', { scale: [0.32, 0.75, 0.16], at: [0.05, 1.7, 0.74], rot: [0, 0, -0.2] }),
+    ...ring(4, (a) => tube([[0.5, 3.8, 0.5], [0.5 + cos(a + 0.5) * 1.6, 5.6, 0.3, sin(a + 0.5) * 1.6], [0.5 + cos(a + 0.5) * 2.4, 7.4, 0.1, sin(a + 0.5) * 2.4]], '#7d6d5b', 4)),
+    leaves([0.5, 8.5, 0], 3.1, 1.6, LEAF[1]), ...ring(5, (a, i) => leaves([0.5 + cos(a) * 2.5, 7.3, sin(a) * 2.5], 1.7, 1.5, LEAF[i % 3], 0)),
+    ...ring(13, (a, i) => { const r = 3 + (i % 3) * 0.5, long = 3.4 + ((i * 2) % 5) * 0.45; return part(new THREE.CylinderGeometry(0.95, 0.38, long, 5), LEAF[(i * 2) % 3], { rot: [0, -a, 0], scale: [0.7, 1, 1], at: [0.5 + cos(a) * r, 7.6 - long / 2, sin(a) * r], jitter: 0.14, id: i, vary: 0.2 }); }),
+  ];
+};
