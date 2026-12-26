@@ -166,7 +166,7 @@ export const SPECIES: Readonly<Record<string, Species>> = {
   cob: { ...swan, name: 'Swan with raised wings', marked: true },
   cygnet: { ...swan, name: 'Young swan', colors: { coat: '#b3aba3', shade: '#978f88', bill: '#6d6467' }, size: 0.45 },
   goose: { ...goose, name: 'Grey goose' },
-  pelican: { name: 'Pelican', body: 'pelican', size: 1, sizes: SIZES, swims: true, lowest: -0.5, walk: 0.7, run: 12, flies: { high: 20, shy: 48, below: 36, flock: true, beats: 7 } },
+  pelican: { name: 'Pelican', body: 'pelican', size: 1, sizes: SIZES, swims: true, lowest: -0.35, walk: 0.7, run: 12, flies: { high: 20, shy: 48, below: 36, flock: true, beats: 7 } },
   otter: { ...otter, name: 'Otter' },
   otterAfloat: { ...otter, name: 'Otter on its back', swims: true, lowest: -0.6, walk: 0.35 },
   beaver: { name: 'Beaver', body: 'beaver', size: 1.1, sizes: SIZES, swims: true, lowest: -0.55, walk: 0.8, run: 0.8, dives: { shy: 30, below: 26 } },
@@ -188,10 +188,15 @@ export interface HerdKind {
   hours?: Hours;
   /** Only in these patches of the biome, by number: zones by height in the Mountains. */
   patches?: readonly number[];
+  /** Only where the land is at least and less than so warm, 0 to 1: `warm` of Land.at. The Snowfield lies below about 0.24, the steppe above 0.6. */
+  warm?: readonly [from: number, to: number];
 }
 
-const herd = (name: string, share: number, of: HerdKind['of'], hours?: Hours, patches?: readonly number[]): HerdKind => ({ name, share, of, hours, patches });
+const herd = (name: string, share: number, of: HerdKind['of'], hours?: Hours, patches?: readonly number[], warm?: HerdKind['warm']): HerdKind => ({ name, share, of, hours, patches, warm });
 const DEER = herd('Deer', 30, [['buck', 1, 1], ['doe', 1, 3], ['fawn', 0, 2]]);
+
+/** Land as cold as beside the Snowfield, for reindeer; cool enough for animals of the high mountains; and all but warm land, for moose. */
+const COLD = [0, 0.25] as const, COOL = [0, 0.45] as const, MILD = [0, 0.6] as const;
 
 /** Which herds live in which land. Biomes and small biomes refer to these. */
 export const HERDS = {
@@ -202,6 +207,7 @@ export const HERDS = {
     herd('Storks', 11, [['stork', 1, 3]], [5, 20.5]),
     herd('Wild horses', 9, [['bay', 1, 3], ['dun', 1, 2], ['grey', 0, 2], ['foal', 0, 1]]),
     herd('Wild boar', 9, [['boar', 1, 3], ['piglet', 0, 5]]),
+    herd('Foxes', 9, [['fox', 1, 2], ['foxCub', 0, 3]]),
     herd('White stag', 4, [['whiteStag', 1, 1]], [4.5, 8.5]),
   ],
   wild: [
@@ -209,6 +215,8 @@ export const HERDS = {
     herd('Wild boar', 24, [['boar', 1, 3], ['piglet', 0, 5]]),
     herd('Foxes', 20, [['fox', 1, 2], ['foxCub', 0, 3]]),
     herd('Bears', 6, [['bear', 1, 1], ['bearCub', 0, 2]]),
+    herd('Hares', 7, [['hare', 2, 4]]),
+    herd('Wolves', 8, [['wolf', 2, 4], ['darkWolf', 0, 1]], [18.5, 6.5]),
     herd('White stag', 3, [['whiteStag', 1, 1]], [4.5, 8.5]),
   ],
   pine: [
@@ -219,6 +227,8 @@ export const HERDS = {
     herd('Capercaillies', 18, [['capercaillie', 2, 4]], [4.5, 20]),
     herd('Foxes', 14, [['fox', 1, 2], ['foxCub', 0, 3]]),
     herd('Bears', 8, [['bear', 1, 1], ['bearCub', 0, 2]]),
+    herd('Black grouse', 7, [['blackcock', 1, 2], ['greyhen', 1, 3]], [4.5, 20]),
+    herd('Reindeer', 22, [['reindeer', 3, 6]], undefined, undefined, COLD),
   ],
   heath: [
     herd('Large deer herd', 22, [['buck', 1, 2], ['doe', 3, 6], ['fawn', 1, 3]]),
@@ -232,7 +242,7 @@ export const HERDS = {
   ],
   dell: [DEER, herd('Hares', 20, [['hare', 2, 4]]), herd('Foxes', 12, [['fox', 1, 2], ['foxCub', 0, 3]])],
   bog: [herd('Moose', 40, [['mooseBull', 1, 1]]), herd('Moose with calves', 35, [['mooseCow', 1, 1], ['mooseCalf', 1, 2]]), herd('Cranes', 25, [['crane', 2, 4]])],
-  pool: [DEER],
+  pool: [DEER, herd('Wild boar', 18, [['boar', 1, 3], ['piglet', 0, 5]]), herd('Foxes', 12, [['fox', 1, 2], ['foxCub', 0, 3]])],
   steppe: [
     herd('Antelopes', 30, [['antelope', 5, 10]]),
     herd('Steppe horses', 21, [['dun', 2, 4], ['bay', 2, 3], ['grey', 0, 2], ['foal', 0, 2]]),
@@ -240,7 +250,8 @@ export const HERDS = {
     herd('Vipers', 11, [['viper', 1, 2]], [7, 20]),
     herd('Foxes', 9, [['fox', 1, 2], ['foxCub', 0, 3]]),
     herd('Wolves', 13, [['wolf', 2, 4], ['darkWolf', 0, 1]], [18.5, 6.5]),
-    herd('Deer', 7, DEER.of),
+    herd('Ground squirrels', 12, [['squirrel', 4, 7]], [6, 19.5]),
+    herd('Hares', 9, [['hare', 2, 4]]),
     herd('Wind horse among horses', 2.5, [['windHorse', 1, 1], ['dun', 2, 3], ['bay', 1, 2], ['grey', 0, 1]], [4, 8]),
   ],
   salt: [herd('Cranes', 50, [['crane', 3, 6]]), herd('Steppe horses', 25, [['dun', 2, 4], ['bay', 2, 3], ['grey', 0, 2], ['foal', 0, 2]]), herd('Antelopes', 25, [['antelope', 4, 8]])],
@@ -264,13 +275,20 @@ export const HERDS = {
     herd('Bears', 7, [['bear', 1, 1], ['bearCub', 0, 2]], undefined, [2, 3]),
     herd('Hares', 9, [['hare', 2, 4]], undefined, [2, 3]),
     herd('Foxes', 7, [['fox', 1, 2], ['foxCub', 0, 3]], undefined, [3]),
+    herd('Wolves', 7, [['wolf', 2, 4], ['darkWolf', 0, 1]], [18.5, 6.5], [3]),
+    herd('Capercaillies', 8, [['capercaillie', 2, 4]], [4.5, 20], [3]),
+    herd('Black grouse', 7, [['blackcock', 1, 2], ['greyhen', 1, 3]], [4.5, 20], [2]),
+    herd('Snow grouse', 12, [['snowGrouse', 3, 6]], [5, 20.5], [0, 1], COOL),
+    herd('White hares', 9, [['whiteHare', 2, 4]], undefined, [0, 1], COOL),
+    herd('Reindeer', 20, [['reindeer', 3, 6]], undefined, [1, 2, 3], COLD),
   ],
   marsh: [
     herd('Flock of cranes', 28, [['crane', 3, 7]]),
     herd('Ducks', 28, [['drake', 1, 3], ['duck', 2, 4]]),
     herd('Grey heron', 20, [['heron', 1, 1]]),
-    herd('Moose', 9, [['mooseBull', 1, 1]]),
-    herd('Moose with calves', 7, [['mooseCow', 1, 1], ['mooseCalf', 1, 2]]),
+    herd('Storks', 10, [['stork', 1, 3]], [5, 20.5]),
+    herd('Moose', 9, [['mooseBull', 1, 1]], undefined, undefined, MILD),
+    herd('Moose with calves', 7, [['mooseCow', 1, 1], ['mooseCalf', 1, 2]], undefined, undefined, MILD),
     herd('Wild boar', 11, [['boar', 1, 3], ['piglet', 0, 5]]),
     herd('White crane among cranes', 2.5, [['whiteCrane', 1, 1], ['crane', 2, 5]], [4, 8]),
   ],
