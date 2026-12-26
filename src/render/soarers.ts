@@ -22,7 +22,7 @@ const GLIDE = 2.5;
 /** Large birds that circle upwards on still wings where the sun makes the air rise. Seen from afar, they mark the lift. */
 export class Soarers {
   private readonly groups = Array.from({ length: GROUPS }, () => ({ x: 0, y: 0, z: 0, seen: 0, down: false, there: false, tries: 0, best: 0, bx: 0, bz: 0, eagles: false, birds: BIRDS }));
-  private readonly mesh = new THREE.InstancedMesh(merge(birdOfPrey()), new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), GROUPS * BIRDS);
+  private readonly mesh = new THREE.InstancedMesh(merge(birdOfPrey()), crowdMaterial, GROUPS * BIRDS);
   private readonly eagles = new THREE.InstancedMesh(merge(eagle()), crowdMaterial, GROUPS * BIRDS);
   private readonly dummy = new THREE.Object3D();
   private readonly w = { x: 0, y: 0, z: 0 };

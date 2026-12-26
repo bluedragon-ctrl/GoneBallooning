@@ -246,21 +246,10 @@ export const eagle = ({ coat, head, bill, wings, dark, tail } = AIR_COATS.eagle)
 /* Seen from afar, in one colour or nearly so. */
 
 /** A bird of prey with broad, still wings, flying towards x. */
-export const birdOfPrey = ({ coat, wings, tail: fan } = AIR_COATS.birdOfPrey): Part[] => {
-  const wing = (side: number) => {
-    const g = new THREE.BufferGeometry(), s = side;
-    g.setAttribute('position', new THREE.Float32BufferAttribute([
-      0.7, 0, 0, -0.5, 0, 0, 0.5, 0.45, 2.2 * s,
-      -0.5, 0, 0, -0.45, 0.45, 2.1 * s, 0.5, 0.45, 2.2 * s,
-      0.5, 0.45, 2.2 * s, -0.45, 0.45, 2.1 * s, -0.3, 0.75, 3.4 * s,
-    ], 3));
-    return part(g, wings, { vary: 0.3 });
-  };
-  const tail = new THREE.BufferGeometry();
-  tail.setAttribute('position', new THREE.Float32BufferAttribute([-0.6, 0, 0, -1.7, 0, -0.55, -1.7, 0, 0.55], 3));
-  return [wing(1), wing(-1), part(tail, fan), part(new THREE.ConeGeometry(0.28, 2.1, 5), coat, { rot: [0, 0, -Math.PI / 2] })];
-};
-
+export const birdOfPrey = ({ coat, wings, tail } = AIR_COATS.birdOfPrey): Part[] => [
+  part(new THREE.ConeGeometry(0.28, 2.1, 5), coat, { rot: [0, 0, -Math.PI / 2] }),
+  ...both((s) => [wing(s, [[0, 0.7, -0.5, 0], [2.15, 0.5, -0.45, 0.45], [3.4, -0.3, -0.3, 0.75]], wings), wing(s, [[0, -0.6, -1.7, 0], [0.55, -1.7, -1.7, 0]], tail)]),
+];
 /** The birds of the flocks: a wing, spread along +z from the middle, and the body. */
 export const flockBird = () => {
   const wing = new THREE.BufferGeometry(), body = new THREE.ConeGeometry(0.16, 1.3, 4).rotateZ(-Math.PI / 2);
