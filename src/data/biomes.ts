@@ -1,66 +1,6 @@
 import { HERDS, type HerdKind } from './animals';
 import type { Garden } from './landmarks';
-
-export type PlantKind =
-  | 'beech' | 'copper' | 'lime' | 'cherry' | 'elder' | 'fallen' | 'fern' | 'foxglove' | 'lily' | 'willow' | 'reedBed'
-  | 'heather' | 'oldHeather' | 'gorse' | 'windPine' | 'rowan' | 'granite' | 'graniteStack'
-  | 'featherGrass' | 'wormwood' | 'saxaul' | 'elm' | 'slab'
-  | 'iceBlock' | 'crack'
-  | 'larch' | 'dwarfPine' | 'alpenrose'
-  | 'spruce' | 'scots' | 'bogpine' | 'boulder' | 'blueberry' | 'cotton'
-  | 'oak' | 'birch' | 'pine' | 'snowpine' | 'leafy' | 'shrub' | 'dead' | 'reed' | 'tuft' | 'bloom' | 'rock';
-
-/** Outline of the solid plants at size 1, as in render/plantModels.ts. Branches slow the balloon, trunks and rocks stop it. */
-export interface PlantShape {
-  top: number;
-  /** Widest radius of the branches (or of the rock), and the height at which they begin. */
-  wide: number;
-  from: number;
-  /** Radius of the trunk; 0 for none. */
-  trunk: number;
-  /** Branches narrow evenly to a point; otherwise they are round. */
-  pointed?: boolean;
-  /** How far the middle of the branches lies from the trunk, towards +x of the model. */
-  off?: number;
-}
-
-export const PLANT_SHAPES: Partial<Record<PlantKind, PlantShape>> = {
-  pine: { top: 6.95, wide: 2.1, from: 1.25, trunk: 0.3, pointed: true },
-  snowpine: { top: 6.95, wide: 2.1, from: 1.25, trunk: 0.3, pointed: true },
-  oak: { top: 16.9, wide: 8.6, from: 7.6, trunk: 1.7 },
-  birch: { top: 9.7, wide: 1.7, from: 4.4, trunk: 0.28 },
-  beech: { top: 18.4, wide: 6.6, from: 7.6, trunk: 0.75 },
-  copper: { top: 18.4, wide: 6.6, from: 7.6, trunk: 0.75 },
-  lime: { top: 15.8, wide: 3.9, from: 4.3, trunk: 0.5 },
-  cherry: { top: 9.4, wide: 3.8, from: 3.9, trunk: 0.32 },
-  elder: { top: 32.6, wide: 11.6, from: 16, trunk: 2.4 },
-  spruce: { top: 12.5, wide: 2, from: 0.9, trunk: 0.32, pointed: true },
-  scots: { top: 14.8, wide: 4.8, from: 9.2, trunk: 0.48 },
-  bogpine: { top: 4.3, wide: 1.55, from: 2.2, trunk: 0.16 },
-  leafy: { top: 5.9, wide: 1.9, from: 2, trunk: 0.25 },
-  elm: { top: 10.4, wide: 4.3, from: 3.2, trunk: 0.6, off: 0.6 },
-  saxaul: { top: 3.1, wide: 2.1, from: 0.9, trunk: 0.2 },
-  slab: { top: 1.15, wide: 2, from: 0, trunk: 0 },
-  dead: { top: 4.6, wide: 1, from: 1.8, trunk: 0.2 },
-  shrub: { top: 1.15, wide: 1, from: 0, trunk: 0 },
-  rock: { top: 0.95, wide: 1.25, from: 0, trunk: 0 },
-  iceBlock: { top: 1.5, wide: 1.45, from: 0, trunk: 0 },
-  boulder: { top: 1.05, wide: 1.25, from: 0, trunk: 0 },
-  granite: { top: 1.3, wide: 1.45, from: 0, trunk: 0 },
-  graniteStack: { top: 3.4, wide: 1.8, from: 0, trunk: 0 },
-  willow: { top: 10.1, wide: 4.4, from: 3.9, trunk: 0.85, off: 0.5 },
-  larch: { top: 9.6, wide: 1.85, from: 1.6, trunk: 0.26, pointed: true },
-  dwarfPine: { top: 1.95, wide: 1.9, from: 0, trunk: 0 },
-  gorse: { top: 2.2, wide: 1.75, from: 0, trunk: 0 },
-  windPine: { top: 7.9, wide: 3.4, from: 2.9, trunk: 0.55, off: 2.7 },
-  rowan: { top: 7.3, wide: 2.5, from: 3.2, trunk: 0.24 },
-};
-
-/** Solid all through: the balloon can stand on them, and no rule for trees applies. */
-export const isRock = (kind: PlantKind) => kind === 'rock' || kind === 'boulder' || kind === 'granite' || kind === 'graniteStack' || kind === 'slab' || kind === 'iceBlock';
-
-/** No other tree stands this close to one of these. */
-export const ROOM: Partial<Record<PlantKind, number>> = { oak: 13, elder: 9 };
+import type { PlantKind } from './plants';
 
 export interface PlantEntry {
   kind: PlantKind;

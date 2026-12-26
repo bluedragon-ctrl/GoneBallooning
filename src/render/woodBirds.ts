@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { CFG } from '../config';
-import { PLANT_SHAPES, type PlantKind } from '../data/biomes';
+import { PLANTS, type PlantKind } from '../data/plants';
 import { landmarkKind } from '../data/landmarks';
 import { JAYS, OWLS, RAVENS, TREETOPS, type TreeBirds } from '../data/smallLife';
 import type { Animal } from '../sim/animals';
@@ -114,7 +114,7 @@ export class WoodBirds {
 
   private treetops(x: number, z: number, reach: number): Spot[] {
     return cellsWithin(x, z, reach, CFG.world.chunk).flatMap(([i, j]) => this.sim.plants.solidsOf(i, j))
-      .filter((q) => TREES.has(q.kind) && Math.hypot(q.x - x, q.z - z) < reach).map((q) => ({ x: q.x, y: q.y + PLANT_SHAPES[q.kind]!.top * q.size - 0.4, z: q.z }));
+      .filter((q) => TREES.has(q.kind) && Math.hypot(q.x - x, q.z - z) < reach).map((q) => ({ x: q.x, y: q.y + PLANTS[q.kind].shape!.top * q.size - 0.4, z: q.z }));
   }
 
   /** Off to other treetops, away from the balloon. */

@@ -1,4 +1,4 @@
-import type { PlantKind } from './biomes';
+import type { PlantKind } from './plants';
 import type { Hours } from './animals';
 
 /**

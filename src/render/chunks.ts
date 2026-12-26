@@ -1,13 +1,13 @@
 import * as THREE from 'three';
 import { CFG } from '../config';
-import type { PlantKind } from '../data/biomes';
+import { PLANT_KINDS, PLANTS, type PlantKind } from '../data/plants';
 import type { Land } from '../sim/land';
 import type { Plants } from '../sim/plants';
 import type { CellRandom } from '../sim/random';
 import { FarLand } from './farLand';
 import type { Origin } from './frame';
-import { FLEX, PLANT_GEOMETRY } from './plantModels';
-import { plantings, plantMesh } from './planting';
+import { plantings, plantMesh, type Planting } from './planting';
+import { PLANT_GEOMETRY } from './plants/models';
 import { material, plantMaterial } from './stage';
 import { swaying, type SwayMaterial } from './sway';
 import { terrain, terrainGeometry } from './terrain';
@@ -17,6 +17,8 @@ interface Chunk {
   cx: number;
   cz: number;
   lod: number;
+  /** Trees and rocks, the same at every detail. */
+  big: readonly Planting[];
   /** Only at the finest detail. All other land is drawn by FarLand. */
   near?: Near;
 }
@@ -31,7 +33,7 @@ interface Near {
 }
 
 const S = CFG.world.chunk;
-const SWAY = Object.fromEntries(Object.entries(FLEX).map(([kind, flex]) => [kind, swaying(flex)])) as Partial<Record<PlantKind, SwayMaterial>>;
+const SWAY = Object.fromEntries(PLANT_KINDS.filter((kind) => PLANTS[kind].flex).map((kind) => [kind, swaying(PLANTS[kind].flex)])) as Partial<Record<PlantKind, SwayMaterial>>;
 /** Metres to the middle of a chunk from where its trees have fewer facets. */
 const PLAIN = 230;
 const lodAt = (d: number) => (d < CFG.world.near ? 0 : d < CFG.world.mid ? 1 : 2);
@@ -85,7 +87,7 @@ export class Chunks {
         if (order < 0) this.ready = order + 1e6;
         break;
       }
-      const key = i + ',' + j, old = this.chunks.get(key), ch = this.build(i, j, lod);
+      const key = i + ',' + j, old = this.chunks.get(key), ch = this.build(i, j, lod, old?.big);
       if (old && (old.near || ch.near)) this.drop(old); // within FarLand the new one has already taken its place
       this.chunks.set(key, ch);
     }
@@ -125,19 +127,18 @@ export class Chunks {
     for (const m of [material, plantMaterial, this.water.material, ...Object.values(SWAY).map((s) => s.look)]) m.needsUpdate = true;
   }
 
-  private build(cx: number, cz: number, lod: number): Chunk {
+  /** big: those of the same chunk at another detail, which are slow to work out again. */
+  private build(cx: number, cz: number, lod: number, big: readonly Planting[] = plantings(this.plants.list(cx, cz, 'big'))): Chunk {
     // mountain streams are too narrow for coarse ground: it would cover them
-    const wild = this.land.falls.within((cx + 0.5) * S, (cz + 0.5) * S, S * 0.71).length > 0, ground = terrain(this.land, this.cells, cx, cz, wild ? Math.max(0, lod - 1) : lod), wet = ground.low < 0.3, list = this.plants.list(cx, cz, 'big');
-    if (lod === 0) list.push(...this.plants.list(cx, cz, 'small'));
-    const plants = plantings(list);
+    const wild = this.land.falls.within((cx + 0.5) * S, (cz + 0.5) * S, S * 0.71).length > 0, ground = terrain(this.land, this.cells, cx, cz, wild ? Math.max(0, lod - 1) : lod), wet = ground.low < 0.3;
     if (lod) {
-      this.far.put({ cx, cz, terrain: ground, plants, wet });
-      return { cx, cz, lod };
+      this.far.put({ cx, cz, terrain: ground, plants: big, wet });
+      return { cx, cz, lod, big };
     }
     const group = new THREE.Group(), geometry = terrainGeometry(ground), mesh = new THREE.Mesh(geometry, material);
     mesh.receiveShadow = true;
     mesh.frustumCulled = false;
-    const many = plants.map((p) => {
+    const plants = [...big, ...plantings(this.plants.list(cx, cz, 'small'))], many = plants.map((p) => {
       const sway = SWAY[p.kind], m = plantMesh(p, PLANT_GEOMETRY[p.kind].near, sway?.look ?? plantMaterial);
       if (sway) m.customDepthMaterial = sway.shadow;
       return m;
@@ -147,7 +148,7 @@ export class Chunks {
     group.add(mesh, ...many);
     group.position.set(cx * S - this.origin.x, 0, cz * S - this.origin.z);
     this.scene.add(group);
-    return { cx, cz, lod, near: { group, geometry, many, trees, plain: false } };
+    return { cx, cz, lod, big, near: { group, geometry, many, trees, plain: false } };
   }
 
   /** Frees only what belongs to this chunk; plant and water geometry is shared. */

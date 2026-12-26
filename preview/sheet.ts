@@ -1,8 +1,8 @@
 import { material } from '../src/render/stage'; // first: it sets how colours work
 import * as THREE from 'three';
-import type { PlantKind } from '../src/data/biomes';
+import type { PlantKind } from '../src/data/plants';
 import { glowShells, loft, merge, part, type Part } from '../src/render/geometry';
-import { PLANT_GEOMETRY } from '../src/render/plantModels';
+import { PLANT_GEOMETRY } from '../src/render/plants/models';
 
 /** One picture: a piece of ground with light, labels and a title. */
 const W = 1600, H = 900;

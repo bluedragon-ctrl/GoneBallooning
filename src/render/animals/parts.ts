@@ -1,5 +1,7 @@
 import * as THREE from 'three';
-import { loft, merge, part, type Part, type Ring, type Triple } from '../geometry';
+import { merge, part, type Part, type Triple } from '../geometry';
+
+export { tube } from '../geometry';
 
 /*
  * What all animals are built from. A new animal is a function that returns a Shape, in the file of its kind (hoofed, beasts,
@@ -34,8 +36,6 @@ export interface Shape {
   moves?: Moves;
 }
 
-/** A tube through rings; wide below 1 makes it narrow. */
-export const tube = (path: Ring[], c: string, sides = 6, wide = 1) => part(loft(path, sides), c, { scale: [1, 1, wide] });
 export const ball = (r: number, c: string, at: Triple, scale?: Triple, detail = 0, jitter = 0) => part(new THREE.IcosahedronGeometry(r, detail), c, { at, scale, jitter, id: at[0] * 7 });
 /** The same parts for the left and the right side. */
 export const both = (f: (z: number) => Part[]) => [-1, 1].flatMap(f);

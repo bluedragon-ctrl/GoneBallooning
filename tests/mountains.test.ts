@@ -1,7 +1,8 @@
 import { describe, expect, test } from 'vitest';
 import { CFG } from '../src/config';
 import { GIANTS, HERDS, SPECIES } from '../src/data/animals';
-import { BIOMES, MOUNTAINS, type PlantKind } from '../src/data/biomes';
+import { BIOMES, MOUNTAINS } from '../src/data/biomes';
+import type { PlantKind } from '../src/data/plants';
 import { pickHerd } from '../src/sim/animals';
 import { patchAt } from '../src/sim/patches';
 import { mulberry } from '../src/sim/random';

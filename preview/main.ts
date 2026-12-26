@@ -1,6 +1,6 @@
 import '../src/render/stage'; // first: it sets how colours work
 import { merge } from '../src/render/geometry';
-import { PLANT_GEOMETRY } from '../src/render/plantModels';
+import { PLANT_GEOMETRY } from '../src/render/plants/models';
 import * as A from './animals';
 import * as W from './water';
 import { person, Sheet, solid, type Height } from './sheet';

@@ -2,7 +2,8 @@ import * as THREE from 'three';
 import { describe, expect, test } from 'vitest';
 import { CFG } from '../src/config';
 import { GIANTS, HERDS } from '../src/data/animals';
-import { BIOMES, isRock, SITES } from '../src/data/biomes';
+import { BIOMES, SITES } from '../src/data/biomes';
+import { PLANTS } from '../src/data/plants';
 import { landmarkKind } from '../src/data/landmarks';
 import type { Frame } from '../src/render/frame';
 import { Ribbons } from '../src/render/ribbons';
@@ -25,7 +26,7 @@ const middle = ({ s, p }: { s: Simulation; p: PlacedSite }) => s.land.at(p.x, p.
 
 test('the snow land is bare: most of it has no tree at all, but some groups stand in it', () => {
   expect(deep.length).toBeGreaterThan(60);
-  const trees = deep.map(({ s, cx, cz }) => s.plants.list(cx, cz, 'big').filter((p) => !isRock(p.kind)).length);
+  const trees = deep.map(({ s, cx, cz }) => s.plants.list(cx, cz, 'big').filter((p) => !PLANTS[p.kind].rock).length);
   expect(trees.filter((n) => n < 2).length / trees.length).toBeGreaterThan(0.75);
   expect(trees.some((n) => n > 4)).toBe(true);
   expect(trees.reduce((a, b) => a + b) / trees.length).toBeLessThan(3);

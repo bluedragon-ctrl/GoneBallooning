@@ -4,7 +4,8 @@ import { CFG } from '../src/config';
 import { landmarkKind } from '../src/data/landmarks';
 import { GIANTS, HERDS } from '../src/data/animals';
 import { SOARERS } from '../src/data/smallLife';
-import { BIOMES, isRock, SITES } from '../src/data/biomes';
+import { BIOMES, SITES } from '../src/data/biomes';
+import { PLANTS } from '../src/data/plants';
 import type { Frame } from '../src/render/frame';
 import { Ribbons } from '../src/render/ribbons';
 import { SerpentView } from '../src/render/serpentView';
@@ -33,7 +34,7 @@ test('the steppe is almost bare: few trees, and grass in patches with empty land
   expect(deep.length).toBeGreaterThan(40);
   let trees = 0, elms = 0, empty = 0, full = 0;
   for (const { s, cx, cz } of deep) {
-    const big = s.plants.list(cx, cz, 'big').filter((p) => !isRock(p.kind)), small = s.plants.list(cx, cz, 'small');
+    const big = s.plants.list(cx, cz, 'big').filter((p) => !PLANTS[p.kind].rock), small = s.plants.list(cx, cz, 'small');
     trees += big.length;
     elms += big.filter((p) => p.kind === 'elm').length;
     if (small.length < 120) empty++;

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { isRock, type PlantKind } from '../data/biomes';
+import { PLANTS, type PlantKind } from '../data/plants';
 import type { Plant } from '../sim/plants';
 
 /** All plants of one kind in a chunk: a matrix and a tint each, in chunk coordinates. */
@@ -11,8 +11,6 @@ export interface Planting {
 
 /** Metres that wind can push a treetop beyond where the tree stands. */
 const LEAN = 4;
-/** Too low or too many for shadows of their own: the small plants. */
-const FLAT: ReadonlySet<PlantKind> = new Set<PlantKind>(['bloom', 'lily', 'heather', 'oldHeather', 'tuft', 'fern', 'blueberry', 'reed', 'reedBed', 'foxglove', 'cotton', 'featherGrass', 'wormwood', 'crack', 'alpenrose']);
 const dummy = new THREE.Object3D(), tint = new THREE.Color();
 
 export function plantings(list: readonly Plant[]): Planting[] {
@@ -23,9 +21,9 @@ export function plantings(list: readonly Plant[]): Planting[] {
     else byKind.set(p.kind, [p]);
   }
   return Array.from(byKind, ([kind, all]) => {
-    const matrices = new Float32Array(all.length * 16), tints = new Float32Array(all.length * 3);
+    const { sinks, floats } = PLANTS[kind], matrices = new Float32Array(all.length * 16), tints = new Float32Array(all.length * 3);
     all.forEach((p, i) => {
-      dummy.position.set(p.lx, kind === 'lily' ? 0.04 : kind === 'crack' ? p.y + 0.05 : p.y - (isRock(kind) ? 0 : 0.15), p.lz);
+      dummy.position.set(p.lx, floats ?? p.y - sinks, p.lz);
       dummy.rotation.set(0, p.turn, 0);
       dummy.scale.setScalar(p.size);
       dummy.updateMatrix();
@@ -57,6 +55,6 @@ export function plantMesh({ kind, matrices, tints }: Planting, geometry: THREE.B
   m.count = matrices.length / 16;
   m.boundingSphere = ball(matrices, geometry);
   m.receiveShadow = true;
-  m.castShadow = !FLAT.has(kind);
+  m.castShadow = PLANTS[kind].shadow;
   return m;
 }
