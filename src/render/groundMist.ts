@@ -30,12 +30,12 @@ map.magFilter = map.minFilter = THREE.LinearFilter;
 
 /** What the haze shader reads, see haze.ts. Plain objects for the same reason as there. */
 export const groundMist = {
-  /** At each place, the height where the mist lies, how thick it is there (1 = as over lakes), and how much of the place is marsh. */
+  /** At each place, the height where the mist lies, how thick it is there (1 = as over lakes), how much of the place is marsh, and how much of it has green mist. */
   map,
   /** Turns drawn positions into places on the map. */
   origin: { x: 0, y: 0 },
   /** The same numbers as in the map, at the eye. */
-  eye: { x: 0, y: 1, z: 0 },
+  eye: { x: 0, y: 1, z: 0, w: 0 },
 };
 
 /** Height of the mist and its strength at one place, before they are evened out. In most biomes it lies at water level. */
@@ -57,14 +57,17 @@ export class GroundMist {
   private readonly atZ = new Float64Array(CELLS * CELLS).fill(NaN);
   private readonly found = new Float32Array(CELLS * CELLS * 2);
   private readonly marsh = new Float32Array(CELLS * CELLS);
+  private readonly greatMarsh = new Float32Array(CELLS * CELLS);
   /** Height of the ground, how much of the place is mountains, and the floor of the valley. */
   private readonly ground = new Float32Array(CELLS * CELLS);
   private readonly mountains = new Float32Array(CELLS * CELLS);
   private readonly floor = new Float32Array(CELLS * CELLS);
   /** How much the mist fills the valleys of the mountains, 0 to 1. Set it before update(). */
   sea = 0;
+  /** Whether the mist over a great marsh is green tonight, 0 to 1. Set it before update(), too. */
+  green: (x: number, z: number) => number = () => 0;
   /** The same, evened out. */
-  private readonly even = new Float32Array(CELLS * CELLS * 3);
+  private readonly even = new Float32Array(CELLS * CELLS * 4);
   private next = 0;
 
   constructor(private readonly land: Land) {}
@@ -91,14 +94,15 @@ export class GroundMist {
   }
 
   /** Height and strength at a place, blended between the points just as the graphics card does it. */
-  at(x: number, z: number, out: { x: number; y: number; z?: number }): void {
+  at(x: number, z: number, out: { x: number; y: number; z?: number; w?: number }): void {
     const { even } = this, a = x / CELL - 0.5, b = z / CELL - 0.5, i = Math.floor(a), j = Math.floor(b), u = a - i, v = b - j;
-    out.x = out.y = out.z = 0;
+    out.x = out.y = out.z = out.w = 0;
     for (let q = 0; q < 2; q++) for (let p = 0; p < 2; p++) {
-      const n = 3 * (mod(j + q, CELLS) * CELLS + mod(i + p, CELLS)), k = (p ? u : 1 - u) * (q ? v : 1 - v);
+      const n = 4 * (mod(j + q, CELLS) * CELLS + mod(i + p, CELLS)), k = (p ? u : 1 - u) * (q ? v : 1 - v);
       out.x += even[n] * k;
       out.y += even[n + 1] * k;
       out.z += even[n + 2] * k;
+      out.w += even[n + 3] * k;
     }
   }
 
@@ -114,6 +118,7 @@ export class GroundMist {
     this.ground[n] = Math.max(0, l.h);
     this.mountains[n] = l.biome[MOUNTAINS];
     this.marsh[n] = l.site[MARSH];
+    this.greatMarsh[n] = l.greatMarsh;
   }
 
   private lowest(n: number): void {
@@ -126,21 +131,21 @@ export class GroundMist {
 
   /** Returns whether the point changed. */
   private smooth(n: number): boolean {
-    const { found, even, mountains, floor, marsh } = this, { deep, strength: thick } = CFG.mountainAir.sea, i = n % CELLS, j = Math.floor(n / CELLS), data = map.image.data as Uint16Array;
-    let level = 0, strength = 0, wet = 0;
+    const { found, even, mountains, floor, marsh, greatMarsh } = this, { deep, strength: thick } = CFG.mountainAir.sea, i = n % CELLS, j = Math.floor(n / CELLS), data = map.image.data as Uint16Array;
+    let level = 0, strength = 0, wet = 0, great = 0;
     for (let b = -AROUND; b <= AROUND; b++) for (let a = -AROUND; a <= AROUND; a++) {
       const m = ((j + b + CELLS) % CELLS) * CELLS + ((i + a + CELLS) % CELLS), sea = this.sea * mountains[m];
       level += found[m * 2] + (sea && sea * (floor[m] + deep));
       strength += found[m * 2 + 1] + sea * (thick - 1);
       wet += marsh[m];
+      great += greatMarsh[m];
     }
     level = Math.fround(level * SHARE);
     strength = Math.fround(strength * SHARE);
-    wet = Math.fround(wet * SHARE);
-    const now = [level, strength, wet];
-    if (now.every((v, k) => v === even[n * 3 + k])) return false;
+    const now = [level, strength, Math.fround(wet * SHARE), great && Math.fround(great * SHARE * this.green(this.atX[n], this.atZ[n]))];
+    if (now.every((v, k) => v === even[n * 4 + k])) return false;
     now.forEach((v, k) => {
-      even[n * 3 + k] = v;
+      even[n * 4 + k] = v;
       data[n * 4 + k] = THREE.DataUtils.toHalfFloat(v);
     });
     return true;

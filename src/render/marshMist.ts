@@ -3,21 +3,18 @@ import { CFG } from '../config';
 import { MARSH } from '../data/biomes';
 import { cellsWithin, mod, smooth } from '../sim/math';
 import { fixedChance as chance } from '../sim/random';
+import { greenHour } from '../sim/marshAir';
 import type { Simulation } from '../sim/simulation';
+import { DAY_SECONDS } from '../sim/time';
 import { Refresh, type Frame } from './frame';
 import { SPAN } from './groundMist';
 import { air, mistAt } from './haze';
 import type { Sky } from './sky';
 
-const CELL = 13, FAR = 260, MOST = 1100;
+const { drift: DRIFT, green: GREEN, hut: HUT } = CFG.marshMist, { cell: CELL, far: FAR, most: MOST, hours: HOURS, power: POWER, above: ABOVE } = CFG.marshMist.wisps;
 
-/** 0 to 1: green mist rises late in the evening and is gone before dawn. */
-export const greenAt = (hour: number): number => { const h = mod(hour - 12, 24); return smooth(9.7, 11.5, h) * (1 - smooth(15.5, 17, h)); };
-
-/** Mist of the Marshes: its banks drift, thin wisps rise from the pools at dawn, and in some nights it is green. Only a sight. */
+/** Mist of the Marshes: its banks drift, thin wisps rise from the pools at dawn, and in some nights it is green. Where it lies and is green is in groundMist.ts, how it is drawn in haze.ts. Only a sight. */
 export class MarshMist {
-  /** Draft: 1 = this is a night with green mist. */
-  green = 0;
   private readonly w = { x: 0, y: 0, z: 0 };
   private readonly look = new Refresh(3, 30);
   private readonly search = new Refresh(3, 80);
@@ -44,7 +41,7 @@ export class MarshMist {
           vec2 side = normalize( vec2( - ( cameraPosition.z - p.z ), cameraPosition.x - p.x ) );
           p.xz += side * position.x * wide;
           float away = distance( cameraPosition, p );
-          life = smoothstep( 0., .25, age ) * ( 1. - smoothstep( .55, 1., age ) ) * smoothstep( 6., 22., away ) * ( 1. - smoothstep( 18., 45., cameraPosition.y ) ) * ( 1. - smoothstep( ${(FAR * 0.65).toFixed(1)}, ${FAR.toFixed(1)}, away ) );
+          life = smoothstep( 0., .25, age ) * ( 1. - smoothstep( .55, 1., age ) ) * smoothstep( 6., 22., away ) * ( 1. - smoothstep( ${ABOVE[0].toFixed(1)}, ${ABOVE[1].toFixed(1)}, cameraPosition.y ) ) * ( 1. - smoothstep( ${(FAR * 0.65).toFixed(1)}, ${FAR.toFixed(1)}, away ) );
           gl_Position = projectionMatrix * viewMatrix * vec4( p, 1. );
         }`,
       fragmentShader: `uniform vec3 tint; uniform float power, t; varying vec2 at; varying float life, own;
@@ -61,25 +58,25 @@ export class MarshMist {
   }
 
   update(f: Frame, sky: Sky): void {
-    const { sim, w, u } = this, { hour, weather } = sim, open = 1 - smooth(CFG.mist.calm, CFG.mist.windy, weather.wind), night = greenAt(hour) * open;
+    const { sim, w, u } = this, { hour, weather } = sim, open = 1 - smooth(CFG.mist.calm, CFG.mist.windy, weather.wind), night = greenHour(hour) * open;
     sim.windAt(f.x, f.z, 6, w);
-    air.drift.x = mod(air.drift.x + w.x * 0.5 * f.gameDt, SPAN);
-    air.drift.y = mod(air.drift.y + w.z * 0.5 * f.gameDt, SPAN);
-    air.green.w = 0.045 * this.green * night;
+    air.drift.x = mod(air.drift.x + w.x * DRIFT * f.gameDt, SPAN);
+    air.drift.y = mod(air.drift.y + w.z * DRIFT * f.gameDt, SPAN);
+    air.green.w = GREEN.density * night * (1 - smooth(GREEN.dark[0], GREEN.dark[1], weather.dark));
     if (this.search.due(f)) this.hut = sim.landmarks.around(f.x, f.z, f.reach).find((l) => l.kind === 'hagHut');
     const { hut } = this;
-    air.hut.w = hut ? 0.24 * night : 0;
+    air.hut.w = hut ? HUT.density * night : 0;
     if (hut) Object.assign(air.hut, { x: hut.x - f.origin.x, y: 1, z: hut.z - f.origin.z });
 
-    const dawn = mistAt(hour, weather.wind) * smooth(4, 5.2, hour) * (1 - smooth(8, 9.3, hour));
+    const dawn = mistAt(hour, weather.wind) * smooth(HOURS[0], HOURS[1], hour) * (1 - smooth(HOURS[2], HOURS[3], hour));
     this.wisps.visible = dawn > 0.02;
     if (!this.wisps.visible) return;
     if (this.look.due(f)) this.findPools(f);
-    u.t.value = f.calm ? 0 : sim.time % 3600;
+    u.t.value = f.calm ? 0 : (sim.time + DAY_SECONDS / 2) % (3 * DAY_SECONDS); // starts again only in the evening, when none are out
     u.origin.value.set(f.origin.x, f.origin.z);
     u.lean.value.copy(this.at.set(w.x, w.z).multiplyScalar(1 / (2 + Math.hypot(w.x, w.z))));
     u.tint.value.setRGB(air.mist.x, air.mist.y, air.mist.z).lerp(sky.tone.light, 0.25);
-    u.power.value = 0.42 * dawn;
+    u.power.value = POWER * dawn;
   }
 
   private findPools(f: Frame): void {

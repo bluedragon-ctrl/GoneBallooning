@@ -132,6 +132,7 @@ export class WorldView {
     this.recentre();
     this.chunks.grow(b.x, b.z, Infinity, this.frame.reach);
     this.mist.sea = this.sim.mountainAir.sea(this.sim.time);
+    this.mist.green = (x, z) => this.sim.marshAir.green(this.sim.time, x, z);
     this.mist.fill(b.x, b.z);
     this.peaks.settle(this.frame);
     this.seen = this.frame.reach;

@@ -19,6 +19,8 @@ export interface LandSample {
   /** Strength of the mountains, and of the basin of a large lake. */
   mount: number;
   lake: number;
+  /** How much of the place is a marsh that covers a whole region. It counts in `site` as well. */
+  greatMarsh: number;
   warm: number;
   /** Whether water here is only a stream. */
   stream: boolean;
@@ -82,7 +84,7 @@ export type BareLand = Pick<Land, 'at' | 'ground' | 'surface' | 'nameAt' | 'site
 /** The land. Everything follows from (x, z) and the seed. */
 export class Land {
   private readonly sample: LandSample = {
-    h: 0, water: 0, biome: new Float32Array(BIOMES.length), site: new Float32Array(SITES.length), mount: 0, lake: 0, warm: 0, stream: false, carved: false,
+    h: 0, water: 0, biome: new Float32Array(BIOMES.length), site: new Float32Array(SITES.length), mount: 0, lake: 0, greatMarsh: 0, warm: 0, stream: false, carved: false,
   };
   private readonly branches = new Recent<number, Branch | null>(CACHED_CELLS);
   private readonly large = new Float64Array(At.count);
@@ -341,10 +343,11 @@ export class Land {
     h = this.digBranches(h, S);
 
     L.site.fill(0);
+    L.greatMarsh = 0;
     if (S[At.greatMarsh] > 0) {
       const k = S[At.greatMarsh] * (1 - mount) * (1 - lake);
       h = mix(h, Math.min(h, this.marshFloor(x, z, true)), k);
-      L.site[MARSH] = k;
+      L.site[MARSH] = L.greatMarsh = k;
     }
     for (const s of sites) {
       const d = Math.hypot(x - s.x, z - s.z) / s.r;
