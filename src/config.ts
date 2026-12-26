@@ -15,6 +15,8 @@ export const CFG = {
     /** Land changes its detail only once it is this many metres past the limit, so that it does not flicker there. */
     slack: 25,
     mid: 700,
+    /** Metres from the camera to the middle of a chunk from where its trees, their shadows, and its small plants have fewer facets. */
+    plain: { trees: 300, shadows: 230, small: 230 },
     /** Milliseconds per frame spent on building new land. */
     buildMs: 5,
   },

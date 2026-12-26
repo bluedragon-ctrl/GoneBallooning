@@ -9,7 +9,7 @@ import { leaves, part, type Part, type PartOptions, type Triple } from '../geome
  */
 
 /**
- * near is drawn up to 230 m away, mid up to 400 m, far beyond. Plants are most of what is drawn, and near ones are drawn again
+ * near is drawn up to 300 m away (small plants 230 m), mid up to 700 m, far beyond. A tree without mid is far from 400 m on. Plants are most of what is drawn, and near ones are drawn again
  * for each shadow zone, so facets count here. Facets inside other parts are left out by unseen(), which needs closed parts.
  * Without mid or far, near is used. The skill create-plant-or-animal says how many facets each may have.
  */
@@ -40,7 +40,7 @@ export const farTree = (t: Tones, trunk: number, foot: string, low: readonly [y:
   [farTrunk(trunk * 0.7, trunk, low[0], foot, [0, low[0] / 2, 0]), leaves([0, low[0], 0], low[1], low[2], t[0], 0), leaves([0, up[0], 0], up[1], up[2], t[2], 0)];
 
 /**
- * What a plant beyond 400 m casts its shadow with: 10 to 16 facets around the outline the balloon feels. Under a high sun the
+ * What a plant casts its shadow with from 400 m on, and one with a mid version from 230 m on: 10 to 16 facets around the outline the balloon feels. Under a high sun the
  * shadow has as many corners as this has sides, so wide crowns get more. It is a little wider, as corners cover less than a circle.
  */
 export function shadowShape({ top, wide, from, pointed, off = 0 }: PlantShape): Part {

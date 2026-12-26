@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { expect, test } from 'vitest';
+import { CFG } from '../src/config';
 import { SPECIES } from '../src/data/animals';
 import { AnimalView } from '../src/render/animalView';
 import { buildAnimal } from '../src/render/animals/models';
@@ -161,6 +162,26 @@ test('plants keep their outline when they are drawn with fewer facets', () => {
     expect(Math.abs(a.max.y - b.max.y), kind + ' top').toBeLessThan(0.5);
     expect(Math.abs((a.max.x - a.min.x - b.max.x + b.min.x) / 2), kind + ' width').toBeLessThan(0.8);
   }
+});
+
+test('trees are drawn in the version for their distance, give or take a chunk', () => {
+  const sim = new Simulation('versions'), scene = new THREE.Scene(), { x, z } = sim.balloon, { near: NEAR, mid: MID, slack, chunk } = CFG.world, off = slack + chunk * 0.71;
+  let i = 1, wx = x, wz = z;
+  while (sim.land.nameAt(wx, wz) !== 'Wild wood' && i < 20000) [wx, wz] = [x + Math.cos(i * 2.4) * 60 * Math.sqrt(i), z + Math.sin(i++ * 2.4) * 60 * Math.sqrt(i)];
+  new Chunks(scene, sim.land, sim.plants, new Stream(sim.seed, 'terrain'), { x: 0, z: 0 }).grow(wx, wz, Infinity, 1100);
+  scene.updateMatrixWorld(true);
+  const at = new THREE.Matrix4(), seen = { mid: 0, far: 0 };
+  for (const m of instanced(scene).filter((q) => q.instanceColor)) for (const g of Object.values(PLANT_GEOMETRY)) for (const v of ['mid', 'far'] as const) {
+    if (g.mid === g.near || g.far === g.near || m.geometry !== g[v]) continue;
+    for (let k = 0; k < m.count; k++) {
+      m.getMatrixAt(k, at);
+      const d = Math.hypot(at.elements[12] + m.matrixWorld.elements[12] - wx, at.elements[14] + m.matrixWorld.elements[14] - wz);
+      if (d < (v === 'mid' ? NEAR : MID) - off || d > (v === 'mid' ? MID + off : Infinity)) throw new Error(`${v} at ${d}`);
+      seen[v]++;
+    }
+  }
+  expect(seen.mid).toBeGreaterThan(50);
+  expect(seen.far).toBeGreaterThan(50);
 });
 
 test('no tree casts a square shadow from afar, under a high sun', () => {

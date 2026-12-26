@@ -25,6 +25,8 @@ export interface FarChunk {
   cz: number;
   terrain: Terrain;
   plants: readonly Planting[];
+  /** Far enough for the plainest version of all trees. Closer ones are drawn as for the middle distance, if they have such a version. */
+  plain: boolean;
   wet: boolean;
 }
 
@@ -95,9 +97,9 @@ export class FarLand {
   private assemble(b: Block): void {
     const chunks = [...b.chunks.values()], size = chunks.reduce((n, c) => n + c.terrain.position.length, 0);
     const position = new Float32Array(size), normal = new Float32Array(size), color = new Float32Array(size);
-    const kinds = new Map<PlantKind, { of: Planting; x: number; z: number }[]>(), wet: [number, number][] = [];
+    const models = new Map<THREE.BufferGeometry, { of: Planting; x: number; z: number }[]>(), wet: [number, number][] = [];
     let at = 0;
-    for (const { cx, cz, terrain: t, plants, wet: hasWater } of chunks) {
+    for (const { cx, cz, terrain: t, plants, plain, wet: hasWater } of chunks) {
       const x = (cx - b.i * WIDE) * S, z = (cz - b.j * WIDE) * S;
       copyMoved(t.position, position, at, 3, 0, x, z);
       normal.set(t.normal, at);
@@ -105,9 +107,9 @@ export class FarLand {
       at += t.position.length;
       if (hasWater) wet.push([x, z]);
       for (const of of plants) {
-        const same = kinds.get(of.kind);
+        const { near, mid, far } = PLANT_GEOMETRY[of.kind], drawn = plain || mid === near ? far : mid, same = models.get(drawn);
         if (same) same.push({ of, x, z });
-        else kinds.set(of.kind, [{ of, x, z }]);
+        else models.set(drawn, [{ of, x, z }]);
       }
     }
     const geometry = terrainGeometry({ position, normal, color }), ground = new THREE.Mesh(geometry, material), made: THREE.InstancedMesh[] = [];
@@ -115,15 +117,15 @@ export class FarLand {
     ground.receiveShadow = true;
     ground.frustumCulled = false;
     if (wet.length) made.push(this.water.mesh(wet));
-    for (const [kind, all] of kinds) {
-      const n = all.reduce((sum, { of }) => sum + of.tints.length / 3, 0), matrices = new Float32Array(n * 16), tints = new Float32Array(n * 3);
+    for (const [model, all] of models) {
+      const { kind } = all[0].of, n = all.reduce((sum, { of }) => sum + of.tints.length / 3, 0), matrices = new Float32Array(n * 16), tints = new Float32Array(n * 3);
       let k = 0;
       for (const { of, x, z } of all) {
         copyMoved(of.matrices, matrices, k * 16, 16, 12, x, z);
         tints.set(of.tints, k * 3);
         k += of.tints.length / 3;
       }
-      const { far, farShadow } = PLANT_GEOMETRY[kind], to = castsTo(kind), [drawn, caster] = plantMeshes({ kind, matrices, tints }, far, to > CFG.world.near ? farShadow : null, plantMaterial);
+      const { farShadow } = PLANT_GEOMETRY[kind], to = castsTo(kind), [drawn, caster] = plantMeshes({ kind, matrices, tints }, model, to > CFG.world.near ? farShadow : null, plantMaterial);
       made.push(drawn);
       if (!caster) continue;
       made.push(caster);
