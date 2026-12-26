@@ -1,8 +1,9 @@
 import type { FireKind } from './fires';
 import { TAU } from '../sim/math';
 import type { PlantKind } from './biomes';
-import { box, cos, DEEP, limb, ring, round, sin, thin, type Block, type Crown } from './blocks';
+import { box, cos, DEEP, limb, ring, round, sin, thin, type Block, type Crown, type Log } from './blocks';
 import { longhouse, PADDOCK, peatCutter, runeStone, shipGraves, tor } from './heathland';
+import { fallenTrees, hagHut } from './marshland';
 import { castleRuin, dwarfGate, monastery, prayerFlags, wizardTower } from './mountland';
 import { sleepingGiant, staveChurch, woodcutters } from './pinewood';
 import { SCALE } from './scale';
@@ -10,7 +11,7 @@ import { cabin, snowHouse, snowmen, spires } from './snowland';
 import { cairn, CAIRN_RIBBONS, domedCity, fortress, mound } from './steppeland';
 import { charcoal, heart, stairway, treehouses } from './wildwood';
 
-export type { Block, Crown } from './blocks';
+export type { Block, Crown, Log } from './blocks';
 
 export type Rarity = 'common' | 'rare' | 'legendary';
 
@@ -19,11 +20,11 @@ export interface LandmarkKind {
   rarity: Rarity;
   /** Where it stands: names from Land.nameAt(). */
   home: readonly string[];
-  /** On dry ground, on open water, across a river with the river along its z axis, on a bank with the river in front (+z), or around a forest pool, with its foot at the water. */
-  place: 'ground' | 'water' | 'across' | 'bank' | 'pool';
+  /** On dry ground, on open water, across a river with the river along its z axis, on a bank with the river in front (+z), around a forest pool, or in the shallow water of a marsh. The last two have their foot at the water. */
+  place: 'ground' | 'water' | 'across' | 'bank' | 'pool' | 'marsh';
   /** Room it needs around its middle. */
   radius: number;
-  /** Greatest difference in height of the ground inside that room; around a pool, the greatest height of its shore. */
+  /** Greatest difference in height of the ground inside that room; around a pool, the greatest height of its shore; in a marsh, that of the ground, where below 0 is water. */
   level: number;
   /** Prefers high places. */
   high?: boolean;
@@ -33,6 +34,8 @@ export interface LandmarkKind {
   open: number;
   blocks: readonly Block[];
   crowns?: readonly Crown[];
+  /** Lying trunks, only drawn. */
+  logs?: readonly Log[];
   /** Sails that turn with the wind around a hub, and their length. */
   sails?: { y: number; out: number; length: number };
   /** Fires, whose flames bend in the wind. Their looks are in fires.ts. */
@@ -381,7 +384,7 @@ const runes = runeStone(), graves = shipGraves(), hall = longhouse(), peat = pea
 /* and of the Heath */
 const heather = garden('heather', [0.8, 1.4], ['#ffffff', '#fff2fa', '#f0e8ea']), dry = garden('tuft', [0.7, 1.3], ['#c9b568', '#b9a658', '#a3a052']);
 
-const lodge = cabin(), dome = snowHouse(), men = snowmen(), prayers = prayerFlags(), wizard = wizardTower(), monks = monastery(), gate = dwarfGate();
+const lodge = cabin(), dome = snowHouse(), men = snowmen(), prayers = prayerFlags(), wizard = wizardTower(), monks = monastery(), gate = dwarfGate(), hag = hagHut(), deadwood = fallenTrees();
 
 const kind = <T extends Record<string, LandmarkKind>>(kinds: T) => kinds;
 
@@ -493,6 +496,11 @@ export const LANDMARKS = kind({
   castle: { name: 'Castle ruin', rarity: 'rare', home: ['Mountains'], place: 'ground', radius: 34, level: 24, open: 38, high: true, blocks: castleRuin().blocks, ravens: [-1.5, 40.6, -15.9] },
   monastery: { name: 'Cliff monastery', rarity: 'rare', home: ['Mountains'], place: 'ground', radius: 36, level: 0, against: 14, open: 20, blocks: monks.blocks, glow: { blocks: monks.glow, color: '#ffb84a', lights: monks.lights } },
   dwarfGate: { name: 'Dwarf gate', rarity: 'legendary', home: ['Mountains'], place: 'ground', radius: 44, level: 0, against: 14, open: 34, blocks: gate.blocks, fires: gate.fires, glow: { blocks: gate.glow, color: '#ffb84a', lights: gate.lights } },
+  fallenTrees: { name: 'Fallen trees', rarity: 'common', home: ['Marsh'], place: 'marsh', radius: 17, level: 0.9, open: 0, blocks: deadwood.blocks, logs: deadwood.logs },
+  hagHut: {
+    name: 'Hag\'s hut', rarity: 'legendary', home: ['Marsh'], place: 'marsh', radius: 13, level: -0.4, open: 15, blocks: hag.blocks, smoke: hag.smoke,
+    glow: { blocks: hag.glow, color: '#ffa53d', lights: hag.lights },
+  },
   bridge: { name: 'Stone bridge', rarity: 'common', home: ['River'], place: 'across', radius: 40, level: 0, road: 6.5, open: 0, blocks: bridge },
   waterMill: { name: 'Water mill', rarity: 'common', home: ['River'], place: 'bank', radius: 13, level: 3.4, open: 11, blocks: waterMill, wheel: { x: -1, y: 2.4, z: 6.4, radius: 4.6 } },
   viaduct: { name: 'Viaduct', rarity: 'rare', home: ['River'], place: 'across', radius: 76, level: 18, open: 0, blocks: viaduct },

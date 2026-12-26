@@ -71,7 +71,7 @@ export class Simulation {
     const start = findStart(this.land);
     this.startYaw = start.yaw;
     this.landmarks = new Landmarks(this.land, this.rivers, stream('landmarks'), start);
-    this.lilies = new GiantLilies(this.land, stream('lilies'));
+    this.lilies = new GiantLilies(this.land, stream('lilies'), this.landmarks);
     this.plants = new Plants(this.land, stream('plants'), this.landmarks);
     this.ground = { height: (x, z) => this.land.ground(x, z), water: (x, z) => this.land.at(x, z).water, cliffs: (b) => stopAtFall(b, this.land.falls), obstacles: new Obstacles((i, j) => this.plants.solidsOf(i, j), this.landmarks) };
     this.wildlife = new Wildlife(this.land, this.plants, this.landmarks, stream('herds'), mulberry(stream('animal motion').seed));

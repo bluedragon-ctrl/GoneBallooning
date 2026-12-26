@@ -11,7 +11,7 @@ A landmark is a reason to choose a wind: seen from far away, reached by height a
 |---|---|
 | The list of landmarks, all fields with comments, most models | [landmarks.ts](../../../src/data/landmarks.ts): `LandmarkKind`, `LANDMARKS` |
 | Pieces they are made of | [blocks.ts](../../../src/data/blocks.ts) |
-| Large ones made from steps, for the Wild wood, the Pine forest, the Heath, the Dry steppe, the Snowfield and the Mountains | [wildwood.ts](../../../src/data/wildwood.ts), [pinewood.ts](../../../src/data/pinewood.ts), [heathland.ts](../../../src/data/heathland.ts), [steppeland.ts](../../../src/data/steppeland.ts), [snowland.ts](../../../src/data/snowland.ts), [mountland.ts](../../../src/data/mountland.ts) |
+| Large ones made from steps, for the Wild wood, the Pine forest, the Heath, the Dry steppe, the Snowfield, the Mountains and the Marshes | [wildwood.ts](../../../src/data/wildwood.ts), [pinewood.ts](../../../src/data/pinewood.ts), [heathland.ts](../../../src/data/heathland.ts), [steppeland.ts](../../../src/data/steppeland.ts), [snowland.ts](../../../src/data/snowland.ts), [mountland.ts](../../../src/data/mountland.ts), [marshland.ts](../../../src/data/marshland.ts) |
 | Sizes | [scale.ts](../../../src/data/scale.ts) |
 | Placement | [sim/landmarks.ts](../../../src/sim/landmarks.ts), `CFG.landmarks` in [config.ts](../../../src/config.ts) |
 | What the balloon feels | [obstacles.ts](../../../src/sim/obstacles.ts) |
@@ -36,7 +36,7 @@ A good idea
 | rare | 3 km | worth a detour |
 | legendary | 10 km, all kinds together (decided by the user) | wonders, 40 m and taller |
 
-Common ones that do not stand on dry ground (`water`, `across`, `bank`, `pool`) have a map of their own and come on top. A new level of rarity needs an entry in `Rarity`, `CFG.landmarks.cell` and `LAYERS` in sim/landmarks.ts, rarest first.
+Common ones that do not stand on dry ground (`water`, `across`, `bank`, `pool`, `marsh`) have a map of their own and come on top. A new level of rarity needs an entry in `Rarity`, `CFG.landmarks.cell` and `LAYERS` in sim/landmarks.ts, rarest first.
 
 ## 2. Sizes
 
@@ -70,11 +70,12 @@ A landmark is a list of blocks and a line in `LANDMARKS`. Blocks are drawn and s
 - Helpers in blocks.ts: `round` (tower, rock, cone), `box`, `limb` (chain of leaning pieces for arms, ribs, branches), `ring`. In landmarks.ts: `gable`, `house`, `door`, `pane`. Look there before writing a new one.
 - y counts from the foot. Start blocks at `DEEP`, or gaps show on slopes. The front looks along +z.
 - `thin: true` for what should not stop the balloon: doors, windows, sails, masts, railings.
+- `logs` are round trunks that lie along the ground, which blocks cannot. They are only drawn: hide blocks inside them.
 - `crowns` are clouds of leaves: they slow the balloon and let it through.
 - `rough` for rock and ruins, 0.03 to 0.13; `bands` for layers; a few colours from the constants at the top. Rough blocks take their shape from their number in the list, so putting one in between changes those after it.
 
 **Placement**
-- `place`: `ground`, `water`, `across` a river (with `road`, the height of its road at the banks; it is stretched to fit), `bank` (river in front) or `pool` (around a forest pool).
+- `place`: `ground`, `water`, `across` a river (with `road`, the height of its road at the banks; it is stretched to fit), `bank` (river in front) `pool` (around a forest pool) or `marsh` (in shallow water; `level` is then the highest ground around it, below 0 for water).
 - `radius` is the room it needs, `level` the height difference it accepts. Too strict and it hardly appears; loosen `level` and reach deeper with the foot.
 - `high` looks for a high spot, `slope` for a hillside, `against` for one that stands with its back to a hillside and brings its own rock, `hollow` for a dip. `open` keeps trees away.
 - Stay within `WIDEST` (100 m from the middle). Placement already keeps clear of wind rivers and other landmarks.

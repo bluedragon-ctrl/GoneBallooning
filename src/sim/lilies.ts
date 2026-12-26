@@ -1,6 +1,7 @@
 import { MARSH } from '../data/biomes';
 import { GIANT_LILIES } from '../data/smallLife';
 import type { Land } from './land';
+import type { Landmarks } from './landmarks';
 import { cellsWithin } from './math';
 import type { Stream } from './random';
 import { Recent } from './recent';
@@ -11,7 +12,7 @@ export interface GiantLily { x: number; z: number; turn: number; size: number }
 export class GiantLilies {
   private readonly cells = new Recent<string, GiantLily | null>(256);
 
-  constructor(private readonly land: Land, private readonly stream: Stream) {}
+  constructor(private readonly land: Land, private readonly stream: Stream, private readonly landmarks: Landmarks) {}
 
   within(x: number, z: number, reach: number): GiantLily[] {
     return cellsWithin(x, z, reach, GIANT_LILIES.cell).flatMap(([i, j]) => this.of(i, j) ?? []).filter((l) => Math.hypot(l.x - x, l.z - z) < reach);
@@ -29,7 +30,7 @@ export class GiantLilies {
     for (let t = 0; t < tries; t++) {
       const x = (i + r()) * cell, z = (j + r()) * cell;
       if (this.land.at(x, z).site[MARSH] < 0.7 || this.land.ground(x, z) > -deep) continue;
-      if ([0, 1, 2, 3, 4, 5].some((k) => this.land.ground(x + room * Math.cos(k * 1.047), z + room * Math.sin(k * 1.047)) > -deep / 2)) continue;
+      if ([0, 1, 2, 3, 4, 5].some((k) => this.land.ground(x + room * Math.cos(k * 1.047), z + room * Math.sin(k * 1.047)) > -deep / 2) || this.landmarks.covers(x, z, undefined, room)) continue;
       return { x, z, turn: r() * Math.PI * 2, size: size[0] + (size[1] - size[0]) * r() };
     }
     return null;

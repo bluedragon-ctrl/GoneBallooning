@@ -126,3 +126,19 @@ test('the chorus of frogs is neither silent nor too loud, on both sides', () => 
     expect(Math.sqrt(sum / side.length)).toBeGreaterThan(0.05);
   }
 });
+
+test('the hut stands in the water of a marsh, fallen trees lie low, and both are found', () => {
+  const found = worlds.flatMap((s) => s.landmarks.around(0, 0, 9000).map((l) => ({ s, l })));
+  const trees = found.filter(({ l }) => l.kind === 'fallenTrees'), huts = found.filter(({ l }) => l.kind === 'hagHut');
+  expect(trees.length).toBeGreaterThan(15);
+  expect(huts.length).toBeGreaterThan(0);
+  for (const [list, highest] of [[trees, 1], [huts, -0.3]] as const) for (const { s, l } of list) {
+    expect(s.land.nameAt(l.x, l.z)).toBe('Marsh');
+    expect(l.y).toBe(0);
+    for (let a = 0; a < 6; a += 0.7) expect(s.land.ground(l.x + Math.cos(a) * 6, l.z + Math.sin(a) * 6)).toBeLessThan(highest + 0.6);
+  }
+});
+
+test('giant water lilies keep clear of landmarks', () => {
+  for (const { s, cx, cz } of deep) for (const l of s.lilies.within(cx * S, cz * S, 1500)) expect(s.landmarks.covers(l.x, l.z)).toBe(false);
+});
