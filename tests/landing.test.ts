@@ -69,6 +69,13 @@ describe('ground', () => {
 });
 
 describe('trees and rocks', () => {
+  test('the plant that holds the balloon most is known, so that its own leaves fly off', () => {
+    const things = among({ kind: 'cherry', x: 50 }, { kind: 'beech', x: 62 }, { kind: 'rock', x: 45 }).obstacles!, at = (x: number, y: number) => {
+      things.branches(flying({ x, y, z: 50 }));
+      return things.brushed?.kind;
+    };
+    expect([at(50, 6), at(62, 12), at(80, 12), at(50, 60)]).toEqual(['cherry', 'beech', undefined, undefined]);
+  });
   test('branches slow the balloon but let it through and out', () => {
     const wood = among({ z: 51.3 }), b = flying({ x: 44, y: 3, z: 50, vx: 4 });
     let slowest = 9;

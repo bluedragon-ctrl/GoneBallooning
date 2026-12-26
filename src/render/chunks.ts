@@ -33,7 +33,7 @@ interface Near {
 }
 
 const S = CFG.world.chunk;
-const SWAY = Object.fromEntries(PLANT_KINDS.filter((kind) => PLANTS[kind].flex).map((kind) => [kind, swaying(PLANTS[kind].flex)])) as Partial<Record<PlantKind, SwayMaterial>>;
+const SWAY = Object.fromEntries(PLANT_KINDS.filter((kind) => PLANTS[kind].flex || !PLANTS[kind].shadow).map((kind) => [kind, swaying(PLANTS[kind].flex, !PLANTS[kind].shadow)])) as Partial<Record<PlantKind, SwayMaterial>>;
 /** Metres to the middle of a chunk from where its trees have fewer facets. */
 const PLAIN = 230;
 const lodAt = (d: number) => (d < CFG.world.near ? 0 : d < CFG.world.mid ? 1 : 2);
@@ -77,7 +77,7 @@ export class Chunks {
       if (d > view) continue;
       const have = this.chunks.get(i + ',' + j), lod = lodAt(d);
       if (!have) todo.push({ order: d - 1e6, i, j, lod }); // holes before better detail
-      else if (have.lod !== lod && lodAt(d + (lod < have.lod ? 25 : -25)) === lod) todo.push({ order: d, i, j, lod });
+      else if (have.lod !== lod && lodAt(d + (lod < have.lod ? 1 : -1) * CFG.world.slack) === lod) todo.push({ order: d, i, j, lod });
     }
     todo.sort((a, b) => a.order - b.order);
     this.ready = view;
@@ -92,6 +92,10 @@ export class Chunks {
       this.chunks.set(key, ch);
     }
     this.far.refresh();
+  }
+
+  isGround(m: THREE.Mesh): boolean {
+    return m.material === material && !m.frustumCulled;
   }
 
   /** Call after the drawing origin moved. */

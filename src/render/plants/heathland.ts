@@ -17,6 +17,12 @@ const heather = (t: HeatherTones): Part[] => {
   ];
 };
 
+/** The same from more than 230 m away: open cushions of six sides, each with a few larger sprigs. */
+const farHeather = (t: HeatherTones): Part[] => ([[0, 0, 0.98, 0.62], [1, 0.5, 0.8, 0.52], [-0.75, 0.75, 0.82, 0.54]] as const).flatMap(([x, z, wide, tall], n) => [
+  part(new THREE.ConeGeometry(wide, tall, 6, 1, true), n % 2 ? t.mid : t.low, { at: [x, tall / 2, z], vary: 0.2 }),
+  ...round(n ? 1 : 2, (a, i) => part(new THREE.ConeGeometry(0.42, 0.5, 3, 1, true), t.spikes[(i + n) % 3], { at: [x + cos(a) * 0.4, tall * 0.8, z + sin(a) * 0.4] })),
+]);
+
 /** Gorse: a dense, spiny bush, dark below and full of yellow flowers. 2.3 m. */
 const gorse = (): Part[] => [
   leaves([0, 0.7, 0], 1.15, 1, '#3f5c35', 0), leaves([0.95, 0.55, 0.4], 0.8, 0.75, '#4a6a3a', 0), leaves([-0.75, 0.55, 0.6], 0.8, 0.78, '#456437', 0), leaves([0.1, 1.45, -0.1], 0.82, 0.75, '#4f7040', 0),
@@ -50,8 +56,8 @@ const rowan = (d = 1): Part[] => [
 ];
 
 export const HEATHLAND = {
-  heather: { near: heather(BLOOMING) },
-  oldHeather: { near: heather(OLD) },
+  heather: { near: heather(BLOOMING), mid: farHeather(BLOOMING) },
+  oldHeather: { near: heather(OLD), mid: farHeather(OLD) },
   gorse: { near: gorse(), far: [leaves([0, 0.8, 0.1], 1.55, 1.25, '#5f6d38', 0), leaves([0.1, 1.5, 0], 0.95, 0.75, '#b39f38', 0)] },
   windPine: {
     near: windPine(),

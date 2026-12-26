@@ -51,6 +51,8 @@ export function stopAtFall(b: Balloon, falls: Falls): number {
 
 /** Trees, rocks and landmarks as the balloon feels them. */
 export class Obstacles {
+  /** The plant whose branches held the balloon most when branches() last looked; null for none, or for the crown of a landmark. */
+  brushed: Solid | null = null;
   private built: Landmark[] = [];
   private builtX = NaN;
   private builtZ = NaN;
@@ -65,7 +67,13 @@ export class Obstacles {
 
   /** How much branches hold the balloon, as drag per second. */
   branches(b: Balloon): number {
-    let basket = 0, envelope = 0;
+    let basket = 0, envelope = 0, most = 0;
+    this.brushed = null;
+    const felt = (s: Solid | null) => {
+      const all = basket + envelope;
+      if (all > most) this.brushed = s;
+      most = Math.max(most, all);
+    };
     this.near(b, (s, shape, trunk) => {
       if (PLANTS[s.kind].rock) return;
       const off = (shape.off ?? 0) * s.size, turn = s.turn ?? 0, d = off ? Math.hypot(b.x - s.x - off * Math.cos(turn), b.z - s.z + off * Math.sin(turn)) : trunk;
@@ -73,6 +81,7 @@ export class Obstacles {
       if (top < 0) return;
       const low = foot + shape.from * s.size;
       for (const h of [0, BASKET_TOP]) basket = Math.max(basket, smooth(0, 1.2, branchesAt(shape, s.size, h - foot) + RADIUS - d));
+      felt(s);
       if (top < LOW) return;
       const from = Math.max(low, LOW), to = Math.min(top, CROWN);
       if (from > to) return;
@@ -80,12 +89,14 @@ export class Obstacles {
         const h = from + (to - from) * k;
         envelope = Math.max(envelope, smooth(0, 3, branchesAt(shape, s.size, h - foot) + envelopeAt(h) - d));
       }
+      felt(s);
     });
     for (const l of this.standing(b)) for (const c of landmarkKind(l.kind).crowns ?? []) {
       const [x, z] = toLocal(l, b.x, b.z), d = Math.hypot(x - c.x, z - c.z), foot = l.y + c.y - b.y;
       const leaves = (h: number) => c.wide * Math.sqrt(Math.max(0, 1 - ((h - foot) / c.tall) ** 2));
       for (const h of [0, BASKET_TOP]) basket = Math.max(basket, smooth(0, 1.2, leaves(h) && leaves(h) + RADIUS - d));
       for (const h of [LOW, 6, MIDDLE, 13]) envelope = Math.max(envelope, smooth(0, 3, leaves(h) && leaves(h) + envelopeAt(h) - d));
+      felt(null);
     }
     return basket * CFG.landing.branches + envelope * CFG.landing.brush;
   }

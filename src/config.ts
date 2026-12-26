@@ -12,6 +12,8 @@ export const CFG = {
     view: 2500,
     viewLeast: 600,
     near: 400,
+    /** Land changes its detail only once it is this many metres past the limit, so that it does not flicker there. */
+    slack: 25,
     mid: 700,
     /** Milliseconds per frame spent on building new land. */
     buildMs: 5,

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { CFG } from '../config';
-import { clamp, mod, TAU } from '../sim/math';
+import { clamp, mod, smooth, TAU } from '../sim/math';
 import type { Simulation } from '../sim/simulation';
 import type { Frame } from './frame';
 
@@ -19,19 +19,28 @@ map.wrapS = map.wrapT = THREE.RepeatWrapping;
 map.magFilter = map.minFilter = THREE.LinearFilter;
 const vectors = () => Array.from({ length: LAYERS }, () => new THREE.Vector2());
 
+/**
+ * Beyond CFG.world.near plants stand still and small ones are not drawn at all. So that neither jumps, both fade before that,
+ * between these distances from the balloon. Land changes chunk by chunk, so the corner of a chunk may have to be sooner.
+ */
+const FADE = [300, 400], LAST = CFG.world.near - CFG.world.slack;
+/** Whether a small plant is too small to see, by its own distance and that of the middle of its chunk. */
+export const goneBeyond = (away: number, chunk: number) => (1 - smooth(FADE[0], FADE[1], away)) * (1 - smooth(LAST - 50, LAST, chunk)) < 0.1;
 /** Shared by all plants. Wind at the ground, and how far the gusts of each height layer have travelled. */
 export const uniforms = {
   swayMap: { value: map },
   /** Turns drawn positions into places on the map. */
   swayOrigin: { value: new THREE.Vector2() },
   swayGust: { value: vectors() },
+  /** Drawn position of the balloon. */
+  swayFrom: { value: new THREE.Vector2() },
   swayTime: { value: 0 },
   swayPlay: { value: 1 },
 };
 
 export const HEAD = `
 uniform sampler2D swayMap;
-uniform vec2 swayOrigin, swayGust[${LAYERS}];
+uniform vec2 swayOrigin, swayFrom, swayGust[${LAYERS}];
 uniform float swayTime, swayPlay, swayFlex;
 float layerAt(float y) { return ${LAYER_AT}; }
 float gustAt(vec2 p) { // whole numbers of waves, so the pattern repeats without a seam
@@ -43,6 +52,11 @@ const BEND = `
 #ifdef USE_INSTANCING
 {
   vec3 foot = (modelMatrix * vec4(instanceMatrix[3].xyz, 1.)).xyz;
+  float near = 1. - smoothstep(${LAST - 50}., ${LAST}., distance(modelMatrix[3].xz + ${(CFG.world.chunk / 2).toFixed(1)}, swayFrom)), away = distance(foot.xz, swayFrom);
+#ifdef SHRINKS
+  away += 50. * fract(sin(dot(instanceMatrix[3].xz, vec2(12.9898, 78.233))) * 43758.5453) - 25.; // not all along one line
+#endif
+  near *= 1. - smoothstep(${FADE[0]}., ${FADE[1]}., away);
   float size = length(instanceMatrix[0].xyz), level = min(layerAt(foot.y + 4.), ${(LAYERS - 1.001).toFixed(3)});
   int i = int(level);
   float k = smoothstep(.15, .85, fract(level)), h = max(0., position.y * size);
@@ -52,7 +66,10 @@ const BEND = `
   wind *= min(1., 16. / max(speed, .01));
   float own = swayPlay * .14 * sin(swayTime * 2.3 + instanceMatrix[3].x * 1.7 + instanceMatrix[3].z);
   vec2 push = wind * swayFlex * h * (.7 + .6 * gust + own);
-  transformed += transpose(mat3(instanceMatrix)) * vec3(push.x, 0., push.y) / (size * size);
+  transformed += transpose(mat3(instanceMatrix)) * vec3(push.x, 0., push.y) * near / (size * size);
+#ifdef SHRINKS
+  transformed *= near;
+#endif
   LIGHTEN
 }
 #endif
@@ -62,7 +79,7 @@ function bend<M extends THREE.Material>(material: M, flex: number, lighten: bool
   material.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, uniforms, { swayFlex: { value: flex } });
     shader.vertexShader = HEAD + shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>'
-      + BEND.replace('LIGHTEN', lighten ? 'vColor.rgb *= 1. + .2 * gust * min(1., speed / 7.);' : ''));
+      + BEND.replace('LIGHTEN', lighten ? 'vColor.rgb *= 1. + .2 * near * gust * min(1., speed / 7.);' : ''));
   };
   return material;
 }
@@ -72,9 +89,9 @@ export interface SwayMaterial {
   shadow: THREE.Material;
 }
 
-/** Plants of this material lean with the wind at their own height, and gusts run over them as lighter waves. */
-export const swaying = (flex: number): SwayMaterial => ({
-  look: bend(new THREE.MeshLambertMaterial({ vertexColors: true }), flex, true),
+/** Plants of this material lean with the wind at their own height, and gusts run over them as lighter waves. Those that shrink are gone some way off. */
+export const swaying = (flex: number, shrinks: boolean): SwayMaterial => ({
+  look: bend(Object.assign(new THREE.MeshLambertMaterial({ vertexColors: true }), shrinks ? { defines: { SHRINKS: '' } } : {}), flex, true),
   shadow: bend(new THREE.MeshDepthMaterial(), flex, false),
 });
 
@@ -93,6 +110,7 @@ export class Sway {
     uniforms.swayPlay.value = f.calm ? 0 : 1;
     uniforms.swayTime.value = f.t;
     uniforms.swayOrigin.value.set(mod(f.origin.x, SPAN), mod(f.origin.z, SPAN));
+    uniforms.swayFrom.value.set(f.x - f.origin.x, f.z - f.origin.z);
     this.refresh(f);
     const { sim } = this, ground = sim.land.surface(f.x, f.z);
     this.drift.forEach((d, i) => {

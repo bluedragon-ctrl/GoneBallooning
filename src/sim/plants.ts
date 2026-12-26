@@ -32,6 +32,7 @@ export interface Solid {
   y: number;
   kind: PlantKind;
   size: number;
+  tint?: string;
 }
 
 const TREE_LINE = 100;
@@ -149,7 +150,7 @@ export class Plants {
     const key = cx + ',' + cz;
     const S = CFG.world.chunk;
     return this.solids.get(key) ?? this.solids.set(key, this.list(cx, cz, 'big').map((p) =>
-      ({ x: cx * S + p.lx, z: cz * S + p.lz, r: PLANTS[p.kind].rock ? 2.2 : Math.max(1, (PLANTS[p.kind].shape?.trunk ?? 0) + 0.9), y: p.y, kind: p.kind, size: p.size, turn: p.turn })));
+      ({ x: cx * S + p.lx, z: cz * S + p.lz, r: PLANTS[p.kind].rock ? 2.2 : Math.max(1, (PLANTS[p.kind].shape?.trunk ?? 0) + 0.9), y: p.y, kind: p.kind, size: p.size, turn: p.turn, tint: p.tint })));
   }
 
   get cached(): number {
