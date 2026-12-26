@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import type { PlantShape } from '../../data/plants';
 import { TAU } from '../../sim/math';
 import { leaves, part, type Part, type PartOptions, type Triple } from '../geometry';
 
@@ -37,3 +38,13 @@ export const farTrunk = (top: number, foot: number, h: number, c: string, at: Tr
 /** From afar: a trunk of three sides and two tiers of leaves. Tens of thousands of these are drawn at once. */
 export const farTree = (t: Tones, trunk: number, foot: string, low: readonly [y: number, wide: number, tall: number], up: readonly [y: number, wide: number, tall: number]) =>
   [farTrunk(trunk * 0.7, trunk, low[0], foot, [0, low[0] / 2, 0]), leaves([0, low[0], 0], low[1], low[2], t[0], 0), leaves([0, up[0], 0], up[1], up[2], t[2], 0)];
+
+/**
+ * What a plant beyond 400 m casts its shadow with: 10 to 16 facets around the outline the balloon feels. Under a high sun the
+ * shadow has as many corners as this has sides, so wide crowns get more. It is a little wider, as corners cover less than a circle.
+ */
+export function shadowShape({ top, wide, from, pointed, off = 0 }: PlantShape): Part {
+  const tall = top - from, sides = wide > 3 ? 8 : 6, r = wide * (sides === 8 ? 1.05 : 1.1);
+  const g = pointed ? new THREE.ConeGeometry(wide * 1.1, tall, 5) : new THREE.SphereGeometry(1, sides, 2).scale(r, tall * 0.55, r);
+  return part(g, '#ffffff', { at: [off, (top + from) / 2, 0], vary: 0 });
+}

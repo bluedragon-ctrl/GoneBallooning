@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { PLANTS, type PlantKind } from '../data/plants';
 import type { Plant } from '../sim/plants';
+import { SHADOW_LAYER } from './stage';
 
 /** All plants of one kind in a chunk: a matrix and a tint each, in chunk coordinates. */
 export interface Planting {
@@ -47,14 +48,34 @@ function ball(matrices: Float32Array, geometry: THREE.BufferGeometry): THREE.Sph
   return new THREE.Sphere(center, center.distanceTo(high) + LEAN);
 }
 
-/** One mesh that draws all these plants. */
-export function plantMesh({ kind, matrices, tints }: Planting, geometry: THREE.BufferGeometry, look: THREE.Material): THREE.InstancedMesh {
-  const m = new THREE.InstancedMesh(geometry, look, 0);
-  m.instanceMatrix = new THREE.InstancedBufferAttribute(matrices, 16);
-  m.instanceColor = new THREE.InstancedBufferAttribute(tints, 3);
-  m.count = matrices.length / 16;
-  m.boundingSphere = ball(matrices, geometry);
-  m.receiveShadow = true;
-  m.castShadow = PLANTS[kind].shadow;
-  return m;
+/** Moves a group of land. three.js would work out the place of each of its many meshes again every frame, though they never move by themselves. */
+export function putLand(group: THREE.Group, x: number, z: number): void {
+  for (const o of [group, ...group.children]) o.matrixAutoUpdate = false;
+  group.position.set(x, 0, z);
+  group.updateMatrix();
+}
+
+/**
+ * Draws all these plants. Most triangles would go into shadows, where nobody sees details, so plants with a simpler geometry
+ * for them get a second mesh that only casts, after the one that is drawn. It takes the place of the first in the shadows: no more draws than without it. Without shadow they cast none.
+ */
+export function plantMeshes({ kind, matrices, tints }: Planting, geometry: THREE.BufferGeometry, shadow: THREE.BufferGeometry | null, look: THREE.Material, depth?: THREE.Material): THREE.InstancedMesh[] {
+  const places = new THREE.InstancedBufferAttribute(matrices, 16);
+  const mesh = (g: THREE.BufferGeometry) => {
+    const m = new THREE.InstancedMesh(g, look, 0);
+    m.instanceMatrix = places;
+    m.count = matrices.length / 16;
+    m.boundingSphere = ball(matrices, g);
+    m.customDepthMaterial = depth;
+    return m;
+  };
+  const drawn = mesh(geometry), casts = PLANTS[kind].shadow && shadow !== null;
+  drawn.instanceColor = new THREE.InstancedBufferAttribute(tints, 3);
+  drawn.receiveShadow = true;
+  drawn.castShadow = casts && shadow === geometry;
+  if (!casts || shadow === geometry) return [drawn];
+  const caster = mesh(shadow);
+  caster.layers.set(SHADOW_LAYER);
+  caster.castShadow = true;
+  return [drawn, caster];
 }

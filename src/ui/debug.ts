@@ -18,6 +18,7 @@ import { along } from '../sim/fish';
 import { DAY_SECONDS, nextTimeAt } from '../sim/time';
 import type { Simulation } from '../sim/simulation';
 import { weatherStateOf } from '../sim/weather';
+import { Pointer } from './pointer';
 
 const BESIDE = 'Beside a wind river', INSIDE = 'In a wind river', SUNNY = 'Sunny slope, 14:00', LIGHTS = 'Northern lights', FALL = 'Waterfall', HIGH_FALL = 'Very high waterfall', PLUMES = 'Snow plumes', SEA = 'Sea of mist', GLOWING = 'Glowing peaks', CAP = 'Cloud cap', RINGS = 'Shadow on the mist', TARN = 'Mountain lake', GREEN = 'Green mist', EAGLE = 'Fishing eagle';
 
@@ -41,10 +42,11 @@ export function createDebug(sim: Simulation, view: WorldView, stage: Stage, stat
     <label>Weather<select id="d-weather"><option value="">by seed</option>${options(Object.keys(WEATHER))}</select></label>
     <label>Hour<input id="d-hour" type="range" min="0" max="23.75" step="0.25"></label>
     <label class="check"><input id="d-layers" type="checkbox">Show wind layers</label>
+    <label class="check"><input id="d-pointer" type="checkbox">Distance at the cursor</label>
     <div>F fast, T +2 hours, N weather</div><pre></pre>`;
   document.body.append(box);
   const get = <T extends HTMLElement>(id: string) => box.querySelector<T>('#' + id)!;
-  const place = get<HTMLSelectElement>('d-place'), landmark = get<HTMLSelectElement>('d-landmark'), weather = get<HTMLSelectElement>('d-weather'), hour = get<HTMLInputElement>('d-hour'), layers = get<HTMLInputElement>('d-layers'), info = box.querySelector('pre')!;
+  const place = get<HTMLSelectElement>('d-place'), landmark = get<HTMLSelectElement>('d-landmark'), weather = get<HTMLSelectElement>('d-weather'), hour = get<HTMLInputElement>('d-hour'), layers = get<HTMLInputElement>('d-layers'), pointer = get<HTMLInputElement>('d-pointer'), info = box.querySelector('pre')!, pointed = new Pointer(sim, view, stage);
 
   const setWeather = (id: string) => {
     sim.weatherOverride = (id || null) as WeatherId | null;
@@ -286,6 +288,7 @@ export function createDebug(sim: Simulation, view: WorldView, stage: Stage, stat
   hour.oninput = () => { sim.time = nextTimeAt(sim.time, +hour.value); };
   hour.onchange = () => hour.blur();
   layers.onchange = () => layers.blur();
+  pointer.onchange = () => pointer.blur();
   press.KeyT = () => { if (!box.hidden) sim.time = nextTimeAt(sim.time, (sim.hour + 2) % 24); };
   press.KeyN = () => {
     if (box.hidden) return;
@@ -313,6 +316,7 @@ export function createDebug(sim: Simulation, view: WorldView, stage: Stage, stat
     sim, view, stage, setWeather, goTo, goToLandmark, goToAnimals,
     update(dt: number, workMs: number): void {
       const b = sim.balloon;
+      pointed.update(dt, pointer.checked && !box.hidden);
       arrows.forEach((a, i) => {
         a.visible = layers.checked && !box.hidden;
         if (!a.visible) return;

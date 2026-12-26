@@ -6,7 +6,7 @@ import type { Plants } from '../sim/plants';
 import type { CellRandom } from '../sim/random';
 import { FarLand } from './farLand';
 import type { Origin } from './frame';
-import { plantings, plantMesh, type Planting } from './planting';
+import { plantings, plantMeshes, putLand, type Planting } from './planting';
 import { PLANT_GEOMETRY } from './plants/models';
 import { material, plantMaterial } from './stage';
 import { swaying, type SwayMaterial } from './sway';
@@ -33,7 +33,7 @@ interface Near {
 }
 
 const S = CFG.world.chunk;
-const SWAY = Object.fromEntries(PLANT_KINDS.filter((kind) => PLANTS[kind].flex).map((kind) => [kind, swaying(PLANTS[kind].flex)])) as Partial<Record<PlantKind, SwayMaterial>>;
+const SWAY = Object.fromEntries(PLANT_KINDS.filter((kind) => PLANTS[kind].flex || !PLANTS[kind].shadow).map((kind) => [kind, swaying(PLANTS[kind].flex, !PLANTS[kind].shadow)])) as Partial<Record<PlantKind, SwayMaterial>>;
 /** Metres to the middle of a chunk from where its trees have fewer facets. */
 const PLAIN = 230;
 const lodAt = (d: number) => (d < CFG.world.near ? 0 : d < CFG.world.mid ? 1 : 2);
@@ -77,7 +77,7 @@ export class Chunks {
       if (d > view) continue;
       const have = this.chunks.get(i + ',' + j), lod = lodAt(d);
       if (!have) todo.push({ order: d - 1e6, i, j, lod }); // holes before better detail
-      else if (have.lod !== lod && lodAt(d + (lod < have.lod ? 25 : -25)) === lod) todo.push({ order: d, i, j, lod });
+      else if (have.lod !== lod && lodAt(d + (lod < have.lod ? 1 : -1) * CFG.world.slack) === lod) todo.push({ order: d, i, j, lod });
     }
     todo.sort((a, b) => a.order - b.order);
     this.ready = view;
@@ -94,9 +94,13 @@ export class Chunks {
     this.far.refresh();
   }
 
+  isGround(m: THREE.Mesh): boolean {
+    return m.material === material && !m.frustumCulled;
+  }
+
   /** Call after the drawing origin moved. */
   place(): void {
-    for (const { near, cx, cz } of this.chunks.values()) near?.group.position.set(cx * S - this.origin.x, 0, cz * S - this.origin.z);
+    for (const { near, cx, cz } of this.chunks.values()) if (near) putLand(near.group, cx * S - this.origin.x, cz * S - this.origin.z);
     this.far.place();
   }
 
@@ -138,15 +142,15 @@ export class Chunks {
     const group = new THREE.Group(), geometry = terrainGeometry(ground), mesh = new THREE.Mesh(geometry, material);
     mesh.receiveShadow = true;
     mesh.frustumCulled = false;
-    const plants = [...big, ...plantings(this.plants.list(cx, cz, 'small'))], many = plants.map((p) => {
-      const sway = SWAY[p.kind], m = plantMesh(p, PLANT_GEOMETRY[p.kind].near, sway?.look ?? plantMaterial);
-      if (sway) m.customDepthMaterial = sway.shadow;
-      return m;
-    });
-    const trees = plants.map(({ kind }, i) => ({ mesh: many[i], kind })).filter(({ kind }) => PLANT_GEOMETRY[kind].mid !== PLANT_GEOMETRY[kind].near);
+    const many: THREE.InstancedMesh[] = [], trees: Near['trees'] = [];
+    for (const p of [...big, ...plantings(this.plants.list(cx, cz, 'small'))]) {
+      const sway = SWAY[p.kind], { near, mid, nearShadow } = PLANT_GEOMETRY[p.kind], meshes = plantMeshes(p, near, nearShadow, sway?.look ?? plantMaterial, sway?.shadow);
+      many.push(...meshes);
+      if (mid !== near) trees.push({ mesh: meshes[0], kind: p.kind });
+    }
     if (wet) many.push(this.water.mesh([[0, 0]]));
     group.add(mesh, ...many);
-    group.position.set(cx * S - this.origin.x, 0, cz * S - this.origin.z);
+    putLand(group, cx * S - this.origin.x, cz * S - this.origin.z);
     this.scene.add(group);
     return { cx, cz, lod, big, near: { group, geometry, many, trees, plain: false } };
   }

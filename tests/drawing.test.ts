@@ -163,6 +163,30 @@ test('plants keep their outline when they are drawn with fewer facets', () => {
   }
 });
 
+test('no tree casts a square shadow from afar, under a high sun', () => {
+  for (const [kind, { far, farShadow }] of Object.entries(PLANT_GEOMETRY)) {
+    if (farShadow === far) continue;
+    const p = farShadow.attributes.position, xs = Array.from({ length: p.count }, (_, i) => p.getX(i)), mid = (Math.min(...xs) + Math.max(...xs)) / 2;
+    const corners = new Set(xs.flatMap((x, i) => (Math.hypot(x - mid, p.getZ(i)) > 0.1 ? [Math.round(Math.atan2(p.getZ(i), x - mid) * 5)] : [])));
+    expect(corners.size, kind).toBeGreaterThanOrEqual(5);
+    expect(p.count / 3, kind).toBeLessThanOrEqual(16);
+  }
+});
+
+test('plants whose shadow has a geometry of its own cast it once, with fewer facets than they are drawn with', () => {
+  const sim = new Simulation('shadows'), scene = new THREE.Scene(), { x, z } = sim.balloon;
+  new Chunks(scene, sim.land, sim.plants, new Stream(sim.seed, 'terrain'), { x: 0, z: 0 }).grow(x, z, Infinity, 1000);
+  const facets = (m: THREE.InstancedMesh) => m.geometry.attributes.position.count / 3, all = instanced(scene), seen = new THREE.Layers();
+  const drawn = all.filter((m) => m.instanceColor), casters = all.filter((m) => !m.layers.test(seen));
+  expect(casters.length).toBeGreaterThan(20);
+  for (const c of casters) {
+    const of = drawn.filter((m) => m.instanceMatrix === c.instanceMatrix);
+    expect(of.length).toBe(1);
+    expect([c.castShadow, of[0].castShadow]).toEqual([true, false]);
+    expect(facets(c)).toBeLessThan(facets(of[0]));
+  }
+});
+
 test('every plant lies within the bounds of its mesh, wherever the land lies', () => {
   const sim = new Simulation('bounds'), scene = new THREE.Scene(), { x, z } = sim.balloon, p = new THREE.Vector3(), m = new THREE.Matrix4();
   new Chunks(scene, sim.land, sim.plants, new Stream(sim.seed, 'terrain'), { x: 0, z: 0 }).grow(x, z, Infinity, 1200);

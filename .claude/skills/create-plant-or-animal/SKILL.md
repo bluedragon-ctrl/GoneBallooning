@@ -52,8 +52,9 @@ Plants are most of the triangles drawn: 84 % in a meadow, 96 % in the Wild wood.
 | `far` | beyond, tens of thousands at once | 20 to 46 |
 
 - `mid` is the recipe of `near` with `d = 0`: balls of detail 0, fewer sides, no branches. `far` keeps the outline and the average colour. Balls of detail 0 are smaller; make them a little larger where the top or the width shrinks.
-- Small plants (`small` in a biome) show only up to 400 m and need just `near`, up to about 110 facets.
+- Small plants (`small` in a biome) shrink away between about 300 and 375 m (`FADE` in sway.ts) and need just `near`, up to about 110 facets. One that covers a biome gets a `mid` too, like heather.
 - Rare plants keep to the limit too: an elder has 483.
+- Shadows use simpler geometry by themselves: `mid` for near trees, and beyond 400 m 10 to 16 facets made from the plant's `shape`, and none once it is only a few pixels large. Look at the shadow of a new tree too.
 - Small plants cast no shadows: `low()` in data/plants.ts.
 - An animal has about 150 to 750 facets, a giant up to 5,000. [crowd.ts](../../../src/render/crowd.ts) draws each part of all animals with the same look in one go, so fewer moving parts and fewer looks mean fewer draws. Parts that lie outside the view or a shadow zone are skipped, all of one kind together. A look is a species, or one of its `coats`; sizes cost nothing.
 

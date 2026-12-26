@@ -8,7 +8,7 @@ import { mix, smooth, TAU } from '../sim/math';
 import { SOUTH, skyPath } from '../sim/sun';
 import { mulberry } from '../sim/random';
 import { GLOW, setHaze } from './haze';
-import { LIGHT, SKY_RADIUS } from './stage';
+import { LIGHT, SHADOW_LAYER, SKY_RADIUS } from './stage';
 
 const STARS = SKY_RADIUS * 0.97, DISCS = SKY_RADIUS * 0.95; // sun and moon in front of the stars
 const COLOURS = ['top', 'middle', 'horizon', 'light', 'above', 'below'] as const;
@@ -43,6 +43,7 @@ export class Sky {
     sun.castShadow = true;
     sun.shadow.bias = -0.0004;
     sun.shadow.normalBias = 0.2;
+    sun.shadow.camera.layers.enable(SHADOW_LAYER);
     scene.add(this.hemi, sun, this.group);
     this.group.add(this.dome());
 
