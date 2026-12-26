@@ -71,6 +71,14 @@ export class Sheet {
     for (let i = 0; i < 60; i++) { const k = i / 60, size = 0.5 + 4 * Math.sqrt(k); o.position.set(q.x + 34 * k * k + Math.cos(i * 2.4) * size * 0.4, q.y + 75 * k, q.z - 10 * k * k + Math.sin(i * 2.4) * size * 0.4); o.rotation.set(i, i * 2, 0); o.scale.setScalar(size * (1 - 0.5 * k)); o.updateMatrix(); m.setMatrixAt(i, o.matrix); }
     m.frustumCulled = false; this.scene.add(m); return this;
   }
+  /** Water at height 0, seen through from above and mirroring at a flat angle, as render/water.ts draws it. */
+  water(color = '#5fa6a8', sky = '#cfe6ee') {
+    const m = new THREE.MeshLambertMaterial({ color, transparent: true, flatShading: true }), g = new THREE.PlaneGeometry(400, 400, 160, 160).rotateX(-Math.PI / 2).toNonIndexed(), p = g.attributes.position;
+    for (let i = 0; i < p.count; i++) p.setY(i, 0.05 * Math.sin(p.getX(i) * 0.9 + p.getZ(i) * 0.5) + 0.04 * Math.sin(p.getZ(i) * 1.3 - p.getX(i) * 0.3));
+    m.onBeforeCompile = (h) => { h.uniforms.skyTone = { value: new THREE.Color(sky) }; h.fragmentShader = 'uniform vec3 skyTone;\n' + h.fragmentShader.replace('#include <color_fragment>', `float slant = 1. - abs(dot(normalize(vViewPosition), normalize((viewMatrix * vec4(0., 1., 0., 0.)).xyz)));
+diffuseColor.rgb = mix(diffuseColor.rgb, skyTone, .3 * slant); diffuseColor.a = mix(.35, .9, pow(slant, 2.2));`); };
+    const w = new THREE.Mesh(g, m); this.scene.add(w); return this;
+  }
   draw(): string {
     renderer.render(this.scene, this.camera);
     const c = document.createElement('canvas'), g = c.getContext('2d')!; c.width = W; c.height = H;

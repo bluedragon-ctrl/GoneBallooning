@@ -10,6 +10,7 @@ import { BalloonView } from './balloonView';
 import { BirdView } from './birdView';
 import { ButterflyView } from './butterflyView';
 import { CameraRig } from './cameraRig';
+import { FishView } from './fishView';
 import { FireView } from './fireView';
 import { SmokeView } from './smokeView';
 import { Chunks } from './chunks';
@@ -24,6 +25,7 @@ import { MistShadow } from './mistShadow';
 import { PeakView } from './peakView';
 import { Sky } from './sky';
 import { RiverView } from './riverView';
+import { ShoreView } from './shoreView';
 import { SnowDrift } from './snowDrift';
 import { Soarers } from './soarers';
 import type { Stage } from './stage';
@@ -48,6 +50,7 @@ export class WorldView {
   private readonly rivers: RiverView;
   private readonly balloon: BalloonView;
   private readonly animals: AnimalView;
+  private readonly fish: FishView;
   private readonly flocks: Flocks;
   private readonly soarers: Soarers;
   private readonly fires: FireView;
@@ -56,6 +59,7 @@ export class WorldView {
   private readonly landmarks: LandmarkView;
   private readonly butterflies: ButterflyView;
   private readonly birds: BirdView;
+  private readonly shores: ShoreView;
   private readonly woodBirds: WoodBirds;
   private readonly starlings: Starlings;
   private readonly wisps: Wisps;
@@ -85,6 +89,7 @@ export class WorldView {
     this.rivers = new RiverView(scene, sim);
     this.balloon = new BalloonView(scene, sim);
     this.animals = new AnimalView(scene, sim);
+    this.fish = new FishView(scene, sim);
     this.flocks = new Flocks(scene, sim);
     this.soarers = new Soarers(scene, sim);
     this.fires = new FireView(scene, sim);
@@ -93,6 +98,7 @@ export class WorldView {
     this.landmarks = new LandmarkView(scene, sim);
     this.butterflies = new ButterflyView(scene, sim);
     this.birds = new BirdView(scene, sim);
+    this.shores = new ShoreView(scene, sim);
     this.woodBirds = new WoodBirds(scene, sim);
     this.starlings = new Starlings(scene, sim);
     this.wisps = new Wisps(scene, sim);
@@ -166,6 +172,7 @@ export class WorldView {
     this.balloon.update(f);
     this.sway.update(f);
     this.animals.update(f);
+    this.fish.update(f);
     this.flocks.update(f);
     this.soarers.update(f);
     this.fires.update(f);
@@ -174,6 +181,7 @@ export class WorldView {
     this.landmarks.update(f);
     this.butterflies.update(f);
     this.birds.update(f);
+    this.shores.update(f);
     this.woodBirds.update(f);
     this.starlings.update(f);
     this.wisps.update(f);

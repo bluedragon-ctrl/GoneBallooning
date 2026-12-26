@@ -43,6 +43,7 @@ export class LandmarkView {
   /** Wheels and shining parts, made once for each kind. */
   private readonly extras = new Map<string, THREE.BufferGeometry>();
   private readonly shineMaterial = new THREE.MeshBasicMaterial({ vertexColors: true });
+  private readonly windowMaterial = new THREE.MeshBasicMaterial({ vertexColors: true });
   private readonly sails = new Map<number, THREE.BufferGeometry>();
   private readonly hue = new THREE.Color();
   private readonly w = { x: 0, y: 0, z: 0 };
@@ -58,6 +59,7 @@ export class LandmarkView {
     if (this.look.due(f)) this.refresh(f);
     const { sim, w } = this, night = 1 - f.daylight;
     this.shineMaterial.color.setScalar(mix(1, 0.82, f.daylight));
+    this.windowMaterial.color.setScalar(mix(1, 0.3, f.daylight));
     for (const { landmark: l, group, sails, cap, magic, wheel, light, strength = 1, chalk, ribbons, flags } of this.shown.values()) {
       const kind = landmarkKind(l.kind);
       group.position.set(l.x - f.origin.x, l.y, l.z - f.origin.z);
@@ -145,8 +147,8 @@ export class LandmarkView {
       group.add(out.wheel);
     }
     if (kind.glow) {
-      const { blocks, color, lights, strength } = kind.glow;
-      if (blocks.length) group.add(new THREE.Mesh(this.extra('glow ' + landmark.kind, () => blocksGeometry(blocks)), this.shineMaterial));
+      const { blocks, color, lights, strength, windows } = kind.glow;
+      if (blocks.length) group.add(new THREE.Mesh(this.extra('glow ' + landmark.kind, () => blocksGeometry(blocks)), windows ? this.windowMaterial : this.shineMaterial));
       if (lights.length) group.add(out.light = new THREE.Mesh(this.extra('light ' + landmark.kind, () => lightGeometry(lights)), airLight(color)));
       out.strength = strength;
     }

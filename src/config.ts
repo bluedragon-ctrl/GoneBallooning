@@ -73,6 +73,8 @@ export const CFG = {
     cell: { common: 1500, rare: 3000, legendary: 10000 },
     /** Looks per cell for a place that suits. */
     tries: 60,
+    /** So many times more for rare ones on lakes and rivers, which cover little of the land. */
+    waterTries: { rare: 5, legendary: 25 },
     /** Least distance to a rarer landmark, and that of bridges and boats to any other. */
     apart: 450,
     apartWater: 170,
