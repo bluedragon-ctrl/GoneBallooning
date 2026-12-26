@@ -21,11 +21,11 @@ const vectors = () => Array.from({ length: LAYERS }, () => new THREE.Vector2());
 
 /**
  * Beyond CFG.world.near plants stand still and small ones are not drawn at all. So that neither jumps, both fade before that,
- * between these distances from the balloon. Land changes chunk by chunk, so the corner of a chunk may have to be sooner.
+ * over the last FADE metres from the balloon. Land changes chunk by chunk, so the corner of a chunk may have to be sooner.
  */
-const FADE = [300, 400], LAST = CFG.world.near - CFG.world.slack;
+const FADE = 100, last = () => CFG.world.near - CFG.world.slack;
 /** Whether a small plant is too small to see, by its own distance and that of the middle of its chunk. */
-export const goneBeyond = (away: number, chunk: number) => (1 - smooth(FADE[0], FADE[1], away)) * (1 - smooth(LAST - 50, LAST, chunk)) < 0.1;
+export const goneBeyond = (away: number, chunk: number) => (1 - smooth(CFG.world.near - FADE, CFG.world.near, away)) * (1 - smooth(last() - 50, last(), chunk)) < 0.1;
 /** Shared by all plants. Wind at the ground, and how far the gusts of each height layer have travelled. */
 export const uniforms = {
   swayMap: { value: map },
@@ -34,6 +34,8 @@ export const uniforms = {
   swayGust: { value: vectors() },
   /** Drawn position of the balloon. */
   swayFrom: { value: new THREE.Vector2() },
+  /** CFG.world.near, which the debug panel can change. */
+  swayEnd: { get value() { return CFG.world.near; } },
   swayTime: { value: 0 },
   swayPlay: { value: 1 },
 };
@@ -41,7 +43,7 @@ export const uniforms = {
 export const HEAD = `
 uniform sampler2D swayMap;
 uniform vec2 swayOrigin, swayFrom, swayGust[${LAYERS}];
-uniform float swayTime, swayPlay, swayFlex;
+uniform float swayTime, swayPlay, swayFlex, swayEnd;
 float layerAt(float y) { return ${LAYER_AT}; }
 float gustAt(vec2 p) { // whole numbers of waves, so the pattern repeats without a seam
   p *= ${(TAU / REPEAT).toFixed(8)};
@@ -52,11 +54,11 @@ const BEND = `
 #ifdef USE_INSTANCING
 {
   vec3 foot = (modelMatrix * vec4(instanceMatrix[3].xyz, 1.)).xyz;
-  float near = 1. - smoothstep(${LAST - 50}., ${LAST}., distance(modelMatrix[3].xz + ${(CFG.world.chunk / 2).toFixed(1)}, swayFrom)), away = distance(foot.xz, swayFrom);
+  float near = 1. - smoothstep(swayEnd - ${CFG.world.slack + 50}., swayEnd - ${CFG.world.slack}., distance(modelMatrix[3].xz + ${(CFG.world.chunk / 2).toFixed(1)}, swayFrom)), away = distance(foot.xz, swayFrom);
 #ifdef SHRINKS
   away += 50. * fract(sin(dot(instanceMatrix[3].xz, vec2(12.9898, 78.233))) * 43758.5453) - 25.; // not all along one line
 #endif
-  near *= 1. - smoothstep(${FADE[0]}., ${FADE[1]}., away);
+  near *= 1. - smoothstep(swayEnd - ${FADE}., swayEnd, away);
   float size = length(instanceMatrix[0].xyz), level = min(layerAt(foot.y + 4.), ${(LAYERS - 1.001).toFixed(3)});
   int i = int(level);
   float k = smoothstep(.15, .85, fract(level)), h = max(0., position.y * size);

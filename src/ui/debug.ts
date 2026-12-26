@@ -21,6 +21,14 @@ const BESIDE = 'Beside a wind river', INSIDE = 'In a wind river', SUNNY = 'Sunny
 
 const MOUNTAINS = BIOMES.findIndex((b) => b.name === 'Mountains');
 
+/** Distances that can be tried out. They last until the page is loaded again; the numbers to keep are in config.ts. */
+const W = CFG.world, DISTANCES: { name: string; about: string; least: number; most: number; get: () => number; set: (v: number) => void }[] = [
+  { name: 'Trees high to mid', about: 'From the camera. No effect beyond the distance of near land.', least: 50, most: 800, get: () => W.plain.trees, set: (v) => { W.plain.trees = v; } },
+  { name: 'Simple tree shadows', about: 'From the camera, for trees with a mid model. No effect beyond the distance of near land.', least: 50, most: 800, get: () => W.plain.shadows, set: (v) => { W.plain.shadows = v; } },
+  { name: 'Near land', about: 'From the balloon. Fine ground, small plants, leaning trees, and the high model of trees without a mid one end here.', least: 200, most: 800, get: () => W.near, set: (v) => { W.near = v; } },
+  { name: 'Middle land', about: 'From the balloon. Middle ground and the mid model of trees end here.', least: 200, most: 1500, get: () => W.mid, set: (v) => { W.mid = v; } },
+];
+
 export interface DebugState {
   /** Simulation steps per normal step. */
   speed: number;
@@ -40,10 +48,27 @@ export function createDebug(sim: Simulation, view: WorldView, stage: Stage, stat
     <label>Hour<input id="d-hour" type="range" min="0" max="23.75" step="0.25"></label>
     <label class="check"><input id="d-layers" type="checkbox">Show wind layers</label>
     <label class="check"><input id="d-pointer" type="checkbox">Distance at the cursor</label>
+    <details><summary>Detail distances</summary>${DISTANCES.map(({ name, about, least, most }, i) => `<label title="${about}"><span>${name} <b></b></span><input data-distance="${i}" type="range" min="${least}" max="${most}" step="10"></label>`).join('')}<button id="d-distances" type="button">Reset distances</button></details>
     <div>F fast, T +2 hours, N weather</div><pre></pre>`;
   document.body.append(box);
   const get = <T extends HTMLElement>(id: string) => box.querySelector<T>('#' + id)!;
   const place = get<HTMLSelectElement>('d-place'), landmark = get<HTMLSelectElement>('d-landmark'), weather = get<HTMLSelectElement>('d-weather'), hour = get<HTMLInputElement>('d-hour'), layers = get<HTMLInputElement>('d-layers'), pointer = get<HTMLInputElement>('d-pointer'), info = box.querySelector('pre')!, pointed = new Pointer(sim, view, stage);
+
+  const distances = [...box.querySelectorAll<HTMLInputElement>('[data-distance]')], usual = DISTANCES.map((d) => d.get());
+  const showDistances = () => distances.forEach((input, i) => {
+    input.value = String(DISTANCES[i].get());
+    input.parentElement!.querySelector('b')!.textContent = `${input.value} m`;
+  });
+  distances.forEach((input, i) => {
+    input.addEventListener('input', () => { DISTANCES[i].set(Number(input.value)); showDistances(); });
+    input.addEventListener('pointerup', () => input.blur()); // or the keys of the panel would not work
+  });
+  get('d-distances').addEventListener('click', (e) => {
+    DISTANCES.forEach((d, i) => d.set(usual[i]));
+    showDistances();
+    (e.currentTarget as HTMLElement).blur();
+  });
+  showDistances();
 
   const setWeather = (id: string) => {
     sim.weatherOverride = (id || null) as WeatherId | null;

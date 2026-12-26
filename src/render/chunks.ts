@@ -27,15 +27,12 @@ interface Near {
   group: THREE.Group;
   geometry: THREE.BufferGeometry;
   many: THREE.InstancedMesh[];
-  /** Those of many that have a version for the middle distance, and whether it is shown. */
-  trees: { mesh: THREE.InstancedMesh; kind: PlantKind }[];
-  plain: boolean;
+  /** Those of many that have a version for the middle distance, with the mesh that casts their shadows, and whether each is drawn plainer now. */
+  trees: { mesh: THREE.InstancedMesh; caster?: THREE.InstancedMesh; kind: PlantKind; plain: boolean; plainShadow: boolean }[];
 }
 
 const S = CFG.world.chunk;
 const SWAY = Object.fromEntries(PLANT_KINDS.filter((kind) => PLANTS[kind].flex || !PLANTS[kind].shadow).map((kind) => [kind, swaying(PLANTS[kind].flex, !PLANTS[kind].shadow)])) as Partial<Record<PlantKind, SwayMaterial>>;
-/** Metres to the middle of a chunk from where its trees have fewer facets. */
-const PLAIN = 230;
 const lodAt = (d: number) => (d < CFG.world.near ? 0 : d < CFG.world.mid ? 1 : 2);
 
 /** The land that is drawn: built ahead of the balloon and forgotten behind it. */
@@ -118,12 +115,16 @@ export class Chunks {
     this.far.cull(camera, this.frustum);
   }
 
-  /** Trees some way off are drawn with fewer facets. */
+  /** Plants some way off are drawn with fewer facets. */
   private simplify(near: Near, d: number): void {
-    const plain = d > PLAIN + (near.plain ? -10 : 10);
-    if (plain === near.plain) return;
-    near.plain = plain;
-    for (const { mesh, kind } of near.trees) mesh.geometry = PLANT_GEOMETRY[kind][plain ? 'mid' : 'near'];
+    for (const t of near.trees) {
+      const g = PLANT_GEOMETRY[t.kind], past = (limit: number, now: boolean) => d > limit + (now ? -10 : 10); // so that nothing flickers at the limit
+      t.plain = past(t.caster ? CFG.world.plain.trees : CFG.world.plain.small, t.plain);
+      t.mesh.geometry = t.plain ? g.mid : g.near;
+      if (!t.caster) continue;
+      t.plainShadow = past(CFG.world.plain.shadows, t.plainShadow);
+      t.caster.geometry = t.plainShadow ? g.farShadow : g.nearShadow;
+    }
   }
 
   /** Lets every material pick its shader again, also those of plants that are not in sight now. */
@@ -136,7 +137,7 @@ export class Chunks {
     // mountain streams are too narrow for coarse ground: it would cover them
     const wild = this.land.falls.within((cx + 0.5) * S, (cz + 0.5) * S, S * 0.71).length > 0, ground = terrain(this.land, this.cells, cx, cz, wild ? Math.max(0, lod - 1) : lod), wet = ground.low < 0.3;
     if (lod) {
-      this.far.put({ cx, cz, terrain: ground, plants: big, wet });
+      this.far.put({ cx, cz, terrain: ground, plants: big, plain: lod > 1, wet });
       return { cx, cz, lod, big };
     }
     const group = new THREE.Group(), geometry = terrainGeometry(ground), mesh = new THREE.Mesh(geometry, material);
@@ -146,13 +147,13 @@ export class Chunks {
     for (const p of [...big, ...plantings(this.plants.list(cx, cz, 'small'))]) {
       const sway = SWAY[p.kind], { near, mid, nearShadow } = PLANT_GEOMETRY[p.kind], meshes = plantMeshes(p, near, nearShadow, sway?.look ?? plantMaterial, sway?.shadow);
       many.push(...meshes);
-      if (mid !== near) trees.push({ mesh: meshes[0], kind: p.kind });
+      if (mid !== near) trees.push({ mesh: meshes[0], caster: meshes[1], kind: p.kind, plain: false, plainShadow: false });
     }
     if (wet) many.push(this.water.mesh([[0, 0]]));
     group.add(mesh, ...many);
     putLand(group, cx * S - this.origin.x, cz * S - this.origin.z);
     this.scene.add(group);
-    return { cx, cz, lod, big, near: { group, geometry, many, trees, plain: false } };
+    return { cx, cz, lod, big, near: { group, geometry, many, trees } };
   }
 
   /** Frees only what belongs to this chunk; plant and water geometry is shared. */
