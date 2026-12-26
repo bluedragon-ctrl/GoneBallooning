@@ -285,7 +285,8 @@ export class Land {
     const banks = (1 - smooth(0.3 * C.greenBanks, C.greenBanks, away - S[At.half])) * smooth(0.45, 0.3, S[At.wet]);
     const cool = S[At.warm] - C.chill * S[At.foot], hollow = smooth(0, 0.4, S[At.hollow]), green = Math.max(banks, hollow);
     const warm = clamp(mix(cool, clamp(cool, 0.45 * hollow, 0.62), green), 0, 1), wet = clamp(mix(S[At.wet], clamp(S[At.wet], 0.44, mix(1, 0.44, hollow)), green), 0, 1);
-    const high = smooth(0.25, 0.6, mount);
+    // the foothills belong to the mountains, but not where snow covers the land anyway, nor in the green hollows
+    const high = Math.max(smooth(0.25, 0.6, mount), smooth(M.foothills.from[0], M.foothills.from[1], S[At.foot]) * smooth(0.2, 0.34, warm) * (1 - hollow) * (1 - lake));
     let sum = 0, hill = 0;
     for (let i = 0; i < BIOMES.length; i++) {
       const b = BIOMES[i].at;

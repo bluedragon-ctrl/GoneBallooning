@@ -275,3 +275,65 @@ export function muskOx(colors: Palette<'muskOx'>, { marked: calf }: Traits = {})
   ]));
   return s;
 }
+
+/* The Mountains. */
+
+const hoofedLeg = (c: string, low: string, hoof: string, thick = 1) => (back: boolean): Part[] => [
+  tube(back ? [[-0.03, 0.14, 0.23 * thick], [0.07, -0.26, 0.13 * thick], [-0.1, -0.52, 0.07 * thick]] : [[0, 0.1, 0.17 * thick], [0.02, -0.28, 0.1 * thick], [0, -0.52, 0.068 * thick]], c, 5),
+  tube([[back ? -0.1 : 0, -0.48, 0.07 * thick], [back ? -0.03 : 0, -0.9, 0.055 * thick]], low, 5),
+  part(new THREE.CylinderGeometry(0.06 * thick, 0.09 * thick, 0.13, 5), hoof, { at: [back ? -0.01 : 0.02, -0.95, 0] }),
+];
+
+/** Chamois, back at 1.35 m: light and long-legged, with a striped face and short horns that hook backwards. */
+export function chamois({ coat, belly, dark, face, horns }: Palette<'chamois'>, { marked: kid }: Traits = {}): Shape {
+  return {
+    body: [
+      tube([[-0.82, 1.18, 0.1], [-0.7, 1.2, 0.3], [-0.3, 1.18, 0.33], [0.2, 1.15, 0.33], [0.52, 1.22, 0.33], [0.76, 1.3, 0.18]], coat, 7, 0.8),
+      tube([[-0.5, 0.93, 0.08], [0, 0.89, 0.14], [0.45, 0.94, 0.12]], belly, 5),
+      tube([[-0.8, 1.31, 0.03], [-0.6, 1.47, 0.06], [-0.2, 1.485, 0.06], [0.25, 1.46, 0.06], [0.62, 1.53, 0.05]], dark, 5, 1.3),
+      ball(0.2, belly, [-0.75, 1.13, 0], [0.8, 1, 0.9]), part(new THREE.ConeGeometry(0.075, 0.28, 4), dark, { at: [-0.9, 1.14, 0], rot: [0, 0, 2.8] }),
+    ],
+    neckAt: [0.6, 1.3, 0],
+    neck: [
+      tube([[-0.12, -0.12, 0.27], [0.12, 0.24, 0.18], [0.27, 0.6, 0.13], [0.32, 0.72, 0.1]], coat, 6, 0.8), tube([[0.14, -0.02, 0.12], [0.26, 0.28, 0.08], [0.37, 0.56, 0.06]], belly, 5),
+      tube([[0.18, 0.72, 0.09], [0.33, 0.75, 0.155], [0.55, 0.68, 0.12], [0.78, 0.57, 0.075]], face, 6, 0.85), ball(0.055, dark, [0.8, 0.59, 0]),
+      tube([[0.2, 0.82, 0.05], [0.34, 0.885, 0.06], [0.52, 0.795, 0.04]], coat, 5),
+      ...both((z) => [
+        tube([[0.24, 0.79, 0.055, z * 0.1], [0.47, 0.74, 0.055, z * 0.105], [0.72, 0.6, 0.025, z * 0.055]], dark, 4), ball(0.032, EYE, [0.46, 0.79, z * 0.122]),
+        part(new THREE.ConeGeometry(0.07, 0.3, 4), coat, { at: [0.2, 0.87, z * 0.19], rot: [z * 0.95, 0, 0.35] }),
+        ...(kid ? [] : [tube([[0.35, 0.86, 0.042, z * 0.06], [0.38, 1.13, 0.034, z * 0.085], [0.32, 1.27, 0.028, z * 0.1], [0.2, 1.27, 0.02, z * 0.105], [0.15, 1.17, 0.006, z * 0.105]], horns, 5)]),
+      ]),
+    ],
+    legs: fourLegs(1.02, [0.48, 0.15], [-0.55, 0.15]), leg: hoofedLeg(coat, dark, '#1f1818', 0.95),
+  };
+}
+
+const CURVE = (n: number, r: number): [number, number][] => Array.from({ length: n }, (_, i) => { const a = (i / (n - 1)) * 2.75; return [r * (Math.cos(a) - 1), r * 1.08 * Math.sin(a)]; });
+
+/** Ibex, back at 1.5 m: heavy and short-legged. The horns of a buck sweep back over its shoulders in ridges; does and kids have short ones. */
+export function ibex(c: Palette<'ibex'>, { antlers: buck = false, marked: kid = false }: Traits = {}): Shape {
+  const r = buck ? 0.66 : 0.34, n = buck ? 11 : 6, curve = CURVE(n, r), thick = (i: number) => (buck ? 0.115 : 0.05) * (1 - (0.82 * i) / (n - 1));
+  const spread = (i: number, z: number) => z * (0.085 + (buck ? 0.34 : 0.1) * (i / (n - 1)) ** 1.4), at = (i: number, z: number): Ring => [0.3 + curve[i][0], 0.72 + curve[i][1], thick(i), spread(i, z)];
+  return {
+    body: [
+      tube([[-0.92, 1.18, 0.14], [-0.8, 1.2, 0.38], [-0.35, 1.17, 0.44], [0.2, 1.17, 0.46], [0.6, 1.25, 0.45], [0.88, 1.32, 0.24]], c.coat, 7, 0.8),
+      tube([[-0.6, 0.86, 0.1], [0, 0.8, 0.2], [0.5, 0.86, 0.17]], c.belly, 5),
+      tube([[-0.88, 1.36, 0.03], [-0.7, 1.55, 0.05], [-0.2, 1.585, 0.06], [0.3, 1.6, 0.06], [0.68, 1.68, 0.05]], c.dark, 5, 1.2),
+      ball(0.24, c.belly, [-0.86, 1.1, 0], [0.7, 1, 0.9]), part(new THREE.ConeGeometry(0.09, 0.3, 4), c.dark, { at: [-1.0, 1.24, 0], rot: [0, 0, 2.2] }),
+    ],
+    neckAt: [0.72, 1.36, 0],
+    neck: [
+      tube([[-0.16, -0.14, 0.38], [0.1, 0.18, 0.27], [0.24, 0.48, 0.19], [0.28, 0.62, 0.13]], c.coat, 6, 0.78),
+      tube([[0.12, 0.58, 0.12], [0.3, 0.63, 0.19], [0.54, 0.52, 0.145], [0.8, 0.36, 0.1]], c.coat, 6, 0.85), tube([[0.72, 0.4, 0.1], [0.86, 0.32, 0.085]], c.belly, 6, 0.9), ball(0.06, c.dark, [0.9, 0.36, 0], [0.7, 0.9, 1.1]),
+      ...(buck ? [tube([[0.6, 0.38, 0.075], [0.6, 0.18, 0.085], [0.52, -0.06, 0.012]], c.dark, 5, 0.8)] : []),
+      ...both((z) => [
+        ball(0.035, EYE, [0.44, 0.63, z * 0.145]), part(new THREE.ConeGeometry(0.075, 0.28, 4), c.coat, { at: [0.15, 0.62, z * 0.26], rot: [z * 1.45, 0, 0.3] }),
+        ...(kid ? [tube([[0.28, 0.76, 0.03, z * 0.07], [0.25, 0.92, 0.008, z * 0.09]], c.ridges, 4)] : [
+          tube(curve.map((_, i) => at(i, z)), c.horns, 6, 1),
+          ...(buck ? Array.from({ length: 8 }, (_, i) => { const a = at(i, z), b = at(i + 1, z), t = 0.35; const q = (k: number): Ring => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] * 1.22, a[3]! + (b[3]! - a[3]!) * k]; return tube([q(t), q(t + 0.32)], c.ridges, 6); }) : []),
+        ]),
+      ]),
+    ],
+    legs: fourLegs(1.0, [0.52, 0.2], [-0.62, 0.2]), leg: hoofedLeg(c.coat, c.dark, '#2a211d', 1.25),
+  };
+}

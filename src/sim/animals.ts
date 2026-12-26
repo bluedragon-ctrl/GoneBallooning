@@ -1,13 +1,15 @@
 import { CFG } from '../config';
 import { GIANTS, SPECIES, within, type GiantKind, type HerdKind, type Species } from '../data/animals';
-import { BIOMES, SITES } from '../data/biomes';
+import { BIOMES, MOUNTAINS, SITES } from '../data/biomes';
 import type { Balloon } from './flight';
 import { strongest, type Land } from './land';
 import { landmarkKind } from '../data/landmarks';
 import type { Landmarks } from './landmarks';
-import { cellsWithin, clamp, TAU, turn } from './math';
+import { cellsWithin, clamp, smooth, TAU, turn } from './math';
+import { patchAt } from './patches';
 import type { Plants } from './plants';
 import { fixedChance, type Rng, type Stream } from './random';
+import { snowLineIn } from './snow';
 
 export type AnimalState = 'graze' | 'look' | 'walk' | 'run';
 
@@ -41,8 +43,16 @@ export interface Animal {
   trail?: { x: number; y: number; z: number }[];
   /** How far the head has gone, metres. */
   gone?: number;
+  /** On its way through the air around the balloon: height above the sea, how far around it is, radians, and whether it is going home. */
+  tour?: { y: number; around: number; home: boolean };
 }
 
+/** Herds of the mountains go this far up into the snow, metres. */
+const SNOWY = 12;
+/** A giant's ledge: how high it lies at least, how far above the snow line at most, and how far and deep the land drops beside it. */
+const LEDGE = { least: 32, snowy: 20, away: 38, drop: 13 };
+/** What soars: seconds it watches the balloon before it takes off, and rests after it has come home; how close the balloon may come to a resting one; how far it follows; steepest climb. */
+const SOAR = { watch: 3, rest: 70, shy: 32, far: 420, climb: 5.5 };
 /** Metres between the places a long body remembers. */
 export const TRAIL = 0.5;
 /** A long body winds: its head swings this far to both sides, radians, once in this many metres. */
@@ -63,9 +73,9 @@ export interface Moment {
   dark: number;
 }
 
-/** Picks a herd by chance among those that are about at this hour. */
-export function pickHerd(kinds: readonly HerdKind[], hour: number, r: Rng): string[] {
-  const about = kinds.filter((k) => !k.hours || within(k.hours, hour));
+/** Picks a herd by chance among those that are about at this hour, and in this patch of their biome. */
+export function pickHerd(kinds: readonly HerdKind[], hour: number, r: Rng, patch?: number): string[] {
+  const about = kinds.filter((k) => (!k.hours || within(k.hours, hour)) && (!k.patches || patch === undefined || k.patches.includes(patch)));
   let q = r() * about.reduce((sum, k) => sum + k.share, 0);
   const kind = about.find((k) => (q -= k.share) <= 0) ?? about[about.length - 1];
   return kind.of.flatMap(([id, least, most]) => Array<string>(least + Math.floor(r() * (most - least + 1))).fill(id));
@@ -127,6 +137,8 @@ export class Wildlife {
     const herd: Herd = { all: [] };
     ids.forEach((id, i) => {
       const species = SPECIES[id], a = i * 2.4, d = 3 + i * (species.size < 0.7 || species.body === 'hare' || species.flies ? 1.1 : 1.6), ax = x + Math.cos(a) * d, az = z + Math.sin(a) * d;
+      // no burrow on a steep slope
+      if (species.digs && Math.hypot(this.land.ground(ax + 1.5, az) - this.land.ground(ax - 1.5, az), this.land.ground(ax, az + 1.5) - this.land.ground(ax, az - 1.5)) > 1.4) return;
       if (this.land.ground(ax, az) < Math.min(0.6, species.lowest) || this.landmarks.covers(ax, az, undefined, 3)) return;
       herd.all.push(newAnimal(id, ax, az, i, r));
     });
@@ -154,12 +166,12 @@ export class Wildlife {
       const luck = r();
       if (luck > herdChance) continue;
       const x = (i + 0.2 + r() * 0.6) * S, z = (j + 0.2 + r() * 0.6) * S, l = this.land.at(x, z);
-      if (l.h < 0.2 || l.h > 60) continue;
-      const biome = BIOMES[strongest(l.biome)];
+      const biome = BIOMES[strongest(l.biome)], above = l.h - snowLineIn(l.warm);
+      if (l.h < 0.2 || (biome.patches?.byHeight ? above > SNOWY : l.h > 60)) continue;
       if (luck > herdChance * (biome.herdShare ?? 1)) continue;
       let kinds = biome.herds;
       SITES.forEach((s, k) => { if (s.cover && l.site[k] > s.nameFrom) kinds = s.cover.herds; });
-      const herd = this.add(x, z, pickHerd(kinds, now.hour, r), r);
+      const herd = this.add(x, z, pickHerd(kinds, now.hour, r, biome.patches?.byHeight ? patchAt(this.land.noise, biome.patches, x, z, above) : undefined), r);
       if (herd.all.length) this.cells.set(key, herd);
     }
   }
@@ -212,16 +224,24 @@ export class Wildlife {
   giantIn(i: number, j: number, n: number): { x: number; z: number } | null {
     const { cell: S, share } = CFG.animals.giants, r = this.stream.rngAt(i, j, 10 + n), kind = GIANTS[n], { room: own = 1, lowest, long = 0 } = SPECIES[kind.id], room = kind.herd ? 10 * Math.sqrt(kind.spread ?? 1) : own;
     if (r() > (kind.share ?? share)) return null;
-    for (let t = 0; t < 16; t++) {
+    for (let t = 0; t < (kind.ledge ? 90 : 16); t++) {
       const x = (i + r()) * S, z = (j + r()) * S;
       if (this.land.nameAt(x, z) !== kind.home || this.landmarks.covers(x, z, undefined, room + 6 + long)) continue;
       // room for all of a long body, whichever way it lies
       if (long && Array.from({ length: 24 }, (_, k) => this.land.ground(x + Math.cos(k * 0.785) * long * (0.3 + 0.25 * (k % 3)), z + Math.sin(k * 0.785) * long * (0.3 + 0.25 * (k % 3)))).some((h) => h < lowest)) continue;
       const around = Array.from({ length: 6 }, (_, k) => this.land.ground(x + Math.cos((k / 6) * TAU) * (room + 1), z + Math.sin((k / 6) * TAU) * (room + 1)));
-      if (Math.min(...around) < lowest + 1 || Math.max(...around) > 45 || Math.max(...around) - Math.min(...around) > 2.5 || !this.free(x, z, room + 1)) continue;
+      if (Math.min(...around) < lowest + 1 || Math.max(...around) > (kind.ledge ? 200 : 45) || Math.max(...around) - Math.min(...around) > 2.5 || !this.free(x, z, room + 1)) continue;
+      if (kind.ledge && !this.onLedge(x, z)) continue;
       return { x, z };
     }
     return null;
+  }
+
+  /** High up but not deep in the snow, with land that drops away on some side. */
+  private onLedge(x: number, z: number): boolean {
+    const { h, warm, biome } = this.land.at(x, z);
+    if (biome[MOUNTAINS] < 0.6 || h < LEDGE.least || h > snowLineIn(warm) + LEDGE.snowy) return false;
+    return [0, 1, 2, 3, 4, 5, 6, 7].some((i) => this.land.ground(x + LEDGE.away * Math.cos((i / 8) * TAU), z + LEDGE.away * Math.sin((i / 8) * TAU)) < h - LEDGE.drop);
   }
 
   step(b: Balloon, dt: number): void {
@@ -231,7 +251,8 @@ export class Wildlife {
         for (const a of h.all) Object.assign(a, { state: 'run', turnTo: dir + (this.motion() - 0.5) * 0.3, left: left + this.motion() });
       }
       for (const a of h.all) {
-        if (h.giant && !h.giant.herd) this.stepGiant(a, h.giant, b, dt);
+        if (h.giant && a.species.soars) this.stepSoaring(a, h.giant, b, dt);
+        else if (h.giant && !h.giant.herd) this.stepGiant(a, h.giant, b, dt);
         else if (a.species.flies && this.stepFlight(a, b, dt)) continue;
         else if (a.species.digs && this.stepBurrow(a, b, dt)) continue;
         else this.stepAnimal(a, h, b, dt);
@@ -263,6 +284,64 @@ export class Wildlife {
     }
     this.keepOff(a.x, a.z, room, top, b, dt);
     if (a.trail && d < a.species.long! + 10) for (let i = 8; i < a.trail.length - 8; i += 4) this.keepOff(a.trail[i].x, a.trail[i].z, 1.6, 3, b, dt);
+  }
+
+  /**
+   * The griffin: rests, lifts its head as the balloon comes near, takes off, circles around it a time or two, and glides
+   * home. It steers clear of the balloon and never pushes it.
+   */
+  private stepSoaring(a: Animal, kind: GiantKind, b: Balloon, dt: number): void {
+    const { land, motion } = this, { soars, run } = a.species, { round, high } = soars!, dx = b.x - a.x, dz = b.z - a.z, d = Math.hypot(dx, dz), sits = land.surface(a.homeX, a.homeZ);
+    const home = Math.hypot(a.homeX - a.x, a.homeZ - a.z), parked = Math.hypot(b.vx, b.vz) < 0.5, taken = Math.hypot(b.x - a.homeX, b.z - a.homeZ) < 42 && b.y < sits + 34;
+    if (!a.tour) {
+      a.speed = 0;
+      a.left -= dt;
+      const near = d < kind.wakes;
+      if (a.state !== 'look' && near) Object.assign(a, { state: 'look', left: Math.max(a.left, SOAR.watch) });
+      else if (!near && d > kind.wakes * 1.3) a.state = 'graze';
+      if (a.state !== 'look' || !near || (a.left > 0 && (d > SOAR.shy || parked))) return;
+      Object.assign(a, { state: 'run', left: motion() < 0.5 ? -1 : 1, tour: { y: land.surface(a.x, a.z), around: (1 + motion()) * TAU, home: false } });
+    }
+    const t = a.tour!, side = a.left < 0 ? -1 : 1, was = Math.atan2(-dz, dx);
+    // it leaves its circle where the way home does not lead across the balloon
+    const across = Math.cos(Math.atan2(a.z - a.homeZ, a.homeX - a.x) - was) > 0.3 && t.around > -TAU;
+    if (!t.home && ((t.around < 0 && !across) || d > SOAR.far || home > SOAR.far)) t.home = true;
+    const landing = t.home && !taken && home < 45, ground = land.surface(a.x, a.z), ahead = land.surface(a.x + 30 * Math.cos(a.dir), a.z - 30 * Math.sin(a.dir));
+    // around the balloon it flies in the same moving air; -z is to the left
+    const carry = t.home && !taken ? 0 : smooth(3.5 * round, 1.5 * round, d);
+    let want: number, goal: number;
+    if (t.home && !taken) {
+      want = Math.atan2(a.z - a.homeZ, a.homeX - a.x);
+      goal = sits + 0.32 * home;
+    } else {
+      want = was + side * (Math.PI / 2 + clamp(((round - d) / round) * 1.5, -1.45, 1.3));
+      goal = b.y + high + 4 * Math.sin(t.around * 1.5);
+    }
+    if (!landing) goal = Math.max(goal, ground + 9, ahead + 9);
+    const speed = landing ? clamp(0.55 * home, 2.5, run) : run;
+    a.speed += (speed - a.speed) * Math.min(1, dt * (landing ? 2 : 1.1));
+    a.dir = turn(a.dir, want, Math.min(1, dt * (landing ? 3 : 1.5)));
+    if (landing) { // straight in, so that it cannot miss its ledge
+      const k = Math.min(1, (a.speed * dt) / Math.max(home, 0.01));
+      a.x += (a.homeX - a.x) * k;
+      a.z += (a.homeZ - a.z) * k;
+    } else {
+      a.x += (Math.cos(a.dir) * a.speed + carry * b.vx) * dt;
+      a.z += (-Math.sin(a.dir) * a.speed + carry * b.vz) * dt;
+      const nx = a.x - b.x, nz = a.z - b.z, n = Math.hypot(nx, nz), least = 0.6 * round;
+      if (n < least) { // give way
+        const push = Math.min(least - n, 12 * dt) / Math.max(n, 0.01);
+        a.x += nx * push;
+        a.z += nz * push;
+      }
+    }
+    if (!t.home) t.around -= Math.abs(turn(was, Math.atan2(a.z - b.z, b.x - a.x), 1) - was);
+    const rise = clamp((goal - t.y) * 1.2, landing ? -9 : -4, SOAR.climb);
+    t.y = Math.max(t.y + rise * dt, land.surface(a.x, a.z) + (landing ? 0 : Math.min(3, 0.3 * home)));
+    a.up = t.y - land.surface(a.x, a.z);
+    a.stride += dt * (rise > 0.4 ? 5.5 : 3.2);
+    if (!landing || home > 0.4 || a.up > 0.3) return;
+    Object.assign(a, { x: a.homeX, z: a.homeZ, up: 0, speed: 0, state: 'graze', left: SOAR.rest, tour: undefined });
   }
 
   /** Moves a long body on along its winding path. */

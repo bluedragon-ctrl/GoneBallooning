@@ -6,6 +6,7 @@ export type PlantKind =
   | 'heather' | 'oldHeather' | 'gorse' | 'windPine' | 'rowan' | 'granite' | 'graniteStack'
   | 'featherGrass' | 'wormwood' | 'saxaul' | 'elm' | 'slab'
   | 'iceBlock' | 'crack'
+  | 'larch' | 'dwarfPine' | 'alpenrose'
   | 'spruce' | 'scots' | 'bogpine' | 'boulder' | 'blueberry' | 'cotton'
   | 'oak' | 'birch' | 'pine' | 'snowpine' | 'leafy' | 'shrub' | 'dead' | 'reed' | 'tuft' | 'bloom' | 'rock';
 
@@ -47,6 +48,8 @@ export const PLANT_SHAPES: Partial<Record<PlantKind, PlantShape>> = {
   boulder: { top: 1.05, wide: 1.25, from: 0, trunk: 0 },
   granite: { top: 1.3, wide: 1.45, from: 0, trunk: 0 },
   graniteStack: { top: 3.4, wide: 1.8, from: 0, trunk: 0 },
+  larch: { top: 9.6, wide: 1.85, from: 1.6, trunk: 0.26, pointed: true },
+  dwarfPine: { top: 1.95, wide: 1.9, from: 0, trunk: 0 },
   gorse: { top: 2.2, wide: 1.75, from: 0, trunk: 0 },
   windPine: { top: 7.9, wide: 3.4, from: 2.9, trunk: 0.55, off: 2.7 },
   rowan: { top: 7.3, wide: 2.5, from: 3.2, trunk: 0.24 },
@@ -114,6 +117,8 @@ export interface Patches {
   size: number;
   /** One less than there are patches: noise above the first level gives the first patch, below the last the last one. */
   levels: readonly number[];
+  /** The patches are zones by height instead: the levels are metres above the snow line of the place, so in warm land every zone lies higher. */
+  byHeight?: boolean;
   grounds: readonly (readonly [string, string])[];
 }
 
@@ -128,6 +133,11 @@ const p = (kind: PlantKind, count: number, min: number, max: number, tints?: rea
 const LEAVES = ['#ffffff', '#f4ffdc', '#e2f2d6', '#fff8dc'];
 
 const HEATHER = ['#ffffff', '#fff2fa', '#f0e8ea'];
+
+/** Larches: most of them light green, and here and there a golden one. */
+const LARCH = ['#a3bb5c', '#93b058', '#aec063', '#9ab65e', '#edb23c'];
+/** Alpine flowers: gentians, edelweiss, arnica and pinks. */
+const ALPINE = ['#4f66d0', '#fbf8ee', '#f4b93a', '#ee8fb0'];
 
 export const BIOMES: readonly Biome[] = [
   {
@@ -192,17 +202,28 @@ export const BIOMES: readonly Biome[] = [
     herds: HERDS.snow,
   },
   {
-    name: 'Mountains', at: null, hill: 14, ground: ['#7f8a5e', '#8b8672'], north: 1,
-    big: [p('pine', 45, 0.6, 1.2), p('rock', 48, 0.7, 3), p('shrub', 16, 0.5, 1, ['#6b7f4c', '#7d8450']), p('dead', 4, 0.6, 1)],
-    small: [p('tuft', 45, 0.5, 1, ['#9aa060', '#aaa070']), p('bloom', 10, 0.6, 1, ['#ffffff', '#b9a5e0'])],
-    herds: HERDS.wood,
+    // green below and harsh on top, at the user's wish
+    name: 'Mountains', at: null, hill: 14, ground: ['#87a04a', '#769142'], north: 1,
+    // bare rock and moss, broken stone, high meadows, and the wooded foot
+    patches: { size: 90, byHeight: true, levels: [-18, -42, -80], grounds: [['#858779', '#76796a'], ['#a09a8f', '#8d877d'], ['#87994d', '#768a45'], ['#73913f', '#618039']] },
+    big: [
+      { ...p('larch', 150, 1, 1), grove: true, by: [null, null, null, { ...p('larch', 0, 0.75, 1.2, LARCH), grove: true }] }, { ...p('larch', 30, 1, 1), by: [null, null, p('larch', 0, 0.5, 0.9, LARCH), p('larch', 0, 0.7, 1.1, LARCH)] },
+      { ...p('pine', 55, 1, 1), by: [null, null, null, p('pine', 0, 0.8, 1.4)] }, { ...p('dwarfPine', 80, 1, 1), by: [null, p('dwarfPine', 0, 0.5, 0.9), { ...p('dwarfPine', 0, 0.7, 1.35), grove: true }, null] },
+      { ...p('rock', 52, 1, 1), by: [p('rock', 0, 0.7, 3), { ...p('rock', 0, 0.35, 1.5), company: 2 }, null, null] }, p('rock', 5, 0.5, 2.2), { ...p('boulder', 6, 1, 1), by: [null, null, p('boulder', 0, 0.5, 1.6), p('boulder', 0, 0.5, 1.9)] },
+    ],
+    small: [
+      { ...p('alpenrose', 45, 1, 1), by: [null, null, { ...p('alpenrose', 0, 0.7, 1.4, ['#ffffff', '#ffe9ee', '#f4ecd8']), company: 3 }, null] },
+      { ...p('tuft', 95, 1, 1), by: [null, p('tuft', 0, 0.5, 0.9, ['#a9a56a', '#b5ad78']), p('tuft', 0, 0.6, 1.1, ['#a0ad58', '#b2b266', '#8fa24c']), p('tuft', 0, 0.7, 1.3, ['#8fa84a', '#a3b256', '#7f9a45'])] },
+      { ...p('bloom', 45, 1, 1), by: [null, null, p('bloom', 0, 0.7, 1.2, ALPINE), p('bloom', 0, 0.7, 1.2, ALPINE)] }, { ...p('fern', 16, 1, 1), by: [null, null, null, p('fern', 0, 0.6, 1.1)] },
+    ],
+    herds: HERDS.mountain,
   },
 ];
 
 /** Mountains and the marsh are also placed by the land itself, see sim/land.ts. */
 export const MOUNTAINS = BIOMES.findIndex((b) => !b.at);
 
-/** Fields of flowers in the meadows, at most one per map cell. See sim/flowers.ts. */
+/** Fields of flowers in the meadows, and in the high ones of the Mountains, at most one per map cell. See sim/flowers.ts. */
 export const FLOWER_FIELDS = {
   cell: 520,
   /** Share of the cells in a meadow that hold one. */
@@ -215,6 +236,8 @@ export const FLOWER_FIELDS = {
   tint: 0.34,
   /** One of these for each field: poppies, cornflowers, daisies, buttercups. */
   colors: [['#e2574c', '#d94a3f', '#ea6a55'], ['#5f74d6', '#7d86d8', '#4f66c8'], ['#f6f1e4', '#fbf8ee', '#f4e6a8'], ['#f4c64a', '#f7d565', '#eab63c']],
+  /** The same for the high meadows of the Mountains: alpine roses, gentians, edelweiss, arnica. */
+  alpine: [['#e06a92', '#ee8fb0', '#d4557f'], ['#4f66d0', '#6b7ee0', '#3f55ba'], ['#f3f1e6', '#fbf8ee', '#e6e6d2'], ['#f0ab35', '#f7c04c', '#e39a2c']],
 } as const;
 
 /** Small biomes are dropped into the large ones, at most one per map cell of this size. */

@@ -7,6 +7,7 @@ import { WIDEST, type Landmark, type Landmarks } from './landmarks';
 import { mix, smooth, TAU } from './math';
 import { patchAt } from './patches';
 import type { Rng, Stream } from './random';
+import { snowLineIn } from './snow';
 import { Recent } from './recent';
 
 export interface Plant {
@@ -32,7 +33,7 @@ export interface Solid {
   size: number;
 }
 
-const TREE_LINE = 78;
+const TREE_LINE = 100;
 /** A rise is this much higher than the land on two opposite sides, this far away. */
 const RISE = 1.5, RISE_AWAY = 45;
 const CACHED_CHUNKS = 64;
@@ -48,14 +49,14 @@ export class Plants {
     const S = CFG.world.chunk, big = layer === 'big', tries = big ? TRIES_BIG : TRIES_SMALL;
     const r = this.stream.rngAt(cx, cz, big ? 0 : 1), out: Plant[] = [], lone: Plant[] = [], built = this.landmarks?.around((cx + 0.5) * S, (cz + 0.5) * S, S * 0.71 + WIDEST) ?? [];
     for (let t = 0; t < tries; t++) {
-      const lx = r() * S, lz = r() * S, x = cx * S + lx, z = cz * S + lz, l = this.land.at(x, z), y = l.h;
+      const lx = r() * S, lz = r() * S, x = cx * S + lx, z = cz * S + lz, l = this.land.at(x, z), y = l.h, above = y - snowLineIn(l.warm);
       const pickSite = r(), pickBiome = r(), pickPlant = r(), size = r(), turn = r() * TAU, tint = r(), clearing = r();
       const cover = coverAt(l.site, l.biome, pickSite, pickBiome);
       if (y < (cover.wet ? cover.set.lowest ?? -0.7 : 1.3)) continue;
       let q = pickPlant * tries;
       for (const listed of cover.set[layer]) {
         if ((q -= listed.count) > 0) continue;
-        const own = listed.by && cover.patches ? listed.by[patchAt(this.land.noise, cover.patches, x, z)] : listed;
+        const own = listed.by && cover.patches ? listed.by[patchAt(this.land.noise, cover.patches, x, z, above)] : listed;
         if (!own) break;
         const e = own.instead && this.land.noise(x / 150 + 31, z / 150 + 12) > 0.25 ? own.instead : own, { clearings } = cover.set, room = ROOM[e.kind];
         const tree = big && !isRock(e.kind);
@@ -76,7 +77,7 @@ export class Plants {
           const a = r() * TAU, d = 3.2 + r() * 3.6, k = r(), dx = Math.cos(a) * d, dz = Math.sin(a) * d;
           // to the other side where it would leave the chunk
           const qx = lx + (lx + dx < 0 || lx + dx >= S ? -dx : dx), qz = lz + (lz + dz < 0 || lz + dz >= S ? -dz : dz), h = this.land.ground(cx * S + qx, cz * S + qz);
-          if (h < 1.3 || h > TREE_LINE || (built.length && this.landmarks!.covers(cx * S + qx, cz * S + qz, built))) continue;
+          if (h < 1.3 || (tree && h > TREE_LINE) || (built.length && this.landmarks!.covers(cx * S + qx, cz * S + qz, built))) continue;
           out.push({ ...plant, lx: qx, lz: qz, y: h, size: mix(e.size[0], e.size[1], k), turn: a });
         }
         break;

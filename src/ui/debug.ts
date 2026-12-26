@@ -138,7 +138,7 @@ export function createDebug(sim: Simulation, view: WorldView, stage: Stage, stat
     if (best === Infinity) return;
     if (GIANTS[n].clear) setWeather('clear');
     sim.time = nextTimeAt(sim.time, (GIANTS[n].hours[0] + 3) % 24);
-    sim.teleport(spot.x, spot.z + 60, 22);
+    sim.teleport(spot.x, spot.z + 60, Math.max(22, sim.land.ground(spot.x, spot.z) + 14 - sim.land.surface(spot.x, spot.z + 60))); // level with a ledge
     view.rig.setView('balloon');
     view.rig.yaw = 0;
     view.settle();

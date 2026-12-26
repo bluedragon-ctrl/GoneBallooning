@@ -3,11 +3,12 @@ import type { BodyKind, Species } from '../../data/animals';
 import { COATS, type Palette } from '../../data/coats';
 import { merge, type Part } from '../geometry';
 import { crowdMaterial } from '../stage';
-import { bear, burrow, fox, groundSquirrel, hare, wolf } from './beasts';
+import { bear, burrow, fox, groundSquirrel, hare, marmot, wolf } from './beasts';
 import { blackGrouse, blackGrouseWing, bustard, bustardWing, capercaillie, capercaillieWing, crane, snowGrouse, stork } from './birds';
 import { centaur } from './centaurs';
 import { antlered, grovewalker, livingTree, moonHare, mossback, northernWolf } from './giants';
-import { boar, cattle, deer, horse, mammoth, moose, muskOx, pony, pooka, sheep, windHorse } from './hoofed';
+import { flyingGriffin, griffin, GRIFFIN_SHOULDER, griffinWing } from './griffin';
+import { boar, cattle, chamois, deer, horse, ibex, mammoth, moose, muskOx, pony, pooka, sheep, windHorse } from './hoofed';
 import { wingPair, type Shape } from './parts';
 import { earthSerpent, viper } from './snakes';
 
@@ -153,6 +154,22 @@ function squirrelModel(id: string, _: Species, c: Palette<'squirrel'>): AnimalMo
   return { ...m, shows, burrow: mesh(id + ' burrow', burrow) };
 }
 
+function marmotModel(id: string, _: Species, c: Palette<'marmot'>): AnimalModel {
+  const m = assemble(id, () => ({ body: marmot(c, 'feed') })), shows = mesh(id + ' looking', () => marmot(c, 'look'));
+  m.root.add(shows);
+  shows.visible = false;
+  return { ...m, shows, burrow: mesh(id + ' burrow', burrow) };
+}
+
+function griffinModel(id: string): AnimalModel {
+  const m = assemble(id, griffin), leap = new THREE.Group(), wings = wingPair(mesh(id + ' wing', griffinWing).geometry, GRIFFIN_SHOULDER);
+  leap.add(mesh(id + ' flying', flyingGriffin), ...wings);
+  leap.rotation.order = 'ZXY';
+  m.root.add(leap);
+  leap.visible = false;
+  return { ...m, leap, wings };
+}
+
 /** Gets a name for its shapes, the species, and all colours of its kind of model. */
 type Maker<K extends BodyKind> = (id: string, s: Species, c: Palette<K>) => AnimalModel;
 const MAKERS: { [K in BodyKind]: Maker<K> } = {
@@ -169,6 +186,10 @@ const MAKERS: { [K in BodyKind]: Maker<K> } = {
   grouse: grouseModel,
   blackGrouse: blackGrouseModel,
   squirrel: squirrelModel,
+  chamois: (id, s, c) => assemble(id, () => chamois(c, s)),
+  ibex: (id, s, c) => assemble(id, () => ibex(c, s)),
+  marmot: marmotModel,
+  griffin: griffinModel,
   pony: (id, _, c) => assemble(id, () => pony(c)),
   cattle: (id, s, c) => assemble(id, () => cattle(c, s)),
   muskOx: (id, s, c) => assemble(id, () => muskOx(c, s)),

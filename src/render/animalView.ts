@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { CFG } from '../config';
 import type { BodyKind } from '../data/animals';
 import type { Animal } from '../sim/animals';
 import { clamp, mix, smooth, turn } from '../sim/math';
@@ -38,6 +39,10 @@ const POSE: Record<BodyKind, { eat: number; bound: number; lean: boolean }> = {
   mossback: { eat: -0.55, bound: 0, lean: true },
   northernWolf: { eat: -0.5, bound: 0, lean: true },
   bustard: { eat: -0.3, bound: 0, lean: false },
+  chamois: { eat: -1.75, bound: 0.4, lean: true },
+  ibex: { eat: -1.15, bound: 0.28, lean: true },
+  marmot: { eat: 0, bound: 0.1, lean: true },
+  griffin: { eat: -0.42, bound: 0, lean: false },
   viper: { eat: 0, bound: 0, lean: true },
   windHorse: { eat: -1.38, bound: 0.3, lean: true },
   centaur: { eat: 0.04, bound: 0.28, lean: true }, // its neck is a whole upper body, which stays upright
@@ -138,6 +143,7 @@ export class AnimalView {
   private pose(a: Animal, m: Shown, f: Frame): void {
     if (a.species.body === 'tortoise') return this.poseTortoise(a, m, f);
     if (a.species.body === 'tree') return this.poseTree(a, m, f);
+    if (a.species.soars) return this.poseGriffin(a, m, f);
     if (a.species.flies) return this.poseGrouse(a, m, f);
     if (a.species.digs) return this.poseSquirrel(a, m, f);
     if (m.waves) return this.poseViper(a, m, f);
@@ -175,9 +181,29 @@ export class AnimalView {
     const on = this.stand(a, m, f, 0.4), sits = a.state === 'look' && a.speed < 0.3, hop = Math.min(1, a.speed / 3) * Math.abs(Math.sin(a.stride));
     m.shows!.visible = sits;
     m.body.visible = !sits;
-    m.root.position.y = on.y + mix(a.pup, a.up, f.alpha) + POSE.squirrel.bound * hop;
+    m.root.position.y = on.y + mix(a.pup, a.up, f.alpha) + POSE[a.species.body].bound * hop;
     m.body.rotation.z = clamp(on.slope, -0.5, 0.5) + 0.15 * Math.sin(a.stride) * Math.min(1, a.speed / 3);
     m.shows!.rotation.y = f.calm ? 0 : 0.5 * Math.round(Math.sin(f.t * 0.6 + a.homeX) * 1.4);
+  }
+
+  /** Lies with its head low, watches the balloon as it comes, or flies: it beats its wings to climb, glides otherwise, and leans into its turns. */
+  private poseGriffin(a: Animal, m: Shown, f: Frame): void {
+    const on = this.stand(a, m, f, 0), up = mix(a.pup, a.up, f.alpha), flies = up > 0.05, k = 1 - Math.exp(-f.gameDt * 1.8);
+    m.leap!.visible = flies;
+    m.body.visible = !flies;
+    m.root.position.y = on.y + (flies ? up + 1.4 * Math.min(1, up / 3) : 0);
+    if (flies) {
+      const turning = (turn(a.pdir, a.dir, 1) - a.pdir) / CFG.step, climb = clamp((a.up - a.pup) / CFG.step / 8, -0.35, 0.5);
+      m.pose += (clamp(-turning * 1.1, -0.65, 0.65) - m.pose) * k;
+      m.rest += ((a.state === 'run' && climb > 0.03 ? 1 : 0.12) - m.rest) * k;
+      m.leap!.rotation.set(m.pose, 0, climb * 0.7);
+      beat(m.wings!, 0.06 + 0.62 * m.rest * Math.sin(a.stride));
+      return;
+    }
+    const awake = a.state === 'look', b = this.sim.balloon;
+    m.neck.rotation.z += ((awake ? 0.03 * Math.sin(f.t) : POSE.griffin.eat + (f.calm ? 0 : 0.03 * Math.sin(f.t * 0.6))) - m.neck.rotation.z) * k;
+    const to = Math.atan2(a.z - b.z, b.x - a.x) - a.dir, side = awake ? clamp(Math.atan2(Math.sin(to), Math.cos(to)), -1, 1) : 0;
+    m.neck.rotation.y += (side - m.neck.rotation.y) * k;
   }
 
   /** Lies coiled in the sun, or crawls: waves run down its body as fast as it moves on, so that it seems to push itself along. */

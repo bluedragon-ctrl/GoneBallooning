@@ -41,8 +41,8 @@ export const GENERATOR = {
     huge: { region: 15000, level: [0.15, 0.6] },
     /** Gaps cut the ranges into pieces: length of the pieces. */
     pieces: 5600,
-    /** Foothills reach this many times as far as the range. They lift the land by height, give or take hills. */
-    foothills: { reach: 2.3, height: 14, hills: 16 },
+    /** Foothills reach this many times as far as the range. They lift the land by height, give or take hills. Where they are as strong as from, they are part of the Mountains. */
+    foothills: { reach: 2.3, height: 14, hills: 16, from: [0.55, 0.85] },
     /** Lift at the foot of the steep part, and the peaks on top of that. The wind rivers in config.ts must pass above the highest. */
     base: 30,
     peak: 150,

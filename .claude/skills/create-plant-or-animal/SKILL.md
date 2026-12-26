@@ -76,6 +76,7 @@ polarBear: { ...bear, name: 'Polar bear', colors: { coat: '#f1ead9', muzzle: '#d
 - `colors`: only the names that differ from the model's own in `COATS` (coats.ts). Look at all of them: a white fox also needs pale `legs` and `ears`. White fur wants a warm or grey tone, or it is lost on snow.
 - `size`: a kind that is larger or smaller, also its young.
 - `sizes`: how much animals of one species differ, `SIZES` (8 % either way) for all common ones. Not for giants, whose `room` and `top` fit one size, nor for vipers, whose crawl fits theirs. Something based on a common kind but one of a kind itself sets it to `undefined`.
+- `soars` and, in `GIANTS`, `ledge`: a giant that rests high up and flies around the balloon, like the griffin.
 - `coats`: several looks met in one herd, each with its share, like the dark arctic fox. Use species of their own instead where the herd should say how many there are of each, as with horses, or where the size or marks differ too.
 - Look and size come from where the animal is first met (`ownLook` in sim/animals.ts), never from the stream of the herds, which would change every herd.
 - A part whose colour cannot be changed yet: give it a name in `COATS` with its colour of today, and use it in the model. The giants, the pooka and the wind horse have no names; add them when one is needed.
