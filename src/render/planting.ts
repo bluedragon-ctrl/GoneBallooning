@@ -12,7 +12,7 @@ export interface Planting {
 /** Metres that wind can push a treetop beyond where the tree stands. */
 const LEAN = 4;
 /** Too low or too many for shadows of their own: the small plants. */
-const FLAT: ReadonlySet<PlantKind> = new Set<PlantKind>(['bloom', 'lily', 'heather', 'oldHeather', 'tuft', 'fern', 'blueberry', 'reed', 'foxglove', 'cotton', 'featherGrass', 'wormwood']);
+const FLAT: ReadonlySet<PlantKind> = new Set<PlantKind>(['bloom', 'lily', 'heather', 'oldHeather', 'tuft', 'fern', 'blueberry', 'reed', 'foxglove', 'cotton', 'featherGrass', 'wormwood', 'crack']);
 const dummy = new THREE.Object3D(), tint = new THREE.Color();
 
 export function plantings(list: readonly Plant[]): Planting[] {
@@ -25,7 +25,7 @@ export function plantings(list: readonly Plant[]): Planting[] {
   return Array.from(byKind, ([kind, all]) => {
     const matrices = new Float32Array(all.length * 16), tints = new Float32Array(all.length * 3);
     all.forEach((p, i) => {
-      dummy.position.set(p.lx, kind === 'lily' ? 0.04 : p.y - (isRock(kind) ? 0 : 0.15), p.lz);
+      dummy.position.set(p.lx, kind === 'lily' ? 0.04 : kind === 'crack' ? p.y + 0.05 : p.y - (isRock(kind) ? 0 : 0.15), p.lz);
       dummy.rotation.set(0, p.turn, 0);
       dummy.scale.setScalar(p.size);
       dummy.updateMatrix();

@@ -5,8 +5,8 @@ import { TAU } from '../sim/math';
 const COLORS = ['#3f9be6', '#62bdf2', '#3f9be6', '#fff6e0', '#4fabea'];
 /** Pieces along a ribbon, and half its width in metres. */
 const PIECES = 8, HALF = 0.2;
-/** In wind of this speed (m/s) a ribbon hangs halfway between down and straight out. */
-const LIFTS = 2.2;
+/** In wind of this speed (m/s) for each metre of the longest one, ribbons hang halfway between down and straight out: short ones are light. */
+const LIFTS = 0.44;
 const POINTS = PIECES * 6;
 
 const look = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
@@ -20,14 +20,16 @@ export class Ribbons {
   private wx = 0;
   private wz = 0;
   private fresh = true;
+  private readonly lifts: number;
 
   constructor(private readonly ties: readonly Ribbon[]) {
+    this.lifts = LIFTS * Math.max(...ties.map((r) => r.long));
     const g = new THREE.BufferGeometry(), n = ties.length * POINTS, colors = new Float32Array(n * 3), c = new THREE.Color();
-    for (let i = 0; i < n; i++) c.set(COLORS[Math.floor(i / POINTS) % COLORS.length]).toArray(colors, i * 3);
+    for (let i = 0; i < n; i++) c.set(ties[Math.floor(i / POINTS)].color ?? COLORS[Math.floor(i / POINTS) % COLORS.length]).toArray(colors, i * 3);
     this.at = new THREE.BufferAttribute(new Float32Array(n * 3), 3).setUsage(THREE.DynamicDrawUsage);
     g.setAttribute('position', this.at);
     g.setAttribute('color', new THREE.BufferAttribute(colors, 3));
-    const reach = Math.max(...ties.map((r) => r.long)) + 2, low = Math.min(...ties.map((r) => r.y)), high = Math.max(...ties.map((r) => r.y));
+    const reach = Math.max(...ties.map((r) => r.long + Math.hypot(r.x, r.z))) + 2, low = Math.min(...ties.map((r) => r.y)), high = Math.max(...ties.map((r) => r.y));
     g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, (low + high) / 2, 0), (high - low) / 2 + reach);
     this.mesh = new THREE.Mesh(g, look);
     this.mesh.castShadow = true;
@@ -39,7 +41,7 @@ export class Ribbons {
     this.fresh = false;
     this.wx += (wx - this.wx) * k;
     this.wz += (wz - this.wz) * k;
-    const speed = Math.hypot(this.wx, this.wz), out = speed / Math.hypot(speed, LIFTS), dx = speed > 0.01 ? this.wx / speed : 1, dz = speed > 0.01 ? this.wz / speed : 0;
+    const speed = Math.hypot(this.wx, this.wz), out = speed / Math.hypot(speed, this.lifts), dx = speed > 0.01 ? this.wx / speed : 1, dz = speed > 0.01 ? this.wz / speed : 0;
     const { at, row } = this, wave = calm ? 0 : out;
     let v = 0;
     const put = (i: number, up: number) => at.setXYZ(v++, row[i * 3] - dx * up * (1 - out), row[i * 3 + 1] + up * out, row[i * 3 + 2] - dz * up * (1 - out));

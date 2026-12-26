@@ -61,7 +61,7 @@ export class Sheet {
   private taken: [number, number][] = [];
   /** Shining parts, and at night the light around them, as render/landmarkView.ts draws them. */
   shine(g: THREE.BufferGeometry, lights: readonly { x: number; y: number; z: number; r: number }[], color: string, strength = 0.022) {
-    const parts = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true })); if (!this.night) (parts.material as THREE.MeshBasicMaterial).color.setScalar(0.82); this.scene.add(parts);
+    const parts = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true })); if (!this.night) (parts.material as THREE.MeshBasicMaterial).color.setScalar(0.82); parts.position.y = this.height(0, 0); this.scene.add(parts);
     if (this.night) for (const l of lights) { const m = new THREE.Mesh(glowShells(16), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: strength, depthWrite: false, blending: THREE.AdditiveBlending })); m.position.set(l.x, l.y, l.z); m.scale.set(l.r, l.r * 0.7, l.r); this.scene.add(m); }
     return this;
   }

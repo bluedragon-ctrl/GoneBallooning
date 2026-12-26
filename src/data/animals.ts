@@ -2,7 +2,7 @@ import type { Colors } from './coats';
 
 export type BodyKind = 'deer' | 'crane' | 'stork' | 'horse' | 'sheep' | 'hare' | 'boar' | 'fox' | 'bear' | 'tortoise' | 'tree' | 'antlered'
   | 'pony' | 'cattle' | 'blackGrouse' | 'squirrel' | 'pooka' | 'moose' | 'wolf' | 'grouse' | 'mossback' | 'northernWolf'
-  | 'bustard' | 'viper' | 'windHorse' | 'centaur' | 'serpent';
+  | 'bustard' | 'viper' | 'windHorse' | 'centaur' | 'serpent' | 'muskOx' | 'mammoth' | 'snowGrouse';
 
 export interface Species {
   name: string;
@@ -15,8 +15,9 @@ export interface Species {
   size: number;
   /** Smallest and largest, as shares of its size: each animal has its own. Without it all are the same. */
   sizes?: readonly [least: number, most: number] | undefined;
+  /** Also the long tusks of a mammoth bull. */
   antlers?: boolean;
-  /** Spots of a fawn, stripes of a piglet, white blaze and socks of a horse; a calf among moose and cattle, a hen among black grouse. */
+  /** Spots of a fawn, stripes of a piglet, white blaze and socks of a horse; a calf among moose, cattle, musk oxen and mammoths, a hen among black grouse. */
   marked?: boolean;
   /** The upper half of a centaur: what is in its hand, a beard, and short hair. */
   rider?: { holds?: 'bow' | 'spear'; beard?: boolean; short?: boolean };
@@ -40,7 +41,7 @@ export interface Species {
   bold?: boolean;
   /** Length of a body that follows its head along the same path, metres. */
   long?: number;
-  /** Giants only: metres around them that the balloon cannot enter, and their height. They never flee. */
+  /** Giants and mammoths only: metres around them that the balloon cannot enter, and their height. They never flee. */
   room?: number;
   top?: number;
 }
@@ -60,6 +61,9 @@ const cattle = { body: 'cattle', sizes: SIZES, lowest: 0.3, walk: 0.9, run: 6 } 
 const grouse = { body: 'blackGrouse', size: 1, sizes: SIZES, lowest: 0.7, walk: 0.7, run: 12, flies: { high: 13, shy: 40, below: 32 } } as const;
 const wolf = { body: 'wolf', sizes: SIZES, lowest: 0.5, walk: 1.7, run: 11 } as const;
 const centaur = { body: 'centaur', size: 1, sizes: SIZES, lowest: 0.7, walk: 1.5, run: 11, gallops: true, bold: true } as const;
+
+const muskOx = { body: 'muskOx', sizes: SIZES, lowest: 0.7, walk: 0.9, run: 7 } as const;
+const mammoth = { body: 'mammoth', sizes: SIZES, lowest: 0.7, walk: 1.1, run: 5, bold: true } as const;
 
 export const SPECIES: Readonly<Record<string, Species>> = {
   fawn: { ...deer, name: 'Fawn', colors: { coat: '#cf8a4e' }, size: 0.57, marked: true },
@@ -119,6 +123,14 @@ export const SPECIES: Readonly<Record<string, Species>> = {
   centaurGuard: { ...centaur, name: 'Centaur guard', colors: { coat: '#54463f', skin: '#b97f5c', cloth: '#7d6a4a' }, rider: { holds: 'spear', beard: true, short: true } },
   centaurYoung: { ...centaur, name: 'Young centaur', colors: { coat: '#a5683f', hair: '#6b4028', skin: '#d6a07a', cloth: '#a3503d' }, size: 0.62 },
   serpent: { name: 'Earth serpent', body: 'serpent', size: 1, lowest: 1.5, walk: 1.1, run: 1.1, long: 55, room: 3.5, top: 7 },
+  muskOx: { ...muskOx, name: 'Musk ox', size: 1 },
+  muskCalf: { ...muskOx, name: 'Musk ox calf', colors: { coat: '#64483a', dark: '#483429' }, size: 0.55, marked: true },
+  whiteWolf: { ...wolf, name: 'White wolf', colors: { coat: '#e4e3df', back: '#c3c6ca', belly: '#f7f5f0' }, size: 1 },
+  snowGrouse: { ...grouse, name: 'Snow grouse', body: 'snowGrouse' },
+  mammoth: { ...mammoth, name: 'Mammoths', size: 1, antlers: true, room: 2.4, top: 5.5 },
+  mammothCow: { ...mammoth, name: 'Mammoth cow', size: 0.82, room: 2, top: 4.6 },
+  mammothRed: { ...mammoth, name: 'Red mammoth cow', colors: { coat: '#82532f', light: '#a56f45' }, size: 0.84, room: 2, top: 4.6 },
+  mammothCalf: { ...mammoth, name: 'Mammoth calf', colors: { coat: '#935f3a', dark: '#6f4429', light: '#b07a4d' }, size: 0.42, marked: true, room: 1, top: 2.3 },
   moonHare: { name: 'Moon hare', body: 'hare', colors: { coat: '#6f7fa3' }, size: 5, glows: '#4fc3e8', lowest: 1.5, walk: 3.2, run: 3.2, room: 2, top: 4.5 },
 };
 
@@ -194,11 +206,16 @@ export const HERDS = {
   ],
   salt: [herd('Cranes', 50, [['crane', 3, 6]]), herd('Steppe horses', 25, [['dun', 2, 4], ['bay', 2, 3], ['grey', 0, 2], ['foal', 0, 2]]), herd('Antelopes', 25, [['antelope', 4, 8]])],
   snow: [
-    herd('Reindeer', 45, [['reindeer', 3, 5]]),
-    herd('White hares', 23, [['whiteHare', 2, 4]]),
-    herd('Arctic foxes', 22, [['arcticFox', 1, 3]]),
+    herd('Reindeer', 32, [['reindeer', 3, 7]]),
+    herd('White hares', 15, [['whiteHare', 2, 4]]),
+    herd('Arctic foxes', 15, [['arcticFox', 1, 3]]),
     herd('Polar bears', 10, [['polarBear', 1, 1], ['polarCub', 0, 2]]),
+    herd('Musk oxen', 16, [['muskOx', 3, 5], ['muskCalf', 0, 2]]),
+    herd('Snow grouse', 12, [['snowGrouse', 3, 6]], [5, 20.5]),
+    herd('White wolves', 18, [['whiteWolf', 2, 4]], [18.5, 6.5]),
   ],
+  ice: [herd('Reindeer', 40, [['reindeer', 3, 5]]), herd('Arctic foxes', 30, [['arcticFox', 1, 2]]), herd('Polar bears', 30, [['polarBear', 1, 1], ['polarCub', 0, 2]])],
+  hotSpring: [herd('Reindeer', 60, [['reindeer', 3, 6]]), herd('White hares', 40, [['whiteHare', 2, 5]])],
   marsh: [herd('Cranes', 1, [['crane', 2, 4]])],
 } satisfies Record<string, readonly HerdKind[]>;
 
@@ -215,6 +232,8 @@ export interface GiantKind {
   share?: number;
   /** Not a giant but a herd of these, which lives like other herds but shows from as far as a giant. */
   herd?: readonly string[];
+  /** How far apart that herd stands, compared with centaurs. */
+  spread?: number;
 }
 
 /** Very rare animals, seen from far away. At most one per map cell of CFG.animals.giants. */
@@ -227,4 +246,5 @@ export const GIANTS: readonly GiantKind[] = [
   { id: 'northernWolf', home: 'Pine forest', hours: [20.5, 4.5], clear: true, wakes: 130 },
   { id: 'serpent', home: 'Dry steppe', hours: [6, 20], clear: false, wakes: 170, share: 0.35 },
   { id: 'centaur', home: 'Dry steppe', hours: [5.5, 20], clear: false, wakes: 0, share: 0.35, herd: ['centaur', 'centaurArcher', 'centaurElder', 'centaurYoung', 'centaurGuard', 'centaurArcher'] },
+  { id: 'mammoth', home: 'Snowfield', hours: [6, 20], clear: false, wakes: 0, share: 0.35, herd: ['mammoth', 'mammothCalf', 'mammothRed', 'mammothCow'], spread: 3 },
 ];

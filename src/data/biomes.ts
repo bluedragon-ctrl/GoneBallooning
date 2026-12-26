@@ -5,6 +5,7 @@ export type PlantKind =
   | 'beech' | 'copper' | 'lime' | 'cherry' | 'elder' | 'fallen' | 'fern' | 'foxglove' | 'lily'
   | 'heather' | 'oldHeather' | 'gorse' | 'windPine' | 'rowan' | 'granite' | 'graniteStack'
   | 'featherGrass' | 'wormwood' | 'saxaul' | 'elm' | 'slab'
+  | 'iceBlock' | 'crack'
   | 'spruce' | 'scots' | 'bogpine' | 'boulder' | 'blueberry' | 'cotton'
   | 'oak' | 'birch' | 'pine' | 'snowpine' | 'leafy' | 'shrub' | 'dead' | 'reed' | 'tuft' | 'bloom' | 'rock';
 
@@ -42,6 +43,7 @@ export const PLANT_SHAPES: Partial<Record<PlantKind, PlantShape>> = {
   dead: { top: 4.6, wide: 1, from: 1.8, trunk: 0.2 },
   shrub: { top: 1.15, wide: 1, from: 0, trunk: 0 },
   rock: { top: 0.95, wide: 1.25, from: 0, trunk: 0 },
+  iceBlock: { top: 1.5, wide: 1.45, from: 0, trunk: 0 },
   boulder: { top: 1.05, wide: 1.25, from: 0, trunk: 0 },
   granite: { top: 1.3, wide: 1.45, from: 0, trunk: 0 },
   graniteStack: { top: 3.4, wide: 1.8, from: 0, trunk: 0 },
@@ -51,7 +53,7 @@ export const PLANT_SHAPES: Partial<Record<PlantKind, PlantShape>> = {
 };
 
 /** Solid all through: the balloon can stand on them, and no rule for trees applies. */
-export const isRock = (kind: PlantKind) => kind === 'rock' || kind === 'boulder' || kind === 'granite' || kind === 'graniteStack' || kind === 'slab';
+export const isRock = (kind: PlantKind) => kind === 'rock' || kind === 'boulder' || kind === 'granite' || kind === 'graniteStack' || kind === 'slab' || kind === 'iceBlock';
 
 /** No other tree stands this close to one of these. */
 export const ROOM: Partial<Record<PlantKind, number>> = { oak: 13, elder: 9 };
@@ -101,6 +103,8 @@ export interface Biome extends Cover {
   patches?: Patches;
   /** Low mist lies on the ground here instead of at water level, and is this many times as thick as over lakes. */
   mist?: number;
+  /** Part of the usual number of herds. Without it 1. */
+  herdShare?: number;
   /** How well northern lights show from here, 0 (left out) to 1. Below about 0.45 only the strong ones do. */
   north?: number;
 }
@@ -175,9 +179,16 @@ export const BIOMES: readonly Biome[] = [
     herds: HERDS.steppe,
   },
   {
-    name: 'Snowfield', at: [0.1, 0.5], hill: 12, ground: ['#eef1f2', '#dfe8ee'], north: 1,
-    big: [p('snowpine', 80, 0.7, 1.5), p('dead', 5, 0.7, 1.2), p('rock', 9, 0.5, 2)],
-    small: [p('tuft', 14, 0.5, 0.9, ['#c9bd98'])],
+    // bare and empty, at the user's wish: every single thing in it stands out
+    name: 'Snowfield', at: [0.1, 0.5], hill: 12, ground: ['#d3d9dd', '#c5d0d7'], north: 1, herdShare: 0.12,
+    // the few places with trees, fresh snow, snow packed by the wind, and stony ground blown free
+    patches: { size: 380, levels: [0.42, -0.02, -0.62], // not quite white, or the noon sun would leave no shades in it
+      grounds: [['#d3d9dd', '#c5d0d7'], ['#d3d9dd', '#c5d0d7'], ['#b3c7d4', '#a3bccc'], ['#a5a4a2', '#918f8c']] },
+    big: [
+      { ...p('snowpine', 34, 1, 1), grove: true, by: [{ ...p('snowpine', 0, 0.7, 1.4), grove: true }, null, null, null] }, p('dead', 0.12, 0.7, 1.2),
+      { ...p('rock', 14, 1, 1), by: [null, null, null, p('rock', 0, 0.4, 1.7)] }, p('rock', 0.35, 0.5, 1.8), p('iceBlock', 0.45, 0.5, 1.5),
+    ],
+    small: [{ ...p('tuft', 24, 1, 1), by: [null, null, null, p('tuft', 0, 0.5, 0.9, ['#c9bd98', '#b8ad8c'])] }],
     herds: HERDS.snow,
   },
   {
@@ -227,18 +238,27 @@ export interface Site {
   /** Ground colour, and plants and animals that replace those of the large biome. */
   ground?: string;
   cover?: Cover;
-  /** Its water is darker than that of lakes. */
+  /** Its water is darker than that of lakes, or bright turquoise. */
   dark?: boolean;
+  bright?: boolean;
+  /** Its floor is ice: clear, clouded, and with snow blown over it. */
+  ice?: readonly [clear: string, clouded: string, snowy: string];
+  /** Colours of the ground by its height, from the lowest up. Each holds up to this height, metres. */
+  rings?: readonly (readonly [upTo: number, color: string])[];
+  /** Steam that rises from its middle: its colour and how thick it is. */
+  steam?: { color: string; thick: number };
   /** Only in this large biome. */
   home?: string;
+  /** Not in this one. */
+  notIn?: string;
   /** Plants around its middle. */
   gardens?: readonly Garden[];
 }
 
 export const SITES: readonly Site[] = [
-  { name: 'Pond', share: [0.08, 0.29], inland: 1, upland: 0.15, radius: [70, 170], edge: 0.5, floor: -7, ripple: 0, nameFrom: 0.6 },
+  { name: 'Pond', notIn: 'Snowfield', share: [0.08, 0.29], inland: 1, upland: 0.15, radius: [70, 170], edge: 0.5, floor: -7, ripple: 0, nameFrom: 0.6 },
   {
-    name: 'Marsh', share: [0.02, 0.7], inland: 0.12, upland: 0.1, radius: [190, 430], edge: 0.65, floor: 0.25, ripple: 1.5, nameFrom: 0.5,
+    name: 'Marsh', notIn: 'Snowfield', share: [0.02, 0.7], inland: 0.12, upland: 0.1, radius: [190, 430], edge: 0.65, floor: 0.25, ripple: 1.5, nameFrom: 0.5,
     ground: '#6d7443',
     cover: {
       big: [p('dead', 16, 0.7, 1.4), p('shrub', 16, 0.6, 1.2, ['#6f7f45', '#7d8a48'])],
@@ -280,6 +300,17 @@ export const SITES: readonly Site[] = [
     name: 'Salt lake', home: 'Dry steppe', share: [0.34, 0.34], inland: 1, upland: 0.3, radius: [80, 150], edge: 0.35, floor: -0.55, ripple: 0, nameFrom: 0.5,
     ground: '#ece6d8',
     cover: { big: [], small: [], herds: HERDS.salt },
+  },
+  { // firm, level ice a little above the water: the balloon can land on it
+    name: 'Frozen lake', home: 'Snowfield', share: [0.5, 0.5], inland: 1, upland: 0.45, radius: [70, 150], edge: 0.55, floor: 0.8, ripple: 0, nameFrom: 0.6,
+    ice: ['#6a9fbd', '#86b3ca', '#c3d0d7'],
+    cover: { big: [], small: [], herds: HERDS.ice },
+    gardens: [{ kind: 'crack', per: 0.0016, from: 0, to: 150, size: [0.7, 1.7], tints: ['#ffffff', '#ffffff', '#7fb0cc'], height: [0.78, 0.86] }],
+  },
+  { // a warm pool with coloured rims and steam to be seen from afar
+    name: 'Hot spring', home: 'Snowfield', bright: true, share: [0.05, 0.05], inland: 1, upland: 0.6, radius: [44, 58], edge: 0.12, floor: -1.6, ripple: 0, nameFrom: 0.4,
+    rings: [[-0.7, '#4fc4bf'], [0.1, '#e9d27a'], [0.9, '#d9873f'], [1.9, '#b4603a'], [5, '#8f8074']], steam: { color: '#ffffff', thick: 1 },
+    cover: { big: [p('rock', 16, 0.4, 1.1)], small: [], lowest: 1.2, herds: HERDS.hotSpring },
   },
 ];
 

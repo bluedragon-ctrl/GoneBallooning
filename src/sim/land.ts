@@ -1,7 +1,7 @@
 import { BIOMES, MARSH, MOUNTAINS, SITE_CELL, SITES } from '../data/biomes';
 import { GENERATOR as G } from '../data/generator';
 import { Flowers } from './flowers';
-import { clamp, mix, smooth, TAU } from './math';
+import { cellsWithin, clamp, mix, smooth, TAU } from './math';
 import type { Noise } from './noise';
 import type { CellRandom } from './random';
 import { Recent } from './recent';
@@ -152,7 +152,7 @@ export class Land {
 
     S[At.basin] = noise(wx / lakes.size + 22.6, wz / lakes.size + 91.3) + lakes.wetHelps * wetter;
     S[At.swell] = noise(x / G.plains.swellLength + 6.4, z / G.plains.swellLength);
-    const low = smooth(0.35, 0.1, S[At.foot]) * smooth(0.42, 0.5, S[At.wet]);
+    const low = smooth(0.35, 0.1, S[At.foot]) * smooth(0.42, 0.5, S[At.wet]) * smooth(0.2, 0.28, S[At.warm]); // none in the snow
     S[At.greatMarsh] = low && low * between(greatMarsh.level, noise(wx / greatMarsh.size + 61.8, wz / greatMarsh.size + 35.2) + greatMarsh.wetHelps * wetter);
     return S;
   }
@@ -238,10 +238,15 @@ export class Land {
     this.cellJ = j;
     this.near = [];
     for (let a = i - 1; a <= i + 1; a++) for (let b = j - 1; b <= j + 1; b++) {
-      const key = a * 2 ** 26 + b, known = this.sites.get(key), s = known === undefined ? this.sites.set(key, this.siteIn(a, b)) : known;
+      const s = this.siteOf(a, b);
       if (s) this.near.push(s);
     }
     return this.near;
+  }
+
+  private siteOf(a: number, b: number): PlacedSite | null {
+    const key = a * 2 ** 26 + b, known = this.sites.get(key);
+    return known === undefined ? this.sites.set(key, this.siteIn(a, b)) : known;
   }
 
   /** Ponds and marshes lie where the land around them suits them. */
@@ -253,15 +258,21 @@ export class Land {
     const shore = Math.max(1 - smooth(G.beside * 0.7, G.beside, Math.min(away - S[At.half], this.beside + 150)), smooth(-0.07, -0.03, S[At.basin] - G.lakes.level[0]));
     let p = c.cell(a, b, 1);
     const water = S[At.basin] > G.lakes.level[0] - 0.02 || away < S[At.half] + 60;
-    const home = S[At.crest] > 0.1 ? MOUNTAINS : nearestBiome(S[At.warm] - G.climate.chill * S[At.foot], S[At.wet]);
+    const climate = nearestBiome(clamp(S[At.warm] - G.climate.chill * S[At.foot], 0, 1), clamp(S[At.wet], 0, 1)), home = S[At.crest] > 0.1 ? MOUNTAINS : climate;
     for (let type = 0; type < SITES.length; type++) {
       const s = SITES[type];
       if (s.home && (BIOMES[home].name !== s.home || water)) continue;
+      if (s.notIn === BIOMES[climate].name) continue;
       const share = (1 - S[At.greatMarsh]) * mix(s.share[0], s.share[1], wet) * mix(s.inland, 1, shore) * mix(1, s.upland, up);
       if (p < share) return { type, x, z, r: mix(s.radius[0], s.radius[1], c.cell(a, b, 4)) };
       p -= share;
     }
     return null;
+  }
+
+  /** All small biomes whose middle lies this close. */
+  sitesWithin(x: number, z: number, reach: number): PlacedSite[] {
+    return cellsWithin(x, z, reach, SITE_CELL).flatMap(([i, j]) => this.siteOf(i, j) ?? []).filter((s) => Math.hypot(s.x - x, s.z - z) < reach);
   }
 
   /** The result is one reused object: read what you need before calling again. */

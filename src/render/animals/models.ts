@@ -4,10 +4,10 @@ import { COATS, type Palette } from '../../data/coats';
 import { merge, type Part } from '../geometry';
 import { crowdMaterial } from '../stage';
 import { bear, burrow, fox, groundSquirrel, hare, wolf } from './beasts';
-import { blackGrouse, blackGrouseWing, bustard, bustardWing, capercaillie, capercaillieWing, crane, stork } from './birds';
+import { blackGrouse, blackGrouseWing, bustard, bustardWing, capercaillie, capercaillieWing, crane, snowGrouse, stork } from './birds';
 import { centaur } from './centaurs';
 import { antlered, grovewalker, livingTree, moonHare, mossback, northernWolf } from './giants';
-import { boar, cattle, deer, horse, moose, pony, pooka, sheep, windHorse } from './hoofed';
+import { boar, cattle, deer, horse, mammoth, moose, muskOx, pony, pooka, sheep, windHorse } from './hoofed';
 import { wingPair, type Shape } from './parts';
 import { earthSerpent, viper } from './snakes';
 
@@ -122,6 +122,14 @@ function blackGrouseModel(id: string, { marked: hen = false }: Species, c: Palet
   return { ...m, leap, wings };
 }
 
+function snowGrouseModel(id: string, _: Species, c: Palette<'snowGrouse'>): AnimalModel {
+  const m = assemble(id, () => ({ body: snowGrouse(c, 'walk') })), leap = new THREE.Group(), wings = wingPair(mesh(id + ' wing', () => blackGrouseWing(c)).geometry, [0, 0.08, 0.14]);
+  leap.add(mesh(id + ' flying', () => snowGrouse(c, 'fly')), ...wings);
+  m.root.add(leap);
+  leap.visible = false;
+  return { ...m, leap, wings };
+}
+
 function bustardModel(id: string, _: Species, c: Palette<'bustard'>): AnimalModel {
   const m = assemble(id, () => ({ body: bustard(c, 'walk') })), leap = new THREE.Group(), wings = wingPair(mesh(id + ' wing', () => bustardWing(c)).geometry, [0, 0.12, 0.2]);
   leap.add(mesh(id + ' flying', () => bustard(c, 'fly')), ...wings);
@@ -163,6 +171,9 @@ const MAKERS: { [K in BodyKind]: Maker<K> } = {
   squirrel: squirrelModel,
   pony: (id, _, c) => assemble(id, () => pony(c)),
   cattle: (id, s, c) => assemble(id, () => cattle(c, s)),
+  muskOx: (id, s, c) => assemble(id, () => muskOx(c, s)),
+  mammoth: (id, s, c) => assemble(id, () => mammoth(c, s)),
+  snowGrouse: snowGrouseModel,
   pooka: (id) => assemble(id, pooka),
   mossback: (id) => assemble(id, mossback),
   northernWolf: (id) => assemble(id, northernWolf),

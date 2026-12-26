@@ -58,7 +58,7 @@ The bold line under the wind rows names what shapes the wind at the balloon now.
 ## Wind layers
 
 - **Rule:** each layer blows purely at its height in `wind.heights`, measured from water level and not from the ground. The gaps grow with height: low down a few metres change the wind, high up it takes a longer climb and is easier to hold. Each is turned against the one below by about `wind.veer`, and higher ones are usually faster. Between two layers the wind blends. Direction and speed also shift slowly over land and time.
-- **Seen by:** the wind panel, streaks, clouds, flocks, smoke from landmarks, ribbons on stone cairns, leaning plants, rain and snow.
+- **Seen by:** the wind panel, streaks, clouds, flocks, smoke from landmarks, steam from hot springs, ribbons on stone cairns, scarves of snowmen, leaning plants, rain and snow.
 - **Use:** climb or sink until the wind blows your way.
 - **Code:** `src/sim/wind.ts`
 
@@ -79,7 +79,7 @@ The bold line under the wind rows names what shapes the wind at the balloon now.
 ## Calm near the ground
 
 - **Rule:** at the ground, and at the water, only `groundCalm.left` of the wind is left, rising and sinking air included. It grows back to full strength at `groundCalm.top` above the ground.
-- **Seen by:** the lowest row of the wind panel, and streaks and smoke close to the ground. Plants lean as the wind blows at the height of a treetop.
+- **Seen by:** the lowest row of the wind panel, and streaks and smoke close to the ground. In the Snowfield, snow drifts low over the ground as the wind blows there (`src/render/snowDrift.ts`); in a calm it lies still. Plants lean as the wind blows at the height of a treetop.
 - **Use:** come down early and let the last metres slow you before the basket touches. After take-off, expect the wind to pick up again.
 - **Code:** `Simulation.groundCalm()`
 

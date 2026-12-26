@@ -181,6 +181,15 @@ export const blackGrouseWing = ({ coat, wings, white }: Palette<'blackGrouse'>):
   wing(1, [[0, 0.24, -0.22, 0], [0.42, 0.3, -0.22, 0]], coat), wing(1, [[0.08, -0.02, -0.12, 0.02], [0.42, -0.02, -0.14, 0.02]], white), wing(1, [[0.42, 0.3, -0.22, 0], [0.76, 0.14, -0.2, 0], [0.92, -0.06, -0.15, 0]], wings),
 ];
 
+/** Snow grouse: the black grouse in white, with a red comb, dark feathers at the sides of the tail, and legs feathered down to the toes. */
+export function snowGrouse(c: Palette<'snowGrouse'>, pose: 'walk' | 'fly'): Part[] {
+  const fly = pose === 'fly', y = fly ? 0 : 0.56;
+  return [...blackGrouse(c, pose, true), ...both((s) => [
+    ball(0.05, c.comb, [0.57, y + 0.46, s * 0.085], [1.5, 0.8, 0.9]), tube([[-0.45, y, 0.05, s * 0.1], [-0.86, y - 0.05, 0.065, s * 0.13]], c.tail, 4),
+    ...(fly ? [] : [tube([[0, 0.42, 0.1, s * 0.11], [0, 0.03, 0.07, s * 0.11]], c.legs, 5)]),
+  ])];
+}
+
 /** Great bustard, a cock 1.9 m tall: heavy, with a grey neck and barred, rust-red back. */
 export function bustard({ coat, head, belly, breast, bars, wings, whiskers, bill, legs, feet }: Palette<'bustard'>, pose: 'walk' | 'fly'): Part[] {
   const fly = pose === 'fly', y = fly ? 0 : 0.98, h: Triple = fly ? [1.12, y + 0.34, 0] : [0.62, y + 0.86, 0];

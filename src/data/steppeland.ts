@@ -10,7 +10,7 @@ const TEAL = '#2fa3ad', TEALPALE = '#5cc0c0', BLUE = '#2b62a8', CREAM = '#efe2c0
 type Point = readonly [number, number];
 
 /** Moves pieces to a place and turns them there, as Block.turn does. */
-const put = (blocks: Block[], x: number, z: number, a = 0, y = 0): Block[] => {
+export const put = (blocks: Block[], x: number, z: number, a = 0, y = 0): Block[] => {
   const c = cos(a), s = sin(a), spin = ([u, v]: Point): Point => [u * c + v * s, -u * s + v * c];
   return blocks.map((b) => { const [u, v] = spin([b.x, b.z]); return { ...b, x: x + u, z: z + v, y: b.y + y, top: b.top + y, turn: (b.turn ?? 0) + a, ...(b.lean ? { lean: spin(b.lean) } : {}) }; });
 };

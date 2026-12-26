@@ -1,13 +1,13 @@
 import * as THREE from 'three';
 import { CFG } from '../config';
-import { SITE_CELL, SITES } from '../data/biomes';
+import { SITES } from '../data/biomes';
 import type { Land, PlacedSite } from '../sim/land';
-import { cellsWithin, TAU } from '../sim/math';
+import { TAU } from '../sim/math';
 import { Refresh, type Frame } from './frame';
 
 const S = CFG.world.chunk;
-/** At most this many dark pools are drawn dark, the nearest ones, up to this distance. */
-const POOLS = 12, POOLS_FAR = 1500, DARK = 'vec3(.5, .5, .5)';
+/** At most this many dark pools are drawn dark, and bright ones bright, the nearest ones, up to this distance. */
+const POOLS = 12, POOLS_FAR = 1500, DARK = 'vec3(.5, .5, .5)', BRIGHT = 'vec3(.62, 1.06, 1.03)';
 
 /**
  * Waves lift and lower the shoreline. From far away that makes flat shores, above all marshes, flicker. So with
@@ -18,15 +18,15 @@ vec3 still = vec3(transformed.x, transformed.y * (1. - smoothstep(80., 300., -mv
 gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(still, 1.);
 poolAt = (modelMatrix * instanceMatrix * vec4(transformed, 1.)).xz;`;
 const DARKEN = `#include <color_fragment>
-for (int i = 0; i < ${POOLS}; i++) diffuseColor.rgb *= mix(${DARK}, vec3(1.), pools[i].z > 0. ? smoothstep(.9, 1.1, distance(poolAt, pools[i].xy) / pools[i].z) : 1.);`;
+for (int i = 0; i < ${POOLS}; i++) diffuseColor.rgb *= mix(mix(${DARK}, ${BRIGHT}, pools[i].w), vec3(1.), pools[i].z > 0. ? smoothstep(.9, 1.1, distance(poolAt, pools[i].xy) / pools[i].z) : 1.);`;
 
 /** The surface of all lakes and rivers: one square that is repeated in every chunk with water. */
 export class Water {
   readonly material = new THREE.MeshPhongMaterial({ color: '#4fa3a8', specular: '#a8896a', shininess: 30, flatShading: true, transparent: true, opacity: 0.88 });
   private readonly geometry: THREE.BufferGeometry;
   private readonly place = new THREE.Matrix4();
-  /** Where dark pools lie, near the drawing origin, and their radius. */
-  private readonly pools = { value: Array.from({ length: POOLS }, () => new THREE.Vector3()) };
+  /** Where dark pools lie, near the drawing origin, their radius, and 1 for bright ones. */
+  private readonly pools = { value: Array.from({ length: POOLS }, () => new THREE.Vector4()) };
   private readonly look = new Refresh(3, 150);
   private near: PlacedSite[] = [];
 
@@ -34,7 +34,7 @@ export class Water {
     this.material.onBeforeCompile = (shader) => {
       shader.uniforms.pools = this.pools;
       shader.vertexShader = 'varying vec2 poolAt;\n' + shader.vertexShader.replace('#include <project_vertex>', STILL);
-      shader.fragmentShader = `varying vec2 poolAt;\nuniform vec3 pools[${POOLS}];\n` + shader.fragmentShader.replace('#include <color_fragment>', DARKEN);
+      shader.fragmentShader = `varying vec2 poolAt;\nuniform vec4 pools[${POOLS}];\n` + shader.fragmentShader.replace('#include <color_fragment>', DARKEN);
     };
     this.geometry = new THREE.PlaneGeometry(S, S, 12, 12).toNonIndexed();
     this.geometry.rotateX(-Math.PI / 2);
@@ -50,14 +50,13 @@ export class Water {
     return m;
   }
 
-  /** Pools in the woods are darker than lakes and rivers. */
+  /** Pools in the woods are darker than lakes and rivers, hot springs brighter. */
   shade(f: Frame, land: Land): void {
     const far = (p: PlacedSite) => Math.hypot(p.x - f.x, p.z - f.z);
     if (this.look.due(f)) {
-      const all = new Set(cellsWithin(f.x, f.z, POOLS_FAR, SITE_CELL).flatMap(([i, j]) => land.sitesAround((i + 0.5) * SITE_CELL, (j + 0.5) * SITE_CELL).filter((p) => SITES[p.type].dark)));
-      this.near = [...all].sort((a, b) => far(a) - far(b)).slice(0, POOLS);
+      this.near = land.sitesWithin(f.x, f.z, POOLS_FAR).filter((p) => SITES[p.type].dark || SITES[p.type].bright).sort((a, b) => far(a) - far(b)).slice(0, POOLS);
     }
-    this.pools.value.forEach((v, i) => { const p = this.near[i]; if (p) v.set(p.x - f.origin.x, p.z - f.origin.z, p.r); else v.set(0, 0, 0); });
+    this.pools.value.forEach((v, i) => { const p = this.near[i]; if (p) v.set(p.x - f.origin.x, p.z - f.origin.z, p.r, SITES[p.type].bright ? 1 : 0); else v.set(0, 0, 0, 0); });
   }
 
   ripple(f: Frame): void {

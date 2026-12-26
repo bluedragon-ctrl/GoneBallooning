@@ -12,7 +12,7 @@ const LAMP = '#ffcf73', IRON = '#3a3638';
 const LOGS = ['#8a6244', '#7d573c', '#936a4a'], CUT = '#dcb583', TURF = '#8b9a4c', STONE = '#8f8479', FRAME = '#5f4231';
 
 /** A lying log: six sides, with pale cut ends. (x, z) is its middle, y its lowest point. */
-function log(x: number, z: number, y: number, r: number, half: number, along: 'x' | 'z', color: string): Block[] {
+export function log(x: number, z: number, y: number, r: number, half: number, along: 'x' | 'z', color: string): Block[] {
   const at = (from: number, to: number, k: number, more: number, paint: string, extra: Extra) => {
     const wide = r * k, long = half + more;
     return box(x, z, y + r * from, y + r * to, along === 'x' ? long : wide, along === 'x' ? wide : long, paint, extra);
@@ -22,7 +22,7 @@ function log(x: number, z: number, y: number, r: number, half: number, along: 'x
 }
 
 /** Logs in a heap, each row one shorter than the one below. */
-const heap = (x: number, z: number, r: number, half: number, wide: number, rows: number, along: 'x' | 'z'): Block[] =>
+export const heap = (x: number, z: number, r: number, half: number, wide: number, rows: number, along: 'x' | 'z'): Block[] =>
   Array.from({ length: rows }, (_, j) => Array.from({ length: wide - j }, (_, i) => {
     const off = (i - (wide - j - 1) / 2) * r * 2, slip = sin(i * 5 + j * 3) * 0.35;
     return log(x + (along === 'x' ? slip : off), z + (along === 'x' ? off : slip), j * r * 1.72, r, half, along, LOGS[(i + j * 2) % 3]);
