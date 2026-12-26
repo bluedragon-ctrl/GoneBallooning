@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { CFG } from '../config';
+import { FIELD } from './glass';
 import { installHaze } from './haze';
 import { installSoftShadows } from './softShadows';
 
@@ -43,7 +44,7 @@ export function createStage(canvas: HTMLCanvasElement): Stage {
   const scene = new THREE.Scene(), fog = new THREE.Fog('#ffd9a6', 200, 1000);
   scene.fog = fog;
   scene.matrixAutoUpdate = false; // it never moves, and would have the place of everything in it worked out again every frame
-  const camera = new THREE.PerspectiveCamera(50, 1, 0.3, SKY_RADIUS * 1.1);
+  const camera = new THREE.PerspectiveCamera(FIELD, 1, 0.3, SKY_RADIUS * 1.1);
   const resize = () => {
     const w = innerWidth, h = innerHeight;
     if (!w || !h) return;

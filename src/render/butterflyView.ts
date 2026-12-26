@@ -6,7 +6,7 @@ import type { Landmark } from '../sim/landmarks';
 import { fade, nearest } from '../sim/math';
 import { fixedChance } from '../sim/random';
 import type { Simulation } from '../sim/simulation';
-import { Refresh, type Frame } from './frame';
+import { closerIn, Refresh, type Frame } from './frame';
 
 const { most: MOST, far: SEEN, spread: SPREAD } = BUTTERFLIES, COLORS = BUTTERFLIES.colors.map((c) => new THREE.Color(c));
 
@@ -38,8 +38,8 @@ export class ButterflyView {
 
   update(f: Frame): void {
     const { sim, mesh, root, side } = this, far = (l: Landmark) => Math.hypot(l.x - f.x, l.z - f.z);
-    if (this.look.due(f)) this.place = nearest(sim.landmarks.around(f.x, f.z, SEEN).filter((l) => landmarkKind(l.kind).butterflies), f, 1)[0] ?? null;
-    const l = this.place, size = l ? BUTTERFLIES.size * fade(far(l), SEEN, 0.75) * dayLife(f.daylight, sim.weather.wet) : 0;
+    if (this.look.due(f)) this.place = nearest(sim.landmarks.around(f.x, f.z, Math.min(f.reach, SEEN * closerIn(f))).filter((l) => landmarkKind(l.kind).butterflies), f, 1)[0] ?? null;
+    const l = this.place, size = l ? BUTTERFLIES.size * fade(far(l), SEEN * closerIn(f), 0.75) * dayLife(f.daylight, sim.weather.wet) : 0;
     mesh.visible = size > 0.01;
     if (!l || !mesh.visible) return;
     const n = Math.min(MOST, landmarkKind(l.kind).butterflies ?? 0), t = f.calm ? 0 : f.t;

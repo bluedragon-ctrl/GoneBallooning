@@ -80,7 +80,9 @@ export const CFG = {
     apartWater: 170,
   },
   animals: {
-    appear: 300, vanish: 420, herdChance: 0.5,
+    appear: 600, vanish: 720, herdChance: 0.5,
+    /** Drawn up to this far away, and in the looking glass as many times farther as it shows things closer. */
+    shows: 420,
     /** Met farther away than this, metres, they grow to their size over so many seconds. They shrink again over the last part of the way to where they vanish. */
     grow: { beyond: 120, seconds: 1.5, shrinks: 0.92 },
     /** The very rare ones: one map cell of this size, the share of cells of each kind that hold one, and how far away they show. */
@@ -110,6 +112,13 @@ export const CFG = {
     windSpeed: 12,
     /** Heard only, they do not move the balloon. Each stretch of this many seconds has a gust with this chance; how much louder and higher one sounds. */
     gusts: { every: 11, share: 0.7, loud: 1, high: 0.5 },
+  },
+  /** The looking glass, see render/glass.ts. */
+  glass: {
+    /** How many times closer it shows things. */
+    zoom: { least: 2, most: 8, start: 4 },
+    /** Takes hold of an animal this close to the middle of the picture, as a share of half the picture's height. */
+    takes: 0.25,
   },
   debugFastForward: 6,
 };

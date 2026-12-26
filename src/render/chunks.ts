@@ -5,7 +5,7 @@ import type { Land } from '../sim/land';
 import type { Plants } from '../sim/plants';
 import type { CellRandom } from '../sim/random';
 import { FarLand } from './farLand';
-import type { Origin } from './frame';
+import type { GlassSight, Origin } from './frame';
 import { plantings, plantMeshes, putLand, type Planting } from './planting';
 import { PLANT_GEOMETRY } from './plants/models';
 import { material, plantMaterial } from './stage';
@@ -35,6 +35,9 @@ const S = CFG.world.chunk;
 const SWAY = Object.fromEntries(PLANT_KINDS.filter((kind) => PLANTS[kind].flex || !PLANTS[kind].shadow).map((kind) => [kind, swaying(PLANTS[kind].flex, !PLANTS[kind].shadow)])) as Partial<Record<PlantKind, SwayMaterial>>;
 const lodAt = (d: number) => (d < CFG.world.near ? 0 : d < CFG.world.mid ? 1 : 2);
 
+/** So many chunks may stay at the finest detail while the looking glass is used, so that looking back and forth builds nothing twice. */
+const KEPT = 110;
+
 /** The land that is drawn: built ahead of the balloon and forgotten behind it. */
 export class Chunks {
   readonly water = new Water();
@@ -60,21 +63,37 @@ export class Chunks {
     return this.chunks.size;
   }
 
-  /** Builds the nearest missing land first, as far as view, until the time budget is used up. */
-  grow(x: number, z: number, budgetMs: number, view: number): void {
+  /**
+   * Builds the nearest missing land first, as far as view, until the time budget is used up. What the looking glass shows
+   * gets the detail it would have if the balloon were so many times closer, the place it is aimed at first.
+   */
+  grow(x: number, z: number, budgetMs: number, view: number, glass?: GlassSight): void {
     const t0 = performance.now(), R = Math.ceil(view / S), c0 = Math.floor(x / S), c1 = Math.floor(z / S);
     const far = (i: number, j: number) => Math.hypot((i + 0.5) * S - x, (j + 0.5) * S - z);
+    const aim = glass ? Math.hypot(glass.x - x, glass.z - z) || 1 : 1, ax = glass ? (glass.x - x) / aim : 0, az = glass ? (glass.z - z) / aim : 0;
+    const looks = (i: number, j: number, d: number) => {
+      if (!glass) return d;
+      const dx = (i + 0.5) * S - x, dz = (j + 0.5) * S - z, along = dx * ax + dz * az;
+      return along > 0 && Math.abs(dx * az - dz * ax) < along * glass.half + S * 0.71 ? d / glass.closer : d;
+    };
     for (const [key, ch] of this.chunks) if (far(ch.cx, ch.cz) > view + S) {
       this.drop(ch);
       this.chunks.delete(key);
     }
+    let fine = 0;
+    if (glass) for (const ch of this.chunks.values()) if (ch.near) fine++;
     const todo: { order: number; i: number; j: number; lod: number }[] = [];
     for (let i = c0 - R; i <= c0 + R; i++) for (let j = c1 - R; j <= c1 + R; j++) {
       const d = far(i, j);
       if (d > view) continue;
-      const have = this.chunks.get(i + ',' + j), lod = lodAt(d);
+      const have = this.chunks.get(i + ',' + j), near = looks(i, j, d), lod = lodAt(near);
       if (!have) todo.push({ order: d - 1e6, i, j, lod }); // holes before better detail
-      else if (have.lod !== lod && lodAt(d + (lod < have.lod ? 1 : -1) * CFG.world.slack) === lod) todo.push({ order: d, i, j, lod });
+      else if (have.lod !== lod) {
+        const plainer = lod > have.lod, past = lodAt(near + (plainer ? -1 : 1) * CFG.world.slack); // the detail once it is well past the limit
+        if (past === have.lod) continue;
+        if (glass && plainer && fine <= KEPT) continue;
+        todo.push({ order: glass ? (plainer ? 1e5 - near : Math.abs(d - aim)) : d, i, j, lod: past });
+      }
     }
     todo.sort((a, b) => a.order - b.order);
     this.ready = view;
@@ -102,17 +121,17 @@ export class Chunks {
   }
 
   /** Hides chunks outside the view. Close ones stay, because their shadows may reach into it. */
-  cull(camera: THREE.Camera): void {
+  cull(camera: THREE.Camera, closer: number): void {
     camera.updateMatrixWorld();
     this.frustum.setFromProjectionMatrix(this.matrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
     for (const { near } of this.chunks.values()) {
       if (!near) continue;
       const p = near.group.position;
       this.sphere.center.set(p.x + S / 2, 50, p.z + S / 2);
-      if (near.trees.length) this.simplify(near, Math.hypot(this.sphere.center.x - camera.position.x, this.sphere.center.z - camera.position.z));
+      if (near.trees.length) this.simplify(near, Math.hypot(this.sphere.center.x - camera.position.x, this.sphere.center.z - camera.position.z) / closer);
       near.group.visible = this.sphere.center.distanceTo(camera.position) < 330 || this.frustum.intersectsSphere(this.sphere);
     }
-    this.far.cull(camera, this.frustum);
+    this.far.cull(camera, this.frustum, closer);
   }
 
   /** Plants some way off are drawn with fewer facets. */

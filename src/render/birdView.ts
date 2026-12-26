@@ -11,7 +11,7 @@ import { skylark, skylarkWing, storkGliding, storkSitting, WING } from './animal
 import { beat, wingPair } from './animals/parts';
 import { aside, circle } from './aside';
 import { Crowd } from './crowd';
-import { Refresh, type Frame } from './frame';
+import { closerIn, Refresh, type Frame } from './frame';
 import { merge } from './geometry';
 import { crowdMaterial } from './stage';
 
@@ -52,12 +52,12 @@ export class BirdView {
 
   private search(f: Frame): void {
     const { land, landmarks } = this.sim, far = (p: { x: number; z: number }) => Math.hypot(p.x - f.x, p.z - f.z);
-    this.nests = nearest(landmarks.around(f.x, f.z, NEST_FAR).filter((l) => landmarkKind(l.kind).nest), f, STORKS.nests);
+    this.nests = nearest(landmarks.around(f.x, f.z, Math.min(f.reach, NEST_FAR * closerIn(f))).filter((l) => landmarkKind(l.kind).nest), f, STORKS.nests);
     this.fields = nearest(land.flowers.around(f.x, f.z).filter((q) => far(q) < LARK_FAR + q.r), f, SKYLARKS.fields);
   }
 
   private storks(l: Landmark, f: Frame, out: number): void {
-    const { sim, sitting, neck, gliding } = this, far = Math.hypot(l.x - f.x, l.z - f.z), size = STORKS.size * fade(far, NEST_FAR, 0.85), t = f.calm ? 0 : f.t + l.x;
+    const { sim, sitting, neck, gliding } = this, far = Math.hypot(l.x - f.x, l.z - f.z), size = STORKS.size * fade(far, NEST_FAR * closerIn(f), 0.85), t = f.calm ? 0 : f.t + l.x;
     if (size < 0.02) return;
     sitting.position.set(l.x - f.origin.x, l.y + landmarkKind(l.kind).nest!, l.z - f.origin.z);
     sitting.rotation.y = l.turn;

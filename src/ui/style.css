@@ -9,6 +9,8 @@ button{font:inherit;color:var(--ink);background:var(--cream);border:0;border-rad
 button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--red);outline-offset:2px}
 button:active{transform:translateY(2px);box-shadow:none}
 button.main{background:var(--red);color:#fff}
+#glass{position:fixed;inset:0;z-index:1;pointer-events:none;background:radial-gradient(circle,#0000 38vmin,#1a0f1a55 44.6vmin,#1a0f1a 45vmin,#8a5a2c 45.2vmin,#e0b060 45.9vmin,#b57a34 46.7vmin,#6b4334 47.1vmin,#1a0f1af2 47.4vmin)}
+#glass[hidden]{display:none}
 #info{left:14px;top:14px;width:176px}
 #alt{font-size:36px;line-height:1;font-weight:700;font-variant-numeric:tabular-nums}
 #info p{margin:4px 0 0;font-variant-numeric:tabular-nums}

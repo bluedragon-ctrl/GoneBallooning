@@ -118,6 +118,9 @@ function layOut(a: Animal, land: Land): Animal {
 
 const about = (k: GiantKind, now: Moment) => within(k.hours, now.hour) && (!k.clear || now.dark < 0.3);
 
+/** Animals farther away than CLOSE metres look out for obstacles only once in so many steps, because that is most of the work. They look 4 m ahead and walk a few centimetres a step. */
+const SELDOM = 8, CLOSE = 150;
+
 /** Herds appear near the balloon and vanish behind it. */
 export class Wildlife {
   readonly herds = new Set<Herd>();
@@ -130,6 +133,7 @@ export class Wildlife {
   private lodges: Lodge[] = [];
   /** The same for giants: null where none is about now, 'none' where none ever is. */
   private readonly giants = new Map<string, Herd | null | 'none'>();
+  private steps = 0;
 
   constructor(
     private readonly land: Land,
@@ -305,6 +309,7 @@ export class Wildlife {
   }
 
   step(b: Balloon, dt: number): void {
+    this.steps++;
     for (const l of this.lodges) this.keepOff(l.x, l.z, LODGES.room, LODGES.top, b, dt);
     for (const h of this.herds) {
       if (!h.pen && h.all[0].species.gallops && h.all[0].state !== 'run' && this.motion() < dt / 40) {
@@ -567,7 +572,7 @@ export class Wildlife {
     const ax = a.x + Math.cos(a.dir) * 4, az = a.z - Math.sin(a.dir) * 4;
     if (pen) {
       if (Math.hypot(ax - pen.x, az - pen.z) > pen.r + 1) a.turnTo = Math.atan2(a.z - pen.z, pen.x - a.x);
-    } else if (this.blocked(ax, az, a.species)) a.turnTo = a.dir + 1.3;
+    } else if ((this.steps % SELDOM === 0 || Math.hypot(dx, dz) < CLOSE) && this.blocked(ax, az, a.species)) a.turnTo = a.dir + 1.3;
     a.dir = turn(a.dir, a.turnTo, Math.min(1, dt * 2.6));
     const nx = a.x + Math.cos(a.dir) * a.speed * dt, nz = a.z - Math.sin(a.dir) * a.speed * dt;
     if (pen ? Math.hypot(nx - pen.x, nz - pen.z) < pen.r : a.species.swims ? !this.unfit(nx, nz, a.species) : land.footing(nx, nz) > a.species.lowest - 0.4) {

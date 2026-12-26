@@ -25,6 +25,8 @@ export class Sky {
   private readonly group = new THREE.Group();
   private readonly hemi = new THREE.HemisphereLight('#ffffff', '#7d7a63', 1);
   private readonly sun = new SunLight('#ffffff', 1);
+  /** Metres from the camera to where shadows end, without the looking glass. */
+  private reach: number = CFG.shadows.medium.reach;
   /** Towards the sun, or at night the moon. */
   readonly sunDir = new THREE.Vector3(0, 1, 0);
   private readonly lightDir = new THREE.Vector3(0, 1, 0);
@@ -64,7 +66,7 @@ export class Sky {
 
   setShadows(size: number, reach: number): void {
     const { shadow } = this.sun;
-    shadow.camera.far = reach;
+    this.reach = reach;
     if (shadow.mapSize.x === size) return;
     shadow.mapSize.set(size, size);
     shadow.map?.depthTexture?.dispose();
@@ -110,6 +112,11 @@ export class Sky {
     this.fog.color.copy(tone.horizon);
     this.fog.far = Math.min((CFG.world.view - 90) * weather.fog, seen - 90); // a shorter view does not thicken mist and rain
     this.fog.near = this.fog.far * mix(CFG.haze.near[0], CFG.haze.near[1], weather.fog);
+  }
+
+  /** Shadows reach so many times farther in the looking glass. They stay as sharp, because its picture is narrower. */
+  shadowsReach(closer: number): void {
+    this.sun.shadow.camera.far = this.reach * closer;
   }
 
   /** Colours the soft light from above by a share, until the next update. */
