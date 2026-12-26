@@ -49,7 +49,7 @@ test('the balloon is felt where it is drawn', () => {
 });
 
 test('houses are higher than any animal, and doors fit people', () => {
-  for (const [id, s] of Object.entries(SPECIES)) if (!s.room) expect(top(buildAnimal(id, s).root), id).toBeLessThan(SCALE.eaves);
+  for (const [id, s] of Object.entries(SPECIES)) if (!s.room) expect(top(buildAnimal(id, s).root) * (s.sizes?.[1] ?? 1), id).toBeLessThan(SCALE.eaves);
   expect(SPECIES.buck.size * 1.75).toBeCloseTo(SCALE.deer, 1);
   expect(top(buildAnimal('buck', { ...SPECIES.buck, antlers: false }).root)).toBeLessThan(SCALE.person * 1.5);
   expect(SCALE.door).toBeGreaterThan(SCALE.person * 1.1);

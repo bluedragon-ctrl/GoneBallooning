@@ -16,6 +16,7 @@ For buildings and wonders use the skill [create-landmark](../create-landmark/SKI
 | How plants are drawn by distance | [chunks.ts](../../../src/render/chunks.ts), [farLand.ts](../../../src/render/farLand.ts), [planting.ts](../../../src/render/planting.ts) |
 | Animal pieces and models | [parts.ts](../../../src/render/animals/parts.ts), [models.ts](../../../src/render/animals/models.ts) |
 | Species, herds, giants | [animals.ts](../../../src/data/animals.ts) |
+| Named colours of each animal model | [coats.ts](../../../src/data/coats.ts) |
 | How animals live, and how they are posed | [sim/animals.ts](../../../src/sim/animals.ts), [animalView.ts](../../../src/render/animalView.ts) |
 | Birds that are only drawn | [birdView.ts](../../../src/render/birdView.ts), [woodBirds.ts](../../../src/render/woodBirds.ts), [flocks.ts](../../../src/render/flocks.ts), [soarers.ts](../../../src/render/soarers.ts) |
 
@@ -52,7 +53,7 @@ Plants are most of the triangles drawn: 84 % in a meadow, 96 % in the Wild wood.
 - Small plants (`small` in a biome) show only up to 400 m and need just `near`, up to about 110 facets.
 - Rare plants keep to the limit too: an elder has 483.
 - Small plants cast no shadows: `FLAT` in planting.ts. Add new ones there.
-- An animal has about 150 to 750 facets, a giant up to 5,000. [crowd.ts](../../../src/render/crowd.ts) draws each part of all animals of a species in one go, so fewer moving parts means fewer draws.
+- An animal has about 150 to 750 facets, a giant up to 5,000. [crowd.ts](../../../src/render/crowd.ts) draws each part of all animals with the same look in one go, so fewer moving parts and fewer looks mean fewer draws. A look is a species, or one of its `coats`; sizes cost nothing.
 
 ## 3. Add a plant
 
@@ -64,9 +65,28 @@ Plants are most of the triangles drawn: 84 % in a meadow, 96 % in the Wild wood.
 
 ## 4. Add an animal
 
-1. Write a function that returns a `Shape`, in the file of its kind: [hoofed.ts](../../../src/render/animals/hoofed.ts), [beasts.ts](../../../src/render/animals/beasts.ts), [birds.ts](../../../src/render/animals/birds.ts) or [giants.ts](../../../src/render/animals/giants.ts). It faces +x and stands on y = 0. Helpers: `tube`, `ball`, `both`, `fourLegs`, `wingPair`.
-2. Add a `BodyKind`, its line in `MAKERS` (models.ts) and in `POSE` (animalView.ts). An animal that only differs in colour, size or marks needs no new body, just a species.
-3. Add it to `SPECIES`: size, `lowest` ground it walks on (below 0 it wades), how fast it walks and runs.
+### Another colour or size of an animal that exists
+
+No new model: only data in animals.ts. Start from the base of its kind and name what differs.
+
+```ts
+polarBear: { ...bear, name: 'Polar bear', colors: { coat: '#f1ead9', muzzle: '#dccfb8', feet: '#d3c7b2' }, size: 1.3 },
+```
+
+- `colors`: only the names that differ from the model's own in `COATS` (coats.ts). Look at all of them: a white fox also needs pale `legs` and `ears`. White fur wants a warm or grey tone, or it is lost on snow.
+- `size`: a kind that is larger or smaller, also its young.
+- `sizes`: how much animals of one species differ, `SIZES` (8 % either way) for all common ones. Not for giants, whose `room` and `top` fit one size, nor for vipers, whose crawl fits theirs. Something based on a common kind but one of a kind itself sets it to `undefined`.
+- `coats`: several looks met in one herd, each with its share, like the dark arctic fox. Use species of their own instead where the herd should say how many there are of each, as with horses, or where the size or marks differ too.
+- Look and size come from where the animal is first met (`ownLook` in sim/animals.ts), never from the stream of the herds, which would change every herd.
+- A part whose colour cannot be changed yet: give it a name in `COATS` with its colour of today, and use it in the model. The giants, the pooka and the wind horse have no names; add them when one is needed.
+
+Then let it live somewhere, steps 4 to 6 below.
+
+### A new model
+
+1. Write a function that returns a `Shape`, in the file of its kind: [hoofed.ts](../../../src/render/animals/hoofed.ts), [beasts.ts](../../../src/render/animals/beasts.ts), [birds.ts](../../../src/render/animals/birds.ts) or [giants.ts](../../../src/render/animals/giants.ts). It takes `Palette<'kind'>`, all named colours of its model, and faces +x and stands on y = 0. Helpers: `tube`, `ball`, `both`, `fourLegs`, `wingPair`.
+2. Add a `BodyKind`, its colours in `COATS` (coats.ts), its line in `MAKERS` (models.ts) and in `POSE` (animalView.ts).
+3. Add it to `SPECIES`: size, `sizes`, `lowest` ground it walks on (below 0 it wades), how fast it walks and runs.
 4. Let it live somewhere:
    - `HERDS`: `share` is its chance against the other herds of the same land. `hours` if it is met only at some time of day.
    - `flies` or `digs` in its species if it flees through the air or into a burrow.
@@ -80,7 +100,7 @@ Birds that fly are only drawn: they belong in `src/render/`, read the wind with 
 
 - Look at it in the game: `game.goTo('Wild wood')` or `game.goToAnimals('Foxes')` in the console, or the lists in the debug panel. See it near by, at 250 m and at 500 m, by day, at night if it shines, and against the light. Fly towards a tree once and watch its versions change places.
 - When making a model cheaper, build the old and the new version, put both at the same place and time and compare the pictures. Hide everything but land and plants first, because clouds and birds differ by themselves. Measure time per frame, not only facets.
-- Tests for this: [scale](../../../tests/scale.test.ts), [landing](../../../tests/landing.test.ts) (shape against model), [drawing](../../../tests/drawing.test.ts) (versions, bounds), [meadow](../../../tests/meadow.test.ts) and [wildwood](../../../tests/wildwood.test.ts) (groves, herds, giants; every species has a model that stands on the ground):
+- Tests for this: [scale](../../../tests/scale.test.ts), [landing](../../../tests/landing.test.ts) (shape against model), [drawing](../../../tests/drawing.test.ts) (versions, bounds), [meadow](../../../tests/meadow.test.ts) and [wildwood](../../../tests/wildwood.test.ts) (groves, herds, giants; every species has a model that stands on the ground, and only colours its model has):
 
   ```
   npx vitest run tests/scale.test.ts tests/landing.test.ts tests/drawing.test.ts tests/meadow.test.ts tests/wildwood.test.ts

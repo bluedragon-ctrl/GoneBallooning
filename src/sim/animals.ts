@@ -7,13 +7,16 @@ import { landmarkKind } from '../data/landmarks';
 import type { Landmarks } from './landmarks';
 import { cellsWithin, clamp, TAU, turn } from './math';
 import type { Plants } from './plants';
-import type { Rng, Stream } from './random';
+import { fixedChance, type Rng, type Stream } from './random';
 
 export type AnimalState = 'graze' | 'look' | 'walk' | 'run';
 
 export interface Animal {
   id: string;
   species: Species;
+  /** Which of the coats of its species it has, and its own size. */
+  look: number;
+  size: number;
   x: number;
   z: number;
   dir: number;
@@ -68,9 +71,16 @@ export function pickHerd(kinds: readonly HerdKind[], hour: number, r: Rng): stri
   return kind.of.flatMap(([id, least, most]) => Array<string>(least + Math.floor(r() * (most - least + 1))).fill(id));
 }
 
+/** What tells an animal from others of its species. It comes from where it is first met, so the draws that make up a herd stay the same. */
+function ownLook({ coats, size, sizes: [least, most] = [1, 1] }: Species, x: number, z: number): { look: number; size: number } {
+  const n = Math.round(x * 8) + Math.round(z * 8) * 0.618;
+  let q = fixedChance(n, 1) * (coats?.reduce((sum, [share]) => sum + share, 0) ?? 0);
+  return { look: Math.max(0, coats?.findIndex(([share]) => (q -= share) < 0) ?? 0), size: size * (least + (most - least) * fixedChance(n, 2)) };
+}
+
 function newAnimal(id: string, x: number, z: number, i: number, r: Rng): Animal {
   const dir = r() * TAU;
-  return { id, species: SPECIES[id], x, z, dir, px: x, pz: z, pdir: dir, turnTo: dir, state: i % 3 === 0 ? 'look' : 'graze', left: 2 + r() * 6, speed: 0, stride: r() * 6, homeX: x, homeZ: z, up: 0, pup: 0 };
+  return { id, species: SPECIES[id], ...ownLook(SPECIES[id], x, z), x, z, dir, px: x, pz: z, pdir: dir, turnTo: dir, state: i % 3 === 0 ? 'look' : 'graze', left: 2 + r() * 6, speed: 0, stride: r() * 6, homeX: x, homeZ: z, up: 0, pup: 0 };
 }
 
 /** Lays a long body out behind its head, as if it had come that way. */

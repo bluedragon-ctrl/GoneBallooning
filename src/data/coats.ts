@@ -1,0 +1,42 @@
+import type { BodyKind } from './animals';
+
+/*
+ * The named colours of each animal model, with the colours it has when its species in animals.ts says nothing else. A species
+ * changes them with `colors`, and `coats` gives one species several looks. A model gets all of its own names, so a new
+ * colour for a part starts with a name here. Eyes are dark on all animals unless they are named.
+ * One of a kind, and so without names: the giants, the pooka and the wind horse.
+ */
+export const COATS = {
+  deer: { coat: '#a9643a', belly: '#f7e2c3', antlers: '#f7e2c3', spots: '#fff1d6', nose: '#2d1b1b', hooves: '#5b3527' },
+  crane: { coat: '#e9eaee', tail: '#4b4a57', legs: '#4b4a57', bill: '#c9873e', crown: '#d8432f' },
+  /** Also colours the storks in the air and on nests, which are not animals of the simulation. */
+  stork: { coat: '#f4f1ea', wings: '#2f2d35', legs: '#e2492f', bill: '#e2492f' },
+  horse: { coat: '#8d5434', mane: '#2e211d', socks: '#f1ebe0', blaze: '#f4efe6', hooves: '#3a2a26' },
+  sheep: { fleece: '#f3ecdf', face: '#40383a', eyes: '#f1d98a' },
+  hare: { coat: '#a8825c', belly: '#efe3cf', tail: '#f7f1e6', ears: '#43312a', nose: '#6b3b33' },
+  boar: { coat: '#5a4438', bristles: '#33261f', stripes: '#f0d3a0', tail: '#3a2b26', ears: '#3f2f28', legs: '#46342b', snout: '#a77b70', tusks: '#f7efdc', hooves: '#241a17' },
+  /** ears are only their tips. */
+  fox: { coat: '#d06f34', belly: '#f6ead6', legs: '#33241f', ears: '#33241f', nose: '#33241f' },
+  bear: { coat: '#6b4a35', muzzle: '#b08a66', nose: '#241a17', feet: '#3f2c22' },
+  /** dark: the hanging nose and the beard. */
+  moose: { coat: '#5e4436', dark: '#3d2e29', legs: '#a99480', antlers: '#e3cfa8', hooves: '#2c211d' },
+  wolf: { coat: '#8b8580', back: '#4f4c50', belly: '#d9d0c2', nose: '#1f1a1c', eyes: '#f0b63e' },
+  grouse: { coat: '#434b58', head: '#2a2d36', breast: '#2f7565', wings: '#6d5140', spots: '#f4efe4', comb: '#e2432f', bill: '#efe2bd', legs: '#8d8078', feet: '#5b4c43' },
+  blackGrouse: { coat: '#262a3a', breast: '#3c4c7a', wings: '#4b3e42', white: '#f6f3ec', comb: '#e8402f', bill: '#2a2526', legs: '#a89c90', feet: '#5b4c43' },
+  squirrel: { coat: '#bd9559', belly: '#f0dcae', back: '#8a6840', nose: '#3a2620' },
+  /** light: strands in the mane and tail, and the hair above the hooves. */
+  pony: { coat: '#7b4a34', mane: '#d9bd8c', light: '#efdcb4', nose: '#4a3a34', hooves: '#33272a' },
+  /** dark and light: the hanging hair. */
+  cattle: { coat: '#b0602f', dark: '#8d4825', light: '#ca7d42', nose: '#d3a390', horns: '#eee0c2', tips: '#54453f', hooves: '#3a2c2a' },
+  bustard: { coat: '#b9723f', head: '#b9bcc0', belly: '#f4efe4', breast: '#c98a54', bars: '#5a3b2b', wings: '#a7653a', tips: '#4b3a34', whiskers: '#f8f5ec', bill: '#7d7a72', legs: '#8d8a80', feet: '#6f6c64' },
+  viper: { coat: '#c3a673', bands: '#5e4632', belly: '#ead9b0', eyes: '#f0a63a', tongue: '#a03a3a' },
+  centaur: { coat: '#8d5434', hair: '#2e211d', skin: '#c98e68', cloth: '#5d7f86' },
+  antlered: { coat: '#a08c68' },
+  tortoise: {}, tree: {}, pooka: {}, mossback: {}, northernWolf: {}, windHorse: {}, serpent: {},
+} as const satisfies Record<BodyKind, Readonly<Record<string, string>>>;
+
+type Names<K> = K extends BodyKind ? keyof (typeof COATS)[K] : never;
+/** All colours of one kind of model. */
+export type Palette<K extends BodyKind> = Readonly<Record<Names<K>, string>>;
+/** The colours of a species that differ from those of its model. A test checks that its model has them. */
+export type Colors = Readonly<Partial<Record<Names<BodyKind>, string>>>;
