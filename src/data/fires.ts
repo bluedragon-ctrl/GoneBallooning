@@ -46,5 +46,5 @@ export const FIRE = {
   count: 80,
 };
 
-/** Smoke of landmarks and steam of hot springs: how fast it rises (m/s), how far above where it begins, how thick, and how many at most. */
+/** Smoke of landmarks and steam of hot springs: how fast it rises (m/s), how far above where it begins, how thick, and how many at most, the nearest first. */
 export const SMOKE = { rise: 4, top: 190, thick: 0.6, count: 24 };

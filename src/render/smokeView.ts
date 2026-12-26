@@ -4,7 +4,7 @@ import { SMOKE } from '../data/fires';
 import { landmarkKind } from '../data/landmarks';
 import { LIT_THROUGH } from '../data/light';
 import { toWorld } from '../sim/landmarks';
-import { mix, smooth } from '../sim/math';
+import { mix, nearest, smooth } from '../sim/math';
 import type { Simulation } from '../sim/simulation';
 import { Refresh, type Frame } from './frame';
 import { Puffs } from './puffs';
@@ -75,7 +75,7 @@ export class SmokeView {
         const { steam } = SITES[p.type];
         if (steam) this.sources.push({ x: p.x, y: 0.5, z: p.z, color: new THREE.Color(steam.color), thick: steam.thick });
       }
-      this.sources.length = Math.min(MAX, this.sources.length);
+      this.sources = nearest(this.sources, f, MAX);
       const now = new Set(this.sources.map(nameOf));
       for (const name of this.plumes.keys()) if (!now.has(name)) this.plumes.delete(name);
     }
