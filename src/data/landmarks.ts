@@ -1,6 +1,6 @@
 import type { FireKind } from './fires';
 import { TAU } from '../sim/math';
-import type { PlantKind } from './biomes';
+import type { PlantKind } from './plants';
 import { box, cos, DEEP, limb, ring, round, sin, thin, type Block, type Crown, type Log } from './blocks';
 import { longhouse, PADDOCK, peatCutter, runeStone, shipGraves, tor } from './heathland';
 import { fallenTrees, hagHut } from './marshland';

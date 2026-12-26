@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { CFG } from '../src/config';
-import { PLANT_SHAPES, type PlantKind } from '../src/data/biomes';
-import { PLANT_GEOMETRY } from '../src/render/plantModels';
+import { PLANT_KINDS, PLANTS, type PlantKind } from '../src/data/plants';
+import { PLANT_GEOMETRY } from '../src/render/plants/models';
 import { neutralHeat, newBalloon, stepFlight, type Balloon, type Ground } from '../src/sim/flight';
 import { Obstacles } from '../src/sim/obstacles';
 import type { Solid } from '../src/sim/plants';
@@ -86,7 +86,7 @@ describe('trees and rocks', () => {
   test('trunks and rocks are never entered, and hits are felt', () => {
     for (const kind of ['pine', 'rock'] as const) {
       const size = 2, wood = among({ kind, size }), b = flying({ x: 42, z: 50.1, vx: 8, heat: neutralHeat(0) - 0.002, lever: 0.5 });
-      const solid = (kind === 'rock' ? PLANT_SHAPES.rock!.wide : PLANT_SHAPES.pine!.trunk) * size + 0.84;
+      const solid = (kind === 'rock' ? PLANTS.rock.shape!.wide : PLANTS.pine.shape!.trunk) * size + 0.84;
       let jolt = 0;
       go(b, 8, idle, wind(5), wood, () => {
         b.heat = neutralHeat(0) - 0.002; // light, but it stays down
@@ -99,12 +99,14 @@ describe('trees and rocks', () => {
   test('the basket can stand on a big rock', () => {
     const b = flying({ x: 50, y: 8, z: 50, heat: 0.45 });
     go(b, 15, vent, wind(0), among({ kind: 'rock', size: 2 }));
-    expect(b.y).toBeCloseTo(PLANT_SHAPES.rock!.top * 2, 6);
+    expect(b.y).toBeCloseTo(PLANTS.rock.shape!.top * 2, 6);
     expect(b.landed).toBe(true);
   });
   test('solid shapes match the drawn plants', () => {
-    for (const [kind, s] of Object.entries(PLANT_SHAPES)) {
-      const g = PLANT_GEOMETRY[kind as PlantKind].near;
+    for (const kind of PLANT_KINDS) {
+      const s = PLANTS[kind].shape;
+      if (!s) continue;
+      const g = PLANT_GEOMETRY[kind].near;
       g.computeBoundingBox();
       const { min, max } = g.boundingBox!;
       expect(Math.abs(max.y - s.top), kind + ' top').toBeLessThan(0.35);

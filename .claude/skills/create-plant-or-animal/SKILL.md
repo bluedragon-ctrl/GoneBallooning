@@ -1,6 +1,6 @@
 ---
 name: create-plant-or-animal
-description: Add, change, review or speed up a plant (tree, bush, flower, reed) or an animal (herd, bird, giant) in Gone Ballooning, or make a biome fuller or emptier. Use for any work on src/render/plantModels.ts, src/render/animals/, src/data/animals.ts, the plants and herds in src/data/biomes.ts, or how many facets such models have.
+description: Add, change, review or speed up a plant (tree, bush, flower, reed) or an animal (herd, bird, giant) in Gone Ballooning, or make a biome fuller or emptier. Use for any work on src/data/plants.ts, src/render/plants/, src/render/animals/, src/data/animals.ts, the plants and herds in src/data/biomes.ts, or how many facets such models have.
 ---
 
 # Create a plant or an animal
@@ -10,9 +10,10 @@ For buildings and wonders use the skill [create-landmark](../create-landmark/SKI
 | What | Where |
 |---|---|
 | Pieces of all models: `part`, `leaves`, `loft`, `merge` | [geometry.ts](../../../src/render/geometry.ts) |
-| Plant models, how far they bend | [plantModels.ts](../../../src/render/plantModels.ts): `MODELS`, `FLEX` |
-| What the balloon feels, and what grows where | [biomes.ts](../../../src/data/biomes.ts): `PLANT_SHAPES`, `ROOM`, `BIOMES`, `SITES` |
-| How plants are placed | [plants.ts](../../../src/sim/plants.ts) |
+| All facts about each plant but its model: what the balloon feels, size group, bending, shadow, room | [data/plants.ts](../../../src/data/plants.ts) |
+| Plant models, one file per biome, and their helpers | [render/plants/](../../../src/render/plants/models.ts), [parts.ts](../../../src/render/plants/parts.ts) |
+| What grows where | [biomes.ts](../../../src/data/biomes.ts): `BIOMES`, `SITES` |
+| How plants are placed | [sim/plants.ts](../../../src/sim/plants.ts) |
 | How plants are drawn by distance | [chunks.ts](../../../src/render/chunks.ts), [farLand.ts](../../../src/render/farLand.ts), [planting.ts](../../../src/render/planting.ts) |
 | Animal pieces and models | [parts.ts](../../../src/render/animals/parts.ts), [models.ts](../../../src/render/animals/models.ts) |
 | Species, herds, giants | [animals.ts](../../../src/data/animals.ts) |
@@ -42,7 +43,7 @@ Plants are most of the triangles drawn: 84 % in a meadow, 96 % in the Wild wood.
 
 - **Draws count more than facets.** Every kind of plant in a chunk costs one draw per pass. For another colour, use the tints of a kind that exists.
 - **Do not build what nobody sees.** In crowns of overlapping balls 20 to 35 % of the facets lay inside other parts. [unseen.ts](../../../src/render/unseen.ts) leaves them out of `near` and `mid`, but only inside closed parts, so give tubes their ends. Fewer balls that overlap less are better still. Animals hide only 2 to 16 % and skip this step.
-- **Trees have up to three versions** in `MODELS`, by distance:
+- **Trees have up to three versions** in their model, by distance:
 
 | Version | Distance | Facets of a common tree, hidden ones left out |
 |---|---|---|
@@ -53,14 +54,14 @@ Plants are most of the triangles drawn: 84 % in a meadow, 96 % in the Wild wood.
 - `mid` is the recipe of `near` with `d = 0`: balls of detail 0, fewer sides, no branches. `far` keeps the outline and the average colour. Balls of detail 0 are smaller; make them a little larger where the top or the width shrinks.
 - Small plants (`small` in a biome) show only up to 400 m and need just `near`, up to about 110 facets.
 - Rare plants keep to the limit too: an elder has 483.
-- Small plants cast no shadows: `FLAT` in planting.ts. Add new ones there.
+- Small plants cast no shadows: `low()` in data/plants.ts.
 - An animal has about 150 to 750 facets, a giant up to 5,000. [crowd.ts](../../../src/render/crowd.ts) draws each part of all animals with the same look in one go, so fewer moving parts and fewer looks mean fewer draws. Parts that lie outside the view or a shadow zone are skipped, all of one kind together. A look is a species, or one of its `coats`; sizes cost nothing.
 
 ## 3. Add a plant
 
-1. Add its name to `PlantKind` in biomes.ts. If it is a tree or a rock, give it a `PLANT_SHAPES` entry: branches slow the balloon, trunks and rocks stop it. `off` is for a crown that hangs to one side. **Change shape and model together.**
-2. Add the model to `MODELS`. It stands on y = 0; start trunks 1 to 2 m below, or gaps show on slopes. Give it a `FLEX` if the wind moves it: stiff trees 0.005, thin ones 0.013, grass 0.045.
-3. Let it grow: in `big` (solid, seen from afar) or `small` (close by only) of a biome or a small biome, in `gardens` around a landmark or pool, or in both. An entry can have `grove`, `edge`, `rise`, `leans` (all turned about the same way), `by` (another kind in each patch of a biome with `patches`, like the Heath, or `null` for nothing, like the Dry steppe), `instead`, or `company`, which brings more of its kind close by where the tries of a chunk are too few (spruces, blueberries); `ROOM` keeps others away from a lone giant.
+1. Add it to data/plants.ts with `tree()`, `rock()` or `low()`. A tree or rock has a shape: branches slow the balloon, trunks and rocks stop it. `off` is for a crown that hangs to one side. **Change shape and model together.** `tall` is the size group in scale.ts that the tests hold it to. `flex` is how far the wind bends it: stiff trees 0.005, thin ones 0.013, grass 0.045, 0 for none.
+2. Add its model to the file of its biome in render/plants/ (`common.ts` if it grows in several); TypeScript asks for it. It stands on y = 0; start trunks 1 to 2 m below, or gaps show on slopes.
+3. Let it grow: in `big` (solid, seen from afar) or `small` (close by only) of a biome or a small biome, in `gardens` around a landmark or pool, or in both. An entry can have `grove`, `edge`, `rise`, `leans` (all turned about the same way), `by` (another kind in each patch of a biome with `patches`, like the Heath, or `null` for nothing, like the Dry steppe), `instead`, or `company`, which brings more of its kind close by where the tries of a chunk are too few (spruces, blueberries); `room` in data/plants.ts keeps others away from a lone giant.
 4. Watch the places in a chunk. The counts of `big` together must stay within `TRIES_BIG` (360), those of `small` within `TRIES_SMALL` (240); what comes last is lost otherwise. The Wild wood already uses 356.
 5. Any change of what grows where changes existing worlds: counts, kinds, sizes, order, tries. Raise `GENERATOR_VERSION` in [save.ts](../../../src/sim/save.ts), update the snapshot in [simulation.test.ts](../../../tests/simulation.test.ts), and tell the user. A change of the model alone needs none of this.
 

@@ -144,3 +144,6 @@ export function loft(path: readonly Ring[], sides = 6): THREE.BufferGeometry {
   });
   return skin(rings);
 }
+
+/** A coloured tube through rings; wide below 1 makes it narrow. */
+export const tube = (path: readonly Ring[], c: string, sides = 6, wide = 1): Part => part(loft(path, sides), c, { scale: [1, 1, wide] });

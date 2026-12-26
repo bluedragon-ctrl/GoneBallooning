@@ -7,7 +7,7 @@ import { Chunks } from '../src/render/chunks';
 import { Crowd } from '../src/render/crowd';
 import type { Frame } from '../src/render/frame';
 import { part } from '../src/render/geometry';
-import { PLANT_GEOMETRY } from '../src/render/plantModels';
+import { PLANT_GEOMETRY } from '../src/render/plants/models';
 import { withSoftShadows } from '../src/render/softShadows';
 import { unseen } from '../src/render/unseen';
 import { Stream } from '../src/sim/random';

@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { describe, expect, test } from 'vitest';
 import { CFG } from '../src/config';
-import { BIOMES, PLANT_SHAPES, ROOM, SITES, type PlantKind } from '../src/data/biomes';
+import { BIOMES, SITES } from '../src/data/biomes';
+import { PLANTS, type PlantKind } from '../src/data/plants';
 import { landmarkKind } from '../src/data/landmarks';
 import type { Frame } from '../src/render/frame';
 import { WoodBirds } from '../src/render/woodBirds';
@@ -24,13 +25,13 @@ test('the wood is closed, with clearings wide enough to land in, and giants keep
     const all = s.plants.list(cx, cz, 'big').filter((p) => TREES.includes(p.kind));
     trees += all.length;
     cherries += all.filter((p) => p.kind === 'cherry').length;
-    for (const o of all.filter((p) => p.kind === 'elder')) for (const p of all) if (p !== o) expect(Math.hypot(p.lx - o.lx, p.lz - o.lz)).toBeGreaterThan(ROOM.elder!);
+    for (const o of all.filter((p) => p.kind === 'elder')) for (const p of all) if (p !== o) expect(Math.hypot(p.lx - o.lx, p.lz - o.lz)).toBeGreaterThan(PLANTS.elder.room!);
     for (let x = 20; x < S; x += 20) for (let z = 20; z < S; z += 20) {
       const l = s.land.at(cx * S + x, cz * S + z);
       if (l.h < 1.5 || l.site.some((v) => v > 0)) continue;
       spots++;
-      if (all.some((p) => Math.hypot(p.lx - x, p.lz - z) < PLANT_SHAPES[p.kind]!.wide * p.size)) under++;
-      if (all.every((p) => Math.hypot(p.lx - x, p.lz - z) > PLANT_SHAPES[p.kind]!.wide * p.size + 6)) open++;
+      if (all.some((p) => Math.hypot(p.lx - x, p.lz - z) < PLANTS[p.kind].shape!.wide * p.size)) under++;
+      if (all.every((p) => Math.hypot(p.lx - x, p.lz - z) > PLANTS[p.kind].shape!.wide * p.size + 6)) open++;
     }
   }
   expect(trees / deep.length).toBeGreaterThan(60);

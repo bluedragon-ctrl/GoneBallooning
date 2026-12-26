@@ -1,7 +1,7 @@
 import { CFG } from '../config';
 import { BASKET, ENVELOPE } from '../data/balloon';
-import { isRock, PLANT_SHAPES, type PlantShape } from '../data/biomes';
 import { landmarkKind, type Block } from '../data/landmarks';
+import { PLANTS, type PlantShape } from '../data/plants';
 import type { Falls } from './falls';
 import type { Balloon } from './flight';
 import { gapTo, TALLEST, toLocal, WIDEST, type Gap, type Landmark, type Landmarks } from './landmarks';
@@ -67,7 +67,7 @@ export class Obstacles {
   branches(b: Balloon): number {
     let basket = 0, envelope = 0;
     this.near(b, (s, shape, trunk) => {
-      if (isRock(s.kind)) return;
+      if (PLANTS[s.kind].rock) return;
       const off = (shape.off ?? 0) * s.size, turn = s.turn ?? 0, d = off ? Math.hypot(b.x - s.x - off * Math.cos(turn), b.z - s.z + off * Math.sin(turn)) : trunk;
       const foot = s.y - b.y, top = foot + shape.top * s.size;
       if (top < 0) return;
@@ -95,7 +95,7 @@ export class Obstacles {
     let top = -Infinity;
     this.near(b, (s, shape, d) => {
       const t = s.y + shape.top * s.size;
-      if (isRock(s.kind) && d < shape.wide * s.size + 0.5 && b.y >= t - STEP) top = Math.max(top, t);
+      if (PLANTS[s.kind].rock && d < shape.wide * s.size + 0.5 && b.y >= t - STEP) top = Math.max(top, t);
     });
     this.blocks(b, (l, k, x, z) => {
       const t = l.y + k.top;
@@ -108,7 +108,7 @@ export class Obstacles {
   stop(b: Balloon): number {
     let hit = 0;
     this.near(b, (s, shape, d) => {
-      const rock = isRock(s.kind), radius = (rock ? shape.wide : shape.trunk) * s.size;
+      const rock = PLANTS[s.kind].rock, radius = (rock ? shape.wide : shape.trunk) * s.size;
       const top = s.y + (rock ? shape.top * s.size - STEP : ((shape.from + shape.top) / 2) * s.size);
       if (!radius || b.y >= top || b.y + BASKET_TOP < s.y || d >= radius + RADIUS) return;
       const nx = d > 0.001 ? (b.x - s.x) / d : 1, nz = d > 0.001 ? (b.z - s.z) / d : 0;
@@ -169,7 +169,7 @@ export class Obstacles {
 
   private near(b: Balloon, visit: (s: Solid, shape: PlantShape, distance: number) => void): void {
     for (const [i, j] of cellsWithin(b.x, b.z, REACH, CFG.world.chunk)) for (const s of this.solidsOf(i, j)) {
-      const shape = PLANT_SHAPES[s.kind];
+      const shape = PLANTS[s.kind].shape;
       if (!shape || Math.abs(s.x - b.x) > REACH || Math.abs(s.z - b.z) > REACH || b.y > s.y + GROWN) continue;
       visit(s, shape, Math.hypot(s.x - b.x, s.z - b.z));
     }
