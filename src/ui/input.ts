@@ -47,7 +47,8 @@ export class Input {
 
   /** Turns the view while an arrow key is held. */
   look(rig: CameraRig, dt: number): void {
-    rig.yaw += ((this.held.has('ArrowLeft') ? 1 : 0) - (this.held.has('ArrowRight') ? 1 : 0)) * dt * 1.2;
+    const way = (this.held.has('ArrowLeft') ? 1 : 0) - (this.held.has('ArrowRight') ? 1 : 0);
+    if (way) rig.turn(way * dt * 1.2);
   }
 
   release(): void {

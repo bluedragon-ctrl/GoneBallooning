@@ -47,6 +47,7 @@ function keyActions(sim: Simulation, rig: CameraRig, messages: Messages, setting
       messages.flash(settings.sound ? 'Sound on' : 'Sound off');
     },
     KeyC: () => rig.nextView(),
+    KeyG: () => rig.toggleGlass(),
     KeyH: () => change('windPanel', !settings.windPanel),
     KeyE: () => {
       const { balloon } = sim;

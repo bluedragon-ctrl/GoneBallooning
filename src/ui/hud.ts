@@ -9,7 +9,7 @@ import { layerAt } from '../sim/wind';
 import { $ } from './dom';
 
 const HEADINGS = ['east', 'south-east', 'south', 'south-west', 'west', 'north-west', 'north', 'north-east'];
-const VIEW_BUTTON: Record<View, string> = { balloon: 'View from basket', basket: 'Watch the animals', animals: 'Back to balloon' };
+const VIEW_BUTTON: Record<View, string> = { balloon: 'View from basket', basket: 'Looking glass', glass: 'Back to balloon' };
 const ROW = 29;
 /** The burner knob turns this far, degrees, half of it to each side of straight up. */
 const TURN = 270;
@@ -66,6 +66,7 @@ export class Hud {
   update(dt: number): void {
     this.burner();
     this.compass();
+    $('glass').hidden = this.rig.view !== 'glass';
     if ((this.wait -= dt) > 0) return;
     this.wait = 0.15;
     const { sim, rig, w } = this, { land, balloon: b } = sim, speed = Math.hypot(b.vx, b.vz), ground = land.surface(b.x, b.z);

@@ -11,7 +11,7 @@ import { AFLOAT } from './animals/lanternMaw';
 import { DEPTH } from './animals/longNeck';
 import { VIPER_WAVE } from './animals/snakes';
 import { Crowd } from './crowd';
-import type { Frame } from './frame';
+import { closerIn, type Frame } from './frame';
 import { glowShells } from './geometry';
 import { SerpentView } from './serpentView';
 import { airLight, crowdMaterial, crowdShine } from './stage';
@@ -38,6 +38,8 @@ type Shown = AnimalModel & { pose: number; rest: number; gait: number; grown: nu
 /** Draws the animals of the simulation. */
 export class AnimalView {
   private readonly shown = new WeakMap<Animal, Shown>();
+  /** Those that were already there while too far away to be drawn. They need not grow when they come into sight. */
+  private readonly waiting = new WeakSet<Animal>();
   private readonly dummy = new THREE.Object3D();
   private readonly color = new THREE.Color();
 
@@ -64,8 +66,9 @@ export class AnimalView {
     lights.start();
     halos.count = 0;
     this.serpents.start();
+    const { giants, vanish, shows } = CFG.animals, ends = Math.min(vanish, shows * closerIn(f));
     for (const h of this.sim.wildlife.herds) {
-      const [first] = h.all, near = fade(Math.hypot(first.x - f.x, first.z - f.z), h.giant ? CFG.animals.giants.vanish : CFG.animals.vanish, GROW.shrinks);
+      const [first] = h.all, near = fade(Math.hypot(first.x - f.x, first.z - f.z), h.giant ? giants.vanish : ends, GROW.shrinks);
       for (const a of h.all) {
         if (a.trail) this.serpents.draw(a, f);
         else if (a.species.deep) continue; // see fishView.ts
@@ -84,7 +87,11 @@ export class AnimalView {
     const { crowd, lights } = this;
     let m = this.shown.get(a);
     if (!m) {
-      m = { ...buildAnimal(a.id, a.species, a.look, a.size), pose: 0, rest: 1, gait: 0, grown: Math.hypot(a.x - f.x, a.z - f.z) > GROW.beyond ? 0 : 1, on: { x: NaN, z: NaN, dir: 0, y: 0, slope: 0, deep: 0 } };
+      if (near < 0.02) {
+        this.waiting.add(a);
+        return;
+      }
+      m = { ...buildAnimal(a.id, a.species, a.look, a.size), pose: 0, rest: 1, gait: 0, grown: Math.hypot(a.x - f.x, a.z - f.z) > GROW.beyond && !this.waiting.has(a) ? 0 : 1, on: { x: NaN, z: NaN, dir: 0, y: 0, slope: 0, deep: 0 } };
       this.shown.set(a, m);
     }
     m.grown = Math.min(1, m.grown + f.dt / GROW.seconds);

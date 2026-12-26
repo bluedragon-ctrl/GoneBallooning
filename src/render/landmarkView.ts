@@ -5,7 +5,7 @@ import { NIGHT_LIGHTS } from '../data/light';
 import type { Landmark } from '../sim/landmarks';
 import { mix, smooth, turn } from '../sim/math';
 import type { Simulation } from '../sim/simulation';
-import { Refresh, type Frame } from './frame';
+import { closerIn, Refresh, type Frame } from './frame';
 import { blocksGeometry, chalkGeometry, LANDMARK_GEOMETRY, lightGeometry, sailGeometry, wheelGeometry } from './landmarkModels';
 import { PrayerFlags } from './prayerFlags';
 import { Ribbons } from './ribbons';
@@ -74,7 +74,7 @@ export class LandmarkView {
         sails.rotation.z -= Math.hypot(w.x, w.z) * 0.13 * f.gameDt;
       }
       for (const [cloth, y] of [[ribbons, kind.ribbons?.[0].y ?? 0], [flags, 8]] as const) if (cloth) {
-        cloth.mesh.visible = Math.hypot(l.x - f.x, l.z - f.z) < RIBBONS;
+        cloth.mesh.visible = Math.hypot(l.x - f.x, l.z - f.z) < RIBBONS * closerIn(f);
         if (cloth.mesh.visible) {
           sim.windAt(l.x, l.z, l.y + y, w);
           const c = Math.cos(l.turn), s = Math.sin(l.turn);
@@ -87,7 +87,7 @@ export class LandmarkView {
         light.material.opacity = night * strength * (LAMP.power + (f.calm ? 0 : LAMP.breathe * Math.sin(f.t * 0.7 + l.x)));
       }
       // far land is drawn with larger facets that may stand above the real ground
-      if (chalk) chalk.position.y = mix(0.3, 3.2, smooth(300, 900, Math.hypot(l.x - f.x, l.z - f.z)));
+      if (chalk) chalk.position.y = mix(0.3, 3.2, smooth(300, 900, Math.hypot(l.x - f.x, l.z - f.z) / closerIn(f)));
       if (magic) {
         const tones = MAGIC_NIGHT, k = sim.time / MAGIC.seconds, i = Math.floor(k) % tones.length;
         this.hue.lerpColors(tones[i], tones[(i + 1) % tones.length], smooth(0.3, 1, k - Math.floor(k)));

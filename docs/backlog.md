@@ -33,7 +33,7 @@ Done when someone new can open the link, fly to a landmark and land there withou
 ## Phase 3: the land and its animals
 
 - [x] **World generator review,** at the user's wish: sizes of the biomes, the rules for where each one lies and what borders on it, and the like. Comes first, because the other steps of this phase build on it. The world should feel vast: biomes are about three times as large, mountains form long ranges with foothills and are a biome of their own, lakes are kilometres wide and rivers cross the whole land, joined by side rivers and small streams. It is colder near ranges, marshes lie in wet land by the water, and steppe turns green along rivers. Sizes vary by region, with lone mountains, meadows between peaks, and now and then a huge range or marsh. Numbers in `src/data/generator.ts`.
-- [x] **Herds by chance.** Each biome has a list of herds with odds, sizes and hours in `src/data/animals.ts`, and there are seven body shapes. The first part of the species system of phase 4, because the biome steps need it. Built together with the first biome.
+- [x] **Herds by chance.** Each biome has a list of herds with odds, sizes and hours in `src/data/animals.ts`, and there are seven body shapes. The first part of the species system (now after 1.0), because the biome steps need it. Built together with the first biome.
 
 ### One biome at a time
 
@@ -52,18 +52,15 @@ At the user's wish, instead of one round each for plants, landmarks and animals.
 ### Then
 
 - [x] **Waterfalls,** at the user's wish, as the second set of the Mountains: mountain streams from a spring or a mountain lake down to the nearest river or lake, with falls of 7 to 95 m along the way, very high ones rare. Only this water lies above height 0; the rivers stay as they are. The balloon can float on the lakes. Spray drifts with the real wind, falls are heard close by, and a low sun behind you puts a faint rainbow in the spray. Idea left over: whole rivers that come down in steps.
-- [ ] **Villages,** as small biomes. They look lived in before any people exist: chimney smoke in the morning, windows lit at dusk that go out one by one, washing on lines, turning windmills. Fires are ready in `src/data/fires.ts`: torches, campfires and bonfires whose flames bend in the wind.
 
-Done when every biome feels distinct, has its own animals, and something interesting is usually in sight. Changes to what a seed generates belong in phases 2 and 3, so that worlds stay stable afterwards.
+Done when every biome feels distinct, has its own animals, and something interesting is usually in sight. Changes to what a seed generates belong in phases 2 and 3, so that worlds stay stable afterwards; the villages, now after 1.0, are an exception.
 
-## Phase 4: animals
+## Phase 4: looking glass and ambient sounds
 
-- [ ] **Living animals:** the rest of the species system, driven by data: behaviour, shyness, and weather. Which animals live where comes with the biomes of phase 3. Animals follow the day and the weather: herds go to water at dusk and lie down at night, birds return to their roosts in the evening, and rain sends animals under trees.
-- [ ] **Very rare animals** that belong to no single biome, some of them fantasy. Idea with a draft in `preview/`: a petal dragon drifting on the wind.
-- [ ] **Small surprises,** at the user's wish: geese that fly beside the basket for a while, a small bird that rests on its rim, a flock bursting from a tree. Built: fish rings, and the long neck of the lakes.
-- [ ] **Looking glass,** at the user's wish: a close look at distant animals and landmarks from the basket. The photo mode of phase 5 can build on its aim and zoom.
+- [x] **Looking glass,** at the user's wish: a close look at distant animals and landmarks from the basket. The photo mode of phase 5 can build on its aim and zoom. Built: a round picture that magnifies 2 to 8 times, shows land and plants as detailed as if the balloon were that much closer, stays on a place while the balloon drifts, and follows animals; it replaces the view of the nearest animal. The user compared both and chose the lens over a camera that moves closer. Herds are now met from 600 m on instead of 300 m; beyond 420 m they show only in the glass.
+- [ ] **Ambience by biome.** Sounds rise from below as the balloon descends, such as sheep, surf, and wind in the trees. Village bells join with the villages after 1.0. Built: frogs over the Marshes. High up it is almost silent, so height also changes what the player hears.
 
-Done when animals behave in their own ways and a rare sighting feels special.
+Done when the player can look closely at something far away, and each biome can be told by its sound.
 
 ## Phase 5: photos and journal
 
@@ -90,7 +87,6 @@ Done when morning, noon, night and storm each fly differently, and none of them 
 ## Phase 7: release 1.0
 
 - [ ] **Music.** The user provides the tracks as OGG files. They will be publicly downloadable, so their licence has to allow that.
-- [ ] **Ambience by biome.** Sounds rise from below as the balloon descends, such as village bells, sheep, surf, and wind in the trees. Built: frogs over the Marshes. High up it is almost silent, so height also changes what the player hears.
 - [ ] **Wind and weather guide** for the player, beyond the first-flight hints. Wording from [wind-and-weather.md](wind-and-weather.md).
 - [ ] **Performance** and visual tuning.
 - [ ] **Bug fixing and a final test with players.**
@@ -99,12 +95,25 @@ Done when a stranger can play for an hour without problems.
 
 ## After 1.0
 
+### First: villages and animals
+
+Moved here from phases 3 and 4, at the user's wish.
+
+- [ ] **Villages,** as small biomes. They look lived in before any people exist: chimney smoke in the morning, windows lit at dusk that go out one by one, washing on lines, turning windmills. Fires are ready in `src/data/fires.ts`: torches, campfires and bonfires whose flames bend in the wind. They change what a seed generates, so existing worlds need a thought then.
+- [ ] **Living animals:** the rest of the species system, driven by data: behaviour, shyness, and weather. Which animals live where comes with the biomes of phase 3. Animals follow the day and the weather: herds go to water at dusk and lie down at night, birds return to their roosts in the evening, and rain sends animals under trees.
+- [ ] **Very rare animals** that belong to no single biome, some of them fantasy. Idea with a draft in `preview/`: a petal dragon drifting on the wind.
+- [ ] **Small surprises,** at the user's wish: geese that fly beside the basket for a while, a small bird that rests on its rim, a flock bursting from a tree. Built: fish rings, and the long neck of the lakes.
+
+Done when animals behave in their own ways and a rare sighting feels special.
+
+### Later
+
 - Star rating of photos, and records.
 - New weather: snowing as a weather of its own (today it is only what rain turns into where it is cold), hail and the like.
 - **One combined post-processing pass,** only if the weather still lacks something without it: colours by weather, subtle raindrops on the lens, sunbeams through gaps if they cannot be done more cheaply. All in one shader, because the pass itself is the main cost; measure it on a 4K screen, and give it a setting. No bloom, ambient occlusion, depth of field, motion blur or film grain: they cost much or work against the crisp, wide view.
-- Cities, at the user's wish, as a late step after the villages of phase 3. They change what a seed generates, so existing worlds need a thought then.
+- Cities, at the user's wish, as a late step after the villages. They change what a seed generates, so existing worlds need a thought then.
 - Skipping time while landed. Until then time controls are debug only.
-- **Events in the world,** at the user's wish: larger scenes the player happens to drift over, such as a ship that arrives, loads and leaves, hunters who bring a deer to the village, or, rarely, orcs at a village. They are ambience: no tasks, markers or rewards, and no combat for the player. Needs the villages of phase 3 and the species of phase 4.
+- **Events in the world,** at the user's wish: larger scenes the player happens to drift over, such as a ship that arrives, loads and leaves, hunters who bring a deer to the village, or, rarely, orcs at a village. They are ambience: no tasks, markers or rewards, and no combat for the player. Needs the villages and the living animals above.
   - Each event is looked up from a timetable, not played out: who is where follows from the seed, the place and `sim.time`. So the player can arrive at any moment of it, and saves and skipped time need nothing extra.
   - First the ship, as a test: it shuttles between two jetties on one lake, so it never has to appear or vanish in view. A lake without a good route gets no ship. Then the hunters, and the orcs last.
   - Everyday events repeat all day; rare ones last long and leave traces. Each needs a sign that shows from afar, such as sails, smoke or torches.

@@ -81,12 +81,13 @@ export class FarLand {
     for (const b of this.blocks.values()) this.locate(b);
   }
 
-  cull(camera: THREE.Camera, frustum: THREE.Frustum): void {
+  /** closer = how many times closer the looking glass shows things. */
+  cull(camera: THREE.Camera, frustum: THREE.Frustum, closer: number): void {
     for (const { group, casters } of this.blocks.values()) {
       this.sphere.center.copy(group.position).add(BOUNDS.center);
       const d = this.sphere.center.distanceTo(camera.position);
       group.visible = d < RADIUS + 155 || frustum.intersectsSphere(this.sphere);
-      for (const { mesh, to } of casters) mesh.visible = d < RADIUS + to;
+      for (const { mesh, to } of casters) mesh.visible = d < RADIUS + to * closer;
     }
   }
 

@@ -8,8 +8,8 @@ import type { Frame } from './frame';
 import type { Sky } from './sky';
 
 const CRYSTALS = 170;
-/** Outside the basket the frost is thinner, and down with the animals there is none. */
-const STRENGTH: Record<View, number> = { basket: 1, balloon: 0.65, animals: 0 };
+/** Outside the basket the frost is thinner, and in the looking glass there is none. */
+const STRENGTH: Record<View, number> = { basket: 1, balloon: 0.65, glass: 0 };
 
 /** Frost that belongs to a height, 0 to 1. Full where even a full blast climbs no further. */
 export function frostAt(y: number): number {

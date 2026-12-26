@@ -16,7 +16,7 @@ import { SmokeView } from './smokeView';
 import { Chunks } from './chunks';
 import { FallsView } from './fallsView';
 import { Flocks } from './flocks';
-import type { Frame, Origin } from './frame';
+import { closerIn, type Frame, type Origin } from './frame';
 import { FrostView } from './frostView';
 import { GroundMist } from './groundMist';
 import { LandmarkView } from './landmarkView';
@@ -161,7 +161,8 @@ export class WorldView {
     f.z = z;
     if (Math.hypot(x - origin.x, z - origin.z) > 200) this.recentre(); // close, or shadow edges crawl as the sun moves
     const opening = this.seen < f.reach;
-    if (this.count++ % 4 === 0 || opening) this.chunks.grow(x, z, CFG.world.buildMs, f.reach);
+    f.glass = rig.view === 'glass' ? rig.glass.sight : undefined; // as it was held in the last frame
+    if (this.count++ % 4 === 0 || opening || f.glass) this.chunks.grow(x, z, CFG.world.buildMs, f.reach, f.glass);
     if (opening) this.seen = Math.max(this.seen, this.chunks.ready);
 
     sky.update(sim.hour, sim.weather, this.seen);
@@ -192,7 +193,7 @@ export class WorldView {
     this.mist.update(f, rig.eye);
     this.mistShadow.update(f, sky);
     this.peaks.update(f, sky);
-    this.balloon.pilot.visible = rig.view !== 'basket';
+    this.balloon.pilot.visible = rig.view === 'balloon';
     sky.follow(stage.camera);
     this.aurora.update(f, stage.camera, sky);
     this.weather.update(f, rig.eye, stage.camera, sky);
@@ -200,7 +201,8 @@ export class WorldView {
     this.drift.update(f);
     this.rivers.update(f, rig.eye, sky);
     this.frost.update(f, rig, stage.camera, sky);
-    this.chunks.cull(stage.camera);
+    sky.shadowsReach(closerIn(f));
+    this.chunks.cull(stage.camera, closerIn(f));
     stage.renderer.render(stage.scene, stage.camera);
   }
 

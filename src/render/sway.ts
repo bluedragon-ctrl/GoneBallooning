@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { CFG } from '../config';
 import { clamp, mod, smooth, TAU } from '../sim/math';
 import type { Simulation } from '../sim/simulation';
-import type { Frame } from './frame';
+import { closerIn, type Frame } from './frame';
 
 const { heights: HEIGHTS } = CFG.wind, LAYERS = HEIGHTS.length;
 /** The same as layerAt() of the simulation, for the shader. */
@@ -23,9 +23,11 @@ const vectors = () => Array.from({ length: LAYERS }, () => new THREE.Vector2());
  * Beyond CFG.world.near plants stand still and small ones are not drawn at all. So that neither jumps, both fade before that,
  * over the last FADE metres from the balloon. Land changes chunk by chunk, so the corner of a chunk may have to be sooner.
  */
-const FADE = 100, last = () => CFG.world.near - CFG.world.slack;
+const FADE = 100, last = () => uniforms.swayGone.value - CFG.world.slack;
+/** How many times closer the looking glass shows things. */
+let closer = 1;
 /** Whether a small plant is too small to see, by its own distance and that of the middle of its chunk. */
-export const goneBeyond = (away: number, chunk: number) => (1 - smooth(CFG.world.near - FADE, CFG.world.near, away)) * (1 - smooth(last() - 50, last(), chunk)) < 0.1;
+export const goneBeyond = (away: number, chunk: number) => (1 - smooth(uniforms.swayGone.value - FADE, uniforms.swayGone.value, away)) * (1 - smooth(last() - 50, last(), chunk)) < 0.1;
 /** Shared by all plants. Wind at the ground, and how far the gusts of each height layer have travelled. */
 export const uniforms = {
   swayMap: { value: map },
@@ -36,14 +38,17 @@ export const uniforms = {
   swayFrom: { value: new THREE.Vector2() },
   /** CFG.world.near, which the debug panel can change. */
   swayEnd: { get value() { return CFG.world.near; } },
+  /** Where plants really stand still and small ones are gone: farther in the looking glass. Beyond swayEnd the wind is that at the place it is aimed at. */
+  swayGone: { get value() { return CFG.world.near * closer; } },
+  swayThere: { value: new THREE.Vector2() },
   swayTime: { value: 0 },
   swayPlay: { value: 1 },
 };
 
 export const HEAD = `
 uniform sampler2D swayMap;
-uniform vec2 swayOrigin, swayFrom, swayGust[${LAYERS}];
-uniform float swayTime, swayPlay, swayFlex, swayEnd;
+uniform vec2 swayOrigin, swayFrom, swayThere, swayGust[${LAYERS}];
+uniform float swayTime, swayPlay, swayFlex, swayEnd, swayGone;
 float layerAt(float y) { return ${LAYER_AT}; }
 float gustAt(vec2 p) { // whole numbers of waves, so the pattern repeats without a seam
   p *= ${(TAU / REPEAT).toFixed(8)};
@@ -54,15 +59,16 @@ const BEND = `
 #ifdef USE_INSTANCING
 {
   vec3 foot = (modelMatrix * vec4(instanceMatrix[3].xyz, 1.)).xyz;
-  float near = 1. - smoothstep(swayEnd - ${CFG.world.slack + 50}., swayEnd - ${CFG.world.slack}., distance(modelMatrix[3].xz + ${(CFG.world.chunk / 2).toFixed(1)}, swayFrom)), away = distance(foot.xz, swayFrom);
+  float block = distance(modelMatrix[3].xz + ${(CFG.world.chunk / 2).toFixed(1)}, swayFrom), away = distance(foot.xz, swayFrom);
 #ifdef SHRINKS
   away += 50. * fract(sin(dot(instanceMatrix[3].xz, vec2(12.9898, 78.233))) * 43758.5453) - 25.; // not all along one line
 #endif
-  near *= 1. - smoothstep(swayEnd - ${FADE}., swayEnd, away);
+  float near = (1. - smoothstep(swayGone - ${CFG.world.slack + 50}., swayGone - ${CFG.world.slack}., block)) * (1. - smoothstep(swayGone - ${FADE}., swayGone, away));
   float size = length(instanceMatrix[0].xyz), level = min(layerAt(foot.y + 4.), ${(LAYERS - 1.001).toFixed(3)});
   int i = int(level);
   float k = smoothstep(.15, .85, fract(level)), h = max(0., position.y * size);
   vec2 wind = texture2D(swayMap, (foot.xz + swayOrigin) / ${SPAN.toFixed(1)}).rg;
+  if (swayGone > swayEnd) wind = mix(wind, swayThere, smoothstep(swayEnd - ${FADE}., swayEnd, away));
   float gust = swayPlay * mix(gustAt(foot.xz + swayGust[i]), gustAt(foot.xz + swayGust[i + 1]), k);
   float speed = length(wind);
   wind *= min(1., 16. / max(speed, .01));
@@ -114,6 +120,11 @@ export class Sway {
     uniforms.swayOrigin.value.set(mod(f.origin.x, SPAN), mod(f.origin.z, SPAN));
     uniforms.swayFrom.value.set(f.x - f.origin.x, f.z - f.origin.z);
     this.refresh(f);
+    closer = closerIn(f);
+    if (f.glass) {
+      const { x, z } = f.glass, w = this.sim.windAt(x, z, this.sim.land.surface(x, z) + CROWN, this.w);
+      uniforms.swayThere.value.set(w.x, w.z);
+    }
     const { sim } = this, ground = sim.land.surface(f.x, f.z);
     this.drift.forEach((d, i) => {
       const w = sim.windAt(f.x, f.z, Math.max(ground, HEIGHTS[i]), this.w);

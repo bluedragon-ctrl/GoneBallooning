@@ -38,7 +38,7 @@ export interface Solid {
 const TREE_LINE = 100;
 /** A rise is this much higher than the land on two opposite sides, this far away. */
 const RISE = 1.5, RISE_AWAY = 45;
-const CACHED_CHUNKS = 64;
+const CACHED_CHUNKS = 128;
 
 /** Plants and rocks of each chunk, always the same for the same seed. */
 export class Plants {

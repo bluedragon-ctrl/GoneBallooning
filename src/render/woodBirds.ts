@@ -12,7 +12,7 @@ import { jay, jayWing, owl, owlWing, raven, ravenWing, WING } from './animals/bi
 import { beat, wingPair } from './animals/parts';
 import { aside, circle } from './aside';
 import { Crowd } from './crowd';
-import { Refresh, type Frame } from './frame';
+import { closerIn, Refresh, type Frame } from './frame';
 import { merge, type Part } from './geometry';
 import { crowdMaterial, crowdShine } from './stage';
 
@@ -71,7 +71,7 @@ export class WoodBirds {
   update(f: Frame): void {
     const day = dayLife(f.daylight, this.sim.weather.wet), night = nightLife(f.daylight);
     if (this.look.due(f)) {
-      this.places = this.sim.landmarks.around(f.x, f.z, RAVENS_FAR).filter((l) => landmarkKind(l.kind).ravens);
+      this.places = this.sim.landmarks.around(f.x, f.z, Math.min(f.reach, RAVENS_FAR * closerIn(f))).filter((l) => landmarkKind(l.kind).ravens);
       this.settle(this.jays, JAYS, day > 0.05, f);
       this.settle(this.owls, OWLS, night > 0.05, f);
     }
@@ -180,7 +180,7 @@ export class WoodBirds {
   /** One sits on top, the other circles and now and then tumbles in the air. */
   private ravens(l: Landmark, out: number, f: Frame): void {
     const { sim, raven: { sits, flies, wings } } = this, [px, py, pz] = landmarkKind(l.kind).ravens!, [x0, z0] = toWorld(l, px, pz), top = l.y + py;
-    const size = RAVENS.size * out * fade(Math.hypot(l.x - f.x, l.z - f.z), RAVENS_FAR), t = f.calm ? 0 : f.t + l.x;
+    const size = RAVENS.size * out * fade(Math.hypot(l.x - f.x, l.z - f.z), RAVENS_FAR * closerIn(f)), t = f.calm ? 0 : f.t + l.x;
     if (size < 0.02) return;
     sits.position.set(x0 - f.origin.x, top + 0.55 * size, z0 - f.origin.z);
     sits.rotation.set(0, l.turn + 0.8 * Math.round(Math.sin(t * 0.3) * 1.5), 0);

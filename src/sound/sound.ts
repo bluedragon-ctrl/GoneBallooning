@@ -2,7 +2,6 @@ import { CFG } from '../config';
 import type { CameraRig } from '../render/cameraRig';
 import { MARSH } from '../data/biomes';
 import { clamp } from '../sim/math';
-import type { Air } from '../sim/relief';
 import type { Simulation } from '../sim/simulation';
 import type { Settings } from '../ui/settings';
 import { gustAt, levelsOf } from './levels';
@@ -21,7 +20,6 @@ export class Sound {
   private t = 0;
   /** How damp the last rain has left the land, 1 while it rains. Only for the frogs, so it need not be saved. */
   private damp = 0;
-  private readonly w: Air = { x: 0, y: 0, z: 0 };
 
   constructor(private readonly sim: Simulation, private readonly rig: CameraRig, private readonly settings: Readonly<Settings>) {
     // browsers only allow sound once the player has pressed something
@@ -41,10 +39,8 @@ export class Sound {
   update(dt: number): void {
     this.t += dt;
     this.damp = this.sim.weather.wet > 0.4 ? 1 : this.damp * Math.exp(-dt / CFG.sound.frogs.damp);
-    const { sim, rig, voices, ctx, settings } = this, { balloon: b } = sim, { eye } = rig;
+    const { sim, rig, voices, ctx, settings } = this, { balloon: b } = sim, { eye } = rig, w = sim.windHere;
     if (!voices || !settings.sound || ctx?.state !== 'running') return;
-    // among the animals the ear is far from the balloon; otherwise it flies along
-    const w = rig.view === 'animals' ? sim.windAt(eye.x, eye.z, eye.y, this.w) : sim.windHere;
     const l = levelsOf({
       power: b.power,
       venting: b.venting,

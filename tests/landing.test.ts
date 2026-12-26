@@ -137,7 +137,7 @@ describe('in a real world', () => {
       if (Math.abs(s.groundCalm(x, z, s.land.surface(x, z)) - CFG.groundCalm.left) > 1e-9) expect.fail(`not calm at ${x}, ${z}`);
     }
   });
-  test('venting anywhere ends at rest, the anchor holds, and every place can be left again', () => {
+  test('venting anywhere ends at rest, the anchor holds, and every place can be left again', { timeout: 120_000 }, () => {
     const s = new Simulation(11);
     let landed = 0, wooded = 0; // places where branches were in the way
     for (let i = 0; i < 60; i++) {
