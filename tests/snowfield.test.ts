@@ -3,7 +3,9 @@ import { describe, expect, test } from 'vitest';
 import { CFG } from '../src/config';
 import { GIANTS, HERDS } from '../src/data/animals';
 import { BIOMES, isRock, SITES } from '../src/data/biomes';
+import { landmarkKind } from '../src/data/landmarks';
 import type { Frame } from '../src/render/frame';
+import { Ribbons } from '../src/render/ribbons';
 import { SnowDrift } from '../src/render/snowDrift';
 import { pickHerd } from '../src/sim/animals';
 import type { PlacedSite } from '../src/sim/land';
@@ -125,4 +127,21 @@ test('drifting snow shows over the snow land only, and moves with the wind at th
   expect(snow.along).toBeGreaterThan(0);
   const green = Array.from({ length: 4000 }, (_, i) => [Math.cos(i * 2.4) * 150 * Math.sqrt(i), Math.sin(i * 2.4) * 150 * Math.sqrt(i)]).find(([x, z]) => s.land.at(x, z).biome[SNOW] < 0.001 && s.land.at(x + 330, z).biome[SNOW] < 0.01 && s.land.at(x - 330, z).biome[SNOW] < 0.01 && s.land.at(x, z + 330).biome[SNOW] < 0.01 && s.land.at(x, z - 330).biome[SNOW] < 0.01)!;
   expect(draw(s, green[0], green[1]).shown).toBe(false);
+});
+
+test('cabins, igloos, snowmen and ice spires are found in the snow, on dry ground', () => {
+  const found = new Set<string>();
+  for (const s of worlds) for (const l of s.landmarks.around(0, 0, 14000)) if (['cabin', 'igloo', 'snowmen', 'spires'].includes(l.kind)) { found.add(l.kind); expect(s.land.nameAt(l.x, l.z), l.id).toBe('Snowfield'); expect(s.land.ground(l.x, l.z), l.id).toBeGreaterThan(0.5); }
+  expect([...found].sort()).toEqual(['cabin', 'igloo', 'snowmen', 'spires']);
+});
+
+test('each snowman wears its own colour, and scarves blow with the wind', () => {
+  const ties = landmarkKind('snowmen').ribbons!, r = new Ribbons(ties), { position, color } = r.mesh.geometry.attributes, each = position.count / ties.length;
+  r.update(1.5, 0, 0, 1, true); // a usual wind at the ground
+  ties.forEach((t, i) => {
+    const want = new THREE.Color(t.color!), k = i * each;
+    expect(Math.hypot(color.getX(k) - want.r, color.getY(k) - want.g, color.getZ(k) - want.b)).toBeLessThan(0.01);
+    expect(position.getX(k + each - 1) - t.x, 'streams along x').toBeGreaterThan(t.long * 0.6);
+  });
+  expect(new Set(ties.map((t) => t.color)).size).toBeGreaterThan(3);
 });

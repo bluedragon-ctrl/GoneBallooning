@@ -1,11 +1,11 @@
-import { box, cos, DEEP, ring, round, sin, thin, type Block, type Extra } from '../src/data/blocks';
-import type { Light, Ribbon, Smoke } from '../src/data/landmarks';
-import { heap } from '../src/data/pinewood';
-import { SCALE } from '../src/data/scale';
-import { put } from '../src/data/steppeland';
+import { box, cos, DEEP, ring, round, sin, thin, type Block, type Extra } from './blocks';
+import type { Light, Ribbon, Smoke } from './landmarks';
+import { heap } from './pinewood';
+import { SCALE } from './scale';
+import { put } from './steppeland';
 
-/** Drafts of the landmarks of the Snowfield. Fronts look along +z, in metres. */
-export interface Place { blocks: Block[]; glow: Block[]; lights: Light[]; smoke: Smoke[] }
+/** Landmarks of the Snowfield that are made of many pieces. Its snow is darker than white, or the noon sun would wash it out. */
+interface Place { blocks: Block[]; glow: Block[]; lights: Light[]; smoke: Smoke[] }
 
 const SNOW = '#d6dde1', SHADE = '#c6d2da', ROOFSNOW = ['#d3dade', '#d7dde1', '#d0d8dc', '#d9dfe2'], LOGS = ['#7a5540', '#6d4b39', '#855f47'], FRAME = '#4c382c', STONE = '#8a8580', LAMP = '#ffcf73', PALEWOOD = '#c79c6c', HIDE = ['#b08863', '#8f6c50'];
 
@@ -151,7 +151,7 @@ function snowman({ k, hat, scarf, arms, tint = '#b5473c' }: Man, i: number): Blo
   if (hat === 'twigs') for (let j = -2; j <= 2; j++) add(S(j * 0.13, hz - 0.12, H + 0.3, H + 0.95 - Math.abs(j) * 0.1, 0.03, 0.03, FRAME, { lean: [j * 0.14, -0.15] }));
   return out;
 }
-export function snowmen(): { blocks: Block[]; scarves: (Ribbon & { color: string })[] } {
+export function snowmen(): { blocks: Block[]; scarves: Ribbon[] } {
   const blocks = MEN.flatMap((m, i) => put(snowman(m, i), m.x, m.z, m.turn));
   // a dog of snow, which looks up as well
   const dog: Block[] = [...ball(0, 0, -0.1, 0.62), ...ball(0, 0.55, 0.15, 0.5), ...ball(0, 0.75, 0.95, 0.4), ...ball(0, 1.1, 1.08, 0.2), ...[-1, 1].flatMap((s) => [box(s * 0.3, 0.62, 1.45, 1.9, 0.09, 0.05, FRAME, { ...thin, lean: [s * 0.16, -0.05], taper: [0.5, 1] }), box(s * 0.15, 1.07, 1.46, 1.58, 0.055, 0.06, COAL, thin), round(s * 0.3, 1.05, -0.4, 0.32, 0.22, 0.17, 7, SNOW)]), box(0, 1.26, 1.3, 1.44, 0.08, 0.08, COAL, thin), box(0, -0.6, 0.5, 1.25, 0.05, 0.05, FRAME, { ...thin, lean: [0.1, -0.4] })];

@@ -4,6 +4,7 @@ import { box, cos, DEEP, limb, ring, round, sin, thin, type Block, type Crown } 
 import { longhouse, PADDOCK, peatCutter, runeStone, shipGraves, tor } from './heathland';
 import { sleepingGiant, staveChurch, woodcutters } from './pinewood';
 import { SCALE } from './scale';
+import { cabin, snowHouse, snowmen, spires } from './snowland';
 import { cairn, CAIRN_RIBBONS, domedCity, fortress, mound } from './steppeland';
 import { charcoal, heart, stairway, treehouses } from './wildwood';
 
@@ -63,8 +64,8 @@ export interface LandmarkKind {
 
 /** Light in the air around something that shines, and how far it reaches. */
 export interface Light { x: number; y: number; z: number; r: number }
-/** Where a ribbon is tied, and its length. */
-export interface Ribbon { x: number; y: number; z: number; long: number }
+/** Where a ribbon is tied, its length, and its colour if it is not one of the blue ones. */
+export interface Ribbon { x: number; y: number; z: number; long: number; color?: string }
 export interface Smoke { x: number; y: number; z: number; color: string }
 
 export type Stroke = readonly (readonly [number, number, number])[];
@@ -196,10 +197,6 @@ const arch: Block[] = [
   box(0, 0, 45, 60, 25, 8, STRATA[1], { rough: 0.05, taper: [0.82, 0.8] }),
   round(-60, 12, DEEP, 9, 8, 4, 7, STRATA[3], { rough: 0.14 }), round(56, -9, DEEP, 13, 7, 3, 7, STRATA[1], { rough: 0.14 }),
 ];
-
-const ICE = ['#cfe6f0', '#b4d6e8', '#e4f2f7'];
-const spires: Block[] = ([[0, 0, 46, 8, 3, 1], [11, 6, 32, 6, 6, 3], [-10, 7, 36, 6.5, -6, 3], [-7, -10, 25, 5.5, -4, -5], [9, -9, 28, 5.5, 5, -4], [20, -2, 14, 4, 4, -1], [-20, -1, 16, 4, -4, 0]] as const)
-  .map(([x, z, h, r, lx, lz], i) => round(x, z, DEEP, h, r, 0.3, 5, ICE[i % 3], { rough: 0.1, lean: [lx, lz], turn: i }));
 
 const ribs: Block[] = [
   ...Array.from({ length: 8 }, (_, i) => {
@@ -395,6 +392,8 @@ const runes = runeStone(), graves = shipGraves(), hall = longhouse(), peat = pea
 /* and of the Heath */
 const heather = garden('heather', [0.8, 1.4], ['#ffffff', '#fff2fa', '#f0e8ea']), dry = garden('tuft', [0.7, 1.3], ['#c9b568', '#b9a658', '#a3a052']);
 
+const lodge = cabin(), dome = snowHouse(), men = snowmen();
+
 const kind = <T extends Record<string, LandmarkKind>>(kinds: T) => kinds;
 
 /**
@@ -489,7 +488,13 @@ export const LANDMARKS = kind({
   mound: { name: 'Burial mound', rarity: 'common', home: ['Dry steppe'], place: 'ground', radius: 40, level: 5, open: 32, blocks: mound() },
   fortress: { name: 'Clay fortress', rarity: 'rare', home: ['Dry steppe'], place: 'ground', radius: 42, level: 5, open: 46, blocks: fortress() },
   domedCity: { name: 'City of blue domes', rarity: 'legendary', home: ['Dry steppe'], place: 'ground', radius: 68, level: 7, open: 62, blocks: domedCity() },
-  spires: { name: 'Ice spires', rarity: 'common', home: ['Snowfield'], place: 'ground', radius: 22, level: 9, open: 20, blocks: spires },
+  spires: { name: 'Ice spires', rarity: 'common', home: ['Snowfield'], place: 'ground', radius: 24, level: 9, open: 24, blocks: spires() },
+  cabin: {
+    name: 'Hunter\'s cabin', rarity: 'common', home: ['Snowfield'], place: 'ground', radius: 16, level: 3.5, open: 22, blocks: lodge.blocks, smoke: lodge.smoke,
+    glow: { blocks: lodge.glow, color: '#ffb45a', lights: lodge.lights },
+  },
+  igloo: { name: 'Igloo', rarity: 'rare', home: ['Snowfield'], place: 'ground', radius: 14, level: 3, open: 20, blocks: dome.blocks, glow: { blocks: dome.glow, color: '#ffb45a', lights: dome.lights } },
+  snowmen: { name: 'Snowmen', rarity: 'rare', home: ['Snowfield'], place: 'ground', radius: 12, level: 2.5, open: 22, blocks: men.blocks, ribbons: men.scarves },
   ribs: { name: 'Giant ribs', rarity: 'legendary', home: ['Snowfield'], place: 'ground', radius: 70, level: 13, open: 24, blocks: ribs },
   chapel: { name: 'Mountain chapel', rarity: 'common', home: ['Mountains'], place: 'ground', radius: 13, level: 9, open: 15, high: true, blocks: chapel },
   castle: { name: 'Castle ruin', rarity: 'rare', home: ['Mountains'], place: 'ground', radius: 30, level: 24, open: 32, high: true, blocks: castle },
