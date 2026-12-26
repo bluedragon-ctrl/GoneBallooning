@@ -14,9 +14,11 @@ const patchGround = BIOMES.map((b) => b.patches?.grounds.map((g) => g.map(C)));
 const siteIce = SITES.map((s) => s.ice?.map(C)), siteRings = SITES.map((s) => s.rings?.map(([upTo, color]) => ({ upTo, color: C(color) })));
 const SNOW = BIOMES.findIndex((b) => b.name === 'Snowfield');
 const siteGround = SITES.map((s) => (s.ground ? C(s.ground) : null)), sitePatches = SITES.map((s) => s.patches?.grounds.map((g) => g.map(C))), siteMud = SITES.map((s) => s.mud && C(s.mud));
-const sand = C('#e6c98c'), icySand = C('#cdd6da'), snow = C('#cdd6dc'), bed = C('#587a6c'), gravel = C('#97958b'), seam = C('#4c4a48');
+const sand = C('#e6c98c'), icySand = C('#cdd6da'), snow = C('#cdd6dc'), bed = C('#587a6c'), gravel = C('#97958b'), reedy = C('#7f8347'), cliffFoot = C('#8b8985'), seam = C('#4c4a48');
 /** Steep ground in the mountains is bare rock in layers of these colours, from below upwards, LAYER metres thick. Low down, grass holds on to steeper slopes. */
 const ROCK = ['#8b8985', '#a8a39a', '#75757a', '#99958f', '#b9b2a4', '#807d7c'].map(C), LAYER = 13, GRASSY = 40;
+/** The bed of lakes and rivers by large biome. DEEP = metres where the shallows begin to fade, and where the deep is complete. */
+const WATERS = BIOMES.map((b) => b.water.map(C)), DEEP = [1, 9] as const;
 const c = new THREE.Color(), t = new THREE.Color();
 
 /**
@@ -67,7 +69,7 @@ function flowerTint(land: Land, x: number, z: number): FlowerField | null {
 export function terrain(land: Land, cells: CellRandom, cx: number, cz: number, lod: number): Terrain {
   const S = CFG.world.chunk, GRID = CFG.world.grid;
   const step = 1 << lod, n = GRID / step, u = S / GRID, N = n + 1;
-  const P = new Float32Array(N * N * 3), K = new Float32Array(N * N * 3), mount = new Float32Array(N * N), carved = new Uint8Array(N * N), snowLine = new Float32Array(N * N);
+  const P = new Float32Array(N * N * 3), K = new Float32Array(N * N * 3), mount = new Float32Array(N * N), rocky = new Float32Array(N * N), carved = new Uint8Array(N * N), snowLine = new Float32Array(N * N);
   let low = Infinity;
   for (let b = 0; b < N; b++) for (let a = 0; a < N; a++) {
     // Corners are moved by a hash of their global index, so neighbouring chunks meet. Corners on a border only
@@ -116,11 +118,26 @@ export function terrain(land: Land, cells: CellRandom, cx: number, cz: number, l
         c.lerp((rings.find((r) => h < r.upTo) ?? rings[rings.length - 1]).color, smooth(0.12, 0.45, s));
       }
     }
-    if (l.h < 1.6 && covered < 0.4) c.lerp(t.copy(sand).lerp(icySand, smooth(0.3, 0.7, l.biome[SNOW])), 0.8 * smooth(1.6, 0.6, l.h));
+    if (l.h < 1.6 && covered < 0.4) c.lerp(t.copy(sand).lerp(icySand, smooth(0.3, 0.7, l.biome[SNOW])).lerp(gravel, l.gravel).lerp(reedy, 0.85 * l.reeds).lerp(cliffFoot, l.rock), 0.8 * smooth(1.6, 0.6, l.h));
     if (l.carved && l.mount > 0.05) c.lerp(gravel, high ? 0.75 : 0.25);
-    if (l.h < l.water - 0.6 && !rung) c.lerp(bed, 0.7);
+    const depth = l.water - l.h;
+    if (high || covered >= 0.4) {
+      if (depth > 0.6 && !rung) c.lerp(bed, 0.7);
+    } else if (depth > 0) {
+      const deep = smooth(DEEP[0], DEEP[1], depth), into = smooth(0, 1.4, depth) * 0.9;
+      c.multiplyScalar(1 - into);
+      for (let k = 0; k < BIOMES.length; k++) {
+        const w = l.biome[k] * into;
+        if (w < 0.01) continue;
+        t.copy(WATERS[k][0]).lerp(WATERS[k][1], deep);
+        c.r += t.r * w;
+        c.g += t.g * w;
+        c.b += t.b * w;
+      }
+    }
     c.toArray(K, i);
     mount[v] = l.mount;
+    rocky[v] = l.rock;
     carved[v] = l.carved ? 1 : 0;
     snowLine[v] = high ? Infinity : l.biome[SNOW] > 0.5 ? Infinity : snowLineAt(land, x, z, l.warm); // the Snowfield has its own whites
   }
@@ -141,6 +158,7 @@ export function terrain(land: Land, cells: CellRandom, cx: number, cz: number, l
     nx /= q; ny /= q; nz /= q;
     c.setRGB((K[a] + K[b] + K[d]) / 3, (K[a + 1] + K[b + 1] + K[d + 1]) / 3, (K[a + 2] + K[b + 2] + K[d + 2]) / 3);
     const y = (P[a + 1] + P[b + 1] + P[d + 1]) / 3;
+    if (rocky[A] > 0.3 && ny < 0.84 && y > -1) c.lerp(ROCK[((Math.floor((y + 9 * land.noise((cx * S + P[a]) / 120, (cz * S + P[a + 2]) / 120 + 3)) / 4) % 6) + 6) % 6], 0.85);
     if (mount[A] > 0.05 && ny < (y < snowLine[A] - GRASSY ? 0.78 : 0.86) && (y > 14 || carved[A])) {
       const x = cx * S + P[a], z = cz * S + P[a + 2], n = Math.floor((y + 16 * land.noise(x / 320, z / 320 + 3)) / LAYER);
       c.lerp(ROCK[((n % 6) + 6) % 6], 0.9);

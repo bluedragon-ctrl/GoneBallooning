@@ -45,6 +45,15 @@ export const AIR = {
   },
   /** Close to the ground the wind is calmer: share of it left at the ground, and the height from which it blows fully. */
   groundCalm: { left: 0.35, top: 15 },
+  /** Wind on lakes and rivers, as seen: speeds in m/s as it blows at treetop height. Drawn by render/water.ts. */
+  waterWind: {
+    /** Below the first speed the water is a mirror, from the second on gusts darken it fully. */
+    rough: [0.6, 3],
+    /** White crests begin, and are thickest. */
+    crests: [6, 15],
+    /** Height of the waves in still air, as a part of the usual, and how much each m/s adds, up to most. */
+    waves: { still: 0.4, each: 0.16, most: 16 },
+  },
   /** Sun-warmed air that rises over slopes facing the sun. */
   sunLift: {
     /** Fastest rise, m/s: on a steep slope that faces the sun, in the early afternoon under a clear sky. */

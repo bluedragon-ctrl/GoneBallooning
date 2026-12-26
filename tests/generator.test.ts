@@ -113,3 +113,25 @@ test('side rivers and streams run into larger water, and stay out of the mountai
   expect(joined / streams).toBeGreaterThan(0.9);
   expect(high / streams).toBeLessThan(0.1);
 });
+
+test('lakes have different banks and islands, and rivers have sandbanks', () => {
+  const shore = { all: 0, rock: 0, gravel: 0, reeds: 0 }, island = { low: 0, usual: 0, high: 0 };
+  let sandbanks = 0;
+  each((s, x, z) => {
+    const l = s.land.bare.at(x, z);
+    if (l.site.some((v) => v > 0.1)) return;
+    if (Math.abs(l.h) < 1.5 && l.lake > 0.02) {
+      shore.all++;
+      if (l.rock > 0.5) shore.rock++;
+      else if (l.reeds > 0.5) shore.reeds++;
+      else if (l.gravel > 0.5) shore.gravel++;
+    }
+    if (l.lake > 0.95 && l.mount === 0 && l.h > 0) island[l.h < 1.5 ? 'low' : l.h < 10 ? 'usual' : 'high']++;
+    if (l.lake === 0 && l.h > 0 && l.h < 0.86 && s.land.bare.nameAt(x, z) !== 'River') sandbanks++;
+  });
+  expect(shore.rock / shore.all).toBeGreaterThan(0.04); // cliffs are steep, so little of them lies close to the height of the water
+  for (const kind of ['gravel', 'reeds'] as const) expect(shore[kind] / shore.all, kind).toBeGreaterThan(0.08);
+  expect((shore.rock + shore.gravel + shore.reeds) / shore.all).toBeLessThan(0.9); // sand is left
+  for (const v of Object.values(island)) expect(v).toBeGreaterThan(20);
+  expect(sandbanks).toBeGreaterThan(20);
+});
