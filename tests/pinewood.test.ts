@@ -2,7 +2,8 @@ import * as THREE from 'three';
 import { describe, expect, test } from 'vitest';
 import { CFG } from '../src/config';
 import { HERDS } from '../src/data/animals';
-import { BIOMES, isRock, PLANT_SHAPES, SITES } from '../src/data/biomes';
+import { BIOMES, SITES } from '../src/data/biomes';
+import { PLANTS } from '../src/data/plants';
 import { landmarkKind } from '../src/data/landmarks';
 import { SCALE } from '../src/data/scale';
 import { AnimalView } from '../src/render/animalView';
@@ -25,7 +26,7 @@ test('spruces close the forest, with clearings to land in, and Scots pines stand
   expect(deep.length).toBeGreaterThan(30);
   let trees = 0, open = 0, spots = 0, old = 0, above = 0;
   for (const { s, cx, cz } of deep) {
-    const all = s.plants.list(cx, cz, 'big').filter((p) => !isRock(p.kind));
+    const all = s.plants.list(cx, cz, 'big').filter((p) => !PLANTS[p.kind].rock);
     trees += all.length;
     for (const p of all) if (p.kind === 'scots') {
       const x = cx * S + p.lx, z = cz * S + p.lz;
@@ -36,7 +37,7 @@ test('spruces close the forest, with clearings to land in, and Scots pines stand
       const l = s.land.at(cx * S + x, cz * S + z);
       if (l.h < 1.5 || l.site.some((v) => v > 0)) continue;
       spots++;
-      if (all.every((p) => Math.hypot(p.lx - x, p.lz - z) > PLANT_SHAPES[p.kind]!.wide * p.size + 6)) open++;
+      if (all.every((p) => Math.hypot(p.lx - x, p.lz - z) > PLANTS[p.kind].shape!.wide * p.size + 6)) open++;
     }
   }
   expect(trees / deep.length).toBeGreaterThan(110);

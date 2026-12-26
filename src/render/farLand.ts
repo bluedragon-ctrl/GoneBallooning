@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 import { CFG } from '../config';
-import type { PlantKind } from '../data/biomes';
+import type { PlantKind } from '../data/plants';
 import type { Origin } from './frame';
-import { PLANT_GEOMETRY } from './plantModels';
+import { PLANT_GEOMETRY } from './plants/models';
 import { plantMesh, type Planting } from './planting';
 import { material, plantMaterial } from './stage';
 import { terrainGeometry, type Terrain } from './terrain';

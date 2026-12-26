@@ -1,6 +1,7 @@
 import { CFG } from '../config';
-import { BIOMES, FLOWER_FIELDS, isRock, PLANT_SHAPES, REEDS, ROOM, SITES, TRIES_BIG, TRIES_SMALL, type Cover, type Patches, type PlantKind } from '../data/biomes';
+import { BIOMES, FLOWER_FIELDS, REEDS, SITES, TRIES_BIG, TRIES_SMALL, type Cover, type Patches } from '../data/biomes';
 import { landmarkKind, type Garden } from '../data/landmarks';
+import { PLANTS, type PlantKind } from '../data/plants';
 import { RAGGED } from './flowers';
 import type { Land } from './land';
 import { WIDEST, type Landmark, type Landmarks } from './landmarks';
@@ -60,8 +61,8 @@ export class Plants {
         if ((q -= listed.count) > 0) continue;
         const own = listed.by && cover.patches ? listed.by[patchAt(this.land.noise, cover.patches, x, z, above)] : listed;
         if (!own || (own.between && (y < own.between[0] || y > own.between[1]))) break;
-        const e = own.instead && this.land.noise(x / 150 + 31, z / 150 + 12) > 0.25 ? own.instead : own, { clearings } = cover.set, room = ROOM[e.kind];
-        const tree = big && !isRock(e.kind);
+        const e = own.instead && this.land.noise(x / 150 + 31, z / 150 + 12) > 0.25 ? own.instead : own, { clearings } = cover.set, { room, rock } = PLANTS[e.kind];
+        const tree = big && !rock;
         if (e.grove && this.land.noise(x / 80 + 50, z / 80 + 9) < 0.4) break;
         if (clearings && tree) {
           const open = this.land.noise(x / clearings.size + 20, z / clearings.size) - clearings.level;
@@ -90,7 +91,7 @@ export class Plants {
       this.addFields(cx, cz, built, out);
       this.addGardens(cx, cz, built, out);
     }
-    return lone.length ? out.filter((p) => isRock(p.kind) || !big || lone.every((o) => o === p || Math.hypot(o.lx - p.lx, o.lz - p.lz) > ROOM[o.kind]!)) : out;
+    return lone.length ? out.filter((p) => PLANTS[p.kind].rock || !big || lone.every((o) => o === p || Math.hypot(o.lx - p.lx, o.lz - p.lz) > PLANTS[o.kind].room!)) : out;
   }
 
   /** Reeds in the shallows, and boulders below cliffs and on banks of gravel. */
@@ -148,7 +149,7 @@ export class Plants {
     const key = cx + ',' + cz;
     const S = CFG.world.chunk;
     return this.solids.get(key) ?? this.solids.set(key, this.list(cx, cz, 'big').map((p) =>
-      ({ x: cx * S + p.lx, z: cz * S + p.lz, r: isRock(p.kind) ? 2.2 : Math.max(1, (PLANT_SHAPES[p.kind]?.trunk ?? 0) + 0.9), y: p.y, kind: p.kind, size: p.size, turn: p.turn })));
+      ({ x: cx * S + p.lx, z: cz * S + p.lz, r: PLANTS[p.kind].rock ? 2.2 : Math.max(1, (PLANTS[p.kind].shape?.trunk ?? 0) + 0.9), y: p.y, kind: p.kind, size: p.size, turn: p.turn })));
   }
 
   get cached(): number {
