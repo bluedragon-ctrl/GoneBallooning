@@ -1,3 +1,4 @@
+import type { FireKind } from './fires';
 import { TAU } from '../sim/math';
 import type { PlantKind } from './biomes';
 import { box, cos, DEEP, limb, ring, round, sin, thin, type Block, type Crown } from './blocks';
@@ -34,7 +35,7 @@ export interface LandmarkKind {
   crowns?: readonly Crown[];
   /** Sails that turn with the wind around a hub, and their length. */
   sails?: { y: number; out: number; length: number };
-  /** Open fires, small by day and seen from afar at night. */
+  /** Fires, whose flames bend in the wind. Their looks are in fires.ts. */
   fires?: readonly Fire[];
   /** Rocks gently on the water. */
   afloat?: boolean;
@@ -73,7 +74,7 @@ export interface LandmarkKind {
 export interface Light { x: number; y: number; z: number; r: number }
 /** Where a ribbon is tied, its length, and its colour if it is not one of the blue ones. */
 export interface Ribbon { x: number; y: number; z: number; long: number; color?: string }
-export interface Fire { x: number; y: number; z: number }
+export interface Fire { x: number; y: number; z: number; kind: FireKind }
 /** Runs from the middle, `from` metres above the foot, to the ground at (x, z). */
 export interface FlagLine { from: number; x: number; z: number; sag: number }
 export interface Smoke { x: number; y: number; z: number; color: string }
@@ -437,7 +438,7 @@ export const LANDMARKS = kind({
   lookout: { name: 'Lookout tower', rarity: 'common', home: ['Pine forest'], place: 'ground', radius: 8, level: 5, open: 11, high: true, blocks: lookout },
   needles: { name: 'Rock needles', rarity: 'rare', home: ['Pine forest'], place: 'ground', radius: 28, level: 10, open: 20, blocks: needles },
   woodcutters: {
-    name: 'Woodcutters\' camp', rarity: 'common', home: ['Pine forest'], place: 'ground', radius: 18, level: 4, open: 27, blocks: camp.blocks, smoke: camp.smoke,
+    name: 'Woodcutters\' camp', rarity: 'common', home: ['Pine forest'], place: 'ground', radius: 18, level: 4, open: 27, blocks: camp.blocks, smoke: camp.smoke, fires: camp.fires,
     glow: { blocks: camp.glow, color: '#ffa04a', lights: camp.lights },
     gardens: [tufts(0.2, 15, 30, { ragged: 5 }), berries(0.07, 18, 31)],
   },
@@ -464,7 +465,7 @@ export const LANDMARKS = kind({
     gardens: [dry(0.12, 8, 44), heather(0.3, 38, 48, { ragged: 5 })],
   },
   longhouse: {
-    name: 'Longhouse', rarity: 'rare', home: ['Heath'], place: 'ground', radius: 26, level: 4.5, open: 33, blocks: hall.blocks, smoke: hall.smoke, pen: { ...PADDOCK, flock: ['chestnut', 'darkPony', 'duncoat', 'ponyFoal'] },
+    name: 'Longhouse', rarity: 'rare', home: ['Heath'], place: 'ground', radius: 26, level: 4.5, open: 33, blocks: hall.blocks, smoke: hall.smoke, fires: hall.fires, pen: { ...PADDOCK, flock: ['chestnut', 'darkPony', 'duncoat', 'ponyFoal'] },
     glow: { blocks: hall.glow, color: '#ffb45a', lights: hall.lights },
     gardens: [heather(0.35, 29, 37, { ragged: 5 }), dry(0.07, 9, 34)],
   },
@@ -496,7 +497,7 @@ export const LANDMARKS = kind({
   waterMill: { name: 'Water mill', rarity: 'common', home: ['River'], place: 'bank', radius: 13, level: 3.4, open: 11, blocks: waterMill, wheel: { x: -1, y: 2.4, z: 6.4, radius: 4.6 } },
   viaduct: { name: 'Viaduct', rarity: 'rare', home: ['River'], place: 'across', radius: 76, level: 18, open: 0, blocks: viaduct },
   boats: { name: 'Moored boats', rarity: 'common', home: ['Lake', 'Pond', 'River'], place: 'water', radius: 10, level: 0, open: 0, blocks: boats, afloat: true },
-  lighthouse: { name: 'Lighthouse', rarity: 'rare', home: ['Lake'], place: 'water', radius: 17, level: 0, open: 0, blocks: lighthouse, fires: [{ x: 0, y: 39.3, z: 0 }] },
+  lighthouse: { name: 'Lighthouse', rarity: 'rare', home: ['Lake'], place: 'water', radius: 17, level: 0, open: 0, blocks: lighthouse, fires: [{ x: 0, y: 39.3, z: 0, kind: 'beacon' }] },
 });
 
 export type LandmarkId = keyof typeof LANDMARKS;

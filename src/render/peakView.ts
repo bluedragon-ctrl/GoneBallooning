@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { CFG } from '../config';
+import { LIT_THROUGH } from '../data/light';
 import { mix, smooth } from '../sim/math';
 import { plumeOf } from '../sim/mountainAir';
 import type { Peak } from '../sim/peaks';
@@ -105,7 +106,7 @@ export class PeakView {
       for (const k of ['x', 'y', 'z'] as const) t[k] += (t.to[k] - t[k]) * follow;
       t.cap += (this.capOf(t) - t.cap) * follow * 0.4;
     }
-    cloud.emissive.copy(sky.tone.horizon).multiplyScalar(0.36 * (1 - sim.weather.dark * 0.7));
+    cloud.emissive.copy(sky.tone.horizon).multiplyScalar(LIT_THROUGH.cloud * (1 - sim.weather.dark * 0.7));
     const near = [...tops.values()].sort((a, b) => Math.hypot(a.peak.x - f.x, a.peak.z - f.z) - Math.hypot(b.peak.x - f.x, b.peak.z - f.z));
     this.plumes(f, near, sky);
     this.wear(f, near);

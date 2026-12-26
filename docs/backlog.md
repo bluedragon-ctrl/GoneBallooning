@@ -52,7 +52,7 @@ At the user's wish, instead of one round each for plants, landmarks and animals.
 ### Then
 
 - [x] **Waterfalls,** at the user's wish, as the second set of the Mountains: mountain streams from a spring or a mountain lake down to the nearest river or lake, with falls of 7 to 95 m along the way, very high ones rare. Only this water lies above height 0; the rivers stay as they are. The balloon can float on the lakes. Spray drifts with the real wind, falls are heard close by, and a low sun behind you puts a faint rainbow in the spray. Idea left over: whole rivers that come down in steps.
-- [ ] **Villages,** as small biomes. They look lived in before any people exist: chimney smoke in the morning, windows lit at dusk that go out one by one, washing on lines, turning windmills.
+- [ ] **Villages,** as small biomes. They look lived in before any people exist: chimney smoke in the morning, windows lit at dusk that go out one by one, washing on lines, turning windmills. Fires are ready in `src/data/fires.ts`: torches, campfires and bonfires whose flames bend in the wind.
 
 Done when every biome feels distinct, has its own animals, and something interesting is usually in sight. Changes to what a seed generates belong in phases 2 and 3, so that worlds stay stable afterwards.
 

@@ -1,16 +1,13 @@
 import * as THREE from 'three';
-import { within, type Hours } from '../data/animals';
+import { within } from '../data/animals';
+import { STARLINGS } from '../data/smallLife';
+import { dryness } from '../sim/daylight';
 import { mix, smooth, TAU } from '../sim/math';
 import type { Simulation } from '../sim/simulation';
 import { aside } from './aside';
 import type { Frame } from './frame';
 
-const BIRDS = 1500, FEW = 500, FAR = 750;
-const HOME = 'Heath';
-/** At dusk they gather before they sleep. */
-const HOURS: Hours = [17, 20.2];
-/** Metres above the ground, and the part of the wind that carries the cloud along. */
-const HIGH = 52, DRIFT = 0.6;
+const { birds: BIRDS, few: FEW, far: FAR, home: HOME, hours: HOURS, high: HIGH, drift: DRIFT } = STARLINGS;
 
 /** Hundreds of starlings over the heath at dusk, as one cloud that swells and thins and drifts on the wind. Only decoration. */
 export class Starlings {
@@ -39,7 +36,7 @@ export class Starlings {
   }
 
   update(f: Frame): void {
-    const { sim, w, mesh } = this, { land, weather } = sim, about = within(HOURS, sim.hour) && weather.wet < 0.3;
+    const { sim, w, mesh } = this, { land, weather } = sim, about = within(HOURS, sim.hour) && dryness(weather.wet) > 0;
     if (!about && this.seen < 0.01) {
       this.x = Infinity;
       mesh.count = 0;

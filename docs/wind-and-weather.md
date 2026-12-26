@@ -128,11 +128,11 @@ The bold line under the wind rows names what shapes the wind at the balloon now.
 - **Snow plumes:** strong wind blows long veils of snow off mountain tops above the snow line (`mountainAir.plumes`). They point where the wind blows up there, move as fast as it does, and grow longer and thicker with it, so they tell the wind of that height from far away. On calm days there are none.
 - **Sea of mist:** in some nights (`mountainAir.sea`), chosen by the seed, low mist also fills the valleys of the Mountains, high above their floor, and the tops stand out like islands. It keeps the hours of low mist, and wind keeps it away in the same way. In other nights high valleys stay clear.
 - **Shadow on the mist:** over thick mist, with a low sun behind you, the balloon's shadow falls on the mist inside small rings of colour. The shadow is drawn a little larger than a real one.
-- **Glowing peaks:** for a short time around sunrise and sunset, high ground that faces the sun turns pink while the valleys are dim (`mountainAir.glow`). It counts height above water level, so clouds and a high balloon glow as well. Clouds in the sky take it away.
+- **Glowing peaks:** for a short time around sunrise and sunset, high ground that faces the sun turns pink while the valleys are dim (`PEAK_GLOW` in `src/data/light.ts`). It counts height above water level, so clouds and a high balloon glow as well. Clouds in the sky take it away.
 - **Cloud caps:** some of the highest tops wear a smooth cloud that stays in place although the wind blows through it (`mountainAir.caps`). It needs wind and some cloud in the sky, and goes in rain and storm.
 - **Rainbow:** a faint one stands in the spray of a waterfall when the sun is low and shines from behind you, as a real one would. Clouds hide it. It is only a sight.
 - **Seen by:** the sky, and the time and weather line in the panel on the left.
-- **Code:** `src/data/windAndWeather.ts`, `src/sim/weather.ts`, `src/render/haze.ts`, `src/render/groundMist.ts`, `src/sim/aurora.ts`, `src/render/auroraView.ts`, `src/sim/mountainAir.ts`, `src/sim/peaks.ts`, `src/render/peakView.ts`, `src/render/mistShadow.ts`
+- **Code:** `src/data/windAndWeather.ts`, `src/sim/weather.ts`, `src/render/haze.ts`, `src/render/groundMist.ts`, `src/sim/aurora.ts`, `src/render/auroraView.ts`, `src/sim/mountainAir.ts`, `src/sim/peaks.ts`, `src/render/peakView.ts`, `src/render/mistShadow.ts`, `src/data/light.ts`
 
 ## Rules for every effect
 

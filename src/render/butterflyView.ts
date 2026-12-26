@@ -1,13 +1,14 @@
 import * as THREE from 'three';
 import { landmarkKind } from '../data/landmarks';
+import { BUTTERFLIES } from '../data/smallLife';
+import { dayLife } from '../sim/daylight';
 import type { Landmark } from '../sim/landmarks';
 import { nearest, smooth } from '../sim/math';
 import { fixedChance } from '../sim/random';
 import type { Simulation } from '../sim/simulation';
 import { Refresh, type Frame } from './frame';
 
-const MOST = 120, SEEN = 420, SPREAD = 19;
-const COLORS = ['#f08a3c', '#f6d352', '#6fa8ec', '#fbf7ee', '#e26a9a'].map((c) => new THREE.Color(c));
+const { most: MOST, far: SEEN, spread: SPREAD } = BUTTERFLIES, COLORS = BUTTERFLIES.colors.map((c) => new THREE.Color(c));
 
 /** One wing, spread along +z. Larger than life, so that it shows from the balloon. */
 const wing = new THREE.BufferGeometry();
@@ -38,7 +39,7 @@ export class ButterflyView {
   update(f: Frame): void {
     const { sim, mesh, root, side } = this, far = (l: Landmark) => Math.hypot(l.x - f.x, l.z - f.z);
     if (this.look.due(f)) this.place = nearest(sim.landmarks.around(f.x, f.z, SEEN).filter((l) => landmarkKind(l.kind).butterflies), f, 1)[0] ?? null;
-    const l = this.place, size = l ? 0.75 * (1 - smooth(0.75 * SEEN, SEEN, far(l))) * smooth(0.3, 0.6, f.daylight) * (1 - smooth(0.05, 0.4, sim.weather.wet)) : 0;
+    const l = this.place, size = l ? BUTTERFLIES.size * (1 - smooth(0.75 * SEEN, SEEN, far(l))) * dayLife(f.daylight, sim.weather.wet) : 0;
     mesh.visible = size > 0.01;
     if (!l || !mesh.visible) return;
     const n = Math.min(MOST, landmarkKind(l.kind).butterflies ?? 0), t = f.calm ? 0 : f.t;

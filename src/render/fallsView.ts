@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { LIT_THROUGH, RAINBOW } from '../data/light';
 import { cliffHalf, shoreOf, type Cascade, type Fall, type Tarn } from '../sim/falls';
 import { clamp, mix, smooth, TAU } from '../sim/math';
 import { fixedChance as chance } from '../sim/random';
@@ -150,7 +151,7 @@ interface Drawn {
 }
 
 /** Drops of spray over a fall, how long each flies, and how many falls have them. */
-const DROPS = 18, FLIGHT = 5, SPRAYED = 10, SPRAY_FAR = 1300, RAINBOW_FAR = 420;
+const DROPS = 18, FLIGHT = 5, SPRAYED = 10, SPRAY_FAR = 1300;
 
 /** Mountain lakes, mountain streams and their falls, with the spray that drifts with the wind and, under a low sun, a rainbow in it. */
 export class FallsView {
@@ -236,7 +237,7 @@ diffuseColor.rgb *= band * (1. - smoothstep(.45, 1., length(bowAt)));`);
 
   private spray(f: Frame, sky: Sky): void {
     const { sim, puffs, dummy, near } = this;
-    this.mist.emissive.copy(sky.tone.horizon).multiplyScalar(0.35);
+    this.mist.emissive.copy(sky.tone.horizon).multiplyScalar(LIT_THROUGH.spray);
     this.frames++;
     puffs.start();
     near.forEach((n, i) => {
@@ -271,12 +272,12 @@ diffuseColor.rgb *= band * (1. - smoothstep(.45, 1., length(bowAt)));`);
   private rainbow(f: Frame, sky: Sky): void {
     const { bow, sim } = this, n = this.near.find(({ fall }) => fall.top - fall.foot > 12), high = sky.sunDir.y;
     const away = n ? Math.hypot(n.fall.x - f.x, n.fall.z - f.z) : Infinity;
-    const power = skyPath(sim.hour).up ? smooth(0.04, 0.16, high) * (1 - smooth(0.6, 0.78, high)) * (1 - sim.weather.dark) * (1 - smooth(0.6 * RAINBOW_FAR, RAINBOW_FAR, away)) : 0;
+    const power = skyPath(sim.hour).up ? smooth(RAINBOW.sun[0], RAINBOW.sun[1], high) * (1 - smooth(RAINBOW.sun[2], RAINBOW.sun[3], high)) * (1 - sim.weather.dark) * (1 - smooth(0.6 * RAINBOW.far, RAINBOW.far, away)) : 0;
     bow.visible = power > 0.01;
     if (!n || !bow.visible) return;
     const { fall } = n, tall = fall.top - fall.foot, r = 16 + 0.75 * tall;
     this.toSun.value.copy(sky.sunDir);
-    bow.material.opacity = 0.2 * power;
+    bow.material.opacity = RAINBOW.power * power;
     bow.scale.setScalar(r);
     bow.position.set(fall.x + fall.dx * 9 + n.x * 1.5 - f.origin.x, fall.foot + 0.45 * tall, fall.z + fall.dz * 9 + n.z * 1.5 - f.origin.z);
     bow.lookAt(f.x - f.origin.x, f.y + 4, f.z - f.origin.z);

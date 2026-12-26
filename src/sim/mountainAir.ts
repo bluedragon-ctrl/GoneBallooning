@@ -27,9 +27,3 @@ export function plumeOf(peak: Peak, speed: number): number {
   const { white, wind } = CFG.mountainAir.plumes;
   return smooth(white, white + 15, peak.white) * smooth(wind[0], wind[1], speed);
 }
-
-/** Strength of the light on high tops around sunrise and sunset, 0 to 1. Clouds take it away. */
-export function peakGlow(hour: number, dark: number): number {
-  const { morning, evening } = CFG.mountainAir.glow, [from, full, fading, over] = hour < 12 ? morning : evening;
-  return smooth(from, full, hour) * (1 - smooth(fading, over, hour)) * Math.max(0, 1 - 1.8 * dark);
-}

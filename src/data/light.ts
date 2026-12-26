@@ -1,0 +1,101 @@
+/**
+ * All settings of light in one place: the sky by hour, sun and moon, day and night, and everything that glows.
+ *
+ * Where the formulas and the drawing are:
+ *   sim/sun.ts            the way of sun and moon across the sky
+ *   sim/daylight.ts       how much of the day it is, for lamps and for small animals
+ *   render/sky.ts         sky, sun, moon, stars, and their light on the land
+ *   render/haze.ts        the glow around the sun, and the pink light on high ground
+ *   render/landmarkView.ts, animalView.ts, wisps.ts, balloonView.ts   lights at night
+ *   render/fallsView.ts   rainbows in spray
+ *   render/auroraView.ts  northern lights; when they show is in windAndWeather.ts
+ * Fire of every kind and its light are in fires.ts. Colours of single lights are with their landmark or animal: `glow`, `glows`. Shadows are quality steps, CFG.shadows.
+ */
+
+export interface SkyKey {
+  hour: number;
+  top: string;
+  middle: string;
+  /** Also the colour of the haze. */
+  horizon: string;
+  /** Sun or moon. */
+  light: string;
+  lightPower: number;
+  /** Soft light from above and below. */
+  above: string;
+  below: string;
+  softPower: number;
+}
+
+const k = (hour: number, top: string, middle: string, horizon: string, light: string, lightPower: number, above: string, below: string, softPower: number): SkyKey =>
+  ({ hour, top, middle, horizon, light, lightPower, above, below, softPower });
+
+/** Between two of these hours the colours blend. */
+export const SKY: readonly SkyKey[] = [
+  k(0, '#0b1533', '#16264d', '#27406b', '#9db8ff', 0.34, '#7f9ad8', '#232f42', 0.46),
+  k(4.6, '#0b1533', '#1b2b55', '#33496f', '#9db8ff', 0.3, '#7f9ad8', '#232f42', 0.46),
+  k(5.9, '#2f4a7d', '#a9718c', '#f2a07a', '#ff9d66', 0.34, '#d6a8b4', '#4d4a55', 0.54),
+  k(7.4, '#4f95b8', '#f0c9a8', '#ffd9a6', '#ffd09a', 0.68, '#ffe9d2', '#7d7a63', 0.62),
+  k(10, '#3d92c4', '#8cc8dc', '#cfe8e6', '#fff1d6', 0.74, '#f2f6f4', '#7d7f66', 0.64),
+  k(15.5, '#3d92c4', '#93c8d8', '#dbe8dc', '#ffedcc', 0.74, '#f6f3ea', '#7d7f66', 0.64),
+  k(18, '#4a93b2', '#f3cdb0', '#f9cf9c', '#ffcb88', 0.74, '#ffe6cc', '#7a7260', 0.6),
+  k(19.3, '#3a4580', '#c2667a', '#f78f5e', '#ff7f4a', 0.42, '#e0a0a4', '#4d4455', 0.52),
+  k(20.6, '#0f1b40', '#2a3363', '#4d4a78', '#9db8ff', 0.25, '#8a94cc', '#2a3044', 0.46),
+  k(24, '#0b1533', '#16264d', '#27406b', '#9db8ff', 0.34, '#7f9ad8', '#232f42', 0.46),
+];
+
+/** Hours. Together they set the way of sun and moon. */
+export const SUNRISE = 5.5;
+export const SUNSET = 19.8;
+
+/** Daylight runs from 0 at night to 1 by day. */
+export const DAYLIGHT = {
+  /** Hours in which it grows, and in which it goes. */
+  dawn: [5, 7],
+  dusk: [18.8, 20.6],
+  /** Animals of the day come out between these two amounts of daylight, those of the night between the other two. */
+  dayLife: [0.35, 0.6],
+  nightLife: [0.35, 0.12],
+} as const;
+
+/** What the darkest clouds take away, as shares: colour of the sky, sunlight, soft light and stars. */
+export const CLOUDS_TAKE = { colour: 0.85, sun: 0.85, soft: 0.22, stars: 0.95 };
+
+/** Glow in the sky and the haze around the sun, and around the moon. */
+export const SKY_GLOW = { sun: 0.9, moon: 0.16 };
+
+/** Pink and orange light on high ground around sunrise and sunset. */
+export const PEAK_GLOW = {
+  /** Red, green and blue added at most, as shares of the ground's own colour. */
+  color: [0.85, 0.3, 0.22],
+  /** Hours: it begins, is full, fades, and is gone. */
+  morning: [5.1, 5.7, 6.2, 7],
+  evening: [18.4, 19.2, 19.7, 20.3],
+  /** None below the first height, all of it above the second. */
+  heights: [75, 140],
+  /** Higher means that fewer clouds put it out. */
+  clouds: 1.8,
+} as const;
+
+/** Light in the air around things that shine at night: how strong each is at its best. Colours that vary are with the landmark or animal. */
+export const NIGHT_LIGHTS = {
+  /** Windows, lanterns, runes and the like. They breathe a little. */
+  lamp: { power: 0.022, breathe: 0.004 },
+  /** By day one colour; at night it goes through the others and stays with each for some seconds. */
+  magic: { power: 0.026, day: '#66c4b6', night: ['#22b8a0', '#3f74f0', '#8a45e0', '#e0458c', '#e89a28', '#46b850'], seconds: 12 },
+  animal: { power: 0.026, wide: 13 },
+  eyes: { power: 0.02 },
+  wisp: { color: '#7fc8ff', core: '#eefcff', power: 0.022 },
+} as const;
+
+/** The burner lights up the ground this many metres around, and the envelope from inside, by night and by day. */
+export const BURNER_LIGHT = { color: '#ffa040', reach: 46, power: 1.6, envelope: '#ff8a3a', night: 0.34, day: 0.06 };
+
+/** Colour that northern lights throw on the land, and how much of the soft light they tint. */
+export const AURORA_LIGHT = { color: '#58d898', share: 0.45 };
+
+/** Rainbow in the spray of a waterfall. Height of the sun, 0 to 1: it shows from the first on, is full between the middle two, and is gone at the last. far = metres. */
+export const RAINBOW = { power: 0.2, sun: [0.04, 0.16, 0.6, 0.78], far: 420 } as const;
+
+/** Clouds, smoke and spray let light through: the share of the horizon's colour they show even in the shade. */
+export const LIT_THROUGH = { cloud: 0.36, smoke: 0.5, spray: 0.35 };

@@ -1,9 +1,9 @@
 import { box, cos, DEEP, limb, ring, round, sin, thin, type Block, type Extra } from './blocks';
-import type { Light, Smoke } from './landmarks';
+import type { Fire, Light, Smoke } from './landmarks';
 import { SCALE } from './scale';
 
 /** Landmarks of the Pine forest that are made of many pieces. */
-interface Place { blocks: Block[]; glow: Block[]; lights: Light[]; smoke: Smoke[] }
+interface Place { blocks: Block[]; glow: Block[]; lights: Light[]; smoke: Smoke[]; fires?: Fire[] }
 
 const LAMP = '#ffcf73', IRON = '#3a3638';
 
@@ -67,12 +67,11 @@ export function woodcutters(): Place {
   // the fire, with logs to sit on
   const F = { x: -8.5, z: 8.5 };
   blocks.push(...ring(8, (a) => round(F.x + cos(a) * 1.25, F.z + sin(a) * 1.25, -1, 0.42, 0.38, 0.24, 5, STONE, { rough: 0.1 })), ...ring(5, (a) => box(F.x + cos(a) * 0.7, F.z + sin(a) * 0.7, 0, 1.1, 0.13, 0.13, '#4a3529', { thin: true, lean: [-cos(a) * 0.6, -sin(a) * 0.6] })));
-  glow.push(round(F.x, F.z, 0.1, 1.5, 0.55, 0.05, 6, '#ff9a3c', thin));
   blocks.push(...log(F.x, F.z + 3.4, 0, 0.42, 2, 'x', LOGS[0]), ...log(F.x - 3.5, F.z, 0, 0.42, 1.8, 'z', LOGS[1]));
   // stumps, all around
   for (const [x, z, r] of [[-18, 6, 0.6], [-16, 13, 0.5], [-3, 17.5, 0.62], [13, 14, 0.55], [18, 7, 0.65], [18.5, -3, 0.5], [2.5, -16.5, 0.6], [-10, -16, 0.55], [-19, -8, 0.6], [1.6, 0.5, 0.5], [12, -15, 0.6]] as const)
     blocks.push(round(x, z, -2, 0.75, r * 1.35, r, 7, LOGS[1], thin), round(x, z, 0.74, 0.8, r * 0.88, r * 0.88, 7, CUT, thin));
-  return { blocks, glow, lights: [{ x: F.x, y: 1.2, z: F.z, r: 9 }, { x: C.x, y: 2.5, z: front, r: 7 }], smoke: [{ x: C.x - 3, y: eaves + 5.9, z: C.z - 1.6, color: '#eceef2' }] };
+  return { blocks, glow, fires: [{ x: F.x, y: 0.1, z: F.z, kind: 'campfire' }], lights: [{ x: C.x, y: 2.5, z: front, r: 7 }], smoke: [{ x: C.x - 3, y: eaves + 5.9, z: C.z - 1.6, color: '#eceef2' }] };
 }
 
 /* ---------- Stave church ---------- */

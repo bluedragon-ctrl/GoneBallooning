@@ -10,6 +10,8 @@
  *   weather.ts     which weather comes when, and snow.ts where rain falls as snow
  *   effects.ts     which effects the wind panel names
  *   mountainAir.ts, peaks.ts, aurora.ts   sights that do not move the balloon
+ * Mist and haze are drawn by src/render/: haze.ts (the shader), groundMist.ts (where low mist lies) and mistShadow.ts.
+ * How thick low mist is over a large biome is `mist` in biomes.ts. Colours and strength of light are in light.ts.
  */
 
 /** The parts of CFG in src/config.ts about the air. Read them there: CFG.wind, CFG.relief and so on. */
@@ -92,11 +94,33 @@ export const AIR = {
     density: 0.02,
     /** Metres of height over which it thins to about a third. */
     depth: 12,
-    /** Most of the view it can cover. */
+    /** Most of the view it can cover, and the most in the sea of mist, which is this many times as thick as mist over lakes. */
     most: 0.85,
+    mostThick: 0.97,
+    thick: [1.8, 3] as const,
+    /** Paler than the haze: from the colour of the horizon this far towards the soft light from above. */
+    pale: 0.4,
     /** Wind factors of the weather: up to calm it lies undisturbed, at windy none is left. */
     calm: 1,
     windy: 1.5,
+  },
+  /** Haze hides far land; how far you see is `fog` in WEATHER below. It begins at this part of the way in the thickest weather and on clear days. */
+  haze: {
+    near: [0.05, 0.2] as const,
+    /** `fog` of the weather at which haze begins to cover the sky overhead, and at which it hides it. */
+    overhead: [0.4, 0.05] as const,
+  },
+  /** The balloon's shadow with rings of colour on thick mist. */
+  mistShadow: {
+    /** Metres from the balloon to its shadow: nearer or farther there is none. */
+    near: 45,
+    far: 800,
+    /** As many times as large as a real one, which would be hard to make out. */
+    large: 1.7,
+    /** It begins on mist this many times as thick as over lakes, and is full at the second. */
+    thick: [1.7, 2.8] as const,
+    /** Higher means that fewer clouds put it out. */
+    clouds: 1.5,
   },
   /** Mountain tops: one is looked for in each cell of this size, and it has to be this high. */
   peaks: { cell: 400, least: 85 },
@@ -106,8 +130,6 @@ export const AIR = {
     plumes: { white: 8, wind: [9.5, 13.5] as const },
     /** Share of the nights whose mist fills the valleys, how high it stands above their floor, and how thick it is next to the mist over lakes. */
     sea: { odds: 0.6, deep: 48, strength: 3.5 },
-    /** Hours around sunrise and sunset: the glow begins, is full, fades, and is gone. Heights: none below the first, all of it above the second. */
-    glow: { morning: [5.1, 5.7, 6.2, 7] as const, evening: [18.4, 19.2, 19.7, 20.3] as const, heights: [75, 140] as const },
     /** A cloud cap needs a top this high, a wind there (m/s) and some cloud in the sky. odds: share of such tops that have one, drawn again after this many hours. */
     caps: { least: 165, wind: [7, 9] as const, cover: [0.3, 0.5] as const, odds: 0.22, hours: 8 },
   },

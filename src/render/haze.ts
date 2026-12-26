@@ -1,8 +1,9 @@
 import * as THREE from 'three';
 import { CFG } from '../config';
+import { PEAK_GLOW } from '../data/light';
 import type { WeatherState } from '../data/windAndWeather';
 import { mod, smooth } from '../sim/math';
-import { peakGlow } from '../sim/mountainAir';
+import { peakGlow } from '../sim/daylight';
 import { SOUTH } from '../sim/sun';
 import { groundMist, SPAN } from './groundMist';
 
@@ -60,12 +61,12 @@ float mistOnTheWay() {
   float from = max( cameraPosition.y - hazeEye.x, 0. ) / ${number(CFG.mist.depth)}, to = max( cameraPosition.y + vFogWay.y - vFogMist.x, 0. ) / ${number(CFG.mist.depth)}, rise = to - from;
   float atEye = exp( - from ), here = exp( - to ), mean = abs( rise ) < .01 ? atEye : ( atEye - here ) / rise;
   float strength = ( hazeEye.y * atEye + vFogMist.y * here ) / max( atEye + here, 1e-6 ); // the thicker end counts more
-  return mix( ${number(CFG.mist.most)}, .97, smoothstep( 1.8, 3., strength ) ) * ( 1. - exp( - hazeMist.w * strength * length( vFogWay ) * mean ) );
+  return mix( ${number(CFG.mist.most)}, ${number(CFG.mist.mostThick)}, smoothstep( ${number(CFG.mist.thick[0])}, ${number(CFG.mist.thick[1])}, strength ) ) * ( 1. - exp( - hazeMist.w * strength * length( vFogWay ) * mean ) );
 }`),
     fog_fragment: replaceOnce(fog_fragment, 'gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, fogFactor );', `#ifdef LAMBERT
   if ( hazePeakGlow.r > 0. ) { // tops that the low sun still reaches
     vec3 face = normalize( cross( dFdx( vFogWay ), dFdy( vFogWay ) ) );
-    gl_FragColor.rgb *= 1. + hazePeakGlow * ( .2 + .8 * smoothstep( -.1, .7, dot( face, hazePeakSun ) ) ) * smoothstep( ${number(CFG.mountainAir.glow.heights[0])}, ${number(CFG.mountainAir.glow.heights[1])}, cameraPosition.y + vFogWay.y );
+    gl_FragColor.rgb *= 1. + hazePeakGlow * ( .2 + .8 * smoothstep( -.1, .7, dot( face, hazePeakSun ) ) ) * smoothstep( ${number(PEAK_GLOW.heights[0])}, ${number(PEAK_GLOW.heights[1])}, cameraPosition.y + vFogWay.y );
   }
 #endif
 float mist = hazeMist.w > 0. ? mistOnTheWay() : 0.;
@@ -92,13 +93,11 @@ export function mistAt(hour: number, wind: number): number {
   return smooth(0, since(full), h) * (1 - smooth(since(thinning), since(over), h)) * (1 - smooth(calm, windy, wind));
 }
 
-/** Pink and orange light on high ground, from the east in the morning and from the west in the evening. */
-const PEAK_GLOW = [0.85, 0.3, 0.22] as const;
-
+/** It comes from the east in the morning and from the west in the evening. */
 function setPeakGlow(hour: number, dark: number): void {
-  const power = peakGlow(hour, dark), side = hour < 12 ? 1 : -1, l = Math.hypot(1, 0.25, SOUTH);
+  const power = peakGlow(hour, dark), side = hour < 12 ? 1 : -1, [r, g, b] = PEAK_GLOW.color, l = Math.hypot(1, 0.25, SOUTH);
   Object.assign(air.peakSun, { x: side / l, y: 0.25 / l, z: SOUTH / l });
-  Object.assign(air.peakGlow, { r: PEAK_GLOW[0] * power, g: PEAK_GLOW[1] * power, b: PEAK_GLOW[2] * power });
+  Object.assign(air.peakGlow, { r: r * power, g: g * power, b: b * power });
 }
 
 /** mist = its colour. */

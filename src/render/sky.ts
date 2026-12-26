@@ -1,8 +1,9 @@
 import * as THREE from 'three';
 import { SunLight } from 'three/addons/lights/SunLight.js';
 import { CFG } from '../config';
-import { SKY } from '../data/sky';
+import { CLOUDS_TAKE, SKY, SKY_GLOW } from '../data/light';
 import type { WeatherState } from '../data/windAndWeather';
+import { daylightAt } from '../sim/daylight';
 import { mix, smooth, TAU } from '../sim/math';
 import { SOUTH, skyPath } from '../sim/sun';
 import { mulberry } from '../sim/random';
@@ -79,7 +80,7 @@ export class Sky {
       const v = tone[c].copy(a.colour[c]).lerp(b.colour[c], k);
       if (c === 'above' || c === 'below') continue;
       const l = v.r * 0.35 + v.g * 0.5 + v.b * 0.15;
-      v.lerp(grey.setRGB(l * 0.82, l * 0.87, l * 0.92), dark * 0.85);
+      v.lerp(grey.setRGB(l * 0.82, l * 0.87, l * 0.92), dark * CLOUDS_TAKE.colour);
     }
     const { up, along: p } = skyPath(hour);
     sunDir.set(Math.cos(p * Math.PI), Math.sin(p * Math.PI) * 0.85, SOUTH).normalize();
@@ -88,26 +89,26 @@ export class Sky {
     lightDir.y = Math.max(lightDir.y, 0.2);
     lightDir.normalize();
     sun.position.copy(lightDir); // only its direction counts
-    const closed = this.closed.value = smooth(0.4, 0.05, weather.fog); // full in mist, most of it in a storm, a hint in rain
-    this.daylight = smooth(5, 7, hour) * (1 - smooth(18.8, 20.6, hour));
+    const closed = this.closed.value = smooth(CFG.haze.overhead[0], CFG.haze.overhead[1], weather.fog); // full in mist, most of it in a storm, a hint in rain
+    this.daylight = daylightAt(hour);
 
     sun.color.copy(tone.light);
-    sun.intensity = LIGHT * mix(a.lightPower, b.lightPower, k) * fade * (1 - dark * 0.85);
+    sun.intensity = LIGHT * mix(a.lightPower, b.lightPower, k) * fade * (1 - dark * CLOUDS_TAKE.sun);
     hemi.color.copy(tone.above);
     hemi.groundColor.copy(tone.below);
-    hemi.intensity = LIGHT * mix(a.softPower, b.softPower, k) * (1 - dark * 0.22);
-    this.glow.copy(tone.light).multiplyScalar((1 - dark) * (1 - closed) * (up ? 0.9 : 0.16) * smooth(0, 0.06, Math.sin(p * Math.PI))); // none while sun and moon take turns
-    setHaze(sunDir, this.glow, this.mist.copy(tone.horizon).lerp(tone.above, 0.4), hour, weather);
+    hemi.intensity = LIGHT * mix(a.softPower, b.softPower, k) * (1 - dark * CLOUDS_TAKE.soft);
+    this.glow.copy(tone.light).multiplyScalar((1 - dark) * (1 - closed) * (up ? SKY_GLOW.sun : SKY_GLOW.moon) * smooth(0, 0.06, Math.sin(p * Math.PI))); // none while sun and moon take turns
+    setHaze(sunDir, this.glow, this.mist.copy(tone.horizon).lerp(tone.above, CFG.mist.pale), hour, weather);
     this.sunDisc.visible = up;
     this.moonDisc.visible = !up;
     const d = up ? this.sunDisc : this.moonDisc;
     d.position.copy(sunDir).multiplyScalar(DISCS);
     d.lookAt(this.group.position);
     d.material.opacity = smooth(0, 0.1, sunDir.y) * (1 - dark) * (1 - closed);
-    this.stars.material.opacity = this.starlight = (1 - this.daylight) * (1 - dark * 0.95) * (1 - closed);
+    this.stars.material.opacity = this.starlight = (1 - this.daylight) * (1 - dark * CLOUDS_TAKE.stars) * (1 - closed);
     this.fog.color.copy(tone.horizon);
     this.fog.far = Math.min((CFG.world.view - 90) * weather.fog, seen - 90); // a shorter view does not thicken mist and rain
-    this.fog.near = this.fog.far * mix(0.05, 0.2, weather.fog);
+    this.fog.near = this.fog.far * mix(CFG.haze.near[0], CFG.haze.near[1], weather.fog);
   }
 
   /** Colours the soft light from above by a share, until the next update. */

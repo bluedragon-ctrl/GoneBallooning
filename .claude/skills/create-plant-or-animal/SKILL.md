@@ -16,6 +16,7 @@ For buildings and wonders use the skill [create-landmark](../create-landmark/SKI
 | How plants are drawn by distance | [chunks.ts](../../../src/render/chunks.ts), [farLand.ts](../../../src/render/farLand.ts), [planting.ts](../../../src/render/planting.ts) |
 | Animal pieces and models | [parts.ts](../../../src/render/animals/parts.ts), [models.ts](../../../src/render/animals/models.ts) |
 | Species, herds, giants | [animals.ts](../../../src/data/animals.ts) |
+| Birds, butterflies and lights that are only drawn: how many, where, when | [smallLife.ts](../../../src/data/smallLife.ts) |
 | Named colours of each animal model | [coats.ts](../../../src/data/coats.ts) |
 | How animals live, and how they are posed | [sim/animals.ts](../../../src/sim/animals.ts), [animalView.ts](../../../src/render/animalView.ts) |
 | Birds that are only drawn | [birdView.ts](../../../src/render/birdView.ts), [woodBirds.ts](../../../src/render/woodBirds.ts), [flocks.ts](../../../src/render/flocks.ts), [soarers.ts](../../../src/render/soarers.ts) |

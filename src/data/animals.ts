@@ -148,9 +148,6 @@ export const SPECIES: Readonly<Record<string, Species>> = {
   moonHare: { name: 'Moon hare', body: 'hare', colors: { coat: '#6f7fa3' }, size: 5, glows: '#4fc3e8', lowest: 1.5, walk: 3.2, run: 3.2, room: 2, top: 4.5 },
 };
 
-/** Golden eagles circle in rising air: the share of circling birds that are eagles, by large biome. Elsewhere none are. */
-export const EAGLES: Readonly<Record<string, number>> = { 'Dry steppe': 1, 'Mountains': 1, 'Meadow': 0.12, 'Wild wood': 0.12 };
-
 /** The part of the day in which something is met, in hours. May pass midnight. */
 export type Hours = readonly [from: number, to: number];
 export const within = ([from, to]: Hours, hour: number) => (from < to ? hour >= from && hour < to : hour >= from || hour < to);
