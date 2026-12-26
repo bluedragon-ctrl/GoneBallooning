@@ -3,7 +3,7 @@ import { CFG } from '../config';
 import { NIGHT_LIGHTS } from '../data/light';
 import type { Animal } from '../sim/animals';
 import { nightLife } from '../sim/daylight';
-import { clamp, mix, smooth, turn } from '../sim/math';
+import { clamp, fade, mix, smooth, turn } from '../sim/math';
 import type { Simulation } from '../sim/simulation';
 import { DRAFT } from './animals/birds';
 import { buildAnimal, type AnimalModel } from './animals/models';
@@ -21,6 +21,7 @@ const HOWL = 0.75;
 /** A resting tortoise lies on the ground with its legs drawn in, metres. */
 const LIES = 2.4;
 
+const { grow: GROW } = CFG.animals;
 /** Lights in the air around animals that shine, at most so many at once. */
 const HALOS = 12;
 /** A resting lantern beast sinks this far, so that only its eyes, its moss and its light stay above the water, and shuts its mouth, radians. */
@@ -28,8 +29,8 @@ const SINKS = 3, SHUTS = -0.24;
 
 /** The ground where an animal stands: its height, and its slope along the animal. */
 interface Footing { x: number; z: number; dir: number; y: number; slope: number }
-/** gait: 0 walks, 1 gallops. */
-type Shown = AnimalModel & { pose: number; rest: number; gait: number; on: Footing };
+/** gait: 0 walks, 1 gallops. grown: 0 as it appears, then 1. */
+type Shown = AnimalModel & { pose: number; rest: number; gait: number; grown: number; on: Footing };
 
 /** Draws the animals of the simulation. */
 export class AnimalView {
@@ -60,30 +61,12 @@ export class AnimalView {
     lights.start();
     halos.count = 0;
     this.serpents.start();
-    for (const h of this.sim.wildlife.herds) for (const a of h.all) {
-      if (a.trail) {
-        this.serpents.draw(a, f);
-        continue;
+    for (const h of this.sim.wildlife.herds) {
+      const [first] = h.all, near = fade(Math.hypot(first.x - f.x, first.z - f.z), h.giant ? CFG.animals.giants.vanish : CFG.animals.vanish, GROW.shrinks);
+      for (const a of h.all) {
+        if (a.trail) this.serpents.draw(a, f);
+        else this.draw(a, near, f);
       }
-      let m = this.shown.get(a);
-      if (!m) {
-        m = { ...buildAnimal(a.id, a.species, a.look, a.size), pose: 0, rest: 1, gait: 0, on: { x: NaN, z: NaN, dir: 0, y: 0, slope: 0 } };
-        this.shown.set(a, m);
-      }
-      this.pose(a, m, f);
-      if (a.up > -1) crowd.add(m.root);
-      if (m.burrow) this.dig(a, m.burrow, f);
-      if (m.glow) {
-        m.root.matrixWorld.decompose(m.glow.position, m.glow.quaternion, m.glow.scale);
-        m.glow.position.y += m.body.position.y * a.size;
-        m.glow.rotateZ(m.body.rotation.z);
-        lights.add(m.glow);
-      }
-      if (m.headGlow) {
-        m.neck.matrixWorld.decompose(m.headGlow.position, m.headGlow.quaternion, m.headGlow.scale);
-        lights.add(m.headGlow);
-      }
-      if (a.species.glows) this.halo(a, m, a.species.glows, 1 - f.daylight);
     }
     crowd.finish();
     lights.finish();
@@ -92,8 +75,36 @@ export class AnimalView {
     halos.instanceMatrix.needsUpdate = halos.instanceColor!.needsUpdate = true;
   }
 
+  /** near: 1, or less where its herd is about to vanish. */
+  private draw(a: Animal, near: number, f: Frame): void {
+    const { crowd, lights } = this;
+    let m = this.shown.get(a);
+    if (!m) {
+      m = { ...buildAnimal(a.id, a.species, a.look, a.size), pose: 0, rest: 1, gait: 0, grown: Math.hypot(a.x - f.x, a.z - f.z) > GROW.beyond ? 0 : 1, on: { x: NaN, z: NaN, dir: 0, y: 0, slope: 0 } };
+      this.shown.set(a, m);
+    }
+    m.grown = Math.min(1, m.grown + f.dt / GROW.seconds);
+    const share = smooth(0, 1, m.grown) * near;
+    if (share < 0.02) return;
+    m.root.scale.setScalar(a.size * share);
+    this.pose(a, m, f);
+    if (a.up > -1) crowd.add(m.root);
+    if (m.burrow) this.dig(a, m.burrow, share, f);
+    if (m.glow) {
+      m.root.matrixWorld.decompose(m.glow.position, m.glow.quaternion, m.glow.scale);
+      m.glow.position.y += m.body.position.y * a.size * share;
+      m.glow.rotateZ(m.body.rotation.z);
+      lights.add(m.glow);
+    }
+    if (m.headGlow) {
+      m.neck.matrixWorld.decompose(m.headGlow.position, m.headGlow.quaternion, m.headGlow.scale);
+      lights.add(m.headGlow);
+    }
+    if (a.species.glows) this.halo(a, m, a.species.glows, share, 1 - f.daylight);
+  }
+
   /** The soft light around an animal that shines, or only around its eyes. */
-  private halo(a: Animal, m: Shown, color: string, night: number): void {
+  private halo(a: Animal, m: Shown, color: string, share: number, night: number): void {
     const { halos, dummy } = this, { eyeLight, shine = 1, top = 3 } = a.species;
     if (night <= 0.05 || halos.count === HALOS) return;
     if (eyeLight && m.lightAt) dummy.position.copy(m.lightAt).applyMatrix4(m.neck.matrixWorld);
@@ -101,7 +112,7 @@ export class AnimalView {
     dummy.scale.setScalar(eyeLight ?? NIGHT_LIGHTS.animal.wide);
     dummy.updateMatrix();
     halos.setMatrixAt(halos.count, dummy.matrix);
-    halos.setColorAt(halos.count++, this.color.set(color).multiplyScalar((eyeLight ? NIGHT_LIGHTS.eyes : NIGHT_LIGHTS.animal).power * shine));
+    halos.setColorAt(halos.count++, this.color.set(color).multiplyScalar((eyeLight ? NIGHT_LIGHTS.eyes : NIGHT_LIGHTS.animal).power * shine * share));
   }
 
   /** Puts the animal where it is and turns it. half = half its length for the slope, 0 if it does not lean. Most animals stand still, so the ground is remembered. */
@@ -148,9 +159,10 @@ export class AnimalView {
   }
 
   /** The heap of earth stays where the animal lives. */
-  private dig(a: Animal, burrow: THREE.Object3D, f: Frame): void {
+  private dig(a: Animal, burrow: THREE.Object3D, share: number, f: Frame): void {
     burrow.position.set(a.homeX - f.origin.x, this.sim.land.ground(a.homeX, a.homeZ) - 0.05, a.homeZ - f.origin.z);
     burrow.rotation.y = a.homeX;
+    burrow.scale.setScalar(share);
     this.crowd.add(burrow);
   }
 

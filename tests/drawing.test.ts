@@ -93,7 +93,7 @@ const watch = (daylight: number, ...ids: string[]) => {
   sim.wildlife.herds.clear();
   const all = ids.map((id, i) => sim.wildlife.add(x + 20 + i * 12, z, [id], () => 0.5).all[0]);
   const f: Frame = { dt: 1 / 60, t: 0, gameDt: 1 / 60, alpha: 1, x, y, z, dx: 0, dz: 0, origin: { x, z }, daylight, reach: 2500, calm: false };
-  return { scene, view, all, f };
+  return { sim, scene, view, all, f };
 };
 
 test('each animal that shines has a light of its own', () => {
@@ -104,6 +104,23 @@ test('each animal that shines has a light of its own', () => {
     expect(halos.count).toBe(lights);
     if (lights) expect(colors).toEqual([true, false]); // golden, then blue
   }
+});
+
+test('far animals grow as they appear and shrink before they vanish, near ones are simply there', () => {
+  const { sim, scene, view, all: [buck], f } = watch(1, 'buck'), m = new THREE.Matrix4(), v = new THREE.Vector3();
+  const size = (a = buck) => { const [body] = instanced(scene).filter((q) => q.count); return body ? (body.getMatrixAt(0, m), v.setFromMatrixScale(m).x / a.size) : 0; };
+  view.update(f);
+  expect(size()).toBeCloseTo(1);
+  buck.x = buck.px = f.x + 416;
+  view.update(f);
+  expect(size()).toBeLessThan(0.1);
+
+  const [other] = (sim.wildlife.herds.clear(), sim.wildlife.add(f.x + 40, f.z, ['buck'], () => 0.5).all);
+  other.x = other.px = f.x + 250;
+  view.update(f);
+  expect(size(other)).toBeLessThan(0.1);
+  for (let i = 0; i < 120; i++) view.update(f);
+  expect(size(other)).toBeCloseTo(1);
 });
 
 test('legs do not jump when an animal begins to run', () => {
