@@ -10,6 +10,8 @@ import { installSoftShadows } from './softShadows';
  */
 THREE.ColorManagement.enabled = false;
 export const LIGHT = Math.PI;
+/** Things on this layer are not drawn themselves, only their shadows are. */
+export const SHADOW_LAYER = 1;
 
 /** Sky dome, stars, sun and moon lie behind the farthest land, which stays until one chunk past the view. */
 export const SKY_RADIUS = CFG.world.view + 3 * CFG.world.chunk;
@@ -40,6 +42,7 @@ export function createStage(canvas: HTMLCanvasElement): Stage {
   installHaze();
   const scene = new THREE.Scene(), fog = new THREE.Fog('#ffd9a6', 200, 1000);
   scene.fog = fog;
+  scene.matrixAutoUpdate = false; // it never moves, and would have the place of everything in it worked out again every frame
   const camera = new THREE.PerspectiveCamera(50, 1, 0.3, SKY_RADIUS * 1.1);
   const resize = () => {
     const w = innerWidth, h = innerHeight;
