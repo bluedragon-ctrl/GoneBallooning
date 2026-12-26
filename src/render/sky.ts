@@ -24,7 +24,8 @@ export class Sky {
   private readonly group = new THREE.Group();
   private readonly hemi = new THREE.HemisphereLight('#ffffff', '#7d7a63', 1);
   private readonly sun = new SunLight('#ffffff', 1);
-  private readonly sunDir = new THREE.Vector3(0, 1, 0);
+  /** Towards the sun, or at night the moon. */
+  readonly sunDir = new THREE.Vector3(0, 1, 0);
   private readonly lightDir = new THREE.Vector3(0, 1, 0);
   private readonly grey = new THREE.Color();
   private readonly glow = new THREE.Color();

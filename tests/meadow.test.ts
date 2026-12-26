@@ -3,7 +3,7 @@ import { describe, expect, test } from 'vitest';
 import { CFG } from '../src/config';
 import { GIANTS, HERDS, SPECIES } from '../src/data/animals';
 import { COATS } from '../src/data/coats';
-import { FLOWER_FIELDS, isRock } from '../src/data/biomes';
+import { FLOWER_FIELDS, isRock, MOUNTAINS } from '../src/data/biomes';
 import { BANK, landmarkKind, type LandmarkId } from '../src/data/landmarks';
 import { BirdView } from '../src/render/birdView';
 import { AnimalView } from '../src/render/animalView';
@@ -28,7 +28,7 @@ const fields = (s: Simulation, reach: number) => {
 
 describe('flower fields', () => {
   test('they lie in meadows, are sparse and far from round', () => {
-    const all = worlds.flatMap((s) => fields(s, 5000).map((f) => ({ s, f })));
+    const all = worlds.flatMap((s) => fields(s, 5000).map((f) => ({ s, f }))).filter(({ s, f }) => s.land.at(f.x, f.z).biome[MOUNTAINS] < 0.4); // the high meadows of the mountains have theirs too
     expect(all.length).toBeGreaterThan(30);
     let uneven = 0;
     for (const { s, f } of all) {

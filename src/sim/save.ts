@@ -8,7 +8,7 @@ import type { Simulation } from './simulation';
  * Raise this whenever a change to noise, streams, land(), biomes, sites or plants
  * makes the same seed give a different world.
  */
-export const GENERATOR_VERSION = 8;
+export const GENERATOR_VERSION = 10;
 /** 1: first format. 2: adds the burner lever. 3: adds the anchor. */
 export const SAVE_FORMAT = 3;
 

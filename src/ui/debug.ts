@@ -6,13 +6,15 @@ import { LANDMARKS, type LandmarkId } from '../data/landmarks';
 import { WEATHER, type WeatherId } from '../data/weather';
 import type { Stage } from '../render/stage';
 import type { WorldView } from '../render/worldView';
+import type { Cascade } from '../sim/falls';
+import { mix } from '../sim/math';
 import type { RiverPoint } from '../sim/rivers';
 import { nightAt } from '../sim/aurora';
 import { DAY_SECONDS, nextTimeAt } from '../sim/time';
 import type { Simulation } from '../sim/simulation';
 import { weatherStateOf } from '../sim/weather';
 
-const BESIDE = 'Beside a wind river', INSIDE = 'In a wind river', SUNNY = 'Sunny slope, 14:00', LIGHTS = 'Northern lights';
+const BESIDE = 'Beside a wind river', INSIDE = 'In a wind river', SUNNY = 'Sunny slope, 14:00', LIGHTS = 'Northern lights', FALL = 'Waterfall', HIGH_FALL = 'Very high waterfall', TARN = 'Mountain lake';
 
 export interface DebugState {
   /** Simulation steps per normal step. */
@@ -26,7 +28,7 @@ export function createDebug(sim: Simulation, view: WorldView, stage: Stage, stat
   box.className = 'hud card';
   const options = (names: string[]) => names.map((n) => `<option>${n}</option>`).join('');
   box.innerHTML = `<h2>Debug</h2>
-    <label>Go to<select id="d-place"><option value="">…</option>${options([...BIOMES, ...SITES].map((b) => b.name).concat('Lake', 'River', 'Stream', BESIDE, INSIDE, SUNNY, LIGHTS))}</select></label>
+    <label>Go to<select id="d-place"><option value="">…</option>${options([...BIOMES, ...SITES].map((b) => b.name).concat('Lake', 'River', 'Stream', BESIDE, INSIDE, SUNNY, LIGHTS, FALL, HIGH_FALL, TARN))}</select></label>
     <label>Landmark<select id="d-landmark"><option value="">…</option>${Object.entries(LANDMARKS).map(([id, k]) => `<option value="${id}">${k.name} (${k.rarity})</option>`).join('')}</select></label>
     <label>Animals<select id="d-animals"><option value="">…</option>${options([...GIANTS.map((g) => SPECIES[g.id].name), ...Object.values(HERDS).flat().map((h) => h.name).filter((n, i, all) => all.indexOf(n) === i)])}</select></label>
     <label>Weather<select id="d-weather"><option value="">by seed</option>${options(Object.keys(WEATHER))}</select></label>
@@ -83,11 +85,40 @@ export function createDebug(sim: Simulation, view: WorldView, stage: Stage, stat
     view.rig.pitch = -0.1;
     view.rig.cut();
   };
+  const nearestOf = <T extends { x: number; z: number }>(pick: (c: Cascade) => readonly T[]) => {
+    const { x, z } = sim.balloon, away = (p: T) => Math.hypot(p.x - x, p.z - z);
+    for (let reach = 3000; reach < 50000; reach *= 2) {
+      const [p] = sim.land.falls.within(x, z, reach).flatMap(pick).filter((p) => away(p) > 250).sort((p, q) => away(p) - away(q));
+      if (p) return p;
+    }
+  };
+  /** In front of the nearest waterfall at least this high. */
+  const goToFall = (least: number) => {
+    const f = nearestOf((c) => c.falls.filter((f) => f.top - f.foot >= least));
+    if (!f) return;
+    const away = 60 + 1.3 * (f.top - f.foot), x = f.x + f.dx * away, z = f.z + f.dz * away;
+    sim.teleport(x, z, Math.max(12, mix(f.foot, f.top, 0.6) - sim.land.surface(x, z)));
+    view.rig.setView('balloon');
+    view.rig.yaw = Math.atan2(f.dx, f.dz);
+    view.settle();
+    return f;
+  };
+  const goToTarn = () => {
+    const t = nearestOf((c) => (c.tarn ? [c.tarn] : []));
+    if (!t) return;
+    sim.teleport(t.x, t.z + t.r + 60, Math.max(20, t.y + 35 - sim.land.surface(t.x, t.z + t.r + 60)));
+    view.rig.setView('balloon');
+    view.rig.yaw = 0;
+    view.settle();
+    return t;
+  };
   const goTo = (name: string) => {
     const { x, z } = sim.balloon;
     if (name === BESIDE || name === INSIDE) return goToRiver(name === INSIDE);
     if (name === SUNNY) return goToSun();
     if (name === LIGHTS) return goToLights();
+    if (name === FALL || name === HIGH_FALL) return goToFall(name === HIGH_FALL ? 60 : 10);
+    if (name === TARN) return goToTarn();
     const type = SITES.findIndex((q) => q.name === name), away = (p: { x: number; z: number }) => Math.hypot(p.x - x, p.z - z);
     // small biomes have known places; a search for their name could miss rare ones
     if (type >= 0) for (let reach = 2000; reach < 40000; reach *= 2) {
@@ -138,7 +169,7 @@ export function createDebug(sim: Simulation, view: WorldView, stage: Stage, stat
     if (best === Infinity) return;
     if (GIANTS[n].clear) setWeather('clear');
     sim.time = nextTimeAt(sim.time, (GIANTS[n].hours[0] + 3) % 24);
-    sim.teleport(spot.x, spot.z + 60, 22);
+    sim.teleport(spot.x, spot.z + 60, Math.max(22, sim.land.ground(spot.x, spot.z) + 14 - sim.land.surface(spot.x, spot.z + 60))); // level with a ledge
     view.rig.setView('balloon');
     view.rig.yaw = 0;
     view.settle();

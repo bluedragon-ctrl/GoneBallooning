@@ -12,6 +12,7 @@ import { ButterflyView } from './butterflyView';
 import { CameraRig } from './cameraRig';
 import { SmokeView } from './smokeView';
 import { Chunks } from './chunks';
+import { FallsView } from './fallsView';
 import { Flocks } from './flocks';
 import type { Frame, Origin } from './frame';
 import { FrostView } from './frostView';
@@ -45,6 +46,7 @@ export class WorldView {
   private readonly flocks: Flocks;
   private readonly soarers: Soarers;
   private readonly smoke: SmokeView;
+  private readonly falls: FallsView;
   private readonly landmarks: LandmarkView;
   private readonly butterflies: ButterflyView;
   private readonly birds: BirdView;
@@ -75,6 +77,7 @@ export class WorldView {
     this.flocks = new Flocks(scene, sim);
     this.soarers = new Soarers(scene, sim);
     this.smoke = new SmokeView(scene, sim);
+    this.falls = new FallsView(scene, sim);
     this.landmarks = new LandmarkView(scene, sim);
     this.butterflies = new ButterflyView(scene, sim);
     this.birds = new BirdView(scene, sim);
@@ -147,6 +150,7 @@ export class WorldView {
     this.flocks.update(f);
     this.soarers.update(f);
     this.smoke.update(f, sky);
+    this.falls.update(f, sky);
     this.landmarks.update(f);
     this.butterflies.update(f);
     this.birds.update(f);

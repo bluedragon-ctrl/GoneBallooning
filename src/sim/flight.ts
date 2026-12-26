@@ -83,10 +83,17 @@ export function levelLever(y: number, rise = 0): number {
   return 0.5 + (p < MIDDLE ? -unspread(1 - p / MIDDLE) : unspread((p - MIDDLE) / (1 - MIDDLE))) / 2;
 }
 
+/** A step this high within one simulation step is a wall: the basket bumps into it, and is not lifted onto it. */
+const WALL = 1;
+
 /** What the balloon can touch. */
 export interface Ground {
   /** Height of the land. Below 0 it lies under water. */
   height(x: number, z: number): number;
+  /** Height of the water, where there is any. 0 without this. */
+  water?(x: number, z: number): number;
+  /** Keeps the balloon out of cliffs. Returns how fast it hit one, m/s. */
+  cliffs?(b: Balloon): number;
   obstacles?: Obstacles;
 }
 
@@ -109,9 +116,9 @@ export function stepFlight(b: Balloon, input: FlightInput, wind: Air, ground: Gr
   if (b.hovering) b.heat += (levelHeat(b.y, wind.y) - b.heat) * Math.min(1, dt);
   b.vy += ((b.heat - neutralHeat(b.y)) * F.lift - (b.vy - wind.y) * F.climbDrag) * dt;
 
-  const height = ground.height(b.x, b.z), things = b.y < Math.max(0, height) + CLEAR || ground.obstacles?.tall(b) ? ground.obstacles : undefined;
-  const touching = b.vy <= 0.3 && b.y <= floorAt(b, height, things) + 0.15 || b.anchored;
-  b.floating = touching && !b.anchored && height < WADE && b.y < 1;
+  const height = ground.height(b.x, b.z), water = ground.water?.(b.x, b.z) ?? 0, things = b.y < Math.max(water, height) + CLEAR || ground.obstacles?.tall(b) ? ground.obstacles : undefined;
+  const touching = b.vy <= 0.3 && b.y <= floorAt(b, height, water, things) + 0.15 || b.anchored;
+  b.floating = touching && !b.anchored && height < water + WADE && b.y < water + 1;
   b.landed = touching && !b.floating;
 
   if (!b.anchored) {
@@ -136,23 +143,29 @@ export function stepFlight(b: Balloon, input: FlightInput, wind: Air, ground: Gr
   b.vy *= Math.exp(-dt * b.branches);
   if (b.anchored) b.vy = Math.min(0, b.vy);
 
+  const { x, z } = b;
   b.x += b.vx * dt;
   b.y += b.vy * dt;
   b.z += b.vz * dt;
   b.jolt = b.jolt < 0.01 ? 0 : b.jolt * Math.exp(-dt * 4);
   if (things) b.jolt = Math.max(b.jolt, things.stop(b));
+  if (ground.cliffs) b.jolt = Math.max(b.jolt, ground.cliffs(b));
+  if (ground.height(b.x, b.z) > Math.max(b.y, height) + WALL) {
+    b.jolt = Math.max(b.jolt, Math.hypot(b.vx, b.vz));
+    Object.assign(b, { x, z, vx: -0.2 * b.vx, vz: -0.2 * b.vz });
+  }
   b.pullX = (b.vx - vx) / dt;
   b.pullZ = (b.vz - vz) / dt;
   b.distance += Math.hypot(b.vx, b.vz) * dt;
 
-  const land = ground.height(b.x, b.z), floor = floorAt(b, land, things);
+  const land = ground.height(b.x, b.z), level = ground.water?.(b.x, b.z) ?? 0, floor = floorAt(b, land, level, things);
   if (b.y < floor) {
     const hit = -b.vy;
     b.y = floor;
     b.vy = Math.max(0, b.vy);
     if (hit > L.soft) {
       b.jolt = Math.max(b.jolt, hit);
-      if (!b.anchored) b.vy = hit * (land < WADE ? L.waterBounce : L.bounce);
+      if (!b.anchored) b.vy = hit * (land < level + WADE ? L.waterBounce : L.bounce);
     }
   }
   if (b.y > F.ceiling) {
@@ -162,6 +175,6 @@ export function stepFlight(b: Balloon, input: FlightInput, wind: Air, ground: Gr
 }
 
 /** Where the bottom of the basket comes to rest: ground, water, or the top of a rock or landmark. */
-function floorAt(b: Balloon, height: number, things: Obstacles | undefined): number {
-  return Math.max(height < WADE ? AFLOAT : Math.max(0, height) + REST, things ? things.rockUnder(b) : -Infinity);
+function floorAt(b: Balloon, height: number, water: number, things: Obstacles | undefined): number {
+  return Math.max(height < water + WADE ? water + AFLOAT : Math.max(water, height) + REST, things ? things.rockUnder(b) : -Infinity);
 }

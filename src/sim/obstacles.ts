@@ -2,6 +2,7 @@ import { CFG } from '../config';
 import { BASKET, ENVELOPE } from '../data/balloon';
 import { isRock, PLANT_SHAPES, type PlantShape } from '../data/biomes';
 import { landmarkKind, type Block } from '../data/landmarks';
+import type { Falls } from './falls';
 import type { Balloon } from './flight';
 import { gapTo, TALLEST, toLocal, WIDEST, type Gap, type Landmark, type Landmarks } from './landmarks';
 import { cellsWithin, clamp, smooth } from './math';
@@ -33,6 +34,19 @@ function bounce(b: Balloon, nx: number, nz: number): number {
   b.vx += nx * into * 1.2;
   b.vz += nz * into * 1.2;
   return into;
+}
+
+/** Keeps the whole balloon in front of the cliffs of waterfalls. Returns how fast it hit one, m/s. */
+export function stopAtFall(b: Balloon, falls: Falls): number {
+  const near = falls.before(b.x, b.y, b.z, WIDE);
+  if (!near) return 0;
+  const { fall, off } = near, top = fall.top - b.y, foot = fall.foot - b.y;
+  let deep = 0;
+  for (const h of [0, BASKET_TOP - 0.01, LOW, 5, 7.5, MIDDLE, 12.5, top]) if (h >= 0 && h <= Math.min(top, CROWN) && h >= foot) deep = Math.max(deep, outlineAt(h) - off);
+  if (!deep) return 0;
+  b.x += fall.dx * deep;
+  b.z += fall.dz * deep;
+  return bounce(b, fall.dx, fall.dz);
 }
 
 /** Trees, rocks and landmarks as the balloon feels them. */

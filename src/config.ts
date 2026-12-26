@@ -202,6 +202,9 @@ export const CFG = {
     flutter: 11,
     vent: 0.16,
     wind: 0.8,
+    water: 0.55,
+    /** A waterfall of this many metres is at its full loudness, and half as loud from this many metres away. */
+    falls: { high: 45, reach: 70 },
     /** Wind of this speed, m/s, is at about two thirds of its full loudness. */
     windSpeed: 12,
     /** Heard only, they do not move the balloon. Each stretch of this many seconds has a gust with this chance; how much louder and higher one sounds. */

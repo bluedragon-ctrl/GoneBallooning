@@ -41,8 +41,8 @@ export const GENERATOR = {
     huge: { region: 15000, level: [0.15, 0.6] },
     /** Gaps cut the ranges into pieces: length of the pieces. */
     pieces: 5600,
-    /** Foothills reach this many times as far as the range. They lift the land by height, give or take hills. */
-    foothills: { reach: 2.3, height: 14, hills: 16 },
+    /** Foothills reach this many times as far as the range. They lift the land by height, give or take hills. Where they are as strong as from, they are part of the Mountains. */
+    foothills: { reach: 2.3, height: 14, hills: 16, from: [0.55, 0.85] },
     /** Lift at the foot of the steep part, and the peaks on top of that. The wind rivers in config.ts must pass above the highest. */
     base: 30,
     peak: 150,
@@ -110,4 +110,30 @@ export const GENERATOR = {
 
   /** Marshes from the list in biomes.ts look for water up to this far from a river's shore. */
   beside: 520,
+  /** Mountain streams that run down to a river or lake over falls, some from a mountain lake. See sim/falls.ts. */
+  waterfalls: {
+    /** One at most in each square of this size, in this share of them, if one of so many tries finds a way down to water. */
+    cell: 800,
+    share: 0.95,
+    tries: 14,
+    lakeTries: 28,
+    /** Share that begins in a mountain lake, where the land allows one. */
+    lakes: 0.8,
+    /** Least height at which they begin, their longest way, and how high a rise they may cut through. */
+    start: 22,
+    longest: 780,
+    through: 7,
+    /** Half the width of the water, from the beginning to the end. */
+    width: [3.5, 6],
+    /** How much quiet water falls per metre. */
+    calm: 0.03,
+    /** A lower step is only a rapid; a higher one is split, but in a few places a very high fall stays whole. */
+    least: 7,
+    drop: [20, 48],
+    high: { share: 0.2, drop: 95 },
+    /** Metres beside the water that are shaped for it, and how steep the walls are. */
+    valley: 60,
+    walls: 2.4,
+    lake: { radius: [26, 66], depth: 5, /** Most difference in height around it, per metre of its radius. */ uneven: 0.75 },
+  },
 } as const;

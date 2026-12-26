@@ -211,6 +211,24 @@ const CRACKS: readonly (readonly (readonly [number, number, number])[])[] = [
   [[-8, 0.8, 0.02], [-5.2, -0.5, 0.11], [-2.4, 0.3, 0.15], [0.4, -0.4, 0.17], [3.4, 0.5, 0.13], [7.4, -0.6, 0.02]], [[0.4, -0.4, 0.13], [1.6, 2, 0.09], [1.3, 4.4, 0.02]], [[-2.4, 0.3, 0.12], [-3.4, -2.1, 0.08], [-3, -4, 0.02]],
 ];
 
+/* The Mountains. */
+
+/** A slim, airy larch. Its needles are pale, for the tints that make it green or golden. 9.6 m. */
+const larch = (): Part[] => [
+  part(loft([[0, -1, 0.3], [0.05, 4.5, 0.17], [0, 9.2, 0.04]], 5), '#8f7f78'),
+  ...([[1.85, 1.9, 2.5], [1.62, 1.9, 3.9], [1.35, 1.9, 5.3], [1.05, 1.8, 6.7], [0.68, 1.8, 8.2]] as const).map(([r, h, y], i) => part(new THREE.ConeGeometry(r, h, 7), ['#c9c9b4', '#d9d9c6', '#e6e6d4', '#f0f0e0', '#fbfbf0'][i], { at: [0, y + 0.5, 0], rot: [0.05 * (i % 2 ? 1 : -1), i * 0.8, 0], jitter: 0.16, id: i, vary: 0.2 })),
+];
+/** Mountain pine: a bush of stems that lie down under the snow and rise at their ends. 2 m. */
+const dwarfPine = (): Part[] => [
+  leaves([0, 0.6, 0], 1.05, 0.72, '#35563a', 0),
+  ...round(6, (a, i) => { const r = 1.05 + (i % 3) * 0.16; return part(loft([[cos(a) * 0.3, 0.1, 0.3, sin(a) * 0.3], [cos(a) * r * 0.8, 0.45, 0.52, sin(a) * r * 0.8], [cos(a) * r, 1.05 + (i % 2) * 0.22, 0.38, sin(a) * r], [cos(a) * r * 1.05, 1.62 + (i % 2) * 0.3, 0.05, sin(a) * r * 1.05]], 5), ['#3f6a42', '#4b7847', '#446f49'][i % 3], { vary: 0.2 }); }),
+];
+/** Alpine rose: a low, dark green cushion full of pink flowers. 0.75 m. */
+const alpenrose = (): Part[] => [
+  leaves([0, 0.24, 0], 0.72, 0.42, '#4b7040', 0), leaves([0.55, 0.18, 0.3], 0.45, 0.32, '#567c46', 0),
+  ...round(9, (a, i) => { const r = 0.22 + (i % 3) * 0.2; return part(new THREE.OctahedronGeometry(0.13), i % 2 ? '#e0567f' : '#ef85a6', { at: [cos(a * 4) * r + 0.14, 0.68 - r * 0.5, sin(a * 4) * r + 0.08] }); }),
+];
+
 const MODELS: Record<PlantKind, { near: Part[]; mid?: Part[]; far?: Part[] }> = {
   pine: { near: pine('#3f7350', '#4a8156', '#58915b'), far: farPine('#3f7350', '#548c59') },
   snowpine: { near: pine('#6f9a92', '#b9d0d2', '#f2f6f7'), far: farPine('#8fb0ac', '#eaf1f3') },
@@ -269,6 +287,9 @@ const MODELS: Record<PlantKind, { near: Part[]; mid?: Part[]; far?: Part[] }> = 
     ],
     far: [part(new THREE.IcosahedronGeometry(1.1, 0), '#b9d9e7', { scale: [1.2, 1.3, 1], vary: 0.2 })],
   },
+  larch: { near: larch(), far: [part(new THREE.ConeGeometry(1.75, 4.6, 5), '#cfcfba', { at: [0, 4, 0], vary: 0.16 }), part(new THREE.ConeGeometry(1.1, 4.4, 5), '#ecece0', { at: [0, 7.2, 0], rot: [0, 0.6, 0], vary: 0.16 })] },
+  dwarfPine: { near: dwarfPine(), far: [leaves([0, 0.8, 0], 1.65, 1.05, '#44704a', 0)] },
+  alpenrose: { near: alpenrose() },
   crack: { near: CRACKS.map((path) => part(loft(path.map(([x, z, r]) => [x, 0, r, z]), 4), '#eaf4f8', { scale: [1, 0.05, 1], vary: 0.04 })) },
   shrub: {
     near: [ball(0.95, 0, [0, 0.45, 0], '#ffffff', [1, 0.75, 1]), ball(0.65, 0, [0.75, 0.3, 0.3], '#ece6da', [1, 0.8, 1])],
@@ -295,6 +316,7 @@ export const FLEX: Partial<Record<PlantKind, number>> = {
   beech: 0.005, copper: 0.005, lime: 0.007, cherry: 0.011, elder: 0.0025, fern: 0.03, foxglove: 0.04,
   heather: 0.016, oldHeather: 0.014, gorse: 0.01, windPine: 0.006, rowan: 0.012,
   spruce: 0.009, scots: 0.007, bogpine: 0.012, blueberry: 0.012, cotton: 0.045,
+  larch: 0.011, dwarfPine: 0.012, alpenrose: 0.02,
   pine: 0.011, snowpine: 0.011, oak: 0.004, birch: 0.013, leafy: 0.013, featherGrass: 0.05, wormwood: 0.012, saxaul: 0.014, elm: 0.007, shrub: 0.018, reed: 0.03, tuft: 0.045, bloom: 0.045,
 };
 

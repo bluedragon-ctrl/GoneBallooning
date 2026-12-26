@@ -2,7 +2,8 @@ import type { Colors } from './coats';
 
 export type BodyKind = 'deer' | 'crane' | 'stork' | 'horse' | 'sheep' | 'hare' | 'boar' | 'fox' | 'bear' | 'tortoise' | 'tree' | 'antlered'
   | 'pony' | 'cattle' | 'blackGrouse' | 'squirrel' | 'pooka' | 'moose' | 'wolf' | 'grouse' | 'mossback' | 'northernWolf'
-  | 'bustard' | 'viper' | 'windHorse' | 'centaur' | 'serpent' | 'muskOx' | 'mammoth' | 'snowGrouse';
+  | 'bustard' | 'viper' | 'windHorse' | 'centaur' | 'serpent' | 'muskOx' | 'mammoth' | 'snowGrouse'
+  | 'chamois' | 'ibex' | 'marmot' | 'griffin';
 
 export interface Species {
   name: string;
@@ -17,7 +18,7 @@ export interface Species {
   sizes?: readonly [least: number, most: number] | undefined;
   /** Also the long tusks of a mammoth bull. */
   antlers?: boolean;
-  /** Spots of a fawn, stripes of a piglet, white blaze and socks of a horse; a calf among moose, cattle, musk oxen and mammoths, a hen among black grouse. */
+  /** Spots of a fawn, stripes of a piglet, white blaze and socks of a horse; a calf among moose, cattle, musk oxen and mammoths, a kid among chamois and ibex, a hen among black grouse. */
   marked?: boolean;
   /** The upper half of a centaur: what is in its hand, a beard, and short hair. */
   rider?: { holds?: 'bow' | 'spear'; beard?: boolean; short?: boolean };
@@ -35,6 +36,8 @@ export interface Species {
   flies?: { high: number; shy: number; below: number };
   /** Dives into its burrow, and how close the balloon may come, along the ground and in height. */
   digs?: { shy: number; below: number };
+  /** Giants only: takes off as the balloon comes near, circles around it this far away and this much higher, and glides home. It never touches it. */
+  soars?: { round: number; high: number };
   /** Now and then the whole herd gallops, without being scared. */
   gallops?: boolean;
   /** Does not flee, only steps aside when the balloon is about to touch it. */
@@ -64,6 +67,10 @@ const centaur = { body: 'centaur', size: 1, sizes: SIZES, lowest: 0.7, walk: 1.5
 
 const muskOx = { body: 'muskOx', sizes: SIZES, lowest: 0.7, walk: 0.9, run: 7 } as const;
 const mammoth = { body: 'mammoth', sizes: SIZES, lowest: 0.7, walk: 1.1, run: 5, bold: true } as const;
+
+const chamois = { body: 'chamois', sizes: SIZES, lowest: 0.7, walk: 1.3, run: 10 } as const;
+const ibex = { body: 'ibex', sizes: SIZES, lowest: 0.7, walk: 1.1, run: 8 } as const;
+const DOE = { coat: '#ac8a66', belly: '#e6d5b6', dark: '#6a5040', horns: '#97816a' };
 
 export const SPECIES: Readonly<Record<string, Species>> = {
   fawn: { ...deer, name: 'Fawn', colors: { coat: '#cf8a4e' }, size: 0.57, marked: true },
@@ -131,11 +138,18 @@ export const SPECIES: Readonly<Record<string, Species>> = {
   mammothCow: { ...mammoth, name: 'Mammoth cow', size: 0.82, room: 2, top: 4.6 },
   mammothRed: { ...mammoth, name: 'Red mammoth cow', colors: { coat: '#82532f', light: '#a56f45' }, size: 0.84, room: 2, top: 4.6 },
   mammothCalf: { ...mammoth, name: 'Mammoth calf', colors: { coat: '#935f3a', dark: '#6f4429', light: '#b07a4d' }, size: 0.42, marked: true, room: 1, top: 2.3 },
+  chamois: { ...chamois, name: 'Chamois', size: 1 },
+  chamoisKid: { ...chamois, name: 'Chamois kid', colors: { coat: '#c4935f' }, size: 0.6, marked: true },
+  ibexBuck: { ...ibex, name: 'Ibex buck', size: 1, antlers: true },
+  ibexDoe: { ...ibex, name: 'Ibex doe', colors: DOE, size: 0.82 },
+  ibexKid: { ...ibex, name: 'Ibex kid', colors: DOE, size: 0.48, marked: true },
+  marmot: { name: 'Marmot', body: 'marmot', size: 1, sizes: SIZES, lowest: 0.9, walk: 0.8, run: 6, digs: { shy: 40, below: 32 } },
+  griffin: { name: 'Griffin', body: 'griffin', size: 1, lowest: 1.5, walk: 0, run: 14, room: 3.2, top: 5, soars: { round: 34, high: 7 } },
   moonHare: { name: 'Moon hare', body: 'hare', colors: { coat: '#6f7fa3' }, size: 5, glows: '#4fc3e8', lowest: 1.5, walk: 3.2, run: 3.2, room: 2, top: 4.5 },
 };
 
 /** Golden eagles circle in rising air: the share of circling birds that are eagles, by large biome. Elsewhere none are. */
-export const EAGLES: Readonly<Record<string, number>> = { 'Dry steppe': 1, 'Meadow': 0.12, 'Wild wood': 0.12 };
+export const EAGLES: Readonly<Record<string, number>> = { 'Dry steppe': 1, 'Mountains': 1, 'Meadow': 0.12, 'Wild wood': 0.12 };
 
 /** The part of the day in which something is met, in hours. May pass midnight. */
 export type Hours = readonly [from: number, to: number];
@@ -148,9 +162,11 @@ export interface HerdKind {
   /** Species, and the least and most of them. */
   of: readonly (readonly [id: string, least: number, most: number])[];
   hours?: Hours;
+  /** Only in these patches of the biome, by number: zones by height in the Mountains. */
+  patches?: readonly number[];
 }
 
-const herd = (name: string, share: number, of: HerdKind['of'], hours?: Hours): HerdKind => ({ name, share, of, hours });
+const herd = (name: string, share: number, of: HerdKind['of'], hours?: Hours, patches?: readonly number[]): HerdKind => ({ name, share, of, hours, patches });
 const DEER = herd('Deer', 30, [['buck', 1, 1], ['doe', 1, 3], ['fawn', 0, 2]]);
 
 /** Which herds live in which land. Biomes and small biomes refer to these. */
@@ -164,7 +180,6 @@ export const HERDS = {
     herd('Wild boar', 9, [['boar', 1, 3], ['piglet', 0, 5]]),
     herd('White stag', 4, [['whiteStag', 1, 1]], [4.5, 8.5]),
   ],
-  wood: [DEER],
   wild: [
     DEER,
     herd('Wild boar', 24, [['boar', 1, 3], ['piglet', 0, 5]]),
@@ -216,6 +231,16 @@ export const HERDS = {
   ],
   ice: [herd('Reindeer', 40, [['reindeer', 3, 5]]), herd('Arctic foxes', 30, [['arcticFox', 1, 2]]), herd('Polar bears', 30, [['polarBear', 1, 1], ['polarCub', 0, 2]])],
   hotSpring: [herd('Reindeer', 60, [['reindeer', 3, 6]]), herd('White hares', 40, [['whiteHare', 2, 5]])],
+  /** Zones: 0 bare rock, 1 broken stone, 2 high meadows, 3 the wooded foot. */
+  mountain: [
+    herd('Chamois', 30, [['chamois', 3, 6], ['chamoisKid', 0, 3]], undefined, [1, 2, 3]),
+    herd('Ibex', 26, [['ibexBuck', 1, 3], ['ibexDoe', 2, 4], ['ibexKid', 0, 2]], undefined, [0, 1, 2]),
+    herd('Marmots', 26, [['marmot', 3, 6]], [6, 19.5], [1, 2]),
+    herd('Deer', 26, DEER.of, undefined, [3]),
+    herd('Bears', 7, [['bear', 1, 1], ['bearCub', 0, 2]], undefined, [2, 3]),
+    herd('Hares', 9, [['hare', 2, 4]], undefined, [2, 3]),
+    herd('Foxes', 7, [['fox', 1, 2], ['foxCub', 0, 3]], undefined, [3]),
+  ],
   marsh: [herd('Cranes', 1, [['crane', 2, 4]])],
 } satisfies Record<string, readonly HerdKind[]>;
 
@@ -234,6 +259,8 @@ export interface GiantKind {
   herd?: readonly string[];
   /** How far apart that herd stands, compared with centaurs. */
   spread?: number;
+  /** Lives on a level ledge high up, with a drop beside it. */
+  ledge?: boolean;
 }
 
 /** Very rare animals, seen from far away. At most one per map cell of CFG.animals.giants. */
@@ -247,4 +274,5 @@ export const GIANTS: readonly GiantKind[] = [
   { id: 'serpent', home: 'Dry steppe', hours: [6, 20], clear: false, wakes: 170, share: 0.35 },
   { id: 'centaur', home: 'Dry steppe', hours: [5.5, 20], clear: false, wakes: 0, share: 0.35, herd: ['centaur', 'centaurArcher', 'centaurElder', 'centaurYoung', 'centaurGuard', 'centaurArcher'] },
   { id: 'mammoth', home: 'Snowfield', hours: [6, 20], clear: false, wakes: 0, share: 0.35, herd: ['mammoth', 'mammothCalf', 'mammothRed', 'mammothCow'], spread: 3 },
+  { id: 'griffin', home: 'Mountains', hours: [6, 19.5], clear: false, wakes: 150, share: 0.35, ledge: true },
 ];

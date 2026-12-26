@@ -3,7 +3,7 @@ import type { Levels } from './levels';
 
 const NOISE_SECONDS = 5;
 
-/** Burner, vent and wind, all made from the same loop of noise. Works live and in an OfflineAudioContext. */
+/** Burner, vent, wind and waterfalls, all made from the same loop of noise. Works live and in an OfflineAudioContext. */
 export class Voices {
   readonly out: GainNode;
   private readonly burner: GainNode;
@@ -11,6 +11,8 @@ export class Voices {
   private readonly vent: GainNode;
   private readonly wind: GainNode;
   private readonly windTone: BiquadFilterNode;
+  private readonly water: GainNode;
+  private readonly waterTone: BiquadFilterNode;
 
   constructor(private readonly ctx: BaseAudioContext) {
     const S = CFG.sound, noise = ctx.createBuffer(2, NOISE_SECONDS * ctx.sampleRate, ctx.sampleRate);
@@ -45,6 +47,11 @@ export class Voices {
     this.wind = gain(0);
     this.windTone = filter('bandpass', 180, 0.8);
     source(3.1).connect(this.windTone).connect(filter('lowpass', 1600, 0.3)).connect(gain(S.wind)).connect(this.wind).connect(this.out);
+
+    // waterfalls: an even rush, brighter the closer they are
+    this.water = gain(0);
+    this.waterTone = filter('lowpass', 450, 0.3);
+    source(4.2).connect(this.waterTone).connect(filter('highpass', 160, 0.4)).connect(gain(S.water)).connect(this.water).connect(this.out);
   }
 
   /** Glides there, so nothing clicks. */
@@ -54,5 +61,7 @@ export class Voices {
     this.vent.gain.setTargetAtTime(l.vent, at, 0.12);
     this.wind.gain.setTargetAtTime(l.wind, at, 0.4);
     this.windTone.frequency.setTargetAtTime(l.windTone, at, 0.4);
+    this.water.gain.setTargetAtTime(l.water, at, 0.4);
+    this.waterTone.frequency.setTargetAtTime(l.waterTone, at, 0.4);
   }
 }

@@ -34,9 +34,13 @@ export const COATS = {
   snowGrouse: { coat: '#f4f3ef', breast: '#ffffff', wings: '#e3e6e8', white: '#ffffff', comb: '#d9473a', bill: '#2a2526', legs: '#eceae4', feet: '#d8d3c9', tail: '#33343c' },
   bustard: { coat: '#b9723f', head: '#b9bcc0', belly: '#f4efe4', breast: '#c98a54', bars: '#5a3b2b', wings: '#a7653a', tips: '#4b3a34', whiskers: '#f8f5ec', bill: '#7d7a72', legs: '#8d8a80', feet: '#6f6c64' },
   viper: { coat: '#c3a673', bands: '#5e4632', belly: '#ead9b0', eyes: '#f0a63a', tongue: '#a03a3a' },
+  chamois: { coat: '#b98250', belly: '#ecd5ab', dark: '#3d2a22', face: '#f6e7c8', horns: '#27201f' },
+  /** ridges: across the horns of a buck. */
+  ibex: { coat: '#8a705b', belly: '#dccbb0', dark: '#4c392f', horns: '#a08a6c', ridges: '#6f5c48' },
+  marmot: { coat: '#94806c', belly: '#cf8f4e', dark: '#453733', muzzle: '#eadcc0' },
   centaur: { coat: '#8d5434', hair: '#2e211d', skin: '#c98e68', cloth: '#5d7f86' },
   antlered: { coat: '#a08c68' },
-  tortoise: {}, tree: {}, pooka: {}, mossback: {}, northernWolf: {}, windHorse: {}, serpent: {},
+  tortoise: {}, tree: {}, pooka: {}, mossback: {}, northernWolf: {}, windHorse: {}, serpent: {}, griffin: {},
 } as const satisfies Record<BodyKind, Readonly<Record<string, string>>>;
 
 type Names<K> = K extends BodyKind ? keyof (typeof COATS)[K] : never;

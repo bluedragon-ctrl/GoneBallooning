@@ -5,7 +5,7 @@ import type { FlowerField } from '../sim/flowers';
 import type { Land } from '../sim/land';
 import { smooth } from '../sim/math';
 import { patchAt } from '../sim/patches';
-import { snowLineAt } from '../sim/snow';
+import { snowLineAt, snowLineIn } from '../sim/snow';
 import type { CellRandom } from '../sim/random';
 
 const C = (c: string) => new THREE.Color(c);
@@ -14,7 +14,9 @@ const patchGround = BIOMES.map((b) => b.patches?.grounds.map((g) => g.map(C)));
 const siteIce = SITES.map((s) => s.ice?.map(C)), siteRings = SITES.map((s) => s.rings?.map(([upTo, color]) => ({ upTo, color: C(color) })));
 const SNOW = BIOMES.findIndex((b) => b.name === 'Snowfield');
 const siteGround = SITES.map((s) => (s.ground ? C(s.ground) : null));
-const sand = C('#e6c98c'), icySand = C('#cdd6da'), rock = C('#98867f'), snow = C('#f6f4f0'), bed = C('#587a6c');
+const sand = C('#e6c98c'), icySand = C('#cdd6da'), snow = C('#cdd6dc'), bed = C('#587a6c'), gravel = C('#97958b'), seam = C('#4c4a48');
+/** Steep ground in the mountains is bare rock in layers of these colours, from below upwards, LAYER metres thick. Low down, grass holds on to steeper slopes. */
+const ROCK = ['#8b8985', '#a8a39a', '#75757a', '#99958f', '#b9b2a4', '#807d7c'].map(C), LAYER = 13, GRASSY = 40;
 const c = new THREE.Color(), t = new THREE.Color();
 
 /**
@@ -65,7 +67,7 @@ function flowerTint(land: Land, x: number, z: number): FlowerField | null {
 export function terrain(land: Land, cells: CellRandom, cx: number, cz: number, lod: number): Terrain {
   const S = CFG.world.chunk, GRID = CFG.world.grid;
   const step = 1 << lod, n = GRID / step, u = S / GRID, N = n + 1;
-  const P = new Float32Array(N * N * 3), K = new Float32Array(N * N * 3), mount = new Float32Array(N * N), snowLine = new Float32Array(N * N);
+  const P = new Float32Array(N * N * 3), K = new Float32Array(N * N * 3), mount = new Float32Array(N * N), carved = new Uint8Array(N * N), snowLine = new Float32Array(N * N);
   let low = Infinity;
   for (let b = 0; b < N; b++) for (let a = 0; a < N; a++) {
     // Corners are moved by a hash of their global index, so neighbouring chunks meet. Corners on a border only
@@ -73,9 +75,9 @@ export function terrain(land: Land, cells: CellRandom, cx: number, cz: number, l
     const gi = cx * GRID + a * step, gj = cz * GRID + b * step, v = b * N + a, i = v * 3;
     const sideX = a === 0 || a === n, sideZ = b === 0 || b === n;
     const lx = a * step * u + (sideX ? 0 : (cells.cell(gi, gj, 0) - 0.5) * u * 0.6), lz = b * step * u + (sideZ ? 0 : (cells.cell(gi, gj, 1) - 0.5) * u * 0.6);
-    const x = cx * S + lx, z = cz * S + lz, field = flowerTint(land, x, z), l = land.at(x, z);
+    const x = cx * S + lx, z = cz * S + lz, field = flowerTint(land, x, z), l = land.at(x, z, true), high = l.water > 0;
     P[i] = lx;
-    P[i + 1] = apart(l.h, lod);
+    P[i + 1] = high ? l.h : apart(l.h, lod);
     P[i + 2] = lz;
     low = Math.min(low, l.h);
     const m = 0.5 + 0.5 * land.noise(x / 70 + 4, z / 70);
@@ -83,7 +85,7 @@ export function terrain(land: Land, cells: CellRandom, cx: number, cz: number, l
     for (let k = 0; k < BIOMES.length; k++) {
       const w = l.biome[k];
       if (w < 0.01) continue;
-      const { patches } = BIOMES[k], [from, to] = patches ? patchGround[k]![patchAt(land.noise, patches, x, z)] : ground[k];
+      const { patches } = BIOMES[k], [from, to] = patches ? patchGround[k]![patchAt(land.noise, patches, x, z, l.h - snowLineIn(l.warm))] : ground[k];
       t.copy(from).lerp(to, m);
       c.r += t.r * w;
       c.g += t.g * w;
@@ -110,10 +112,12 @@ export function terrain(land: Land, cells: CellRandom, cx: number, cz: number, l
       }
     }
     if (l.h < 1.6 && covered < 0.4) c.lerp(t.copy(sand).lerp(icySand, smooth(0.3, 0.7, l.biome[SNOW])), 0.8 * smooth(1.6, 0.6, l.h));
-    if (l.h < -0.6 && !rung) c.lerp(bed, 0.7);
+    if (l.carved && l.mount > 0.05) c.lerp(gravel, high ? 0.75 : 0.25);
+    if (l.h < l.water - 0.6 && !rung) c.lerp(bed, 0.7);
     c.toArray(K, i);
     mount[v] = l.mount;
-    snowLine[v] = l.biome[SNOW] > 0.5 ? Infinity : snowLineAt(land, x, z, l.warm); // the Snowfield has its own whites
+    carved[v] = l.carved ? 1 : 0;
+    snowLine[v] = high ? Infinity : l.biome[SNOW] > 0.5 ? Infinity : snowLineAt(land, x, z, l.warm); // the Snowfield has its own whites
   }
 
   const size = (n * n * 2 + n * 8) * 9, pos = new Float32Array(size), nor = new Float32Array(size), col = new Float32Array(size);
@@ -132,15 +136,20 @@ export function terrain(land: Land, cells: CellRandom, cx: number, cz: number, l
     nx /= q; ny /= q; nz /= q;
     c.setRGB((K[a] + K[b] + K[d]) / 3, (K[a + 1] + K[b + 1] + K[d + 1]) / 3, (K[a + 2] + K[b + 2] + K[d + 2]) / 3);
     const y = (P[a + 1] + P[b + 1] + P[d + 1]) / 3;
-    if (mount[A] > 0.05 && ny < 0.86 && y > 14) c.lerp(rock, 0.85);
+    if (mount[A] > 0.05 && ny < (y < snowLine[A] - GRASSY ? 0.78 : 0.86) && (y > 14 || carved[A])) {
+      const x = cx * S + P[a], z = cz * S + P[a + 2], n = Math.floor((y + 16 * land.noise(x / 320, z / 320 + 3)) / LAYER);
+      c.lerp(ROCK[((n % 6) + 6) % 6], 0.9);
+    }
     if (y > snowLine[A] && ny > 0.55) c.copy(snow);
     c.multiplyScalar(0.95 + 0.1 * cells.cell(A + cx * 71, D + cz * 73, 2));
     for (const v of [a, b, d]) vertex(v, 0, nx, ny, nz, c.r, c.g, c.b);
   };
   const wall = (A: number, B: number, outX: number, outZ: number) => { // faces outwards and hides the seam between coarse and fine neighbours
-    const a = A * 3, b = B * 3, D = 5 * step;
-    for (const [v, drop] of [[a, 0], [a, D], [b, 0], [b, 0], [a, D], [b, D]]) {
-      vertex(v, drop, 0, 1, 0, K[v], K[v + 1], K[v + 2]);
+    const a = A * 3, b = B * 3, deep = (v: number) => (carved[v / 3] ? 40 : 5 * step);
+    for (const [v, drop] of [[a, 0], [a, deep(a)], [b, 0], [b, 0], [a, deep(a)], [b, deep(b)]]) {
+      if (P[v + 1] > snowLine[v / 3] && !carved[v / 3]) vertex(v, drop, 0, 1, 0, snow.r, snow.g, snow.b);
+      else if (carved[v / 3]) vertex(v, drop, 0, 1, 0, seam.r, seam.g, seam.b); // lit from above, it would shine through on a dark cliff
+      else vertex(v, drop, 0, 1, 0, K[v], K[v + 1], K[v + 2]);
       if (!drop) continue;
       pos[o - 3] += outX * TUCK;
       pos[o - 1] += outZ * TUCK;

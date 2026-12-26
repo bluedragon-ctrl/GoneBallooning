@@ -31,7 +31,7 @@ test('the land keeps to its rules', () => {
   const marshes = marsh.reduce((a, b) => a + b);
   expect(marshes / all).toBeGreaterThan(0.01);
   expect(marsh[index('Dry steppe')] / marshes).toBeLessThan(0.05);
-  expect(marsh[index('Mountains')] / marshes).toBeLessThan(0.02);
+  expect(marsh[index('Mountains')] / marshes).toBeLessThan(0.04); // only in the foothills
   expect(warmth.near / warmth.nearCount).toBeLessThan(warmth.far / warmth.farCount - 0.05); // cold around the ranges
   expect(water / all).toBeGreaterThan(0.06);
   expect(water / all).toBeLessThan(0.2);
