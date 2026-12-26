@@ -6,6 +6,7 @@ import { hare, wolf } from './beasts';
 import { deer, moose } from './hoofed';
 import { ball, both, EYE, fourLegs, tube, type Shape } from './parts';
 
+const MOSS = ['#5f8238', '#73953f', '#4f7032'];
 const BLOOMS = ['#e2574c', '#f4c64a', '#f6f1e4', '#e78fb3', '#7d86d8'];
 const spot = (i: number, k: number) => { const q = Math.sin(i * 91.7 + k * 47.3) * 43758.5; return q - Math.floor(q); };
 
@@ -27,6 +28,7 @@ export function grovewalker(): Shape {
       ...[[3.1, 1.2, 0.5], [-3.6, 1.7, 0.6], [2.2, -2.2, 0.45]].map(([x, z, r]) => ball(r, '#a5968c', [x, top(x, z), z], [1.2, 0.8, 1], 0, 0.06)),
       ...Array.from({ length: 90 }, (_, i) => { const a = spot(i, 1) * 6.283, r = 0.35 + 0.6 * Math.sqrt(spot(i, 2)), x = Math.cos(a) * r * 5.9, z = Math.sin(a) * r * 4.5; return ball(0.17, BLOOMS[Math.floor(a * 3 + spot(i, 3)) % 5], [x, top(x, z) + 0.1, z]); }),
     ],
+    moves: { eat: -0.75 },
     neckAt: [5.2, 2.7, 0],
     neck: [
       tube([[-0.8, -0.3, 1.05], [0.9, 0.3, 0.8], [2.1, 1.3, 0.68], [2.6, 1.9, 0.6]], skin, 7),
@@ -107,20 +109,21 @@ export function livingTree(): Shape & { asleep: Part[]; arms: { at: Triple; part
 /** What makes a stag the Old antlered one: moss, branches for antlers with small trees on them, and mushrooms that shine. At a deer's size 1. */
 export function antlered({ coat }: Palette<'antlered'>): Shape {
   const stag = deer({ ...COATS.deer, coat });
-  const wood = '#6d5743', moss = ['#5f8238', '#73953f', '#4f7032'];
+  const wood = '#6d5743';
   const cap = (at: Triple, r: number) => part(new THREE.ConeGeometry(r * 1.6, r * 1.3, 7), '#8ff5d0', { at, vary: 0.05 });
   const tree = (x: number, y: number, z: number, r: number) => [tube([[x, y - 0.12, 0.025, z], [x, y + r, 0.015, z]], wood, 4), leaves([x, y + r * 1.0, z], r, r * 0.8, GREENS[1], 0), leaves([x + r * 0.2, y + r * 1.7, z], r * 0.72, r * 0.7, GREENS[4], 0)];
   return {
     ...stag,
+    moves: { eat: -0.55 },
     body: [
       ...stag.body,
-      ...[-0.75, -0.45, -0.12, 0.2, 0.5, 0.75].map((x, i) => leaves([x, 1.68 + (i > 3 ? 0.06 : 0), 0], 0.29, 0.16, moss[i % 3])),
-      ...both((s) => Array.from({ length: 11 }, (_, i) => { const long = 0.22 + ((i * 7 + (s > 0 ? 3 : 0)) % 5) * 0.11; return part(new THREE.ConeGeometry(0.085, long, 4), moss[(i * 2) % 3], { rot: [Math.PI - s * 0.1, 0, 0], at: [-0.8 + i * 0.155, 1.64 - long / 2, s * 0.31] }); })),
+      ...[-0.75, -0.45, -0.12, 0.2, 0.5, 0.75].map((x, i) => leaves([x, 1.68 + (i > 3 ? 0.06 : 0), 0], 0.29, 0.16, MOSS[i % 3])),
+      ...both((s) => Array.from({ length: 11 }, (_, i) => { const long = 0.22 + ((i * 7 + (s > 0 ? 3 : 0)) % 5) * 0.11; return part(new THREE.ConeGeometry(0.085, long, 4), MOSS[(i * 2) % 3], { rot: [Math.PI - s * 0.1, 0, 0], at: [-0.8 + i * 0.155, 1.64 - long / 2, s * 0.31] }); })),
       ...[[-0.55, 0.08], [0.1, -0.1], [0.42, 0.1]].flatMap(([x, z]) => ring(6, (a, i) => part(new THREE.ConeGeometry(0.05, 0.36, 4), i % 2 ? '#4f8a3d' : '#61993f', { scale: [1, 1, 0.2], rot: [0.9, a, 0], at: [x + sin(a) * 0.13, 1.88, z + cos(a) * 0.13] }))),
     ],
     neck: [
       ...stag.neck!,
-      ...Array.from({ length: 8 }, (_, i) => part(new THREE.ConeGeometry(0.085, 0.5 - i * 0.03, 4), moss[i % 3], { rot: [Math.PI, 0, 0], at: [0.2 + i * 0.035, -0.05 + i * 0.1, (i % 3 - 1) * 0.09] })),
+      ...Array.from({ length: 8 }, (_, i) => part(new THREE.ConeGeometry(0.085, 0.5 - i * 0.03, 4), MOSS[i % 3], { rot: [Math.PI, 0, 0], at: [0.2 + i * 0.035, -0.05 + i * 0.1, (i % 3 - 1) * 0.09] })),
       ...both((s) => [
         tube([[0.36, 1.02, 0.075, s * 0.09], [0.12, 1.42, 0.07, s * 0.42], [0.14, 1.95, 0.055, s * 0.8], [0.5, 2.45, 0.02, s * 0.92]], wood, 5),
         tube([[0.13, 1.4, 0.05, s * 0.4], [0.5, 1.66, 0.032, s * 0.55], [0.66, 2.0, 0.012, s * 0.52]], wood, 4),
@@ -139,7 +142,6 @@ export function antlered({ coat }: Palette<'antlered'>): Shape {
 
 /* The Pine forest. */
 
-const MOSS = ['#5f8238', '#73953f', '#4f7032'];
 const sprig = ([x, y, z]: Triple, h: number): Part[] => [
   tube([[x, y - h * 0.15, h * 0.035, z], [x, y + h * 0.3, h * 0.025, z]], '#5b4336', 4), ...[0, 1, 2].map((i) => part(new THREE.ConeGeometry(h * (0.21 - i * 0.05), h * 0.42, 6), ['#3d7352', '#4d8a5c', '#66a368'][i], { at: [x, y + h * (0.36 + i * 0.22), z], rot: [0, i, 0], vary: 0.16 })),
 ];
@@ -148,6 +150,7 @@ export function mossback(): Shape {
   const s = moose({ ...COATS.moose, coat: '#6a5748', dark: '#4a3d35' }, { antlers: true });
   return {
     ...s,
+    moves: { eat: -0.55 },
     body: [
       ...s.body, ...([[-1.0, 2.3], [-0.65, 2.32], [-0.25, 2.36], [0.15, 2.52], [0.5, 2.7], [0.85, 2.58]] as const).map(([x, y], i) => leaves([x, y, 0], 0.36, 0.17, MOSS[i % 3])),
       ...both((q) => Array.from({ length: 12 }, (_, i) => { const long = 0.3 + ((i * 7 + (q > 0 ? 3 : 0)) % 5) * 0.13; return part(new THREE.ConeGeometry(0.1, long, 4), MOSS[(i * 2) % 3], { rot: [Math.PI - q * 0.12, 0, 0], at: [-1.05 + i * 0.17, (i > 7 ? 2.44 : 2.28) - long / 2, q * 0.4] }); })),
@@ -174,6 +177,7 @@ export function northernWolf(): Shape {
   const wave = (q: number, from: number, to: number, y: number, high: number, c: string, r: number) => line(Array.from({ length: 15 }, (_, i): Triple => { const x = from + ((to - from) * i) / 14, h = y + sin(i * 0.95) * high; return [x, h, q * side(x, h)]; }), c, r);
   return {
     ...s,
+    moves: { eat: -0.5 },
     neck: [...s.neck!, ...both((q) => Array.from({ length: 6 }, (_, i) => part(new THREE.ConeGeometry(0.1, 0.42, 4), i % 2 ? '#aab7cc' : '#e8eef6', { rot: [0, 0, 1.9 + i * 0.12], at: [-0.06 + (i % 2) * 0.06, 0.32 - i * 0.1, q * (0.08 + i * 0.045)] })))],
     glow: both((q) => [
       wave(q, -0.86, 0.5, 1.17, 0.045, G, 0.017), wave(q, -0.76, 0.34, 1.07, 0.04, '#7fd8ff', 0.013), wave(q, -0.62, 0.2, 0.98, 0.035, V, 0.011),

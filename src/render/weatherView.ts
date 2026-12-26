@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { CFG } from '../config';
 import { LIT_THROUGH } from '../data/light';
 import { CLOUD_COLORS } from '../data/windAndWeather';
-import { mix, mod, smooth } from '../sim/math';
+import { fade, mix, mod, smooth } from '../sim/math';
 import { mulberry } from '../sim/random';
 import type { Simulation } from '../sim/simulation';
 import { airOpacity, type Frame } from './frame';
@@ -127,7 +127,7 @@ export class WeatherView {
       }
       const rx = c.x - f.x, rz = c.z - f.z;
       // wind rivers tear clouds apart, so the way along them stays clear
-      const s = c.size * c.shown * c.whole * (1 - smooth(0.82 * R, R, Math.hypot(rx, rz)));
+      const s = c.size * c.shown * c.whole * fade(Math.hypot(rx, rz), R, 0.82);
       if (s < 0.05) continue;
       place.makeRotationY(-Math.atan2(c.wz, c.wx)).scale(this.size.setScalar(s)).setPosition(f.x + rx - f.origin.x, c.y, f.z + rz - f.origin.z);
       c.puffs.add(place, color.lerpColors(fair, storm, smooth(0.5 * c.heavy, 0.5 * c.heavy + 0.45, dark)), Math.hypot(rx, rz) > SIMPLE);

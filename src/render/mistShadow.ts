@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { CFG } from '../config';
 import { ENVELOPE } from '../data/balloon';
-import { smooth } from '../sim/math';
+import { fade, smooth } from '../sim/math';
 import type { Simulation } from '../sim/simulation';
 import { skyPath } from '../sim/sun';
 import type { Frame } from './frame';
@@ -48,7 +48,7 @@ export class MistShadow {
 
   update(f: Frame, sky: Sky): void {
     const { mesh, look } = this, { sunDir: s } = sky, away = this.fallsAt(f, s);
-    this.power += ((away ? this.strength(sky) * smooth(NEAR, 2 * NEAR, away) * (1 - smooth(0.6 * FAR, FAR, away)) : 0) - this.power) * (1 - Math.exp(-1.5 * f.dt));
+    this.power += ((away ? this.strength(sky) * smooth(NEAR, 2 * NEAR, away) * fade(away, FAR, 0.6) : 0) - this.power) * (1 - Math.exp(-1.5 * f.dt));
     mesh.visible = this.power > 0.01;
     look.power.value = this.power;
     if (!mesh.visible || !away) return;

@@ -26,6 +26,7 @@ const tuft = (x: number, y: number, z: number, turn: number): Part[] => [part(ne
 
 /** Lying on its ledge with folded wings, 5 m tall at the ears. */
 export const griffin = (): Shape => ({
+  moves: { eat: -0.42 },
   neckAt: [1.35, 2.25, 0],
   neck: griffinHead(),
   body: [

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { Palette } from '../../data/coats';
-import { part, type Part } from '../geometry';
+import { part, skin, type Part } from '../geometry';
 import { ball, both, EYE, tube } from './parts';
 
 type Point = readonly [x: number, y: number, z: number, r: number];
@@ -11,12 +11,7 @@ function creep(path: readonly Point[], sides: number, color: string, flat = 0.8)
     const t = V(path[Math.min(path.length - 1, i + 1)]).sub(V(path[Math.max(0, i - 1)])).normalize(), side = t.clone().cross(up).normalize(), top = side.clone().cross(t);
     return Array.from({ length: sides }, (_, j) => { const w = ((j + 0.5) / sides) * Math.PI * 2; return V(p).addScaledVector(top, Math.cos(w) * p[3] * flat).addScaledVector(side, Math.sin(w) * p[3]); });
   });
-  const out: number[] = [], tri = (...v: THREE.Vector3[]) => v.forEach((a) => out.push(a.x, a.y, a.z));
-  for (let i = 1; i < rings.length; i++) for (let j = 0; j < sides; j++) { const k = (j + 1) % sides, A = rings[i - 1], B = rings[i]; tri(A[j], A[k], B[j]); tri(A[k], B[k], B[j]); }
-  const f = rings[0], l = rings[rings.length - 1];
-  for (let j = 1; j < sides - 1; j++) { tri(f[0], f[j + 1], f[j]); tri(l[0], l[j], l[j + 1]); }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(out), 3));
-  return part(g, color);
+  return part(skin(rings), color);
 }
 /** Places a snake's head at the end of its path: parts are written facing +x and turned to where it looks. */
 function headed(parts: Part[], [x, y, z]: Point, turn: number, k = 1): Part[] {

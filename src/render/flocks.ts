@@ -1,10 +1,12 @@
 import * as THREE from 'three';
 import { CFG } from '../config';
+import { AIR_COATS } from '../data/coats';
 import { FLOCKS } from '../data/smallLife';
 import { dayLife } from '../sim/daylight';
-import { mix, smooth, TAU } from '../sim/math';
+import { fade, mix, TAU } from '../sim/math';
 import type { Simulation } from '../sim/simulation';
 import { layerHeight } from '../sim/wind';
+import { flockBird } from './animals/birds';
 import { Crowd } from './crowd';
 import type { Frame } from './frame';
 
@@ -19,7 +21,7 @@ export class Flocks {
 
   constructor(scene: THREE.Scene, sim: Simulation) {
     this.all = Array.from({ length: FLOCKS.flocks }, (_, i) => new Flock(sim, i));
-    this.crowd = new Crowd(scene, new THREE.MeshBasicMaterial({ color: '#4a3b46', side: THREE.DoubleSide }), false);
+    this.crowd = new Crowd(scene, new THREE.MeshBasicMaterial({ color: AIR_COATS.flock.coat, side: THREE.DoubleSide }), false);
   }
 
   update(f: Frame): void {
@@ -30,8 +32,7 @@ export class Flocks {
 }
 
 /** Shared by all birds. */
-const wing = new THREE.BufferGeometry(), body = new THREE.ConeGeometry(0.16, 1.3, 4).rotateZ(-Math.PI / 2);
-wing.setAttribute('position', new THREE.Float32BufferAttribute([-0.35, 0, 0, 0.35, 0, 0, -0.2, 0, 1.5], 3));
+const { wing, body } = flockBird();
 
 class Flock {
   private x = Infinity;
@@ -57,7 +58,7 @@ class Flock {
     this.x += c * (speed + FLY) * f.gameDt;
     this.z += s * (speed + FLY) * f.gameDt;
     this.y = Math.max(Math.min(TOP, this.y + w.y * f.gameDt), land.surface(this.x + c * 60, this.z + s * 60) + 18);
-    const size = FLOCKS.size * dayLife(f.daylight, weather.wet) * (1 - smooth(0.8 * FAR, FAR, Math.hypot(this.x - f.x, this.z - f.z))), shown = size > 0.02;
+    const size = FLOCKS.size * dayLife(f.daylight, weather.wet) * fade(Math.hypot(this.x - f.x, this.z - f.z), FAR), shown = size > 0.02;
     if (shown) for (const b of this.birds) {
       const flap = Math.sin(f.t * 7 + b.row + this.band) * 0.6, back = b.row * 3.2, out = b.row * b.side * 2.8;
       b.root.position.set(this.x - c * back - s * out - f.origin.x, this.y + Math.sin(f.t + b.row) * 0.4, this.z - s * back + c * out - f.origin.z);

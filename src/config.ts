@@ -75,6 +75,8 @@ export const CFG = {
   },
   animals: {
     appear: 300, vanish: 420, herdChance: 0.5,
+    /** Met farther away than this, metres, they grow to their size over so many seconds. They shrink again over the last part of the way to where they vanish. */
+    grow: { beyond: 120, seconds: 1.5, shrinks: 0.92 },
     /** The very rare ones: one map cell of this size, the share of cells of each kind that hold one, and how far away they show. */
     giants: { cell: 3500, share: 0.6, appear: 1300, vanish: 1600 },
   },

@@ -1,9 +1,4 @@
-import type { Colors } from './coats';
-
-export type BodyKind = 'deer' | 'crane' | 'stork' | 'horse' | 'sheep' | 'hare' | 'boar' | 'fox' | 'bear' | 'tortoise' | 'tree' | 'antlered'
-  | 'pony' | 'cattle' | 'blackGrouse' | 'squirrel' | 'pooka' | 'moose' | 'wolf' | 'grouse' | 'mossback' | 'northernWolf'
-  | 'bustard' | 'viper' | 'windHorse' | 'centaur' | 'serpent' | 'muskOx' | 'mammoth' | 'snowGrouse'
-  | 'chamois' | 'ibex' | 'marmot' | 'griffin' | 'duck' | 'lanternMaw';
+import type { BodyKind, Colors } from './coats';
 
 export interface Species {
   name: string;
