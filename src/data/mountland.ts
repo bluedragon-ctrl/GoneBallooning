@@ -1,10 +1,10 @@
-import { box, cos, DEEP, limb, ring, round, sin, thin, type Block, type Extra } from '../src/data/blocks';
-import type { Light, Smoke } from '../src/data/landmarks';
-import { SCALE } from '../src/data/scale';
-import { put } from '../src/data/steppeland';
+import { box, cos, DEEP, limb, ring, round, sin, thin, type Block, type Extra } from './blocks';
+import type { FlagLine, Light, Smoke } from './landmarks';
+import { SCALE } from './scale';
+import { put } from './steppeland';
 
-/** Drafts of the landmarks of the Mountains. */
-export interface Place { blocks: Block[]; glow: Block[]; lights: Light[]; smoke: Smoke[]; fires: { x: number; y: number; z: number }[] }
+/** Landmarks of the Mountains that are made of many pieces. */
+interface Place { blocks: Block[]; glow: Block[]; lights: Light[]; smoke: Smoke[]; fires: { x: number; y: number; z: number }[] }
 const place = (p: Partial<Place>): Place => ({ blocks: [], glow: [], lights: [], smoke: [], fires: [], ...p });
 
 const ROCK = ['#8f8a82', '#817c76', '#9b948a', '#76726e'], STONE = '#a89f92', PALE = '#b9b0a2', OLD = '#8f877d', DARK = '#5d5652', BEAM = '#5e4334', PLANK = '#9a7250', DOOR = '#6b4a35', LAMP = '#ffcf73', GOLD = '#d8a83c', BRASS = '#cf9a3a';
@@ -12,28 +12,24 @@ const hash = (i: number) => { const q = Math.sin(i * 127.1 + 3.7) * 43758.5; ret
 
 /* ---------- Prayer flags ---------- */
 
-/** A line between two points that sags, with small flags along it. */
-export interface Line { from: readonly [number, number, number]; to: readonly [number, number, number]; sag: number }
-/** Blue, white, red, green, yellow, always in this order: sky, air, fire, water, earth. */
-export const FLAGS = ['#2f6fb5', '#f4f1e8', '#cf3f35', '#3f9a5a', '#efbd3a'];
-/** A tall pole in a heap of stones, from which lines of small flags run out to all sides. */
-export function prayerFlags(): Place & { lines: Line[] } {
-  const b: Block[] = [], H = 15, lines: Line[] = [], heap = (x: number, z: number, r: number, i: number) => b.push(round(x, z, DEEP, r * 0.55, r * 1.25, r, 7, ROCK[i % 4], { rough: 0.1, turn: i }), round(x + 0.1, z, r * 0.5, r * 1.15, r * 0.85, r * 0.45, 6, ROCK[(i + 2) % 4], { rough: 0.12, turn: i * 2 }));
+/** A tall pole in a heap of stones, from which lines of small flags run out to all sides. render/prayerFlags.ts draws the lines and what they are tied to. */
+export function prayerFlags(): { blocks: Block[]; lines: FlagLine[] } {
+  const b: Block[] = [], H = 15, lines: FlagLine[] = [], heap = (x: number, z: number, r: number, i: number) => b.push(round(x, z, DEEP, r * 0.55, r * 1.25, r, 7, ROCK[i % 4], { rough: 0.1, turn: i }), round(x + 0.1, z, r * 0.5, r * 1.15, r * 0.85, r * 0.45, 6, ROCK[(i + 2) % 4], { rough: 0.12, turn: i * 2 }));
   heap(0, 0, 2.9, 0); b.push(round(0, 0, 3.1, 4.2, 1.35, 0.7, 6, ROCK[2], { rough: 0.12 }));
   b.push(round(0, 0, 2, H, 0.24, 0.17, 6, BEAM), round(0, 0, H, H + 0.35, 0.45, 0.5, 8, GOLD, thin), round(0, 0, H + 0.35, H + 1.5, 0.42, 0.05, 8, GOLD, thin));
-  for (let i = 0; i < 7; i++) { const a = i * 0.9 + 0.32 + 0.16 * sin(i * 5), q = 14.5 + 2.4 * sin(i * 3.1), x = cos(a) * q, z = sin(a) * q; heap(x, z, 0.85, i); b.push(box(x, z, -1, 1.9, 0.09, 0.09, BEAM, thin)); lines.push({ from: [0, H - 0.3 - (i % 3) * 0.5, 0], to: [x, 1.75, z], sag: 1.7 }); }
+  for (let i = 0; i < 7; i++) { const a = i * 0.9 + 0.32 + 0.16 * sin(i * 5), q = 14.5 + 2.4 * sin(i * 3.1), x = cos(a) * q, z = sin(a) * q; lines.push({ from: H - 0.3 - (i % 3) * 0.5, x, z, sag: 1.7 }); }
   // flat stones with carved signs lean against the heap
   for (const a of [0.9, 1.5, 2.2]) b.push(box(cos(a) * 3.9, sin(a) * 3.9, -0.6, 1.5, 0.62, 0.13, '#b9b1a6', { ...thin, turn: Math.PI / 2 - a, lean: [-cos(a) * 0.5, -sin(a) * 0.5], taper: [0.8, 1] }));
-  return { ...place({ blocks: b }), lines };
+  return { blocks: b, lines };
 }
 
 /* ---------- Wizard tower ---------- */
 
 const BLUE = ['#3b5a94', '#34508a', '#4567a3', '#2f477c'];
 /** Its walls sway a little on the way up, like a tower that was grown and not built. */
-export function wizardTower(magic = '#7be0d0'): Place {
+export function wizardTower(): Place & { magic: { blocks: Block[]; lights: Light[] } } {
   const b: Block[] = [], glow: Block[] = [], C = 18;
-  const crag: [number, number][] = [[DEEP, 17], [2, 13.5], [9, 10.2], [15, 8.4], [C, 8]];
+  const crag: [number, number][] = [[DEEP * 2, 20], [2, 13.5], [9, 10.2], [15, 8.4], [C, 8]];
   const wide = (y: number) => { for (let i = 1; i < crag.length; i++) if (y <= crag[i][0]) { const [a, r] = crag[i - 1], [c, q] = crag[i]; return r + ((y - a) / (c - a)) * (q - r); } return 8; };
   crag.slice(1).forEach(([y, r], i) => b.push(round(0, 0, crag[i][0], y, crag[i][1], r, 9, ROCK[i], { rough: 0.06, turn: i * 0.2 })));
   b.push(round(-9, -6, DEEP, 9, 6, 2, 6, ROCK[1], { rough: 0.1, lean: [2, 1] }), round(9, -8, DEEP, 6, 5, 1.6, 6, ROCK[2], { rough: 0.1 }), round(0, 0, C - 0.1, C + 0.25, 7.6, 7.2, 9, '#8a9060'));
@@ -61,14 +57,14 @@ export function wizardTower(magic = '#7be0d0'): Place {
   b.push(box(0, 5.0 * face, C + 0.2, C + SCALE.door + 0.5, SCALE.doorHalf + 0.35, 0.5, OLD, thin), box(0, 5.0 * face + 0.5, C + 0.2, C + SCALE.door + 0.2, SCALE.doorHalf, 0.12, '#7a4a35', { ...thin, taper: [0.85, 1] }));
   // the round window, whose colour changes at night
   const wz = 5.35 * face, wy = F + 4.1, O = [0, 0.62, 1.15, 1.5, 1.68], disc = (r: number, z: number, color: string): Block[] => [-1, 1].flatMap((s) => O.slice(1).map((_, i) => { const lo = O[i] / 1.68 * r, hi = O[i + 1] / 1.68 * r, u = Math.sqrt(r * r - lo * lo), e = Math.max(0.15, Math.sqrt(Math.max(0, r * r - hi * hi))); return s > 0 ? box(X, z, wy + lo, wy + hi, u, 0.12, color, { ...thin, taper: [e / u, 1] }) : box(X, z, wy - hi, wy - lo, e, 0.12, color, { ...thin, taper: [u / e, 1] }); }));
-  b.push(...disc(2.05, wz + 0.06, GOLD), box(X, wz + 0.3, wy - 1.68, wy + 1.68, 0.07, 0.05, BRASS, thin), box(X, wz + 0.3, wy - 0.07, wy + 0.07, 1.68, 0.05, BRASS, thin)); glow.push(...disc(1.68, wz + 0.16, magic));
+  b.push(...disc(2.05, wz + 0.06, GOLD), box(X, wz + 0.3, wy - 1.68, wy + 1.68, 0.07, 0.05, BRASS, thin), box(X, wz + 0.3, wy - 0.07, wy + 0.07, 1.68, 0.05, BRASS, thin)); const magic = disc(1.68, wz + 0.16, '#ffffff');
   // the way out to the balcony, and a telescope of brass
   b.push(box(X + 5.4 * face, 0, F, F + SCALE.door, 0.14, SCALE.doorHalf, DOOR, thin));
   const T = [X + 5.1, 4.9] as const, tube = (a: number, c: number, r: number, color: string) => round(T[0] + a * 0.72, T[1] + a * 0.72, F + 2 + a * 0.62, F + 2 + c * 0.62, r, r, 7, color, { ...thin, lean: [(c - a) * 0.72, (c - a) * 0.72] });
   b.push(...ring(3, (a) => box(T[0] + cos(a) * 0.75, T[1] + sin(a) * 0.75, F, F + 2, 0.07, 0.07, BEAM, { ...thin, lean: [-cos(a) * 0.7, -sin(a) * 0.7] })), tube(-1.5, 0.3, 0.26, BRASS), tube(0.3, 2, 0.36, '#e0b04a'), tube(2, 2.4, 0.46, BRASS));
   // a crooked chimney
   b.push(box(X - 3.4, -2.4, F + 7, F + 12.4, 0.6, 0.6, OLD, { lean: [-0.7, 0] }), box(X - 4.1, -2.4, F + 12.2, F + 12.7, 0.8, 0.8, DARK));
-  return place({ blocks: b, glow, lights: [{ x: X, y: wy, z: wz + 1, r: 13 }], smoke: [{ x: X - 4.1, y: F + 13, z: -2.4, color: '#b9a6d8' }] });
+  return { ...place({ blocks: b, glow }), magic: { blocks: magic, lights: [{ x: X, y: wy, z: wz + 1, r: 13 }] }, smoke: [{ x: X - 4.1, y: F + 13, z: -2.4, color: '#b9a6d8' }] };
 }
 
 /* ---------- Castle ruin ---------- */
@@ -164,7 +160,7 @@ export function monastery(): Place {
   // galleries from house to house, some of them stairs
   const way = (x0: number, y0: number, x1: number, y1: number, out = 2.6) => { const n = Math.max(2, Math.round(Math.max(Math.abs(x1 - x0) / 0.9, Math.abs(y1 - y0) / 0.5))), w = Math.abs(x1 - x0) / n / 2 + 0.04; for (let i = 0; i < n; i++) { const k = (i + 0.5) / n, x = x0 + (x1 - x0) * k, y = y0 + (y1 - y0) * k, z = zAt(y); b.push(box(x, z + out / 2 - 0.8, y - 0.25, y, w, out / 2 + 0.8, PLANK, { ...thin })); if (i % 2 === 0) b.push(box(x, z + out - 0.1, y, y + 1.3, 0.08, 0.08, BEAM, thin)); if (i % 4 === 1) b.push(box(x, z - 0.6, y - 3.6, y - 0.2, 0.15, 0.15, BEAM, { ...thin, lean: [0, out + 0.3] })); b.push(box(x, z + out - 0.1, y + 1.2, y + 1.34, w + 0.05, 0.07, PLANK, thin)); } };
   way(-9, 21, -7, 25); way(4.1, 25, 7.9, 29); way(12, 38.8, 7, 42.5, 2.2); way(-25, 10.5, -19, 21, 2.6); way(-17, 1, -25, 10.5, 3.4);
-  // small pines that hold on to the rock are planted by the game; a lantern hangs at the foot of the stairs
+  // a lantern hangs at the foot of the stairs
   b.push(box(-15.5, 3.2, -2, 3.6, 0.14, 0.14, BEAM, thin), box(-15.5, 3.2, 3.6, 3.9, 0.5, 0.5, TILE[0], { ...thin, taper: [0.3, 0.3] })); glow.push(box(-15.5, 3.2, 2.9, 3.6, 0.28, 0.28, LAMP, thin)); lights.push({ x: -15.5, y: 3.2, z: 3.2, r: 5 });
   return place({ blocks: b, glow, lights });
 }
@@ -176,7 +172,7 @@ const CUT = ['#8b8782', '#827e7a', '#94908a', '#787471'];
 function king(): Block[] {
   const c = '#a19a90', d = '#8e877e', l = '#b0a99e';
   return [
-    box(0, 0, DEEP, 3.4, 6.4, 5.6, CUT[1]), box(0, 0, 3.4, 4.6, 5.8, 5, CUT[2]),
+    box(0, 0, DEEP * 2, 3.4, 6.4, 5.6, CUT[1]), box(0, 0, 3.4, 4.6, 5.8, 5, CUT[2]),
     ...[-1, 1].map((s) => box(s * 2.4, 2.6, 4.6, 6.4, 1.5, 2.4, d, { taper: [0.85, 0.6], lean: [0, -0.7] })),
     box(0, -0.4, 5.2, 16.5, 5, 3.4, c, { taper: [0.86, 0.86] }), ...[-3.4, -1.7, 1.7, 3.4].map((x) => box(x, 2.6, 5.2, 16, 0.35, 0.5, d, { taper: [0.8, 0.8], lean: [-x * 0.12, -0.35] })), // folds of the robe
     box(0, -0.4, 16.3, 18, 4.7, 3.3, d), box(0, 2.95, 16.2, 18.1, 1.1, 0.3, GOLD), // belt
@@ -201,7 +197,7 @@ export function dwarfGate(): Place {
   // cut stone around the door, stepping inwards
   const frame = (z: number, w: number, h: number, t: number, d: number, c: string) => {
     const cut = 6; // the corners of the opening are slanted
-    for (const s of [-1, 1]) b.push(box(s * (w + t / 2), z, DEEP, h + t, t / 2, d, c), box(s * (w - 0.1), z, h - cut, h + 0.1, 0.15, d - 0.05, c, { taper: [cut / 0.3, 1], lean: [-s * (cut / 2 - 0.15), 0] }));
+    for (const s of [-1, 1]) b.push(box(s * (w + t / 2), z, DEEP * 2, h + t, t / 2, d, c), box(s * (w - 0.1), z, h - cut, h + 0.1, 0.15, d - 0.05, c, { taper: [cut / 0.3, 1], lean: [-s * (cut / 2 - 0.15), 0] }));
     b.push(box(0, z, h, h + t, w + t, d, c));
   };
   frame(-6, 14.5, 36, 3.2, 3.4, CUT[1]); frame(-8, 12.4, 33.5, 2.8, 3, CUT[2]); frame(-9.6, 10.6, 31, 2.4, 2.4, CUT[0]);
@@ -224,13 +220,13 @@ export function dwarfGate(): Place {
     glow.push(box(s * 0.09, z + 0.42, G, H - 1, 0.09, 0.16, '#ffb84a', thin));
   }
   // steps up to it, with room to land
-  for (let i = 0; i < 7; i++) b.push(box(0, 1 + i * 1.5, DEEP, G - i * 0.6, 13.5 + i * 0.7, 9 + i * 0.1, CUT[(i * 2) % 4]));
+  for (let i = 0; i < 7; i++) b.push(box(0, 1 + i * 1.5, DEEP * 2, G - i * 0.6, 13.5 + i * 0.7, 9 + i * 0.1, CUT[(i * 2) % 4]));
   // paved ground in front
-  b.push(box(0, 20, DEEP, 0.12, 15, 8, CUT[0]));
+  b.push(box(0, 20, DEEP * 2, 0.12, 15, 8, CUT[0]));
   for (const s of [-1, 1]) b.push(...put(king(), s * 25, 3, -s * 0.14));
   // fires in bowls of iron
   const fires = [-1, 1].map((s) => ({ x: s * 14.5, y: 8.2, z: 17.5 }));
-  for (const f of fires) b.push(round(f.x, f.z, DEEP, 1.4, 2, 1.7, 8, CUT[1]), round(f.x, f.z, 1.4, 6.4, 0.9, 0.7, 8, CUT[2]), round(f.x, f.z, 6.3, 8.2, 0.9, 2.1, 8, '#4a4543'), round(f.x, f.z, 8.2, 8.45, 2.1, 2.1, 8, GOLD));
-  for (const [x, zz, r] of [[-36, 8, 3], [37, 6, 3.6], [-33, 15, 1.8], [33, 14, 2.2], [-41, 0, 4]] as const) b.push(round(x, zz, DEEP, r * 1.1, r, r * 0.5, 6, ROCK[1], { rough: 0.1 }));
+  for (const f of fires) b.push(round(f.x, f.z, DEEP * 2, 1.4, 2, 1.7, 8, CUT[1]), round(f.x, f.z, 1.4, 6.4, 0.9, 0.7, 8, CUT[2]), round(f.x, f.z, 6.3, 8.2, 0.9, 2.1, 8, '#4a4543'), round(f.x, f.z, 8.2, 8.45, 2.1, 2.1, 8, GOLD));
+  for (const [x, zz, r] of [[-36, 8, 3], [37, 6, 3.6], [-33, 15, 1.8], [33, 14, 2.2], [-41, 0, 4]] as const) b.push(round(x, zz, DEEP * 2, r * 1.1, r, r * 0.5, 6, ROCK[1], { rough: 0.1 }));
   return place({ blocks: b, glow, fires, lights: [...fires.map((f) => ({ x: f.x, y: f.y + 1.5, z: f.z, r: 14 }))] });
 }

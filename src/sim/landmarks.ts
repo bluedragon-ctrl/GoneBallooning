@@ -91,6 +91,9 @@ export function toWorld(l: Landmark, x: number, z: number): [number, number] {
   return [l.x + u * c + z * s, l.z - u * s + z * c];
 }
 
+/** For landmarks with their back to a hillside, metres: where their door and their front lie, how far the ground may cover the threshold, how far it may drop in front, and how far down the slope to look for a place. */
+const AGAINST = { door: -9, front: 26, sunk: 2.5, drop: 13, look: [0, 30, -30, 60, -60, 90, -90] };
+
 /**
  * Large things worth flying to. Each rarity has a map of its own with at most one landmark per cell, and what stands
  * there follows from the biome. They stand on the land as it is and never change it.
@@ -193,6 +196,10 @@ export class Landmarks {
     if (k.place === 'across') return this.across(id, kind, x, z);
     if (k.place === 'bank') return this.bank(id, kind, x, z);
     if (k.place === 'pool') return this.pool(id, kind, x, z, turn);
+    if (k.against) { // the foot of the slope may be a little up or down from here
+      for (const d of AGAINST.look) { const l = this.against(id, kind, x, z, d); if (l) return l; }
+      return null;
+    }
     if (k.place === 'water') {
       for (const [r, n] of [[0, 1], [k.radius, 8]]) for (let i = 0; i < n; i++)
         if (land.ground(x + Math.cos((i / n) * TAU) * r, z + Math.sin((i / n) * TAU) * r) > -1.2) return null;
@@ -234,6 +241,23 @@ export class Landmarks {
       return { id, kind, x, y: middle, z, turn, stretch: 1 };
     }
     return { id, kind, x, y: Math.min(sum / n, low + 6), z, turn, stretch: 1 };
+  }
+
+  /** Turned with its back to the hillside, with its foot where the ground before it is. */
+  private against(id: string, kind: LandmarkId, x: number, z: number, down: number): Landmark | null {
+    const { bare: land } = this.land, k = landmarkKind(kind), at = (a: number) => land.ground(x + Math.cos(a) * 30, z + Math.sin(a) * 30);
+    const turn = Math.atan2(at(Math.PI) - at(0), at(1.5 * Math.PI) - at(0.5 * Math.PI)), s = Math.sin(turn), c = Math.cos(turn);
+    x += down * s;
+    z += down * c;
+    /** Ground at a place as the landmark sees it. */
+    const ground = (u: number, v: number) => land.ground(x + u * c + v * s, z - u * s + v * c);
+    const threshold = [-12, 0, 12].map((u) => ground(u, AGAINST.door)), y = Math.max(...threshold) - AGAINST.sunk;
+    if (y < 2 || y - Math.min(...[-22, 0, 22].flatMap((u) => [ground(u, 8), ground(u, AGAINST.front)])) > AGAINST.drop) return null;
+    if (Math.max(ground(-27, 4), ground(27, 4), ...[-22, 0, 22].map((u) => ground(u, AGAINST.front))) > y + AGAINST.sunk + 1) return null;
+    if (Math.min(...[-20, 0, 20].map((u) => ground(u, -45))) < y + k.against!) return null;
+    for (let i = 0; i < 8; i++) { const l = land.at(x + Math.cos((i / 8) * TAU) * k.radius, z + Math.sin((i / 8) * TAU) * k.radius); if (l.h < 2 || inSite(l)) return null; }
+    if (!k.home.includes(land.nameAt(x, z))) return null;
+    return { id, kind, x, y, z, turn, stretch: 1 };
   }
 
   /** From a point in a river to its middle, and square to it. */

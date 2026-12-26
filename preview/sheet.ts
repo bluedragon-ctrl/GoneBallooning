@@ -51,11 +51,11 @@ export class Sheet {
     m.frustumCulled = false; m.receiveShadow = true; this.scene.add(m); return this;
   }
   /** Trees that keep their distance from each other; free says where they may stand. */
-  trees(kind: PlantKind, n: number, r: number, apart: number, free: (x: number, z: number) => boolean, size = 1, tints = ['#ffffff']) {
+  trees(kind: PlantKind, n: number, r: number, apart: number, free: (x: number, z: number) => boolean, size = 1) {
     const spots: [number, number][] = [], o = new THREE.Object3D();
     for (let i = 0; i < n * 12 && spots.length < n; i++) { const x = (random() * 2 - 1) * r, z = (random() * 2 - 1) * r; if (free(x, z) && this.taken.every(([a, b]) => Math.hypot(a - x, b - z) > apart)) { spots.push([x, z]); this.taken.push([x, z]); } }
     const m = new THREE.InstancedMesh(PLANT_GEOMETRY[kind].near, material.clone(), spots.length);
-    spots.forEach(([x, z], i) => { o.position.set(x, this.height(x, z), z); o.rotation.y = i * 2.4; o.scale.setScalar(size * (0.8 + random() * 0.4)); o.updateMatrix(); m.setMatrixAt(i, o.matrix); m.setColorAt(i, new THREE.Color(tints[i % tints.length])); });
+    spots.forEach(([x, z], i) => { o.position.set(x, this.height(x, z), z); o.rotation.y = i * 2.4; o.scale.setScalar(size * (0.8 + random() * 0.4)); o.updateMatrix(); m.setMatrixAt(i, o.matrix); });
     m.frustumCulled = false; m.castShadow = m.receiveShadow = true; this.scene.add(m); return this;
   }
   private taken: [number, number][] = [];

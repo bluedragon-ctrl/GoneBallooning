@@ -7,6 +7,7 @@ import type { Simulation } from '../sim/simulation';
 import { Refresh, type Frame } from './frame';
 import { glowShells, merge, part } from './geometry';
 import { blocksGeometry, chalkGeometry, LANDMARK_GEOMETRY, lightGeometry, sailGeometry, wheelGeometry } from './landmarkModels';
+import { PrayerFlags } from './prayerFlags';
 import { Ribbons } from './ribbons';
 import { airLight, material } from './stage';
 
@@ -16,8 +17,10 @@ interface Shown {
   sails?: THREE.Mesh;
   /** Turns with the wind around the tower. */
   cap?: THREE.Group;
-  flame?: THREE.Mesh;
-  glow?: THREE.Mesh;
+  fires?: { flame: THREE.Mesh; glow: THREE.Mesh }[];
+  /** Parts that change their colour, and the light around them. */
+  magic?: { pane: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>; light: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial> };
+  flags?: PrayerFlags;
   wheel?: THREE.Mesh;
   /** The light around shining parts. */
   light?: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
@@ -30,7 +33,10 @@ interface Shown {
 /** A mill wheel turns this fast, radians per second. */
 const WHEEL = 0.45;
 
-/** Ribbons show up to this far, metres. Beyond, they are thinner than a point on the screen. */
+/** Magic light by day, the colours it goes through at night, and how long it stays with each, seconds. */
+const MAGIC = { day: new THREE.Color('#66c4b6'), night: ['#22b8a0', '#3f74f0', '#8a45e0', '#e0458c', '#e89a28', '#46b850'].map((c) => new THREE.Color(c)), each: 12 };
+
+/** Ribbons and flags show up to this far, metres. Beyond, they are thinner than a point on the screen. */
 const RIBBONS = 1100;
 
 /** Draws landmarks as far as the land is drawn. Sails show the wind at their height. */
@@ -44,6 +50,7 @@ export class LandmarkView {
   private readonly flameMaterial = new THREE.MeshBasicMaterial({ vertexColors: true });
   private readonly glowGeometry = glowShells();
   private readonly glowMaterial = airLight('#ff9a3c');
+  private readonly hue = new THREE.Color();
   private readonly w = { x: 0, y: 0, z: 0 };
   private readonly look = new Refresh(3, 150);
 
@@ -58,7 +65,7 @@ export class LandmarkView {
     const { sim, w } = this, night = 1 - f.daylight;
     this.glowMaterial.opacity = night * 0.07;
     this.shineMaterial.color.setScalar(mix(1, 0.82, f.daylight));
-    for (const { landmark: l, group, sails, cap, flame, glow, wheel, light, strength = 1, chalk, ribbons } of this.shown.values()) {
+    for (const { landmark: l, group, sails, cap, fires, magic, wheel, light, strength = 1, chalk, ribbons, flags } of this.shown.values()) {
       const kind = landmarkKind(l.kind);
       group.position.set(l.x - f.origin.x, l.y, l.z - f.origin.z);
       if (kind.afloat && !f.calm) {
@@ -71,12 +78,12 @@ export class LandmarkView {
         cap.rotation.y = turn(cap.rotation.y, facing, 1 - Math.exp(-f.gameDt / 8));
         sails.rotation.z -= Math.hypot(w.x, w.z) * 0.13 * f.gameDt;
       }
-      if (ribbons) {
-        ribbons.mesh.visible = Math.hypot(l.x - f.x, l.z - f.z) < RIBBONS;
-        if (ribbons.mesh.visible) {
-          sim.windAt(l.x, l.z, l.y + kind.ribbons![0].y, w);
+      for (const [cloth, y] of [[ribbons, kind.ribbons?.[0].y ?? 0], [flags, 8]] as const) if (cloth) {
+        cloth.mesh.visible = Math.hypot(l.x - f.x, l.z - f.z) < RIBBONS;
+        if (cloth.mesh.visible) {
+          sim.windAt(l.x, l.z, l.y + y, w);
           const c = Math.cos(l.turn), s = Math.sin(l.turn);
-          ribbons.update(w.x * c - w.z * s, w.x * s + w.z * c, f.t, f.gameDt, f.calm);
+          cloth.update(w.x * c - w.z * s, w.x * s + w.z * c, f.t, f.gameDt, f.calm);
         }
       }
       if (wheel) wheel.rotation.z -= WHEEL * f.gameDt;
@@ -86,7 +93,15 @@ export class LandmarkView {
       }
       // far land is drawn with larger facets that may stand above the real ground
       if (chalk) chalk.position.y = mix(0.3, 3.2, smooth(300, 900, Math.hypot(l.x - f.x, l.z - f.z)));
-      if (flame && glow) {
+      if (magic) {
+        const { night: tones, each, day } = MAGIC, k = sim.time / each, i = Math.floor(k) % tones.length;
+        this.hue.lerpColors(tones[i], tones[(i + 1) % tones.length], smooth(0.3, 1, k - Math.floor(k)));
+        magic.light.visible = night > 0.05;
+        magic.light.material.color.copy(this.hue);
+        magic.light.material.opacity = night * 0.026;
+        magic.pane.material.color.copy(this.hue).lerp(day, f.daylight);
+      }
+      for (const { flame, glow } of fires ?? []) {
         const flicker = f.calm ? 1 : 0.88 + 0.12 * Math.sin(f.t * 9 + l.x) * Math.sin(f.t * 6.1), size = mix(0.6, 1.15, night);
         flame.scale.set(size, size * flicker, size);
         glow.visible = night > 0.05;
@@ -101,6 +116,9 @@ export class LandmarkView {
       this.scene.remove(s.group);
       s.chalk?.geometry.dispose();
       s.ribbons?.dispose();
+      s.flags?.dispose();
+      s.magic?.light.material.dispose();
+      s.magic?.pane.material.dispose();
       s.light?.material.dispose();
       this.shown.delete(id);
     }
@@ -127,12 +145,17 @@ export class LandmarkView {
       out.cap.rotation.y = Math.atan2(-this.w.x, -this.w.z) - landmark.turn;
       group.add(out.cap);
     }
-    if (kind.fire) {
-      out.flame = new THREE.Mesh(this.flameGeometry, this.flameMaterial);
-      out.glow = new THREE.Mesh(this.glowGeometry, this.glowMaterial);
-      out.flame.position.y = kind.fire;
-      out.glow.position.y = kind.fire + 2;
-      group.add(out.flame, out.glow);
+    out.fires = kind.fires?.map(({ x, y, z }) => {
+      const flame = new THREE.Mesh(this.flameGeometry, this.flameMaterial), glow = new THREE.Mesh(this.glowGeometry, this.glowMaterial);
+      flame.position.set(x, y, z);
+      glow.position.set(x, y + 2, z);
+      group.add(flame, glow);
+      return { flame, glow };
+    });
+    if (kind.magic) {
+      const { blocks, lights } = kind.magic;
+      out.magic = { pane: new THREE.Mesh(this.extra('magic ' + landmark.kind, () => blocksGeometry(blocks)), new THREE.MeshBasicMaterial()), light: new THREE.Mesh(this.extra('magic light ' + landmark.kind, () => lightGeometry(lights)), airLight('#ffffff')) };
+      group.add(out.magic.pane, out.magic.light);
     }
     if (kind.wheel) {
       const { x, y, z, radius } = kind.wheel;
@@ -144,14 +167,20 @@ export class LandmarkView {
     if (kind.glow) {
       const { blocks, color, lights, strength } = kind.glow;
       if (blocks.length) group.add(new THREE.Mesh(this.extra('glow ' + landmark.kind, () => blocksGeometry(blocks)), this.shineMaterial));
-      out.light = new THREE.Mesh(this.extra('light ' + landmark.kind, () => lightGeometry(lights)), airLight(color));
+      if (lights.length) group.add(out.light = new THREE.Mesh(this.extra('light ' + landmark.kind, () => lightGeometry(lights)), airLight(color)));
       out.strength = strength;
-      group.add(out.light);
     }
     if (kind.ribbons) group.add((out.ribbons = new Ribbons(kind.ribbons)).mesh);
+    /** Ground at a place as the landmark sees it, above its foot. */
+    const c = Math.cos(landmark.turn), s = Math.sin(landmark.turn), ground = (x: number, z: number) => this.sim.land.ground(landmark.x + x * c + z * s, landmark.z - x * s + z * c) - landmark.y;
+    if (kind.flags) {
+      out.flags = new PrayerFlags(kind.flags, ground);
+      const heaps = new THREE.Mesh(out.flags.heaps, material);
+      heaps.castShadow = heaps.receiveShadow = true;
+      group.add(out.flags.mesh, heaps);
+    }
     if (kind.chalk) {
-      const { land } = this.sim, c = Math.cos(landmark.turn), s = Math.sin(landmark.turn);
-      out.chalk = new THREE.Mesh(chalkGeometry(kind.chalk, (x, z) => land.ground(landmark.x + x * c + z * s, landmark.z - x * s + z * c) - landmark.y), material);
+      out.chalk = new THREE.Mesh(chalkGeometry(kind.chalk, ground), material);
       out.chalk.receiveShadow = true;
       group.add(out.chalk);
     }
