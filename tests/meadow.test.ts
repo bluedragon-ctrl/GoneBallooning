@@ -91,7 +91,8 @@ describe('places', () => {
     }
   });
   test('butterflies live in a hollow full of flowers, and fairy rings in dark grass', () => {
-    const hollows = find('butterflies'), rings = find('fairyRing');
+    const hollows = worlds.flatMap((s) => s.landmarks.around(0, 0, 20000).filter((l) => l.kind === 'butterflies').map((l) => ({ s, l }))), // rare, so a wider look
+      rings = find('fairyRing');
     expect(hollows.length).toBeGreaterThan(2);
     expect(rings.length).toBeGreaterThan(2);
     for (const { s, l } of [hollows[0], rings[0]]) {

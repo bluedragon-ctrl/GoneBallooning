@@ -2,6 +2,7 @@ import { TAU } from '../sim/math';
 import type { PlantKind } from './biomes';
 import { box, cos, DEEP, limb, ring, round, sin, thin, type Block, type Crown } from './blocks';
 import { longhouse, PADDOCK, peatCutter, runeStone, shipGraves, tor } from './heathland';
+import { castleRuin, dwarfGate, monastery, prayerFlags, wizardTower } from './mountland';
 import { sleepingGiant, staveChurch, woodcutters } from './pinewood';
 import { SCALE } from './scale';
 import { cabin, snowHouse, snowmen, spires } from './snowland';
@@ -33,18 +34,24 @@ export interface LandmarkKind {
   crowns?: readonly Crown[];
   /** Sails that turn with the wind around a hub, and their length. */
   sails?: { y: number; out: number; length: number };
-  /** Height of an open fire, small by day and seen from afar at night. */
-  fire?: number;
+  /** Open fires, small by day and seen from afar at night. */
+  fires?: readonly Fire[];
   /** Rocks gently on the water. */
   afloat?: boolean;
   /** Only on a hillside that falls at least this much over 50 m; its front looks downhill. */
   slope?: number;
+  /** Stands with its back to a hillside: its front looks downhill, the ground before it is nearly even, and 45 m behind it the land is at least this much higher. */
+  against?: number;
   /** Only at the bottom of a hollow, where the ground around is higher all around, and by this much on average. */
   hollow?: number;
   /** A wheel that turns in the water around an axle along z. */
   wheel?: { x: number; y: number; z: number; radius: number };
   /** Parts that shine at night, with light around them in this colour. */
   glow?: { blocks: readonly Block[]; color: string; lights: readonly Light[]; strength?: number };
+  /** Parts that shine as well, but change their colour slowly at night. */
+  magic?: { blocks: readonly Block[]; lights: readonly Light[] };
+  /** Lines of small flags in the Tibetan colours. They run down to the ground, and the wind moves them. */
+  flags?: readonly FlagLine[];
   /** Strokes drawn on the ground: points with x, metres up the slope, and half width. */
   chalk?: readonly Stroke[];
   butterflies?: number;
@@ -66,6 +73,9 @@ export interface LandmarkKind {
 export interface Light { x: number; y: number; z: number; r: number }
 /** Where a ribbon is tied, its length, and its colour if it is not one of the blue ones. */
 export interface Ribbon { x: number; y: number; z: number; long: number; color?: string }
+export interface Fire { x: number; y: number; z: number }
+/** Runs from the middle, `from` metres above the foot, to the ground at (x, z). */
+export interface FlagLine { from: number; x: number; z: number; sag: number }
 export interface Smoke { x: number; y: number; z: number; color: string }
 
 export type Stroke = readonly (readonly [number, number, number])[];
@@ -211,28 +221,6 @@ const ribs: Block[] = [
     round(63.5, s * 5.2, 5.5, 9.5, 2.2, 1.8, 6, '#6b625e', thin),
     ...limb([[72, 0.5, s * 5, 1.6], [81, 5, s * 9, 1.3], [85, 14, s * 8, 0.8], [83, 22, s * 5, 0.2]], 5, '#efe2c4'),
   ]),
-];
-
-const chapel: Block[] = [
-  box(3, 0, DEEP, 7.5, 8.5, 4.6, PLASTER), gable(3, 0, 7.5, 12.8, 9.2, 5.4, ROOF), box(-8, 0, DEEP, 16.5, 3, 3, PLASTER), box(-8, 0, 16.5, 17.3, 3.5, 3.5, STONE),
-  box(-8, 0, 17.3, 28, 3.2, 3.2, ROOF, { taper: [0.03, 0.03] }),
-  ...[-1, 3, 7].flatMap((x) => [pane(x, 4.6, 2.8, 'front', 3), pane(x, -4.6, 2.8, 'back', 3)]), door(-11, 0, 0, 'left'),
-  ...(['front', 'back'] as const).map((side) => pane(-8, side === 'front' ? 3 : -3, 12.6, side, 2.2)), pane(-11, 0, 12.6, 'left', 2.2),
-];
-
-const wall = (x: number, z: number, top: number, hx: number, hz: number) => box(x, z, -3, top, hx, hz, STONE, { rough: 0.03 });
-const castle: Block[] = [
-  round(0, 0, -30, 1, 40, 29, 11, '#8b8f86', { rough: 0.07 }),
-  round(0, 0, 1, 1.6, 26, 26, 11, '#8a9060'),
-  round(-18, -16, -3, 21, 5, 4.4, 8, OLD), round(-18, -16, 21, 22.5, 5.3, 5.3, 8, STONE), round(-18, -16, 22.5, 31, 5, 0.3, 8, ROOF),
-  round(18, -16, -3, 16, 5, 4.5, 8, OLD), round(18, -16, 16, 20, 4.4, 2.2, 8, OLD, { lean: [1.6, -1], rough: 0.1 }),
-  round(18, 16, -3, 11, 5, 4.4, 8, OLD, { rough: 0.06 }), round(-18, 16, -3, 18, 5, 4.4, 8, STONE),
-  wall(-7, -17, 12, 7, 1.4), wall(7, -17, 9, 7, 1.4), wall(-19, 0, 12, 1.4, 12), wall(19, -5, 10, 1.4, 7), wall(19, 8, 4, 1.4, 5), wall(-10, 17, 11, 4.5, 1.4),
-  wall(10, 17, 7, 4, 1.4),
-  box(-5, -5, -3, 38, 6.5, 6.5, '#9a8c80', { taper: [0.93, 0.93], rough: 0.02 }), box(-5, -5, 38, 39.4, 7, 7, STONE),
-  ...([[-1, -1, 44], [1, -1, 42.5], [-1, 1, 42.5]] as const).map(([x, z, h]) => box(-5 + x * 5.2, -5 + z * 5.2, 39.4, h, 1.7, 1.7, OLD)),
-  door(-5, 1.6, 1.6, 'front'), ...[10, 18, 26, 33].map((y) => box(-5, 1.35, y, y + 2, 0.5, 0.3, '#4f4745', thin)),
-  ...[14, 22, 30].map((y) => box(1.35, -5, y, y + 2, 0.3, 0.5, '#4f4745', thin)),
 ];
 
 const bridge: Block[] = [
@@ -392,7 +380,7 @@ const runes = runeStone(), graves = shipGraves(), hall = longhouse(), peat = pea
 /* and of the Heath */
 const heather = garden('heather', [0.8, 1.4], ['#ffffff', '#fff2fa', '#f0e8ea']), dry = garden('tuft', [0.7, 1.3], ['#c9b568', '#b9a658', '#a3a052']);
 
-const lodge = cabin(), dome = snowHouse(), men = snowmen();
+const lodge = cabin(), dome = snowHouse(), men = snowmen(), prayers = prayerFlags(), wizard = wizardTower(), monks = monastery(), gate = dwarfGate();
 
 const kind = <T extends Record<string, LandmarkKind>>(kinds: T) => kinds;
 
@@ -496,13 +484,19 @@ export const LANDMARKS = kind({
   igloo: { name: 'Igloo', rarity: 'rare', home: ['Snowfield'], place: 'ground', radius: 14, level: 3, open: 20, blocks: dome.blocks, glow: { blocks: dome.glow, color: '#ffb45a', lights: dome.lights } },
   snowmen: { name: 'Snowmen', rarity: 'rare', home: ['Snowfield'], place: 'ground', radius: 12, level: 2.5, open: 22, blocks: men.blocks, ribbons: men.scarves },
   ribs: { name: 'Giant ribs', rarity: 'legendary', home: ['Snowfield'], place: 'ground', radius: 70, level: 13, open: 24, blocks: ribs },
-  chapel: { name: 'Mountain chapel', rarity: 'common', home: ['Mountains'], place: 'ground', radius: 13, level: 9, open: 15, high: true, blocks: chapel },
-  castle: { name: 'Castle ruin', rarity: 'rare', home: ['Mountains'], place: 'ground', radius: 30, level: 24, open: 32, high: true, blocks: castle },
+  prayerFlags: { name: 'Prayer flags', rarity: 'common', home: ['Mountains'], place: 'ground', radius: 17, level: 11, open: 20, high: true, blocks: prayers.blocks, flags: prayers.lines },
+  wizardTower: {
+    name: 'Wizard tower', rarity: 'rare', home: ['Mountains'], place: 'ground', radius: 15, level: 14, open: 22, high: true, blocks: wizard.blocks, smoke: wizard.smoke,
+    glow: { blocks: wizard.glow, color: '#ffb84a', lights: [] }, magic: wizard.magic,
+  },
+  castle: { name: 'Castle ruin', rarity: 'rare', home: ['Mountains'], place: 'ground', radius: 34, level: 24, open: 38, high: true, blocks: castleRuin().blocks, ravens: [-1.5, 40.6, -15.9] },
+  monastery: { name: 'Cliff monastery', rarity: 'rare', home: ['Mountains'], place: 'ground', radius: 36, level: 0, against: 14, open: 20, blocks: monks.blocks, glow: { blocks: monks.glow, color: '#ffb84a', lights: monks.lights } },
+  dwarfGate: { name: 'Dwarf gate', rarity: 'legendary', home: ['Mountains'], place: 'ground', radius: 44, level: 0, against: 14, open: 34, blocks: gate.blocks, fires: gate.fires, glow: { blocks: gate.glow, color: '#ffb84a', lights: gate.lights } },
   bridge: { name: 'Stone bridge', rarity: 'common', home: ['River'], place: 'across', radius: 40, level: 0, road: 6.5, open: 0, blocks: bridge },
   waterMill: { name: 'Water mill', rarity: 'common', home: ['River'], place: 'bank', radius: 13, level: 3.4, open: 11, blocks: waterMill, wheel: { x: -1, y: 2.4, z: 6.4, radius: 4.6 } },
   viaduct: { name: 'Viaduct', rarity: 'rare', home: ['River'], place: 'across', radius: 76, level: 18, open: 0, blocks: viaduct },
   boats: { name: 'Moored boats', rarity: 'common', home: ['Lake', 'Pond', 'River'], place: 'water', radius: 10, level: 0, open: 0, blocks: boats, afloat: true },
-  lighthouse: { name: 'Lighthouse', rarity: 'rare', home: ['Lake'], place: 'water', radius: 17, level: 0, open: 0, blocks: lighthouse, fire: 39.3 },
+  lighthouse: { name: 'Lighthouse', rarity: 'rare', home: ['Lake'], place: 'water', radius: 17, level: 0, open: 0, blocks: lighthouse, fires: [{ x: 0, y: 39.3, z: 0 }] },
 });
 
 export type LandmarkId = keyof typeof LANDMARKS;

@@ -11,7 +11,7 @@ A landmark is a reason to choose a wind: seen from far away, reached by height a
 |---|---|
 | The list of landmarks, all fields with comments, most models | [landmarks.ts](../../../src/data/landmarks.ts): `LandmarkKind`, `LANDMARKS` |
 | Pieces they are made of | [blocks.ts](../../../src/data/blocks.ts) |
-| Large ones made from steps, for the Wild wood, the Pine forest, the Heath, the Dry steppe and the Snowfield | [wildwood.ts](../../../src/data/wildwood.ts), [pinewood.ts](../../../src/data/pinewood.ts), [heathland.ts](../../../src/data/heathland.ts), [steppeland.ts](../../../src/data/steppeland.ts), [snowland.ts](../../../src/data/snowland.ts) |
+| Large ones made from steps, for the Wild wood, the Pine forest, the Heath, the Dry steppe, the Snowfield and the Mountains | [wildwood.ts](../../../src/data/wildwood.ts), [pinewood.ts](../../../src/data/pinewood.ts), [heathland.ts](../../../src/data/heathland.ts), [steppeland.ts](../../../src/data/steppeland.ts), [snowland.ts](../../../src/data/snowland.ts), [mountland.ts](../../../src/data/mountland.ts) |
 | Sizes | [scale.ts](../../../src/data/scale.ts) |
 | Placement | [sim/landmarks.ts](../../../src/sim/landmarks.ts), `CFG.landmarks` in [config.ts](../../../src/config.ts) |
 | What the balloon feels | [obstacles.ts](../../../src/sim/obstacles.ts) |
@@ -76,7 +76,7 @@ A landmark is a list of blocks and a line in `LANDMARKS`. Blocks are drawn and s
 **Placement**
 - `place`: `ground`, `water`, `across` a river (with `road`, the height of its road at the banks; it is stretched to fit), `bank` (river in front) or `pool` (around a forest pool).
 - `radius` is the room it needs, `level` the height difference it accepts. Too strict and it hardly appears; loosen `level` and reach deeper with the foot.
-- `high` looks for a high spot, `slope` for a hillside, `hollow` for a dip. `open` keeps trees away.
+- `high` looks for a high spot, `slope` for a hillside, `against` for one that stands with its back to a hillside and brings its own rock, `hollow` for a dip. `open` keeps trees away.
 - Stay within `WIDEST` (100 m from the middle). Placement already keeps clear of wind rivers and other landmarks.
 - Never change the land for a landmark. If an idea needs that, ask the user: it means a new `GENERATOR_VERSION`.
 
@@ -85,9 +85,10 @@ A landmark is a list of blocks and a line in `LANDMARKS`. Blocks are drawn and s
 | Field | What it does | Example |
 |---|---|---|
 | `sails`, `wheel`, `afloat` | move with wind or water | windmill, waterMill, boats |
-| `fire`, `glow` | shine at night; `glow` has blocks, a colour and lights | lighthouse, witchHut |
+| `fires`, `glow`, `magic` | shine at night; `glow` has blocks, a colour and lights; `magic` changes its colour | lighthouse, witchHut, wizardTower |
 | `smoke` | rises and shows the wind at every height | charcoal, treehouses |
 | `ribbons` | stream with the wind, hang down when it is calm; with a `color` of their own if you like | cairn, snowmen |
+| `flags` | lines of small flags from a pole to the ground, moved by the wind | prayerFlags |
 | `gardens` | plants around it | fairyRing, heart |
 | `pen`, `nest`, `ravens`, `butterflies` | animals that belong to it | shepherd, storkNest, abbey |
 | `chalk` | lines on the ground, needs no blocks | chalkHorse |
@@ -104,7 +105,7 @@ Start the `game` server, open a throwaway seed such as `?seed=sheet` and run [co
 
 ```js
 await import('/.claude/skills/create-landmark/contact-sheet.js');
-await landmarkSheet([['windmill', 62, 10], ['chapel', 58, 10, 22]]); // kind, metres away, metres above its foot, hour (14 if left out)
+await landmarkSheet([['windmill', 62, 10], ['wizardTower', 90, 40, 22]]); // kind, metres away, metres above its foot, hour (14 if left out)
 ```
 
 It draws up to six pictures at once, each with a person and two deer in front of the landmark. Some may stand behind a tree or outside the picture; move closer or farther then. Check:
