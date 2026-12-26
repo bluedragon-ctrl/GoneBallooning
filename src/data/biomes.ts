@@ -136,7 +136,7 @@ const p = (kind: PlantKind, count: number, min: number, max: number, tints?: rea
 const LEAVES = ['#ffffff', '#f4ffdc', '#e2f2d6', '#fff8dc'];
 
 /** Reeds, most of them gold. */
-const REEDS = ['#c2a75c', '#b59b55', '#a39c50'];
+export const REEDS = ['#c2a75c', '#b59b55', '#a39c50'];
 
 const HEATHER = ['#ffffff', '#fff2fa', '#f0e8ea'];
 

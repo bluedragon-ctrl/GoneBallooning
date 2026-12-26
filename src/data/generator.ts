@@ -85,6 +85,10 @@ export const GENERATOR = {
     /** From the shore to the full height of the land: in the narrows, which are gorges, and in the widest places. Twice as far between mountains. */
     valley: [35, 110],
     depth: 6,
+    /** Sandbanks on the inner side of bends: from which bend on, in 1/m, they begin and are complete, and how high they rise at the shore. */
+    sandbanks: { bend: [0.0002, 0.0009], height: 0.85 },
+    /** Where a river nears a lake it widens by up to this much, and sandbars lie in its mouth. */
+    mouth: { wider: 85, from: 0.07, bars: { size: 85, level: [0.12, 0.34], height: 0.75 } },
   },
 
   /** Side rivers and streams. They rise in the land between two large rivers, or flow out of a lake, and join a large river downstream at a slant. */
@@ -104,7 +108,9 @@ export const GENERATOR = {
     spring: 0.45,
     /** Middle to shore, at the spring and where it joins; shore to the full height of the land; depth. */
     river: { width: [7, 26], valley: 60, depth: 4 },
-    stream: { width: [5, 9], valley: 32, depth: 2.2 },
+    stream: { width: [4, 9], valley: 62, depth: 2.2 },
+    /** Small bends on top of the large ones, metres to the side and their length. */
+    winds: [[62, 330], [17, 120]],
   },
   /** Streams that join the side rivers: distance between them along the river, share of places that have one, and length as a share of branches.apart. */
   brooks: { apart: 640, share: 0.68, reach: [0.12, 0.42], slant: 0.6 },
@@ -117,7 +123,22 @@ export const GENERATOR = {
     /** Wet land has more lakes than dry land. */
     wetHelps: 0.25,
     depth: 11,
-    islands: { size: 330, level: [0.5, 0.72], height: 7 },
+    /** Bays and headlands: how far they move the shore, as a change of the level, and their length. */
+    bays: [[0.2, 1400], [0.075, 480]],
+    /** The Pine forest is the wettest land; this much less level keeps it from drowning in lakes. */
+    pineLess: 0.07,
+    /** Small ones lie in groups. Each is wooded, rocky or a bare sandbar, by its region. */
+    islands: { size: 330, level: [0.56, 0.74], height: 7, group: { size: 1900, helps: 0.45 }, kinds: 800, rocky: 17, sandbar: 0.75 },
+    /** Large ones with hills. */
+    large: { size: 1150, level: [0.27, 0.5], height: 11, hills: 22 },
+  },
+
+  /** Banks of lakes and rivers. Shares by large biome: Meadow, Wild wood, Pine forest, Heath, Dry steppe, Snowfield, Mountains. Where nothing else lies, there is sand. */
+  banks: {
+    /** Cliffs stand on stretches of lake shore of this size, this high. */
+    cliffs: { size: 620, share: [0.5, 0.45, 0.8, 1, 0.75, 0.7, 1], level: [0.02, 0.2], height: 13 },
+    gravel: [0.1, 0.2, 0.75, 0.6, 0.1, 0.8, 1],
+    reeds: { size: 260, share: [1, 0.9, 0.55, 0.35, 0.3, 0, 0.1], level: [-0.02, 0.16] },
   },
 
   /** Marshes from the list in biomes.ts look for water up to this far from a river's shore. */

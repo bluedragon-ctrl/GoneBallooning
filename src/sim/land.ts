@@ -22,6 +22,10 @@ export interface LandSample {
   /** How much of the place is a marsh that covers a whole region. It counts in `site` as well. */
   greatMarsh: number;
   warm: number;
+  /** What the banks here are made of, 0 to 1 each: rock, gravel, reeds. The rest is sand. */
+  rock: number;
+  gravel: number;
+  reeds: number;
   /** Whether water here is only a stream. */
   stream: boolean;
   /** Whether a mountain stream or lake has shaped the ground here. */
@@ -47,6 +51,8 @@ const enum At {
   ramp, half,
   /** Metres along the large rivers, bent. Side rivers run across them. And a small bend for the streams. */
   along, wiggle,
+  /** How strongly the large river bends here; the sign tells to which side. */
+  turn,
   /** From the level of GENERATOR.lakes on it is a lake. */
   basin,
   /** Broad rises and dips of the plains, -1 to 1. */
@@ -84,7 +90,7 @@ export type BareLand = Pick<Land, 'at' | 'ground' | 'surface' | 'nameAt' | 'site
 /** The land. Everything follows from (x, z) and the seed. */
 export class Land {
   private readonly sample: LandSample = {
-    h: 0, water: 0, biome: new Float32Array(BIOMES.length), site: new Float32Array(SITES.length), mount: 0, lake: 0, greatMarsh: 0, warm: 0, stream: false, carved: false,
+    h: 0, water: 0, biome: new Float32Array(BIOMES.length), site: new Float32Array(SITES.length), mount: 0, lake: 0, greatMarsh: 0, warm: 0, rock: 0, gravel: 0, reeds: 0, stream: false, carved: false,
   };
   private readonly branches = new Recent<number, Branch | null>(CACHED_CELLS);
   private readonly large = new Float64Array(At.count);
@@ -165,11 +171,20 @@ export class Land {
 
     // An even ramp, bent by noise: rivers run where it is a whole number, so they never end.
     S[At.ramp] = (x * this.acrossX + z * this.acrossZ + this.riverBend(x, z)) / R.apart + this.shift;
-    S[At.along] = z * this.acrossX - x * this.acrossZ + this.branchBend(x, z);
-    S[At.wiggle] = 95 * noise(x / 480 + 70.4, z / 480 + 29.9);
+    const [[wind, windLength], [curl, curlLength]] = G.branches.winds;
+    const winds = wind * noise(x / windLength + 12.4, z / windLength + 58.8) + curl * noise(x / curlLength + 34.1, z / curlLength + 3.9);
+    S[At.along] = z * this.acrossX - x * this.acrossZ + this.branchBend(x, z) + winds;
+    S[At.wiggle] = 95 * noise(x / 480 + 70.4, z / 480 + 29.9) + 0.6 * winds;
     S[At.half] = mix(R.width[0], R.width[1], smooth(0, 0.55, noise(x / 1700 + 33.9, z / 1700 + 2.2)));
 
-    S[At.basin] = noise(wx / lakes.size + 22.6, wz / lakes.size + 91.3) + lakes.wetHelps * wetter;
+    const [[bay, bayLength], [cove, coveLength]] = lakes.bays, pine = Math.exp(-((S[At.warm] - 0.32) ** 2 + (S[At.wet] - 0.7) ** 2) * 22);
+    S[At.basin] = noise(wx / lakes.size + 22.6, wz / lakes.size + 91.3) + lakes.wetHelps * wetter - lakes.pineLess * pine
+      + bay * noise(x / bayLength + 15.3, z / bayLength + 44.7) + cove * noise(x / coveLength + 66.2, z / coveLength + 7.1);
+    S[At.half] += R.mouth.wider * smooth(lakes.level[0] - R.mouth.from, lakes.level[0] + 0.01, S[At.basin]);
+    if (toRiver(S[At.ramp]) < 500) { // the river runs where across + bend is even, so it turns against the bend
+      const d = 240, dx = -this.acrossZ * d, dz = this.acrossX * d;
+      S[At.turn] = -(this.riverBend(x + dx, z + dz) + this.riverBend(x - dx, z - dz) - 2 * this.riverBend(x, z)) / (d * d);
+    }
     S[At.swell] = noise(x / G.plains.swellLength + 6.4, z / G.plains.swellLength);
     const low = smooth(0.35, 0.1, S[At.foot]) * smooth(0.42, 0.5, S[At.wet]) * smooth(0.2, 0.28, S[At.warm]); // none in the snow
     S[At.greatMarsh] = low && low * between(greatMarsh.level, noise(wx / greatMarsh.size + 61.8, wz / greatMarsh.size + 35.2) + greatMarsh.wetHelps * wetter);
@@ -327,16 +342,29 @@ export class Land {
       h += mount * (M.base + M.peak * (0.45 + 0.55 * S[At.crest]) * k * k + 20 * noise(x / 95, z / 95));
     }
 
-    if (lake > 0) {
-      const { size, level, height } = lakes.islands, island = between(level, noise(x / size + 14.2, z / size));
-      h = mix(h, mix(-lakes.depth, height, island), lake);
+    L.rock = L.gravel = L.reeds = 0;
+    const shore = smooth(lakes.level[0] - 0.1, lakes.level[0], S[At.basin]) * (1 - mount), byRiver = 1 - smooth(20, 90, away - S[At.half]);
+    if (shore > 0 || byRiver > 0) this.banks(x, z, shore, byRiver);
+    if (shore > 0) {
+      const rock = L.rock, floor = this.lakeFloor(x, z, h), isle = L.rock; // where an island joins the shore, there is no cliff
+      const cliff = rock * shore * smooth(2, -5, floor); // a steeper way down, and the shore farther out
+      h += G.banks.cliffs.height * cliff * (0.75 + 0.5 * noise(x / 90 + 4, z / 90));
+      const down = mix(lake, smooth(lakes.level[0] + 0.033, lakes.level[0] + 0.05, S[At.basin]) * (1 - mount), cliff);
+      L.rock = Math.max(cliff * smooth(lakes.level[0] - 0.02, lakes.level[0] + 0.005, S[At.basin]), isle > rock ? isle * down : 0);
+      if (down > 0) h = mix(h, floor, down);
     }
 
     if (away < S[At.half] + 2.4 * R.valley[1]) {
       // between mountains the valley is wider, or its sides would be walls
       const wide = Math.max(mount, S[At.foot], (S[At.half] - R.width[0]) / (R.width[1] - R.width[0]));
       const valley = mix(R.valley[0], R.valley[1], wide) * (1 + Math.max(mount, 1.4 * S[At.foot]));
-      h = Math.min(h, -R.depth + (h + R.depth) * smooth(S[At.half] * 0.6, S[At.half] + valley, away));
+      const dug = Math.min(h, -R.depth + (h + R.depth) * smooth(S[At.half] * 0.6, S[At.half] + valley, away));
+      h = mix(dug, h, smooth(0.35, 0.8, lake)); // in a lake it would cut through islands
+      const { sandbanks: K, mouth: M } = R, turn = S[At.turn] * Math.sign(S[At.ramp] - Math.round(S[At.ramp])), inner = smooth(K.bend[0], K.bend[1], turn) * (1 - mount) * (1 - lake);
+      if (inner > 0) h = Math.max(h, mix(h, mix(-R.depth, K.height, smooth(0, 1, (away / S[At.half]) * (1 + 0.2 * noise(x / 60 + 8, z / 60)))), inner));
+      L.reeds *= 1 - inner;
+      const mouth = smooth(lakes.level[0] - M.from, lakes.level[0], S[At.basin]) * smooth(lakes.level[0] + 0.06, lakes.level[0] + 0.03, S[At.basin]) * smooth(1.25, 0.9, away / S[At.half]) * (1 - mount);
+      if (mouth > 0) h = Math.max(h, mix(h, M.bars.height, mouth * between(M.bars.level, noise(x / M.bars.size + 5.8, z / M.bars.size + 26.1))));
     }
 
     L.stream = false;
@@ -366,6 +394,37 @@ export class Land {
     L.lake = lake;
     L.warm = warm;
     return L;
+  }
+
+  /** What the banks at a place are made of. shore, river = how near a lake or a large river is, 0 to 1. */
+  private banks(x: number, z: number, shore: number, river: number): void {
+    const { noise, sample: L } = this, B = G.banks, near = Math.max(shore, river);
+    let cliffs = 0, gravel = 0, reeds = 0;
+    for (let i = 0; i < BIOMES.length; i++) {
+      cliffs += L.biome[i] * B.cliffs.share[i];
+      gravel += L.biome[i] * B.gravel[i];
+      reeds += L.biome[i] * B.reeds.share[i];
+    }
+    L.rock = shore && between(B.cliffs.level, noise(x / B.cliffs.size + 38.5, z / B.cliffs.size + 11.6) - 0.35 * (1 - cliffs));
+    L.gravel = near * smooth(0.3, 0.6, gravel);
+    L.reeds = near * (1 - L.rock) * between(B.reeds.level, noise(x / B.reeds.size + 73.2, z / B.reeds.size + 19.4) - 0.4 * (1 - reeds));
+  }
+
+  /** The floor of a lake with its islands: a few large ones with hills, and groups of small ones, wooded, rocky or mere sand. */
+  private lakeFloor(x: number, z: number, land: number): number {
+    const { noise, sample: L } = this, { depth, islands: I, large: B } = G.lakes;
+    const large = between(B.level, noise(x / B.size + 14.2, z / B.size + 83.4));
+    const small = between(I.level, noise(x / I.size + 14.2, z / I.size) + I.group.helps * noise(x / I.group.size + 3.1, z / I.group.size + 29.5));
+    let h = -depth;
+    if (small > 0) {
+      const kind = noise(x / I.kinds + 90.3, z / I.kinds + 41.7), rocky = smooth(0.05, 0.16, kind), sandy = smooth(-0.08, -0.18, kind);
+      const rough = 0.6 + 0.75 * Math.abs(noise(x / 34 + 2, z / 34)) + 0.4 * noise(x / 90, z / 90 + 6);
+      h = mix(h, mix(mix(I.height, I.rocky * rough, rocky), I.sandbar, sandy), mix(small, smooth(0.35, 0.65, small), rocky));
+      L.rock = Math.max(L.rock, rocky * smooth(0, 0.3, small));
+      L.reeds *= 1 - Math.max(rocky, sandy);
+    }
+    if (large > 0) h = Math.max(h, mix(-depth, B.height + B.hills * large * (0.55 + noise(x / 240 + 9, z / 240)) + 0.15 * Math.max(0, land), smooth(0, 0.55, large)));
+    return h;
   }
 
   /** Shallow water between low, dry humps. Only a great marsh has the maze of channels. */
