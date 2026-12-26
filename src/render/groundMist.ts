@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { CFG } from '../config';
-import { BIOMES } from '../data/biomes';
+import { BIOMES, SITES } from '../data/biomes';
 import type { Land } from '../sim/land';
 import { mod } from '../sim/math';
 import type { Frame } from './frame';
@@ -46,6 +46,7 @@ export function mistOn(land: Land, x: number, z: number): [level: number, streng
     if (mist) level += l.biome[k] * Math.max(0, l.h);
     strength += l.biome[k] * (mist ?? 1);
   });
+  SITES.forEach(({ mist }, k) => { if (mist) strength += l.site[k] * (mist - strength); });
   return [level, strength];
 }
 

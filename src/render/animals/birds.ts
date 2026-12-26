@@ -60,6 +60,21 @@ export const skylark = (): Part[] => {
 /** One wing, spread along +z from the shoulder. */
 export const skylarkWing = (): Part[] => [wing(1, [[0, 0.2, -0.2, 0], [0.34, 0.26, -0.18, 0]], '#b8966a'), wing(1, [[0.34, 0.26, -0.18, 0], [0.72, 0.14, -0.2, 0], [0.9, -0.02, -0.18, 0]], '#7d5f42')];
 
+/* The Marshes. */
+
+/** Duck, 1 m long: larger than life. It swims, or flies with its neck stretched out. Its water line is DRAFT above its lowest point. */
+export function duck(c: Palette<'duck'>, pose: 'swim' | 'fly'): Part[] {
+  const fly = pose === 'fly', hx = fly ? 0.74 : 0.42, hy = fly ? 0.2 : 0.5;
+  return moved([
+    tube([[-0.6, 0.2, 0.04], [-0.42, 0.13, 0.16], [-0.05, 0.08, 0.25], [0.24, 0.1, 0.2]], c.coat, 7), tube([[0.12, 0.09, 0.235], [0.3, 0.12, 0.19], [0.42, 0.18, 0.09]], c.breast, 7), tube([[-0.5, 0.24, 0.07], [-0.1, 0.24, 0.16], [0.18, 0.22, 0.09]], c.back, 6),
+    part(new THREE.ConeGeometry(0.09, 0.26, 4), c.tail, { rot: [0, 0, 1.25], at: [-0.62, 0.24, 0] }), tube([[0.27, 0.17, 0.12], [hx - 0.07, hy - 0.13, 0.085]], c.collar, 6), ball(0.145, c.head, [hx, hy, 0], [1.12, 1, 0.9], 1), tube([[hx - 0.08, hy - 0.14, 0.095], [hx - 0.02, hy - 0.02, 0.11]], c.head, 6),
+    part(new THREE.BoxGeometry(0.2, 0.045, 0.11), c.bill, { at: [hx + 0.21, hy - 0.04, 0] }),
+    ...both((s) => [ball(0.024, EYE, [hx + 0.07, hy + 0.045, s * 0.12]), ...(fly ? [] : [tube([[-0.46, 0.24, 0.03, s * 0.12], [-0.12, 0.2, 0.12, s * 0.17], [0.12, 0.18, 0.04, s * 0.17]], c.back, 5), part(new THREE.BoxGeometry(0.14, 0.06, 0.02), c.band, { at: [-0.26, 0.2, s * 0.25], rot: [0, 0, -0.1] })])]),
+  ], 0, 0.17, 0);
+}
+/** One wing, spread along +z from the shoulder. */
+export const duckWing = ({ back, band }: Palette<'duck'>): Part[] => [wing(1, [[0, 0.22, -0.2, 0], [0.4, 0.26, -0.12, 0]], back), wing(1, [[0.14, -0.06, -0.18, 0.012], [0.4, 0, -0.13, 0.012]], band), wing(1, [[0.4, 0.26, -0.12, 0], [0.75, 0.1, -0.12, 0], [0.92, -0.06, -0.12, 0]], back)];
+
 /* The Wild wood. Larger than life too. Their middle is at height 0, and a wing spreads along +z from its shoulder at WING. */
 
 export const WING = { jay: [0, 0.09, 0.08], raven: [0, 0.12, 0.12], owl: [0, 0.1, 0.2] } as const;

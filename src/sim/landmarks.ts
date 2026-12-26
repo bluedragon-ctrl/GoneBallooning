@@ -91,6 +91,8 @@ export function toWorld(l: Landmark, x: number, z: number): [number, number] {
   return [l.x + u * c + z * s, l.z - u * s + z * c];
 }
 
+/** Landmarks of the marshes stand where no ground around them lies lower than this. */
+const SHALLOW = -2.6;
 /** For landmarks with their back to a hillside, metres: where their door and their front lie, how far the ground may cover the threshold, how far it may drop in front, and how far down the slope to look for a place. */
 const AGAINST = { door: -9, front: 26, sunk: 2.5, drop: 13, look: [0, 30, -30, 60, -60, 90, -90] };
 
@@ -205,6 +207,7 @@ export class Landmarks {
         if (land.ground(x + Math.cos((i / n) * TAU) * r, z + Math.sin((i / n) * TAU) * r) > -1.2) return null;
       return { id, kind, x, y: 0, z, turn, stretch: 1 };
     }
+    if (k.place === 'marsh') return this.marsh(id, kind, x, z, turn);
     if (k.hollow) { // down to the bottom
       for (let step = 0; step < 14; step++) {
         let lowest = land.ground(x, z), nx = x, nz = z;
@@ -299,6 +302,20 @@ export class Landmarks {
       if (h < -1 || h > level) return null;
     }
     return { id, kind, x: near.x, y: 0, z: near.z, turn, stretch: 1 };
+  }
+
+  /** The nearest shallow water with enough room. Pools are small, so it looks around a little. */
+  private marsh(id: string, kind: LandmarkId, x: number, z: number, turn: number): Landmark | null {
+    const { bare: land } = this.land, { radius, level, home } = landmarkKind(kind);
+    const suits = (px: number, pz: number) => [0, radius / 2, radius].every((r) => Array.from({ length: r ? 8 : 1 }).every((_, i) => {
+      const h = land.ground(px + Math.cos((i / 8) * TAU) * r, pz + Math.sin((i / 8) * TAU) * r);
+      return h <= level && h >= SHALLOW;
+    }));
+    for (const d of [0, 20, 40, 60]) for (let i = 0; i < (d ? 8 : 1); i++) {
+      const px = x + Math.cos((i / 8) * TAU + d) * d, pz = z + Math.sin((i / 8) * TAU + d) * d;
+      if (suits(px, pz) && home.includes(land.nameAt(px, pz))) return { id, kind, x: px, y: 0, z: pz, turn, stretch: 1 };
+    }
+    return null;
   }
 
   /** From a point in a river to the nearest shore, with the water in front. */

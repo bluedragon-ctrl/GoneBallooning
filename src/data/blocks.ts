@@ -38,6 +38,9 @@ export interface Crown {
   color: string;
 }
 
+/** A round trunk that may lie along the ground, which a block cannot. Only drawn: blocks hidden inside it stop the balloon. */
+export interface Log { path: readonly Knot[]; sides: number; color: string }
+
 /** Feet reach this far down, so that no gap shows on a slope. */
 export const DEEP = -9;
 export type Extra = Partial<Block>;

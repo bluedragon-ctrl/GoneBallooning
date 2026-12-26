@@ -190,7 +190,8 @@ describe('animals', () => {
         expect(Math.hypot(a.x - b.x, a.z - b.z)).toBeGreaterThan(kind.id === 'moonHare' ? 2 : kind.id === 'serpent' ? 4 : 7);
       }
       expect(walked, kind.id).toBeGreaterThan(3);
-      expect(s.land.ground(a.x, a.z)).toBeGreaterThan(1);
+      if (a.species.swims) expect(s.land.nameAt(a.x, a.z), kind.id).toBe(kind.home); // and in shallow water, see marshes.test.ts
+      else expect(s.land.ground(a.x, a.z)).toBeGreaterThan(1);
     });
   });
   test('colours of a species are ones its model has', () => {

@@ -2,7 +2,7 @@ import { HERDS, type HerdKind } from './animals';
 import type { Garden } from './landmarks';
 
 export type PlantKind =
-  | 'beech' | 'copper' | 'lime' | 'cherry' | 'elder' | 'fallen' | 'fern' | 'foxglove' | 'lily'
+  | 'beech' | 'copper' | 'lime' | 'cherry' | 'elder' | 'fallen' | 'fern' | 'foxglove' | 'lily' | 'willow' | 'reedBed'
   | 'heather' | 'oldHeather' | 'gorse' | 'windPine' | 'rowan' | 'granite' | 'graniteStack'
   | 'featherGrass' | 'wormwood' | 'saxaul' | 'elm' | 'slab'
   | 'iceBlock' | 'crack'
@@ -48,6 +48,7 @@ export const PLANT_SHAPES: Partial<Record<PlantKind, PlantShape>> = {
   boulder: { top: 1.05, wide: 1.25, from: 0, trunk: 0 },
   granite: { top: 1.3, wide: 1.45, from: 0, trunk: 0 },
   graniteStack: { top: 3.4, wide: 1.8, from: 0, trunk: 0 },
+  willow: { top: 10.1, wide: 4.4, from: 3.9, trunk: 0.85, off: 0.5 },
   larch: { top: 9.6, wide: 1.85, from: 1.6, trunk: 0.26, pointed: true },
   dwarfPine: { top: 1.95, wide: 1.9, from: 0, trunk: 0 },
   gorse: { top: 2.2, wide: 1.75, from: 0, trunk: 0 },
@@ -75,6 +76,8 @@ export interface PlantEntry {
   company?: number;
   /** Grows only on rises, higher than the land around. */
   rise?: boolean;
+  /** Grows only where the ground lies between these heights, metres above the water. Its company too. */
+  between?: readonly [number, number];
   /** In patches of land this one grows instead. */
   instead?: PlantEntry;
   /** One of these grows, by the patch of the biome it falls into, or nothing. Only its own count matters. */
@@ -131,6 +134,9 @@ const p = (kind: PlantKind, count: number, min: number, max: number, tints?: rea
 
 /** Small differences between trees of one kind. */
 const LEAVES = ['#ffffff', '#f4ffdc', '#e2f2d6', '#fff8dc'];
+
+/** Reeds, most of them gold. */
+const REEDS = ['#c2a75c', '#b59b55', '#a39c50'];
 
 const HEATHER = ['#ffffff', '#fff2fa', '#f0e8ea'];
 
@@ -266,6 +272,11 @@ export interface Site {
   bright?: boolean;
   /** Its floor is ice: clear, clouded, and with snow blown over it. */
   ice?: readonly [clear: string, clouded: string, snowy: string];
+  /** Splits it into patches with a ground of their own, instead of one colour, and dark mud along the water. */
+  patches?: Patches;
+  mud?: string;
+  /** Mist over it is this many times as thick as over lakes, whatever the land around it. */
+  mist?: number;
   /** Colours of the ground by its height, from the lowest up. Each holds up to this height, metres. */
   rings?: readonly (readonly [upTo: number, color: string])[];
   /** Steam that rises from its middle: its colour and how thick it is. */
@@ -281,11 +292,24 @@ export interface Site {
 export const SITES: readonly Site[] = [
   { name: 'Pond', notIn: 'Snowfield', share: [0.08, 0.29], inland: 1, upland: 0.15, radius: [70, 170], edge: 0.5, floor: -7, ripple: 0, nameFrom: 0.6 },
   {
-    name: 'Marsh', notIn: 'Snowfield', share: [0.02, 0.7], inland: 0.12, upland: 0.1, radius: [190, 430], edge: 0.65, floor: 0.25, ripple: 1.5, nameFrom: 0.5,
-    ground: '#6d7443',
+    name: 'Marsh', notIn: 'Snowfield', share: [0.02, 0.7], inland: 0.12, upland: 0.1, radius: [190, 430], edge: 0.65, floor: 0, ripple: 0, nameFrom: 0.5,
+    ground: '#7a8046', mist: 2.4, mud: '#4f4937',
+    // gold reed beds, green wet meadow, and open ground with a few reeds
+    patches: { size: 170, levels: [0.04, -0.3], grounds: [['#b09a4e', '#9f8d47'], ['#7f9c46', '#6c8a3e'], ['#7a7a48', '#6c6d40']] },
     cover: {
-      big: [p('dead', 16, 0.7, 1.4), p('shrub', 16, 0.6, 1.2, ['#6f7f45', '#7d8a48'])],
-      small: [p('reed', 230, 0.7, 1.4, ['#9aa04e', '#b59b55', '#7f9148'])],
+      big: [
+        { ...p('dead', 40, 1.1, 2.1), grove: true, between: [-1.3, 0.9] }, { ...p('willow', 9, 0.8, 1.15, LEAVES), between: [1.05, 9] },
+        { ...p('shrub', 12, 0.6, 1.2, ['#6f7f45', '#7d8a48']), between: [0.5, 9] },
+      ],
+      small: [
+        { ...p('reed', 125, 1, 1), by: [
+          { ...p('reedBed', 0, 0.95, 1.5, REEDS), company: 13, between: [-0.7, 1.6] }, { ...p('reed', 0, 0.8, 1.3, REEDS), between: [-0.6, 0.2] }, { ...p('reed', 0, 0.8, 1.3, REEDS), company: 1, between: [-0.6, 0.5] },
+        ] },
+        { ...p('tuft', 60, 1, 1), by: [null, { ...p('tuft', 0, 0.8, 1.5, ['#8fb04a', '#a2bb56', '#7f9f42']), company: 5, between: [0.1, 9] }, { ...p('tuft', 0, 0.6, 1.1, ['#8f8f4e', '#9d9450']), between: [0.2, 9] }] },
+        { ...p('bloom', 22, 1, 1), by: [null, { ...p('bloom', 0, 1.2, 1.9, ['#f4cf3a', '#f7dc62', '#eebd2c']), company: 4, between: [-0.1, 1.1] }, null] }, // yellow irises
+        { ...p('lily', 26, 0.9, 1.6), company: 3, between: [-1.6, -0.8] },
+      ],
+      lowest: -1.6,
       herds: HERDS.marsh,
     },
   },

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
-import { landmarkKind, LANDMARKS, type Block, type Crown, type LandmarkId, type Light, type Stroke } from '../data/landmarks';
+import { landmarkKind, LANDMARKS, type Block, type Crown, type LandmarkId, type Light, type Log, type Stroke } from '../data/landmarks';
 import { mix, TAU } from '../sim/math';
-import { glowShells, merge, part, type Part } from './geometry';
+import { glowShells, loft, merge, part, type Part } from './geometry';
 
 /** Always the same number from -1 to 1 for the same place in a model. */
 const uneven = (...v: number[]) => {
@@ -57,12 +57,13 @@ function blockParts(b: Block, id: number): Part[] {
   return out;
 }
 
-export const blocksGeometry = (blocks: readonly Block[], crowns: readonly Crown[] = []): THREE.BufferGeometry =>
+export const blocksGeometry = (blocks: readonly Block[], crowns: readonly Crown[] = [], logs: readonly Log[] = []): THREE.BufferGeometry =>
   merge([
     ...blocks.flatMap(blockParts),
     ...crowns.map((c, i) => part(new THREE.IcosahedronGeometry(1, c.wide < 1.5 ? 1 : 2), c.color, { jitter: 0.07, id: i, vary: 0.17, scale: [c.wide, c.tall, c.wide], at: [c.x, c.y, c.z] })),
+    ...logs.map((l) => part(loft(l.path.map(([x, y, z, r]) => [x, y, r, z]), l.sides), l.color, { vary: 0.16 })),
   ]);
-const landmarkGeometry = (id: LandmarkId) => blocksGeometry(landmarkKind(id).blocks, landmarkKind(id).crowns);
+const landmarkGeometry = (id: LandmarkId) => blocksGeometry(landmarkKind(id).blocks, landmarkKind(id).crowns, landmarkKind(id).logs);
 
 /** One model per kind, shared by all landmarks of that kind. Never dispose these. */
 export const LANDMARK_GEOMETRY = Object.fromEntries((Object.keys(LANDMARKS) as LandmarkId[]).map((id) => [id, landmarkGeometry(id)])) as Record<LandmarkId, THREE.BufferGeometry>;

@@ -6,7 +6,7 @@
  *   sim/daylight.ts       how much of the day it is, for lamps and for small animals
  *   render/sky.ts         sky, sun, moon, stars, and their light on the land
  *   render/haze.ts        the glow around the sun, and the pink light on high ground
- *   render/landmarkView.ts, animalView.ts, wisps.ts, balloonView.ts   lights at night
+ *   render/landmarkView.ts, animalView.ts, wisps.ts, marshView.ts, balloonView.ts   lights at night
  *   render/fallsView.ts   rainbows in spray
  *   render/auroraView.ts  northern lights; when they show is in windAndWeather.ts
  * Fire of every kind and its light are in fires.ts. Colours of single lights are with their landmark or animal: `glow`, `glows`. Shadows are quality steps, CFG.shadows.
@@ -86,6 +86,9 @@ export const NIGHT_LIGHTS = {
   animal: { power: 0.026, wide: 13 },
   eyes: { power: 0.02 },
   wisp: { color: '#7fc8ff', core: '#eefcff', power: 0.022 },
+  firefly: { color: '#ffc93c', core: '#fff2a0', power: 0.1 },
+  /** Giant water lilies: the light around the flower, and how much the flower itself shines. */
+  lily: { color: '#ff9fcb', power: 0.018, flower: '#c4688f' },
 } as const;
 
 /** The burner lights up the ground this many metres around, and the envelope from inside, by night and by day. */
