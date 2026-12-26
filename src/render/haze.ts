@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { CFG } from '../config';
-import type { WeatherState } from '../data/weather';
+import type { WeatherState } from '../data/windAndWeather';
 import { mod, smooth } from '../sim/math';
 import { groundMist, SPAN } from './groundMist';
 

@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { SunLight } from 'three/addons/lights/SunLight.js';
 import { CFG } from '../config';
 import { SKY } from '../data/sky';
-import type { WeatherState } from '../data/weather';
+import type { WeatherState } from '../data/windAndWeather';
 import { mix, smooth, TAU } from '../sim/math';
 import { SOUTH, skyPath } from '../sim/sun';
 import { mulberry } from '../sim/random';

@@ -13,7 +13,7 @@ Browser game: a hot air balloon over an endless seeded low poly land. TypeScript
 
 ## Architecture
 
-- `src/config.ts`: main tuning numbers. `src/data/`: biomes, small biomes, species, weather, sky colours. Add content there, not as code branches.
+- `src/config.ts`: main tuning numbers. Those of wind, weather and all sights in the air are in `src/data/windAndWeather.ts`, with the kinds of weather and the names of the wind effects; `CFG` takes them in, so they are read as `CFG.wind` and so on. `src/data/`: biomes, small biomes, species, weather, sky colours. Add content there, not as code branches.
 - `src/data/generator.ts`: all numbers of the world generator, with comments. The formulas are in `src/sim/land.ts`, which works out the large shapes on a 30 m map and adds detail on top. Side rivers and streams (`digBranches`) are found by where they join, and each is walked once to see how far it can reach; `tests/generator.test.ts` checks the rules, such as marshes near water and cold around mountains. Peaks must stay below the wind rivers (`CFG.rivers.heights`).
 - `src/sim/`: the whole game without drawing. **Never import three.js or touch the DOM here.** `Simulation.step()` always advances `CFG.step` seconds.
 - `src/sim/flight.ts` also handles ground, water and the anchor; `src/sim/obstacles.ts` handles trees and rocks, with shapes from `PLANT_SHAPES` in `src/data/biomes.ts`. Change a plant model and its shape together. The balloon's own size, drawn and felt, is in `src/data/balloon.ts`.
@@ -37,7 +37,7 @@ Browser game: a hot air balloon over an endless seeded low poly land. TypeScript
 
 ## Conventions
 
-- Rules of wind and weather: `docs/wind-and-weather.md` is the single source, also for texts shown to the player. Change it in the same commit as the behaviour. It names settings; the numbers stay in the code.
+- Rules of wind and weather: `docs/wind-and-weather.md` is the single source, also for texts shown to the player. Change it in the same commit as the behaviour. It names settings; the numbers are in `src/data/windAndWeather.ts`.
 - 1 unit = 1 m. Water lies at height 0; lakes exist because the land dips below it. Only mountain lakes and streams (`src/sim/falls.ts`) lie higher: `Land.at().water` is the height of the water at a place, and `Land.footing()` says how high dry ground lies or how deep it is under any water. Use these, never compare a height with 0.
 - `Land.at()` returns one reused object. Read what you need before calling it again.
 - Randomness: each system draws from its own `new Stream(seed, 'name')`. A new system gets a new name and never draws from another's. Only decoration may use `Math.random()`.

@@ -1,4 +1,4 @@
-import { WEATHER, type WeatherState } from '../data/weather';
+import { WEATHER, type WeatherState } from '../data/windAndWeather';
 import { levelLever } from './flight';
 import { clamp } from './math';
 import { normalizeSeed } from './random';

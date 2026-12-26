@@ -1,5 +1,5 @@
 import { CFG } from '../config';
-import { FIRST_WEATHER, type WeatherId, type WeatherState } from '../data/weather';
+import { FIRST_WEATHER, type WeatherId, type WeatherState } from '../data/windAndWeather';
 import { Wildlife } from './animals';
 import { Aurora } from './aurora';
 import { levelLever, newBalloon, stepFlight, type Balloon, type FlightInput, type Ground } from './flight';

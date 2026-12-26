@@ -1,5 +1,5 @@
 import { CFG } from '../config';
-import { FIRST_WEATHER, WEATHER, type WeatherId, type WeatherState } from '../data/weather';
+import { FIRST_WEATHER, WEATHER, type WeatherId, type WeatherState } from '../data/windAndWeather';
 import { mix } from './math';
 import type { Stream } from './random';
 

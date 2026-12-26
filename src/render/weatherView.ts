@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { CFG } from '../config';
-import { CLOUD_COLORS } from '../data/weather';
+import { CLOUD_COLORS } from '../data/windAndWeather';
 import { mix, mod, smooth } from '../sim/math';
 import { mulberry } from '../sim/random';
 import type { Simulation } from '../sim/simulation';

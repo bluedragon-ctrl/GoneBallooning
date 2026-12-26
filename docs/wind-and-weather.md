@@ -5,7 +5,7 @@ The one place that says how wind and weather behave, for development and for eve
 **How to keep it true**
 
 - A change to a rule changes this file in the same commit. A new effect gets a section with the same four parts: rule, how the player sees it, how to use it, where it lives.
-- Exact numbers live only in the code. This file names the setting, for example `sunLift.most` in `src/config.ts`. Weather numbers are in `src/data/weather.ts`.
+- Exact numbers live only in the code. This file names the setting, for example `sunLift.most`. All settings of wind and weather, the kinds of weather and the names of the effects are together in `src/data/windAndWeather.ts`, whose first lines also say which file holds which formula.
 - "Player" lines are written in plain words, so that they can be used in the game as they are.
 - Rules that are not built yet stand under "Planned" and nowhere else.
 
@@ -42,7 +42,7 @@ The balloon eases towards the wind around it (`flight.windGrip`), and rising or 
 
 The top of the panel shows the wind at the balloon: its speed and where it blows to. The rows below show the wind at each height. All arrows are relative to the direction of view.
 
-The bold line under the wind rows names what shapes the wind at the balloon now. Several can apply at once. The names are in `src/data/windEffects.ts`, and `src/sim/effects.ts` decides which apply.
+The bold line under the wind rows names what shapes the wind at the balloon now. Several can apply at once. The names are in `src/data/windAndWeather.ts`, and `src/sim/effects.ts` decides which apply.
 
 | Name | Meaning |
 |---|---|
@@ -127,7 +127,7 @@ The bold line under the wind rows names what shapes the wind at the balloon now.
 - **Northern lights:** on some nights (`aurora.odds`), chosen by the seed, curtains of light hang in the north from `aurora.from` to `aurora.over`. They need an open sky, so clouds dim them and bad weather hides them. They show over snow and mountains. A strong one can also be seen from the Pine forest, lower and dimmer, and warmer land has none. Most are faint. They colour the snow a little and are only a sight.
 - **Rainbow:** a faint one stands in the spray of a waterfall when the sun is low and shines from behind you, as a real one would. Clouds hide it. It is only a sight.
 - **Seen by:** the sky, and the time and weather line in the panel on the left.
-- **Code:** `src/data/weather.ts`, `src/sim/weather.ts`, `src/render/haze.ts`, `src/render/groundMist.ts`, `src/sim/aurora.ts`, `src/render/auroraView.ts`
+- **Code:** `src/data/windAndWeather.ts`, `src/sim/weather.ts`, `src/render/haze.ts`, `src/render/groundMist.ts`, `src/sim/aurora.ts`, `src/render/auroraView.ts`
 
 ## Rules for every effect
 

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { expect, test } from 'vitest';
-import { WEATHER } from '../src/data/weather';
+import { WEATHER } from '../src/data/windAndWeather';
 import { BIOMES } from '../src/data/biomes';
 import type { Frame } from '../src/render/frame';
 import { CELL, GroundMist, mistOn, SPAN } from '../src/render/groundMist';

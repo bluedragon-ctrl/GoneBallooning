@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { WIND_EFFECTS, type WindEffect } from '../src/data/windEffects';
+import { WIND_EFFECTS, type WindEffect } from '../src/data/windAndWeather';
 import { windEffects } from '../src/sim/effects';
 import { Simulation } from '../src/sim/simulation';
 import { nextTimeAt } from '../src/sim/time';

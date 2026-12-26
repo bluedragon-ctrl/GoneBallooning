@@ -3,7 +3,7 @@ import { CFG } from '../config';
 import { GIANTS, HERDS, SPECIES } from '../data/animals';
 import { BIOMES, SITES } from '../data/biomes';
 import { LANDMARKS, type LandmarkId } from '../data/landmarks';
-import { WEATHER, type WeatherId } from '../data/weather';
+import { WEATHER, type WeatherId } from '../data/windAndWeather';
 import type { Stage } from '../render/stage';
 import type { WorldView } from '../render/worldView';
 import type { Cascade } from '../sim/falls';
