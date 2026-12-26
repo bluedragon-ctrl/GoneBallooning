@@ -85,7 +85,8 @@ A landmark is a list of blocks and a line in `LANDMARKS`. Blocks are drawn and s
 | Field | What it does | Example |
 |---|---|---|
 | `sails`, `wheel`, `afloat` | move with wind or water | windmill, waterMill, boats |
-| `fires`, `glow`, `magic` | shine at night; `glow` has blocks, a colour and lights; `magic` changes its colour | lighthouse, witchHut, wizardTower |
+| `fires` | flames that bend in the wind, with light at night; kinds and looks are in fires.ts (torch, campfire, bonfire, bowl, beacon) | woodcutters, dwarfGate |
+| `glow`, `magic` | shine at night; `glow` has blocks, a colour and lights; `magic` changes its colour | witchHut, wizardTower |
 | `smoke` | rises and shows the wind at every height | charcoal, treehouses |
 | `ribbons` | stream with the wind, hang down when it is calm; with a `color` of their own if you like | cairn, snowmen |
 | `flags` | lines of small flags from a pole to the ground, moved by the wind | prayerFlags |

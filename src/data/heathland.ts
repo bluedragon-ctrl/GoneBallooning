@@ -1,10 +1,10 @@
 import { box, cos, DEEP, limb, ring, round, sin, thin, type Block, type Extra } from './blocks';
-import type { Light, Smoke } from './landmarks';
+import type { Fire, Light, Smoke } from './landmarks';
 import { dragon } from './pinewood';
 import { SCALE } from './scale';
 
 /** Landmarks of the Heath that are made of many pieces. */
-interface Place { blocks: Block[]; glow: Block[]; lights: Light[]; smoke: Smoke[] }
+interface Place { blocks: Block[]; glow: Block[]; lights: Light[]; smoke: Smoke[]; fires?: Fire[] }
 
 const GRANITE = ['#9a948f', '#8a8480', '#a7a099'], LICHEN = '#b3ad84', TURF = '#8b9a4c', TURFDARK = '#76863f', GRASS = '#a3a052', OAK = '#6a4a38', OAKDARK = '#4d3528', PLANK = '#8a6248', GOLD = '#e0ac48', RED = '#b5473a', LAMP = '#ffcf73', PEAT = ['#4a372e', '#574136', '#3f2f28'], FIELD = '#968b80';
 
@@ -186,7 +186,6 @@ export function longhouse(): Place {
   const C = { x: -13.5, z: 14 };
   blocks.push(...ring(9, (a) => round(C.x + cos(a) * 1.5, C.z + sin(a) * 1.5, -1.5, 0.45, 0.42, 0.28, 5, FIELD, { rough: 0.1 })), ...ring(5, (a) => box(C.x + cos(a) * 0.8, C.z + sin(a) * 0.8, 0, 1.2, 0.13, 0.13, OAKDARK, { ...thin, lean: [-cos(a) * 0.7, -sin(a) * 0.7] })));
   for (const a of [0.5, 2.1, 3.7]) blocks.push(box(C.x + cos(a) * 4, C.z + sin(a) * 4, -1.5, 0.75, 0.4, 1.9, PLANK, { turn: -a }));
-  glow.push(round(C.x, C.z, 0.1, 1.7, 0.6, 0.05, 6, '#ff9a3c', thin));
   // a small store under turf, and firewood
   blocks.push(box(-15, -7, DEEP, 3.6, 2.7, 3.3, PLANK), box(-15, -7, 3.1, 7.3, 3.7, 4, TURF, { taper: [0.04, 1] }), box(-15, -3.65, 0, SCALE.door, SCALE.doorHalf, 0.1, OAKDARK, thin));
   for (let j = 0; j < 4; j++) blocks.push(box(-15 + j * 0.05, -13, j * 0.55 - (j ? 0 : 2), j * 0.55 + 0.5, 2.6, 0.7, j % 2 ? '#c79c6c' : '#a87a55', thin));
@@ -197,7 +196,7 @@ export function longhouse(): Place {
     const m = a + Math.PI / posts, q = R * cos(Math.PI / posts);
     if (i !== 5) for (const y of [0.7, 1.35]) blocks.push(box(PADDOCK.x + cos(m) * q, PADDOCK.z + sin(m) * q, y, y + 0.2, 0.08, R * sin(Math.PI / posts), PLANK, { ...thin, turn: -m }));
   });
-  return { blocks, glow, lights: [{ x: C.x, y: 1.2, z: C.z, r: 9 }, { x: 0, y: 3, z: F, r: 8 }], smoke: [-6, 6].map((z) => ({ x: 0, y: 14.9, z, color: '#eceef2' })) };
+  return { blocks, glow, fires: [{ x: C.x, y: 0.1, z: C.z, kind: 'campfire' }], lights: [{ x: 0, y: 3, z: F, r: 8 }], smoke: [-6, 6].map((z) => ({ x: 0, y: 14.9, z, color: '#eceef2' })) };
 }
 
 /* ---------- Peat cutter's hut ---------- */

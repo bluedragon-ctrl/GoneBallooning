@@ -1,5 +1,8 @@
 import * as THREE from 'three';
 import { SITES } from '../data/biomes';
+import { NIGHT_LIGHTS } from '../data/light';
+import { WISPS } from '../data/smallLife';
+import { nightLife } from '../sim/daylight';
 import { smooth, TAU } from '../sim/math';
 import type { PlacedSite } from '../sim/land';
 import type { Simulation } from '../sim/simulation';
@@ -7,21 +10,18 @@ import { Refresh, type Frame } from './frame';
 import { glowShells } from './geometry';
 import { airLight } from './stage';
 
-const DELL = SITES.findIndex((s) => s.name === 'Birch dell');
-const EACH = 8, DELLS = 4, FAR = 900;
-/** They stay this close to the middle of the pool, metres, and go with this part of the wind there. */
-const REACH = 16, DRIFT = 0.3;
+const HOME = SITES.findIndex((s) => s.name === WISPS.home), { each: EACH, places: PLACES, far: FAR, reach: REACH, drift: DRIFT, dark: DARK } = WISPS, LIGHT = NIGHT_LIGHTS.wisp;
 
 /** Pale lights over the pools of birch dells on clear nights. They drift with the wind at their place. Only decoration. */
 export class Wisps {
-  private readonly cores = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.2, 1), new THREE.MeshBasicMaterial({ color: '#eefcff' }), EACH * DELLS);
-  private readonly halos = new THREE.InstancedMesh(glowShells(14), airLight('#7fc8ff'), EACH * DELLS);
+  private readonly cores = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.2, 1), new THREE.MeshBasicMaterial({ color: LIGHT.core }), EACH * PLACES);
+  private readonly halos = new THREE.InstancedMesh(glowShells(14), airLight(LIGHT.color), EACH * PLACES);
   private readonly dummy = new THREE.Object3D();
   private readonly w = { x: 0, y: 0, z: 0 };
   /** Place of each light from the middle of its pool. */
-  private readonly at = Array.from({ length: EACH * DELLS }, (_, i) => ({ x: REACH * Math.sqrt(((i % EACH) + 0.5) / EACH) * Math.cos(i * 2.4), z: REACH * Math.sqrt(((i % EACH) + 0.5) / EACH) * Math.sin(i * 2.4) }));
+  private readonly at = Array.from({ length: EACH * PLACES }, (_, i) => ({ x: REACH * Math.sqrt(((i % EACH) + 0.5) / EACH) * Math.cos(i * 2.4), z: REACH * Math.sqrt(((i % EACH) + 0.5) / EACH) * Math.sin(i * 2.4) }));
   private readonly look = new Refresh(3, 80);
-  private dells: readonly PlacedSite[] = [];
+  private pools: readonly PlacedSite[] = [];
 
   constructor(scene: THREE.Scene, private readonly sim: Simulation) {
     for (const m of [this.cores, this.halos]) {
@@ -32,12 +32,12 @@ export class Wisps {
   }
 
   update(f: Frame): void {
-    const { sim, cores, halos, dummy, w } = this, night = (1 - smooth(0.12, 0.35, f.daylight)) * (1 - smooth(0.2, 0.4, sim.weather.dark));
+    const { sim, cores, halos, dummy, w } = this, night = nightLife(f.daylight) * (1 - smooth(DARK[0], DARK[1], sim.weather.dark));
     cores.count = halos.count = 0;
     if (night < 0.02) return;
-    if (this.look.due(f)) this.dells = sim.land.sitesAround(f.x, f.z).filter((s) => s.type === DELL && Math.hypot(s.x - f.x, s.z - f.z) < FAR).slice(0, DELLS);
-    (halos.material as THREE.MeshBasicMaterial).opacity = 0.022 * night;
-    this.dells.forEach((d, n) => {
+    if (this.look.due(f)) this.pools = sim.land.sitesAround(f.x, f.z).filter((s) => s.type === HOME && Math.hypot(s.x - f.x, s.z - f.z) < FAR).slice(0, PLACES);
+    (halos.material as THREE.MeshBasicMaterial).opacity = LIGHT.power * night;
+    this.pools.forEach((d, n) => {
       sim.windAt(d.x, d.z, 2, w);
       for (let i = 0; i < EACH; i++) {
         const p = this.at[n * EACH + i], own = i * 1.7 + d.x, t = f.calm ? 0 : sim.time;

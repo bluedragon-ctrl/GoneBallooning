@@ -1,5 +1,7 @@
 import * as THREE from 'three';
 import { landmarkKind } from '../data/landmarks';
+import { SKYLARKS, STORKS } from '../data/smallLife';
+import { dayLife } from '../sim/daylight';
 import type { FlowerField } from '../sim/flowers';
 import type { Landmark } from '../sim/landmarks';
 import { mix, nearest, smooth, TAU } from '../sim/math';
@@ -13,11 +15,7 @@ import { Refresh, type Frame } from './frame';
 import { merge } from './geometry';
 import { crowdMaterial } from './stage';
 
-const NESTS = 3, NEST_FAR = 800, STORK = 0.85;
-/** Flower fields with skylarks at once, and how many over each. */
-const FIELDS = 4, LARKS = 2, LARK_FAR = 380, LARK = 1.15;
-/** One song flight, seconds: up, hovering, down; the rest it sits hidden in the grass. */
-const FLIGHT = 75, UP = 16, DOWN = 60, LANDED = 66;
+const { far: NEST_FAR } = STORKS, { far: LARK_FAR, every: FLIGHT, up: UP, down: DOWN, landed: LANDED } = SKYLARKS;
 
 /** Storks at their nests, and skylarks that rise from the flower fields and hover against the wind. Only decoration. */
 export class BirdView {
@@ -45,22 +43,21 @@ export class BirdView {
 
   update(f: Frame): void {
     if (this.look.due(f)) this.search(f);
-    const dry = 1 - smooth(0.1, 0.4, this.sim.weather.wet);
+    const out = dayLife(f.daylight, this.sim.weather.wet);
     this.crowd.start();
-    for (const l of this.nests) this.storks(l, f, dry);
-    const out = smooth(0.35, 0.6, f.daylight) * dry;
-    if (out > 0.01) for (const q of this.fields) for (let i = 0; i < LARKS; i++) this.skylark(q, i, f, out);
+    for (const l of this.nests) this.storks(l, f, out);
+    if (out > 0.01) for (const q of this.fields) for (let i = 0; i < SKYLARKS.birds; i++) this.skylark(q, i, f, out);
     this.crowd.finish();
   }
 
   private search(f: Frame): void {
     const { land, landmarks } = this.sim, far = (p: { x: number; z: number }) => Math.hypot(p.x - f.x, p.z - f.z);
-    this.nests = nearest(landmarks.around(f.x, f.z, NEST_FAR).filter((l) => landmarkKind(l.kind).nest), f, NESTS);
-    this.fields = nearest(land.flowers.around(f.x, f.z).filter((q) => far(q) < LARK_FAR + q.r), f, FIELDS);
+    this.nests = nearest(landmarks.around(f.x, f.z, NEST_FAR).filter((l) => landmarkKind(l.kind).nest), f, STORKS.nests);
+    this.fields = nearest(land.flowers.around(f.x, f.z).filter((q) => far(q) < LARK_FAR + q.r), f, SKYLARKS.fields);
   }
 
-  private storks(l: Landmark, f: Frame, dry: number): void {
-    const { sim, sitting, neck, gliding } = this, far = Math.hypot(l.x - f.x, l.z - f.z), size = STORK * (1 - smooth(0.85 * NEST_FAR, NEST_FAR, far)), t = f.calm ? 0 : f.t + l.x;
+  private storks(l: Landmark, f: Frame, out: number): void {
+    const { sim, sitting, neck, gliding } = this, far = Math.hypot(l.x - f.x, l.z - f.z), size = STORKS.size * (1 - smooth(0.85 * NEST_FAR, NEST_FAR, far)), t = f.calm ? 0 : f.t + l.x;
     if (size < 0.02) return;
     sitting.position.set(l.x - f.origin.x, l.y + landmarkKind(l.kind).nest!, l.z - f.origin.z);
     sitting.rotation.y = l.turn;
@@ -69,7 +66,6 @@ export class BirdView {
     neck.rotation.set(0, 0.5 * Math.sin(t * 0.35) * Math.sin(t * 0.13), 0.9 * smooth(0.93, 1, Math.sin(t * 0.21)));
     this.crowd.add(sitting);
 
-    const out = smooth(0.4, 0.7, f.daylight) * dry;
     if (out < 0.02) return;
     const r = 46 + 10 * Math.sin(sim.time * 0.05 + l.z), a = (sim.time * 8) / 46 + l.x;
     circle(gliding, l.x, l.z, r, a, 0.32, (x, z) => Math.max(l.y + 24 + 9 * Math.sin(sim.time * 0.07 + l.x), sim.land.surface(x, z) + 14), f);
@@ -80,7 +76,7 @@ export class BirdView {
   private skylark(q: FlowerField, i: number, f: Frame, out: number): void {
     const { sim, lark, w } = this, id = Math.round(q.x) * 7 + i, now = sim.time / FLIGHT + fixedChance(id, 1), turn = Math.floor(now), t = (now - turn) * FLIGHT;
     if (t > LANDED) return;
-    const c = (k: number) => fixedChance(id + turn * 31, k), a = c(2) * TAU, r = q.r * 0.6 * Math.sqrt(c(3)), top = mix(28, 60, c(4));
+    const c = (k: number) => fixedChance(id + turn * 31, k), a = c(2) * TAU, r = q.r * 0.6 * Math.sqrt(c(3)), top = mix(SKYLARKS.high[0], SKYLARKS.high[1], c(4));
     let x = q.x + Math.cos(a) * r, z = q.z + Math.sin(a) * r;
     const ground = sim.land.surface(x, z), up = smooth(0, UP, t) * (1 - smooth(DOWN, LANDED, t)), sings = t > UP && t < DOWN;
     const y = ground + 0.5 + top * up + (sings && !f.calm ? 0.8 * Math.sin(f.t * 0.9 + i) : 0);
@@ -88,7 +84,7 @@ export class BirdView {
     x += Math.cos(t * 0.8) * 6 * up * (1 - 0.6 * smooth(UP, UP + 8, t));
     z += Math.sin(t * 0.8) * 6 * up * (1 - 0.6 * smooth(UP, UP + 8, t));
     [x, z] = aside(x, y, z, f);
-    const size = LARK * out * smooth(0, 1.5, t) * (1 - smooth(LANDED - 1, LANDED, t)) * (1 - smooth(0.8 * LARK_FAR, LARK_FAR, Math.hypot(x - f.x, z - f.z)));
+    const size = SKYLARKS.size * out * smooth(0, 1.5, t) * (1 - smooth(LANDED - 1, LANDED, t)) * (1 - smooth(0.8 * LARK_FAR, LARK_FAR, Math.hypot(x - f.x, z - f.z)));
     if (size < 0.02) return;
     sim.windAt(x, z, y, w);
     lark.position.set(x - f.origin.x, y, z - f.origin.z);

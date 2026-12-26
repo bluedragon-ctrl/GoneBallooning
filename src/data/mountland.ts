@@ -1,10 +1,10 @@
 import { box, cos, DEEP, limb, ring, round, sin, thin, type Block, type Extra } from './blocks';
-import type { FlagLine, Light, Smoke } from './landmarks';
+import type { Fire, FlagLine, Light, Smoke } from './landmarks';
 import { SCALE } from './scale';
 import { put } from './steppeland';
 
 /** Landmarks of the Mountains that are made of many pieces. */
-interface Place { blocks: Block[]; glow: Block[]; lights: Light[]; smoke: Smoke[]; fires: { x: number; y: number; z: number }[] }
+interface Place { blocks: Block[]; glow: Block[]; lights: Light[]; smoke: Smoke[]; fires: Fire[] }
 const place = (p: Partial<Place>): Place => ({ blocks: [], glow: [], lights: [], smoke: [], fires: [], ...p });
 
 const ROCK = ['#8f8a82', '#817c76', '#9b948a', '#76726e'], STONE = '#a89f92', PALE = '#b9b0a2', OLD = '#8f877d', DARK = '#5d5652', BEAM = '#5e4334', PLANK = '#9a7250', DOOR = '#6b4a35', LAMP = '#ffcf73', GOLD = '#d8a83c', BRASS = '#cf9a3a';
@@ -225,7 +225,7 @@ export function dwarfGate(): Place {
   b.push(box(0, 20, DEEP * 2, 0.12, 15, 8, CUT[0]));
   for (const s of [-1, 1]) b.push(...put(king(), s * 25, 3, -s * 0.14));
   // fires in bowls of iron
-  const fires = [-1, 1].map((s) => ({ x: s * 14.5, y: 8.2, z: 17.5 }));
+  const fires = [-1, 1].map((s) => ({ x: s * 14.5, y: 8.2, z: 17.5, kind: 'bowl' as const }));
   for (const f of fires) b.push(round(f.x, f.z, DEEP * 2, 1.4, 2, 1.7, 8, CUT[1]), round(f.x, f.z, 1.4, 6.4, 0.9, 0.7, 8, CUT[2]), round(f.x, f.z, 6.3, 8.2, 0.9, 2.1, 8, '#4a4543'), round(f.x, f.z, 8.2, 8.45, 2.1, 2.1, 8, GOLD));
   for (const [x, zz, r] of [[-36, 8, 3], [37, 6, 3.6], [-33, 15, 1.8], [33, 14, 2.2], [-41, 0, 4]] as const) b.push(round(x, zz, DEEP * 2, r * 1.1, r, r * 0.5, 6, ROCK[1], { rough: 0.1 }));
   return place({ blocks: b, glow, fires, lights: [...fires.map((f) => ({ x: f.x, y: f.y + 1.5, z: f.z, r: 14 }))] });

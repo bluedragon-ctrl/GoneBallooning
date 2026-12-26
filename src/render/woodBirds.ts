@@ -2,7 +2,9 @@ import * as THREE from 'three';
 import { CFG } from '../config';
 import { PLANT_SHAPES, type PlantKind } from '../data/biomes';
 import { landmarkKind } from '../data/landmarks';
+import { JAYS, OWLS, RAVENS, TREETOPS, type TreeBirds } from '../data/smallLife';
 import type { Animal } from '../sim/animals';
+import { dayLife, nightLife } from '../sim/daylight';
 import { toWorld, type Landmark } from '../sim/landmarks';
 import { cellsWithin, clamp, mix, mod, nearest, smooth, TAU } from '../sim/math';
 import type { Simulation } from '../sim/simulation';
@@ -14,13 +16,7 @@ import { Refresh, type Frame } from './frame';
 import { merge, type Part } from './geometry';
 import { crowdMaterial, crowdShine } from './stage';
 
-/** Birds that sit on treetops: how many parties and birds in each, how fast they fly, how close the balloon may come, and seconds they stay at most. */
-interface Habit { parties: number; birds: readonly [number, number]; speed: number; shy: number; stay: readonly [number, number]; arc: number; feet: number; flaps: number; size: number }
-const JAYS: Habit = { parties: 3, birds: [3, 5], speed: 13, shy: 50, stay: [40, 100], arc: 9, feet: 0.4, flaps: 17, size: 1.25 };
-const OWLS: Habit = { parties: 2, birds: [1, 1], speed: 9, shy: 26, stay: [14, 34], arc: 2.5, feet: 0, flaps: 3.2, size: 1.15 };
-/** They live on these trees, up to FAR from the balloon, and are forgotten beyond GONE. */
-const TREES: ReadonlySet<PlantKind> = new Set<PlantKind>(['beech', 'copper', 'lime']), FAR = 170, GONE = 250;
-const RAVENS_FAR = 700, RAVEN = 1.3;
+const { far: FAR, gone: GONE } = TREETOPS, TREES: ReadonlySet<PlantKind> = new Set(TREETOPS.trees), RAVENS_FAR = RAVENS.far;
 
 interface Spot { x: number; y: number; z: number }
 interface Bird { from: Spot; to: Spot; /** Seconds since it left; below 0 it still waits. */ t: number; lasts: number; dir: number; own: number }
@@ -73,7 +69,7 @@ export class WoodBirds {
   }
 
   update(f: Frame): void {
-    const dry = 1 - smooth(0.2, 0.6, this.sim.weather.wet), day = smooth(0.35, 0.6, f.daylight) * dry, night = 1 - smooth(0.12, 0.35, f.daylight);
+    const day = dayLife(f.daylight, this.sim.weather.wet), night = nightLife(f.daylight);
     if (this.look.due(f)) {
       this.places = this.sim.landmarks.around(f.x, f.z, RAVENS_FAR).filter((l) => landmarkKind(l.kind).ravens);
       this.settle(this.jays, JAYS, day > 0.05, f);
@@ -92,7 +88,7 @@ export class WoodBirds {
   }
 
   /** Forgets parties left behind and finds treetops for new ones. */
-  private settle(all: Party[], habit: Habit, out: boolean, f: Frame): void {
+  private settle(all: Party[], habit: TreeBirds, out: boolean, f: Frame): void {
     for (let i = all.length - 1; i >= 0; i--) if (!out || Math.hypot(all[i].birds[0].to.x - f.x, all[i].birds[0].to.z - f.z) > GONE) all.splice(i, 1);
     if (!out || all.length >= habit.parties) return;
     const tops = this.treetops(f.x, f.z, FAR).filter((q) => Math.hypot(q.x - f.x, q.z - f.z) > 60);
@@ -122,7 +118,7 @@ export class WoodBirds {
   }
 
   /** Off to other treetops, away from the balloon. */
-  private leave(p: Party, habit: Habit, f: Frame): void {
+  private leave(p: Party, habit: TreeBirds, f: Frame): void {
     const { to } = p.birds[0], dx = to.x - f.x, dz = to.z - f.z, d = Math.hypot(dx, dz) || 1, far = mix(55, 95, Math.random()), turn = (Math.random() - 0.5) * 1.6;
     const ax = (dx * Math.cos(turn) - dz * Math.sin(turn)) / d, az = (dx * Math.sin(turn) + dz * Math.cos(turn)) / d;
     const tops = nearest(this.treetops(to.x + ax * far, to.z + az * far, 45), { x: to.x + ax * far, z: to.z + az * far }, p.birds.length);
@@ -136,7 +132,7 @@ export class WoodBirds {
     });
   }
 
-  private move(all: readonly Party[], habit: Habit, model: Model, out: number, f: Frame): void {
+  private move(all: readonly Party[], habit: TreeBirds, model: Model, out: number, f: Frame): void {
     for (const p of all) {
       const { to } = p.birds[0], rests = p.birds.every((b) => b.t > b.lasts);
       if (rests && ((p.left -= f.gameDt) < 0 || (Math.hypot(to.x - f.x, to.z - f.z) < habit.shy && f.y < to.y + 45))) this.leave(p, habit, f);
@@ -150,20 +146,19 @@ export class WoodBirds {
     }
   }
 
-  private inFlight(b: Bird, k: number, habit: Habit, model: Model, size: number, f: Frame): void {
+  private inFlight(b: Bird, k: number, habit: TreeBirds, model: Model, size: number, f: Frame): void {
     const e = k * k * (3 - 2 * k), y = mix(b.from.y, b.to.y, e) + habit.feet + habit.arc * Math.sin(k * Math.PI), sideways = Math.sin(k * Math.PI) * 5 * Math.sin(b.own);
     b.dir = Math.atan2(b.from.z - b.to.z, b.to.x - b.from.x);
     const [x, z] = aside(mix(b.from.x, b.to.x, e) + Math.sin(b.dir) * sideways, y, mix(b.from.z, b.to.z, e) + Math.cos(b.dir) * sideways, f), { flies } = model;
     flies.position.set(x - f.origin.x, y, z - f.origin.z);
     flies.rotation.set(0.3 * Math.cos(k * Math.PI) * Math.sin(b.own), b.dir, 0.35 * Math.cos(k * Math.PI));
     flies.scale.setScalar(size);
-    // owls glide most of the way
-    beat(model.wings, habit === OWLS && k > 0.25 && k < 0.85 ? 0.12 : 0.15 + 0.6 * Math.sin(f.t * habit.flaps + b.own));
+    beat(model.wings, habit.glides && k > 0.25 && k < 0.85 ? 0.12 : 0.15 + 0.6 * Math.sin(f.t * habit.flaps + b.own));
     if (model.heads[1]) model.heads[1].rotation.y = 0;
     this.draw(flies, 1, model);
   }
 
-  private perched(b: Bird, at: Spot, habit: Habit, model: Model, size: number, f: Frame): void {
+  private perched(b: Bird, at: Spot, habit: TreeBirds, model: Model, size: number, f: Frame): void {
     const { sits, heads: [head] } = model, t = f.calm ? 0 : f.t + b.own;
     sits.position.set(at.x - f.origin.x, at.y + habit.feet * size, at.z - f.origin.z);
     sits.rotation.set(0, b.dir + (head ? 0 : 0.5 * Math.round(Math.sin(t * 0.7) * 1.4)), 0);
@@ -185,7 +180,7 @@ export class WoodBirds {
   /** One sits on top, the other circles and now and then tumbles in the air. */
   private ravens(l: Landmark, out: number, f: Frame): void {
     const { sim, raven: { sits, flies, wings } } = this, [px, py, pz] = landmarkKind(l.kind).ravens!, [x0, z0] = toWorld(l, px, pz), top = l.y + py;
-    const size = RAVEN * out * (1 - smooth(0.8 * RAVENS_FAR, RAVENS_FAR, Math.hypot(l.x - f.x, l.z - f.z))), t = f.calm ? 0 : f.t + l.x;
+    const size = RAVENS.size * out * (1 - smooth(0.8 * RAVENS_FAR, RAVENS_FAR, Math.hypot(l.x - f.x, l.z - f.z))), t = f.calm ? 0 : f.t + l.x;
     if (size < 0.02) return;
     sits.position.set(x0 - f.origin.x, top + 0.55 * size, z0 - f.origin.z);
     sits.rotation.set(0, l.turn + 0.8 * Math.round(Math.sin(t * 0.3) * 1.5), 0);

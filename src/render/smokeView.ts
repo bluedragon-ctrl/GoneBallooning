@@ -1,7 +1,8 @@
 import * as THREE from 'three';
-import { CFG } from '../config';
 import { SITES } from '../data/biomes';
+import { SMOKE } from '../data/fires';
 import { landmarkKind } from '../data/landmarks';
+import { LIT_THROUGH } from '../data/light';
 import { toWorld } from '../sim/landmarks';
 import { mix, smooth } from '../sim/math';
 import type { Simulation } from '../sim/simulation';
@@ -9,8 +10,7 @@ import { Refresh, type Frame } from './frame';
 import { Puffs } from './puffs';
 import type { Sky } from './sky';
 
-const MAX = 24;
-const { rise: RISE, top: TOP } = CFG.smoke;
+const { rise: RISE, top: TOP, count: MAX } = SMOKE;
 /** Seconds between two puffs, and how many are in the air at once. */
 const GAP = 0.5, PUFFS = Math.floor(TOP / RISE / GAP);
 /** The path of the smoke is worked out at this many heights, */
@@ -68,7 +68,7 @@ export class SmokeView {
       this.sources = sim.landmarks.around(f.x, f.z, f.reach).flatMap((l): Source[] => {
         return (landmarkKind(l.kind).smoke ?? []).map((s) => {
           const [x, z] = toWorld(l, s.x, s.z);
-          return { x, y: l.y + s.y, z, color: new THREE.Color(s.color), thick: 0.6 };
+          return { x, y: l.y + s.y, z, color: new THREE.Color(s.color), thick: SMOKE.thick };
         });
       });
       for (const p of sim.land.sitesWithin(f.x, f.z, f.reach)) {
@@ -80,7 +80,7 @@ export class SmokeView {
       for (const name of this.plumes.keys()) if (!now.has(name)) this.plumes.delete(name);
     }
     this.frames++;
-    this.smokeMaterial.emissive.copy(sky.tone.horizon).multiplyScalar(0.5);
+    this.smokeMaterial.emissive.copy(sky.tone.horizon).multiplyScalar(LIT_THROUGH.smoke);
     puffs.start();
     this.sources.forEach((c, n) => this.plume(c, n, f));
     puffs.finish();

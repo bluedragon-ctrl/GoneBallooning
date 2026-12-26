@@ -123,7 +123,8 @@ describe('capercaillies', () => {
 test('the camp smokes from its chimney, the church rises far above the forest, and the giant breathes', () => {
   const camp = landmarkKind('woodcutters'), [chimney] = camp.smoke!;
   expect(camp.blocks.some((b) => Math.abs(b.top - chimney.y) < 0.01 && b.x === chimney.x && b.z === chimney.z)).toBe(true);
-  expect(camp.glow!.lights.length).toBe(2);
+  expect(camp.glow!.lights.length).toBe(1);
+  expect(camp.fires!.map((f) => f.kind)).toEqual(['campfire']);
   expect(heightOf('staveChurch')).toBeGreaterThan(2 * SCALE.north[1]);
   const giant = landmarkKind('sleeper'), [breath] = giant.smoke!;
   expect(heightOf('sleeper')).toBeGreaterThan(40);

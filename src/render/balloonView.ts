@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { BASKET, ENVELOPE, PROFILE } from '../data/balloon';
+import { BURNER_LIGHT } from '../data/light';
 import { clamp, mix, TAU } from '../sim/math';
 import type { Simulation } from '../sim/simulation';
 import type { Frame } from './frame';
@@ -11,7 +12,6 @@ import { VentView } from './ventView';
 
 const SIDES = 16;
 const RED = '#e04a33', CREAM = '#fff0d2', TEAL = '#2d7f86';
-const GLOW = 1.6;
 
 function balloonParts(): Part[] {
   const parts: Part[] = [];
@@ -45,7 +45,7 @@ export class BalloonView {
   private readonly group = new THREE.Group();
   private readonly body: THREE.Mesh<THREE.BufferGeometry, THREE.MeshLambertMaterial>;
   private readonly flame: THREE.Mesh;
-  private readonly light = new THREE.PointLight('#ffa040', 0, 46, 1);
+  private readonly light = new THREE.PointLight(BURNER_LIGHT.color, 0, BURNER_LIGHT.reach, 1);
   private readonly vent: VentView;
   private readonly crown = new THREE.Vector3();
   private readonly anchor: AnchorView;
@@ -98,9 +98,9 @@ export class BalloonView {
     const size = mix(0.3, 1, b.power);
     flame.scale.set(mix(0.5, 1, b.power), size * flicker, mix(0.5, 1, b.power));
     flame.position.y = 2.45 + 0.95 * size; // the foot of the flame stays on the burner
-    this.glow += (GLOW * b.power * flicker - this.glow) * Math.min(1, f.dt * 12);
+    this.glow += (BURNER_LIGHT.power * b.power * flicker - this.glow) * Math.min(1, f.dt * 12);
     // light now fades by distance from the source; the factor makes the ground under the basket about as bright as before
     this.light.intensity = this.glow * LIGHT * 8;
-    body.material.emissive.set('#ff8a3a').multiplyScalar(this.glow * mix(0.34, 0.06, f.daylight));
+    body.material.emissive.set(BURNER_LIGHT.envelope).multiplyScalar(this.glow * mix(BURNER_LIGHT.night, BURNER_LIGHT.day, f.daylight));
   }
 }

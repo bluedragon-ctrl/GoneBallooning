@@ -9,12 +9,9 @@ import type { GroundMist } from './groundMist';
 import { mistAt } from './haze';
 import type { Sky } from './sky';
 
-/** Metres from the balloon to its shadow: nearer or farther there is none. */
-const NEAR = 45, FAR = 800;
+const { near: NEAR, far: FAR, large: LARGE, thick: THICK, clouds: CLOUDS } = CFG.mistShadow;
 /** The picture is drawn this part of the way to the mist, at the same size to the eye, so that the ground does not cut it off. */
 const PART = 0.5;
-/** The shadow is this many times as large as a real one, which would be hard to make out. */
-const LARGE = 1.7;
 /** Half its width, in degrees as seen from the balloon. The rings lie inside. */
 const WIDE = 13;
 
@@ -79,6 +76,6 @@ export class MistShadow {
   /** It takes thick mist, sun and an open sky. */
   private strength(sky: Sky): number {
     const { hour, weather } = this.sim;
-    return smooth(1.7, 2.8, this.mist.y * mistAt(hour, weather.wind)) * smooth(0.05, 0.14, sky.sunDir.y) * Math.max(0, 1 - 1.5 * weather.dark);
+    return smooth(THICK[0], THICK[1], this.mist.y * mistAt(hour, weather.wind)) * smooth(0.05, 0.14, sky.sunDir.y) * Math.max(0, 1 - CLOUDS * weather.dark);
   }
 }

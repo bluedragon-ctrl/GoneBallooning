@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { CFG } from '../config';
+import { AURORA_LIGHT } from '../data/light';
 import { northOf } from '../sim/aurora';
 import { mix, smooth, TAU } from '../sim/math';
 import { mulberry } from '../sim/random';
@@ -17,8 +18,7 @@ const CURTAINS = [
 const ROWS = [0, 0.06, 0.2, 0.42, 0.7, 1], STRIPS = 6;
 /** Slow movements, radians per second: two of the folds, one along the curtain, one of the brightness. */
 const PACE = [0.11, 0.17, 0.07, 0.35];
-/** Their light on the land. */
-const SHINE = new THREE.Color('#58d898');
+const SHINE = new THREE.Color(AURORA_LIGHT.color);
 
 function curtains(): THREE.BufferGeometry {
   const random = mulberry(5), position: number[] = [], look: number[] = [];
@@ -96,6 +96,6 @@ export class AuroraView {
     uniforms.power.value = power;
     uniforms.away.value = mix(1.7, 1, north); // from warmer land they are seen lower
     if (!f.calm) uniforms.moved.value.fromArray(PACE.map((p) => (sim.time * p) % TAU));
-    sky.shineOnLand(SHINE, 0.45 * power);
+    sky.shineOnLand(SHINE, AURORA_LIGHT.share * power);
   }
 }

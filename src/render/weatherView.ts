@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { CFG } from '../config';
+import { LIT_THROUGH } from '../data/light';
 import { CLOUD_COLORS } from '../data/windAndWeather';
 import { mix, mod, smooth } from '../sim/math';
 import { mulberry } from '../sim/random';
@@ -84,7 +85,7 @@ export class WeatherView {
   update(f: Frame, eye: THREE.Vector3, camera: THREE.Camera, sky: Sky): void {
     const { sim, w, place, fair, storm, color } = this, { cover, dark } = sim.weather;
     this.cloudMaterial.opacity = mix(airOpacity(f.daylight), 0.62, smooth(0.2, 0.8, dark)); // heavy clouds let less light through
-    this.cloudMaterial.emissive.copy(sky.tone.horizon).multiplyScalar(0.36 * (1 - dark * 0.7));
+    this.cloudMaterial.emissive.copy(sky.tone.horizon).multiplyScalar(LIT_THROUGH.cloud * (1 - dark * 0.7));
     for (const p of this.shapes) p.start();
     this.frames++;
     const R = f.reach, share = (R / MOST) ** 2;

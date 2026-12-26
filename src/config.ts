@@ -64,8 +64,6 @@ export const CFG = {
     branches: 2.5,
     brush: 0.5,
   },
-  /** Smoke of landmarks rises this fast (m/s), this far above where it begins. */
-  smoke: { rise: 4, top: 190 },
   landmarks: {
     /** One of each rarity per map cell of this size. Bridges and boats come on top, with the cells of the common ones. */
     cell: { common: 1500, rare: 3000, legendary: 10000 },

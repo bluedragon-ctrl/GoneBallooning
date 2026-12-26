@@ -1,7 +1,9 @@
 import * as THREE from 'three';
 import { CFG } from '../config';
 import type { BodyKind } from '../data/animals';
+import { NIGHT_LIGHTS } from '../data/light';
 import type { Animal } from '../sim/animals';
+import { nightLife } from '../sim/daylight';
 import { clamp, mix, smooth, turn } from '../sim/math';
 import type { Simulation } from '../sim/simulation';
 import { buildAnimal, type AnimalModel } from './animals/models';
@@ -74,7 +76,7 @@ export class AnimalView {
     this.serpents = new SerpentView(scene);
     this.crowd = new Crowd(scene, crowdMaterial, true);
     this.lights = new Crowd(scene, crowdShine, false);
-    this.halo = new THREE.Mesh(glowShells(16), airLight('#4fc3e8'));
+    this.halo = new THREE.Mesh(glowShells(16), airLight('#ffffff'));
     this.halo.visible = false;
     scene.add(this.halo);
   }
@@ -112,15 +114,15 @@ export class AnimalView {
       if (!a.species.glows) continue;
       halo.material.color.set(a.species.glows);
       halo.visible = f.daylight < 0.95;
-      halo.material.opacity = (1 - f.daylight) * 0.026 * (a.species.shine ?? 1);
+      halo.material.opacity = (1 - f.daylight) * NIGHT_LIGHTS.animal.power * (a.species.shine ?? 1);
       halo.position.copy(m.root.position).setY(m.root.position.y + (a.species.top ?? 3) * 0.65);
-      halo.scale.setScalar(a.species.eyeLight ?? 13);
+      halo.scale.setScalar(a.species.eyeLight ?? NIGHT_LIGHTS.animal.wide);
       if (a.species.eyeLight && m.headGlow instanceof THREE.Mesh) {
         const { geometry, matrixWorld } = m.headGlow;
         if (!geometry.boundingSphere) geometry.computeBoundingSphere();
         m.headGlow.updateMatrixWorld();
         halo.position.copy(this.eyes.copy(geometry.boundingSphere!.center).applyMatrix4(matrixWorld));
-        halo.material.opacity = (1 - f.daylight) * 0.02;
+        halo.material.opacity = (1 - f.daylight) * NIGHT_LIGHTS.eyes.power;
       }
     }
     crowd.finish();
@@ -162,7 +164,7 @@ export class AnimalView {
       const shift = run > 0.5 ? (i > 1 ? 2.6 : 0) + (i % 2) * 0.4 : i === 0 || i === 3 ? 0 : Math.PI;
       l.rotation.z = w * (0.36 + run * 0.5) * Math.sin(a.stride + shift);
     });
-    const howls = a.state === 'look' && f.daylight < 0.4 && (a.species.body === 'wolf' || a.species.body === 'northernWolf');
+    const howls = a.state === 'look' && nightLife(f.daylight) > 0 && (a.species.body === 'wolf' || a.species.body === 'northernWolf');
     const want = a.state === 'graze' ? how.eat + (f.calm ? 0 : 0.08 * Math.sin(f.t * 2.4 + a.x)) : a.state === 'run' ? -0.3 : (howls ? HOWL : 0) + 0.03 * Math.sin(f.t + a.x);
     m.pose += (want - m.pose) * Math.min(1, f.dt * 2.6);
     m.neck.rotation.z = m.pose;

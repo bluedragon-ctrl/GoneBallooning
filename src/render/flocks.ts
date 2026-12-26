@@ -1,14 +1,14 @@
 import * as THREE from 'three';
 import { CFG } from '../config';
+import { FLOCKS } from '../data/smallLife';
+import { dayLife } from '../sim/daylight';
 import { mix, smooth, TAU } from '../sim/math';
 import type { Simulation } from '../sim/simulation';
 import { layerHeight } from '../sim/wind';
 import { Crowd } from './crowd';
 import type { Frame } from './frame';
 
-const FLOCKS = 4, BIRDS = 9, FAR = 480;
-/** Speed of the birds through the air. */
-const FLY = 6;
+const { birds: BIRDS, far: FAR, air: FLY } = FLOCKS;
 /** Lowest and highest flight of the flocks, in wind layers. */
 const LOW = 0.55, HIGH = CFG.wind.heights.length - 1, TOP = layerHeight(HIGH);
 
@@ -18,7 +18,7 @@ export class Flocks {
   private readonly crowd: Crowd;
 
   constructor(scene: THREE.Scene, sim: Simulation) {
-    this.all = Array.from({ length: FLOCKS }, (_, i) => new Flock(sim, i));
+    this.all = Array.from({ length: FLOCKS.flocks }, (_, i) => new Flock(sim, i));
     this.crowd = new Crowd(scene, new THREE.MeshBasicMaterial({ color: '#4a3b46', side: THREE.DoubleSide }), false);
   }
 
@@ -57,7 +57,7 @@ class Flock {
     this.x += c * (speed + FLY) * f.gameDt;
     this.z += s * (speed + FLY) * f.gameDt;
     this.y = Math.max(Math.min(TOP, this.y + w.y * f.gameDt), land.surface(this.x + c * 60, this.z + s * 60) + 18);
-    const size = 1.25 * (1 - smooth(0.8 * FAR, FAR, Math.hypot(this.x - f.x, this.z - f.z))), shown = size > 0.02 && f.daylight > 0.25 && weather.wet < 0.5;
+    const size = FLOCKS.size * dayLife(f.daylight, weather.wet) * (1 - smooth(0.8 * FAR, FAR, Math.hypot(this.x - f.x, this.z - f.z))), shown = size > 0.02;
     if (shown) for (const b of this.birds) {
       const flap = Math.sin(f.t * 7 + b.row + this.band) * 0.6, back = b.row * 3.2, out = b.row * b.side * 2.8;
       b.root.position.set(this.x - c * back - s * out - f.origin.x, this.y + Math.sin(f.t + b.row) * 0.4, this.z - s * back + c * out - f.origin.z);
@@ -72,7 +72,7 @@ class Flock {
   /** Comes in from the side that lets it pass close to the balloon. */
   private arrive(f: Frame): void {
     const { sim, w } = this, { land, balloon } = sim, ground = land.surface(f.x, f.z);
-    this.y = Math.max(ground + 20, layerHeight(mix(LOW, HIGH, (this.band + Math.random()) / FLOCKS)));
+    this.y = Math.max(ground + 20, layerHeight(mix(LOW, HIGH, (this.band + Math.random()) / FLOCKS.flocks)));
     sim.windAt(f.x, f.z, this.y, w);
     const speed = Math.hypot(w.x, w.z) || 1, boost = 1 + FLY / speed;
     const a = Math.atan2(w.z * boost - balloon.vz, w.x * boost - balloon.vx), aside = Math.random() * TAU, r = 40 + Math.random() * 130, d = 0.9 * FAR - r;

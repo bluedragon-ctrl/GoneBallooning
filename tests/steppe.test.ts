@@ -2,7 +2,8 @@ import * as THREE from 'three';
 import { describe, expect, test } from 'vitest';
 import { CFG } from '../src/config';
 import { landmarkKind } from '../src/data/landmarks';
-import { EAGLES, GIANTS, HERDS } from '../src/data/animals';
+import { GIANTS, HERDS } from '../src/data/animals';
+import { SOARERS } from '../src/data/smallLife';
 import { BIOMES, isRock, SITES } from '../src/data/biomes';
 import type { Frame } from '../src/render/frame';
 import { Ribbons } from '../src/render/ribbons';
@@ -73,7 +74,7 @@ test('the wind horse is very rare and comes at dawn, bustards and vipers by day,
   }
   expect(share(12, 'wolf')).toBe(0);
   expect(share(23, 'wolf')).toBeGreaterThan(0.08);
-  for (const name of Object.keys(EAGLES)) expect(BIOMES.some((b) => b.name === name), name).toBe(true);
+  for (const name of Object.keys(SOARERS.eagles)) expect(BIOMES.some((b) => b.name === name), name).toBe(true);
 });
 
 describe('legendary animals', () => {

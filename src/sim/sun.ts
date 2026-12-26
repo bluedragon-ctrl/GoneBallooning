@@ -1,5 +1,5 @@
 import { CFG } from '../config';
-import { SUNRISE, SUNSET } from '../data/sky';
+import { SUNRISE, SUNSET } from '../data/light';
 import { mod, smooth } from './math';
 
 /** How far south the sun and the moon stand, next to a way of 1 from east to west. x points east, z south. */
