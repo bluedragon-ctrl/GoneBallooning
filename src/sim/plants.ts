@@ -59,7 +59,7 @@ export class Plants {
       for (const listed of cover.set[layer]) {
         if ((q -= listed.count) > 0) continue;
         const own = listed.by && cover.patches ? listed.by[patchAt(this.land.noise, cover.patches, x, z, above)] : listed;
-        if (!own) break;
+        if (!own || (own.between && (y < own.between[0] || y > own.between[1]))) break;
         const e = own.instead && this.land.noise(x / 150 + 31, z / 150 + 12) > 0.25 ? own.instead : own, { clearings } = cover.set, room = ROOM[e.kind];
         const tree = big && !isRock(e.kind);
         if (e.grove && this.land.noise(x / 80 + 50, z / 80 + 9) < 0.4) break;
@@ -79,7 +79,7 @@ export class Plants {
           const a = r() * TAU, d = 3.2 + r() * 3.6, k = r(), dx = Math.cos(a) * d, dz = Math.sin(a) * d;
           // to the other side where it would leave the chunk
           const qx = lx + (lx + dx < 0 || lx + dx >= S ? -dx : dx), qz = lz + (lz + dz < 0 || lz + dz >= S ? -dz : dz), h = this.land.ground(cx * S + qx, cz * S + qz);
-          if (h < 1.3 || (wild && falls.near(cx * S + qx, cz * S + qz, 0)) || (tree && h > TREE_LINE) || (built.length && this.landmarks!.covers(cx * S + qx, cz * S + qz, built))) continue;
+          if (h < (own.between?.[0] ?? 1.3) || h > (own.between?.[1] ?? Infinity) || (wild && falls.near(cx * S + qx, cz * S + qz, 0)) || (tree && h > TREE_LINE) || (built.length && this.landmarks!.covers(cx * S + qx, cz * S + qz, built))) continue;
           out.push({ ...plant, lx: qx, lz: qz, y: h, size: mix(e.size[0], e.size[1], k), turn: a });
         }
         break;
@@ -143,7 +143,7 @@ export class Plants {
 function coverAt(site: Float32Array, biome: Float32Array, pickSite: number, pickBiome: number): { set: Cover; wet: boolean; patches?: Patches } {
   for (let i = 0; i < SITES.length; i++) {
     const cover = SITES[i].cover;
-    if (cover && pickSite < site[i]) return { set: cover, wet: true };
+    if (cover && pickSite < site[i]) return { set: cover, wet: true, patches: SITES[i].patches };
   }
   let i = 0;
   while (i < BIOMES.length - 1 && (pickBiome -= biome[i]) > 0) i++;

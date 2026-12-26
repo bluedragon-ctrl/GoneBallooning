@@ -342,8 +342,8 @@ export class Land {
 
     L.site.fill(0);
     if (S[At.greatMarsh] > 0) {
-      const k = S[At.greatMarsh] * (1 - mount) * (1 - lake), t = SITES[MARSH];
-      h = mix(h, Math.min(h, t.floor + 0.35 + t.ripple * noise(x / 21, z / 21) + 1.3 * noise(x / 160 + 3.3, z / 160)), k);
+      const k = S[At.greatMarsh] * (1 - mount) * (1 - lake);
+      h = mix(h, Math.min(h, this.marshFloor(x, z, true)), k);
       L.site[MARSH] = k;
     }
     for (const s of sites) {
@@ -352,7 +352,7 @@ export class Land {
       const t = SITES[s.type];
       const e = d * (1 + 0.28 * noise(x / 55 + s.r, z / 55));
       const k = (1 - smooth(t.edge, 1.2, e)) * (1 - mount) * (1 - lake);
-      const floor = t.ripple ? t.floor + t.ripple * noise(x / 21, z / 21) : t.floor;
+      const floor = s.type === MARSH ? this.marshFloor(x, z, false) : t.ripple ? t.floor + t.ripple * noise(x / 21, z / 21) : t.floor;
       h = mix(h, Math.min(h, floor), k);
       L.site[s.type] = Math.max(L.site[s.type], k);
     }
@@ -363,6 +363,14 @@ export class Land {
     L.lake = lake;
     L.warm = warm;
     return L;
+  }
+
+  /** Shallow water between low, dry humps. Only a great marsh has the maze of channels. */
+  private marshFloor(x: number, z: number, maze: boolean): number {
+    const { noise } = this, { dry, humps, swell, depth, channels: C, pools: P } = G.marsh;
+    const channel = maze ? smooth(C.wide[1], C.wide[0], Math.abs(noise(x / C.size + 17.3, z / C.size + 4.6))) : 0;
+    const wet = Math.max(channel, smooth(P.level[0], P.level[1], noise(x / P.size + 40.2, z / P.size + 23.7)));
+    return mix(dry + humps * noise(x / 21, z / 21) + swell * noise(x / 160 + 3.3, z / 160), -depth, wet);
   }
 
   /** 0 over plains, 1 over mountains, already rising well before them. */

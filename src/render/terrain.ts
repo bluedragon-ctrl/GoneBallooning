@@ -13,7 +13,7 @@ const ground = BIOMES.map((b) => b.ground.map(C));
 const patchGround = BIOMES.map((b) => b.patches?.grounds.map((g) => g.map(C)));
 const siteIce = SITES.map((s) => s.ice?.map(C)), siteRings = SITES.map((s) => s.rings?.map(([upTo, color]) => ({ upTo, color: C(color) })));
 const SNOW = BIOMES.findIndex((b) => b.name === 'Snowfield');
-const siteGround = SITES.map((s) => (s.ground ? C(s.ground) : null));
+const siteGround = SITES.map((s) => (s.ground ? C(s.ground) : null)), sitePatches = SITES.map((s) => s.patches?.grounds.map((g) => g.map(C))), siteMud = SITES.map((s) => s.mud && C(s.mud));
 const sand = C('#e6c98c'), icySand = C('#cdd6da'), snow = C('#cdd6dc'), bed = C('#587a6c'), gravel = C('#97958b'), seam = C('#4c4a48');
 /** Steep ground in the mountains is bare rock in layers of these colours, from below upwards, LAYER metres thick. Low down, grass holds on to steeper slopes. */
 const ROCK = ['#8b8985', '#a8a39a', '#75757a', '#99958f', '#b9b2a4', '#807d7c'].map(C), LAYER = 13, GRASSY = 40;
@@ -95,7 +95,12 @@ export function terrain(land: Land, cells: CellRandom, cx: number, cz: number, l
     let covered = 0, rung = false;
     siteGround.forEach((g, k) => {
       if (!g || !l.site[k]) return;
-      c.lerp(g, l.site[k] * 0.75);
+      const { patches } = SITES[k], mud = siteMud[k];
+      if (patches) {
+        const [from, to] = sitePatches[k]![patchAt(land.noise, patches, x, z)];
+        c.lerp(t.copy(from).lerp(to, m), l.site[k] * 0.9);
+      } else c.lerp(g, l.site[k] * 0.75);
+      if (mud) c.lerp(mud, 0.8 * l.site[k] * smooth(0.5, 0.05, l.h));
       covered = Math.max(covered, l.site[k]);
     });
     for (let k = 0; k < SITES.length; k++) {

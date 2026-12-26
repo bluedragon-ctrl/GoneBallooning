@@ -93,6 +93,11 @@ export const CFG = {
     water: 0.55,
     /** A waterfall of this many metres is at its full loudness, and half as loud from this many metres away. */
     falls: { high: 45, reach: 70 },
+    /**
+     * Frogs of the marshes. hours: they begin, are all awake, tire, and are silent. After rain they call at any hour, for about `damp`
+     * seconds; while it pours most are quiet. They are half as loud from `reach` metres above, and not heard above `high`.
+     */
+    frogs: { loud: 0.3, hours: [18.5, 20, 23.5, 25] as const, damp: 300, reach: 32, high: 130 },
     /** Wind of this speed, m/s, is at about two thirds of its full loudness. */
     windSpeed: 12,
     /** Heard only, they do not move the balloon. Each stretch of this many seconds has a gust with this chance; how much louder and higher one sounds. */

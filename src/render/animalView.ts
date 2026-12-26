@@ -8,6 +8,7 @@ import { clamp, mix, smooth, turn } from '../sim/math';
 import type { Simulation } from '../sim/simulation';
 import { buildAnimal, type AnimalModel } from './animals/models';
 import { beat } from './animals/parts';
+import { AFLOAT } from './animals/lanternMaw';
 import { VIPER_WAVE } from './animals/snakes';
 import { Crowd } from './crowd';
 import type { Frame } from './frame';
@@ -41,6 +42,8 @@ const POSE: Record<BodyKind, { eat: number; bound: number; lean: boolean }> = {
   mossback: { eat: -0.55, bound: 0, lean: true },
   northernWolf: { eat: -0.5, bound: 0, lean: true },
   bustard: { eat: -0.3, bound: 0, lean: false },
+  duck: { eat: -1.15, bound: 0, lean: false },
+  lanternMaw: { eat: 0, bound: 0, lean: false },
   chamois: { eat: -1.75, bound: 0.4, lean: true },
   ibex: { eat: -1.15, bound: 0.28, lean: true },
   marmot: { eat: 0, bound: 0.1, lean: true },
@@ -56,6 +59,11 @@ const POSE: Record<BodyKind, { eat: number; bound: number; lean: boolean }> = {
 const HOWL = 0.75;
 /** A resting tortoise lies on the ground with its legs drawn in, metres. */
 const LIES = 2.4;
+
+/** Metres that a duck lies in the water, at size 1. */
+const DRAFT = 0.16;
+/** A resting lantern beast sinks this far, so that only its eyes, its moss and its light stay above the water, and shuts its mouth, radians. */
+const SINKS = 3, SHUTS = -0.24;
 
 /** The ground where an animal stands: its height, and its slope along the animal. */
 interface Footing { x: number; z: number; dir: number; y: number; slope: number }
@@ -122,7 +130,7 @@ export class AnimalView {
         if (!geometry.boundingSphere) geometry.computeBoundingSphere();
         m.headGlow.updateMatrixWorld();
         halo.position.copy(this.eyes.copy(geometry.boundingSphere!.center).applyMatrix4(matrixWorld));
-        halo.material.opacity = (1 - f.daylight) * NIGHT_LIGHTS.eyes.power;
+        halo.material.opacity = (1 - f.daylight) * NIGHT_LIGHTS.eyes.power * (a.species.shine ?? 1);
       }
     }
     crowd.finish();
@@ -135,7 +143,7 @@ export class AnimalView {
     const { land } = this.sim, { on } = m, x = mix(a.px, a.x, f.alpha), z = mix(a.pz, a.z, f.alpha), dir = turn(a.pdir, a.dir, f.alpha);
     if (x !== on.x || z !== on.z || dir !== on.dir) {
       const c = Math.cos(dir) * half, s = Math.sin(dir) * half;
-      Object.assign(on, { x, z, dir, y: land.ground(x, z), slope: half ? Math.atan2(land.ground(x + c, z - s) - land.ground(x - c, z + s), 2 * half) : 0 });
+      Object.assign(on, { x, z, dir, y: a.species.swims ? land.surface(x, z) : land.ground(x, z), slope: half ? Math.atan2(land.ground(x + c, z - s) - land.ground(x - c, z + s), 2 * half) : 0 });
     }
     m.root.position.set(x - f.origin.x, on.y, z - f.origin.z);
     m.root.rotation.y = dir;
@@ -144,6 +152,7 @@ export class AnimalView {
 
   private pose(a: Animal, m: Shown, f: Frame): void {
     if (a.species.body === 'tortoise') return this.poseTortoise(a, m, f);
+    if (a.species.body === 'lanternMaw') return this.poseLanternMaw(a, m, f);
     if (a.species.body === 'tree') return this.poseTree(a, m, f);
     if (a.species.soars) return this.poseGriffin(a, m, f);
     if (a.species.flies) return this.poseGrouse(a, m, f);
@@ -230,11 +239,20 @@ export class AnimalView {
       m.shows.rotation.y = shows ? 0.3 * Math.sin(t * 0.8) : 0;
     }
     m.body.visible = !flies && !shows;
-    m.root.position.y = flies ? Math.max(0, on.y) + 0.6 + up : on.y - 0.05 + 0.05 * Math.abs(Math.sin(a.stride)) * Math.min(1, a.speed);
-    m.body.rotation.z = a.state === 'graze' ? POSE.grouse.eat * smooth(0.2, 0.7, Math.sin(t * 1.7)) : 0;
+    if (a.species.swims) m.root.position.y = on.y + up - DRAFT * a.size + (flies || f.calm ? 0 : 0.03 * Math.sin(t * 1.9));
+    else m.root.position.y = flies ? Math.max(0, on.y) + 0.6 + up : on.y - 0.05 + 0.05 * Math.abs(Math.sin(a.stride)) * Math.min(1, a.speed);
+    m.body.rotation.z = a.state === 'graze' ? POSE[a.species.body].eat * smooth(0.2, 0.7, Math.sin(t * (a.species.swims ? 0.7 : 1.7))) : 0; // ducks turn tail up
     if (!flies) return;
     m.leap!.rotation.z = a.up > a.pup ? 0.45 : a.up < a.pup ? -0.2 : 0;
     beat(m.wings!, 0.1 + 0.7 * Math.sin(a.stride));
+  }
+
+  /** At rest only its light, its eyes and a mossy hump show. As the balloon comes near it rises and slowly opens its mouth. */
+  private poseLanternMaw(a: Animal, m: Shown, f: Frame): void {
+    const on = this.stand(a, m, f, 0), t = f.calm ? 0 : f.t;
+    m.rest += ((a.state === 'graze' ? 1 : 0) - m.rest) * (1 - Math.exp(-f.gameDt / 2.2));
+    m.root.position.y = on.y - AFLOAT - SINKS * m.rest + 0.12 * Math.sin(t * 0.7);
+    m.neck.rotation.z = mix(0.04 + 0.06 * Math.sin(t * 0.45), SHUTS, m.rest);
   }
 
   /** At rest it looks like any old tree. Then its eyes open, the roots come out as legs and its boughs sink down as arms. */

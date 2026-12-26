@@ -12,7 +12,7 @@ export interface Planting {
 /** Metres that wind can push a treetop beyond where the tree stands. */
 const LEAN = 4;
 /** Too low or too many for shadows of their own: the small plants. */
-const FLAT: ReadonlySet<PlantKind> = new Set<PlantKind>(['bloom', 'lily', 'heather', 'oldHeather', 'tuft', 'fern', 'blueberry', 'reed', 'foxglove', 'cotton', 'featherGrass', 'wormwood', 'crack', 'alpenrose']);
+const FLAT: ReadonlySet<PlantKind> = new Set<PlantKind>(['bloom', 'lily', 'heather', 'oldHeather', 'tuft', 'fern', 'blueberry', 'reed', 'reedBed', 'foxglove', 'cotton', 'featherGrass', 'wormwood', 'crack', 'alpenrose']);
 const dummy = new THREE.Object3D(), tint = new THREE.Color();
 
 export function plantings(list: readonly Plant[]): Planting[] {

@@ -40,7 +40,9 @@ export const COATS = {
   marmot: { coat: '#94806c', belly: '#cf8f4e', dark: '#453733', muzzle: '#eadcc0' },
   centaur: { coat: '#8d5434', hair: '#2e211d', skin: '#c98e68', cloth: '#5d7f86' },
   antlered: { coat: '#a08c68' },
-  tortoise: {}, tree: {}, pooka: {}, mossback: {}, northernWolf: {}, windHorse: {}, serpent: {}, griffin: {},
+  /** The drake: the hen has the same model. band: the blue on its wings. */
+  duck: { coat: '#c3c4c2', back: '#8d8378', breast: '#6e4030', head: '#2f7a58', collar: '#f7f4ec', bill: '#e0b43c', tail: '#2f2d35', band: '#4a66c4' },
+  lanternMaw: {}, tortoise: {}, tree: {}, pooka: {}, mossback: {}, northernWolf: {}, windHorse: {}, serpent: {}, griffin: {},
 } as const satisfies Record<BodyKind, Readonly<Record<string, string>>>;
 
 type Names<K> = K extends BodyKind ? keyof (typeof COATS)[K] : never;

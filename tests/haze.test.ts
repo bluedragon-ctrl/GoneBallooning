@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { expect, test } from 'vitest';
 import { WEATHER } from '../src/data/windAndWeather';
-import { BIOMES } from '../src/data/biomes';
+import { BIOMES, MARSH } from '../src/data/biomes';
 import type { Frame } from '../src/render/frame';
 import { CELL, GroundMist, mistOn, SPAN } from '../src/render/groundMist';
 import { mistAt, withHaze } from '../src/render/haze';
@@ -33,7 +33,7 @@ test('low mist lies on the ground in the woods and on the heath, and at water le
   const { land } = new Simulation('mist'), seen = new Set<string>();
   for (let i = 0; i < 6000; i++) {
     const x = 150 * Math.sqrt(i) * Math.cos(i * 2.4), z = 150 * Math.sqrt(i) * Math.sin(i * 2.4), l = land.at(x, z), h = l.h, k = l.biome.findIndex((v) => v > 0.97);
-    if (k < 0 || h < 5) continue;
+    if (k < 0 || h < 5 || l.site[MARSH] > 0) continue; // marshes have more, see marshes.test.ts
     const { name, mist } = BIOMES[k], [level, strength] = mistOn(land, x, z);
     seen.add(name);
     expect(Math.abs(level - (mist ? h : 0)), name).toBeLessThan(0.05 * h);

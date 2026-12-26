@@ -30,6 +30,7 @@ import { Starlings } from './starlings';
 import { Streaks } from './streaks';
 import { Sway } from './sway';
 import { WoodBirds } from './woodBirds';
+import { MarshView } from './marshView';
 import { Wisps } from './wisps';
 import { WeatherView } from './weatherView';
 
@@ -57,6 +58,7 @@ export class WorldView {
   private readonly woodBirds: WoodBirds;
   private readonly starlings: Starlings;
   private readonly wisps: Wisps;
+  private readonly marshes: MarshView;
   private readonly sway: Sway;
   private readonly frost: FrostView;
   private readonly mist: GroundMist;
@@ -91,6 +93,7 @@ export class WorldView {
     this.woodBirds = new WoodBirds(scene, sim);
     this.starlings = new Starlings(scene, sim);
     this.wisps = new Wisps(scene, sim);
+    this.marshes = new MarshView(scene, sim);
     this.sway = new Sway(sim);
     this.frost = new FrostView(scene, sim);
     this.mist = new GroundMist(sim.land);
@@ -169,6 +172,7 @@ export class WorldView {
     this.woodBirds.update(f);
     this.starlings.update(f);
     this.wisps.update(f);
+    this.marshes.update(f);
     rig.update(f);
     this.mist.sea = sim.mountainAir.sea(sim.time);
     this.mist.update(f, rig.eye);

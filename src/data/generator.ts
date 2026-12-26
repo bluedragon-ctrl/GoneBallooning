@@ -59,6 +59,18 @@ export const GENERATOR = {
   /** Marsh over a whole region. Only in wet lowland, which raises its chance by up to wetHelps / 2. */
   greatMarsh: { size: 6800, level: [0.47, 0.54], wetHelps: 0.4 },
 
+  /** The ground of every marsh, small or great: dry humps between pools, and in a great one also a maze of channels. */
+  marsh: {
+    /** Metres above the water: height of the dry ground, its humps, and its long swells. */
+    dry: 0.8, humps: 0.75, swell: 0.55,
+    /** Depth of the water. It is shallow: animals wade, and boats hardly float. */
+    depth: 1.55,
+    /** The channels wind where a noise of this size, in metres, passes through zero. wide = noise at the edge of the deep part, and of the whole channel. */
+    channels: { size: 135, wide: [0.07, 0.21] },
+    /** Pools. A lower level makes them larger. */
+    pools: { size: 88, level: [0.14, 0.34] },
+  },
+
   /** Each one crosses the whole land and never ends. All rivers of a world flow roughly the same way. */
   rivers: {
     /** Distance between neighbours. */

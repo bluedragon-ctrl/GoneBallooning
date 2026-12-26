@@ -1,5 +1,6 @@
 import { CFG } from '../config';
 import type { CameraRig } from '../render/cameraRig';
+import { MARSH } from '../data/biomes';
 import { clamp } from '../sim/math';
 import type { Air } from '../sim/relief';
 import type { Simulation } from '../sim/simulation';
@@ -18,6 +19,8 @@ export class Sound {
   private voices: Voices | null = null;
   private broken = false;
   private t = 0;
+  /** How damp the last rain has left the land, 1 while it rains. Only for the frogs, so it need not be saved. */
+  private damp = 0;
   private readonly w: Air = { x: 0, y: 0, z: 0 };
 
   constructor(private readonly sim: Simulation, private readonly rig: CameraRig, private readonly settings: Readonly<Settings>) {
@@ -37,6 +40,7 @@ export class Sound {
 
   update(dt: number): void {
     this.t += dt;
+    this.damp = this.sim.weather.wet > 0.4 ? 1 : this.damp * Math.exp(-dt / CFG.sound.frogs.damp);
     const { sim, rig, voices, ctx, settings } = this, { balloon: b } = sim, { eye } = rig;
     if (!voices || !settings.sound || ctx?.state !== 'running') return;
     // among the animals the ear is far from the balloon; otherwise it flies along
@@ -48,12 +52,14 @@ export class Sound {
       speed: Math.hypot(w.x, w.y, w.z),
       gust: gustAt(this.t),
       falls: this.falls(),
+      frogs: this.frogs(),
     });
     // squared, because ears hear loudness that way
     l.burner *= settings.burner ** 2;
     l.vent *= settings.burner ** 2;
     l.wind *= settings.wind ** 2;
     l.water *= settings.wind ** 2;
+    l.frogs *= settings.wind ** 2;
     voices.set(l);
   }
 
@@ -61,6 +67,15 @@ export class Sound {
     const { x, y, z } = this.rig.eye, out = [];
     for (const c of this.sim.land.falls.within(x, z, HEARD)) for (const f of c.falls) out.push({ high: f.top - f.foot, away: Math.hypot(f.x - x, clamp(y, f.foot, f.top) - y, f.z - z) });
     return out;
+  }
+
+  /** The marsh is looked at below the ear and 60 m around it, so that it does not begin at a line. */
+  private frogs() {
+    const { eye } = this.rig, { land, weather, hour } = this.sim, above = eye.y - land.surface(eye.x, eye.z);
+    if (above > CFG.sound.frogs.high) return undefined;
+    let marsh = 0;
+    for (let i = 0; i < 5; i++) marsh += land.at(eye.x + (i % 2 ? 60 * (2 - i) : 0), eye.z + (i && i % 2 === 0 ? 60 * (3 - i) : 0)).site[MARSH] / 5;
+    return { marsh, above, hour, damp: this.damp, rain: weather.wet };
   }
 
   private get volume(): number {

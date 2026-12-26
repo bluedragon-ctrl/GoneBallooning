@@ -4,11 +4,12 @@ import { COATS, type Palette } from '../../data/coats';
 import { merge, type Part } from '../geometry';
 import { crowdMaterial } from '../stage';
 import { bear, burrow, fox, groundSquirrel, hare, marmot, wolf } from './beasts';
-import { blackGrouse, blackGrouseWing, bustard, bustardWing, capercaillie, capercaillieWing, crane, snowGrouse, stork } from './birds';
+import { blackGrouse, blackGrouseWing, bustard, bustardWing, capercaillie, capercaillieWing, crane, duck, duckWing, snowGrouse, stork } from './birds';
 import { centaur } from './centaurs';
 import { antlered, grovewalker, livingTree, moonHare, mossback, northernWolf } from './giants';
 import { flyingGriffin, griffin, GRIFFIN_SHOULDER, griffinWing } from './griffin';
 import { boar, cattle, chamois, deer, horse, ibex, mammoth, moose, muskOx, pony, pooka, sheep, windHorse } from './hoofed';
+import { LAMP_AT, lanternMaw } from './lanternMaw';
 import { wingPair, type Shape } from './parts';
 import { earthSerpent, viper } from './snakes';
 
@@ -131,6 +132,14 @@ function snowGrouseModel(id: string, _: Species, c: Palette<'snowGrouse'>): Anim
   return { ...m, leap, wings };
 }
 
+function duckModel(id: string, _: Species, c: Palette<'duck'>): AnimalModel {
+  const m = assemble(id, () => ({ body: duck(c, 'swim') })), leap = new THREE.Group(), wings = wingPair(mesh(id + ' wing', () => duckWing(c)).geometry, [0, 0.39, 0.1]);
+  leap.add(mesh(id + ' flying', () => duck(c, 'fly')), ...wings);
+  m.root.add(leap);
+  leap.visible = false;
+  return { ...m, leap, wings };
+}
+
 function bustardModel(id: string, _: Species, c: Palette<'bustard'>): AnimalModel {
   const m = assemble(id, () => ({ body: bustard(c, 'walk') })), leap = new THREE.Group(), wings = wingPair(mesh(id + ' wing', () => bustardWing(c)).geometry, [0, 0.12, 0.2]);
   leap.add(mesh(id + ' flying', () => bustard(c, 'fly')), ...wings);
@@ -202,6 +211,12 @@ const MAKERS: { [K in BodyKind]: Maker<K> } = {
   antlered: (id, _, c) => assemble(id, () => antlered(c)),
   tortoise: (id) => assemble(id, grovewalker),
   bustard: bustardModel,
+  duck: duckModel,
+  lanternMaw: (id) => {
+    const m = assemble(id, lanternMaw);
+    (m.headGlow as THREE.Mesh).geometry.boundingSphere = new THREE.Sphere(new THREE.Vector3(...LAMP_AT), 1); // the light in the air is put here: around the lamp, not between it and the eyes
+    return m;
+  },
   viper: viperModel,
   windHorse: (id) => assemble(id, windHorse),
   centaur: (id, s, c) => assemble(id, () => centaur(c, s)),

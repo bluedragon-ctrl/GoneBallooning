@@ -1,9 +1,31 @@
 import { CFG } from '../config';
+import { mulberry } from '../sim/random';
 import type { Levels } from './levels';
 
 const NOISE_SECONDS = 5;
 
-/** Burner, vent, wind and waterfalls, all made from the same loop of noise. Works live and in an OfflineAudioContext. */
+/** A chorus of frogs, seconds, and how many. It runs on without a seam. */
+const FROG_SECONDS = 13, FROGS = 15;
+/** Each frog has its own voice and place, and calls in rows with pauses between them. A croak is a tone in quick pulses. */
+export function frogChorus(rate: number): [left: Float32Array<ArrayBuffer>, right: Float32Array<ArrayBuffer>] {
+  const n = Math.floor(FROG_SECONDS * rate), left = new Float32Array(n), right = new Float32Array(n), r = mulberry(29);
+  for (let k = 0; k < FROGS; k++) {
+    const deep = k % 4 === 0, tone = deep ? 260 + 140 * r() : 650 + 750 * r(), pulses = deep ? 24 + 8 * r() : 32 + 22 * r(), long = deep ? 0.35 + 0.25 * r() : 0.14 + 0.16 * r();
+    const every = long + 0.18 + 0.5 * r(), side = r(), loud = (0.25 + 0.75 * r() ** 2) * 0.5;
+    for (let t = r() * 3; t < FROG_SECONDS; t += every * (4 + 5 * r())) for (let calls = 2 + Math.floor(5 * r()); calls > 0; calls--, t += every) {
+      const from = Math.floor(t * rate), count = Math.floor(long * rate);
+      for (let i = 0; i < count; i++) {
+        const s = i / rate, at = i / count, beat = 0.5 - 0.5 * Math.cos(2 * Math.PI * pulses * s), wave = 2 * Math.PI * tone * (s + 0.08 * s * at);
+        const v = loud * beat ** 2 * Math.sin(Math.PI * at) ** 0.6 * (Math.sin(wave) + 0.45 * Math.sin(2 * wave) + 0.2 * Math.sin(3 * wave)), j = (from + i) % n;
+        left[j] += v * Math.sqrt(1 - side);
+        right[j] += v * Math.sqrt(side);
+      }
+    }
+  }
+  return [left, right];
+}
+
+/** Burner, vent, wind and waterfalls, all made from the same loop of noise, and frogs. Works live and in an OfflineAudioContext. */
 export class Voices {
   readonly out: GainNode;
   private readonly burner: GainNode;
@@ -13,6 +35,7 @@ export class Voices {
   private readonly windTone: BiquadFilterNode;
   private readonly water: GainNode;
   private readonly waterTone: BiquadFilterNode;
+  private readonly frogs: GainNode;
 
   constructor(private readonly ctx: BaseAudioContext) {
     const S = CFG.sound, noise = ctx.createBuffer(2, NOISE_SECONDS * ctx.sampleRate, ctx.sampleRate);
@@ -52,6 +75,13 @@ export class Voices {
     this.water = gain(0);
     this.waterTone = filter('lowpass', 450, 0.3);
     source(4.2).connect(this.waterTone).connect(filter('highpass', 160, 0.4)).connect(gain(S.water)).connect(this.water).connect(this.out);
+
+    this.frogs = gain(0);
+    const chorus = ctx.createBuffer(2, Math.floor(FROG_SECONDS * ctx.sampleRate), ctx.sampleRate), croaks = new AudioBufferSourceNode(ctx, { loop: true });
+    frogChorus(ctx.sampleRate).forEach((side, c) => chorus.copyToChannel(side, c));
+    croaks.buffer = chorus;
+    croaks.start();
+    croaks.connect(filter('lowpass', 2600, 0.3)).connect(gain(S.frogs.loud)).connect(this.frogs).connect(this.out);
   }
 
   /** Glides there, so nothing clicks. */
@@ -63,5 +93,6 @@ export class Voices {
     this.windTone.frequency.setTargetAtTime(l.windTone, at, 0.4);
     this.water.gain.setTargetAtTime(l.water, at, 0.4);
     this.waterTone.frequency.setTargetAtTime(l.waterTone, at, 0.4);
+    this.frogs.gain.setTargetAtTime(l.frogs, at, 0.8);
   }
 }

@@ -6,7 +6,7 @@ import type { Hours } from './animals';
  * where they live and when they are out. Herds, giants and everything else that can be met is in animals.ts.
  *
  * Drawn by src/render/: flocks.ts, soarers.ts, starlings.ts, birdView.ts (storks and skylarks), woodBirds.ts (jays,
- * owls and ravens), butterflyView.ts, wisps.ts. Their models are in src/render/animals/birds.ts.
+ * owls and ravens), butterflyView.ts, wisps.ts, marshView.ts (fireflies and giant water lilies). Their models are in src/render/animals/birds.ts.
  * Animals of the day and of the night come and go with the daylight, see DAYLIGHT in light.ts and src/sim/daylight.ts.
  * Landmarks name their own guests in landmarks.ts: `nest` (storks), `ravens` and `butterflies`.
  *
@@ -55,6 +55,16 @@ export const RAVENS = { far: 700, size: 1.3 };
 
 /** most = in the cloud over one landmark, spread = metres around it. */
 export const BUTTERFLIES = { most: 120, far: 420, spread: 19, size: 0.75, colors: ['#f08a3c', '#f6d352', '#6fa8ec', '#fbf7ee', '#e26a9a'] };
+
+/**
+ * Fireflies over the Marshes on clear nights, in swarms: one in each square of `cell` metres, so many in each. They blink:
+ * lit = share of the time each one shines, blink = seconds from one light to the next. high = metres above ground or water,
+ * drift = part of the wind they give way to. dark = clouds at which they begin to go out, and at which none is left.
+ */
+export const FIREFLIES = { cell: 27, each: 6, far: 210, high: [0.7, 3.4] as const, roams: 11, lit: 0.42, blink: [3.2, 6] as const, drift: 0.5, dark: [0.3, 0.55] as const };
+
+/** Rare giant water lilies in the pools of the Marshes. share = part of the squares of `cell` metres that may hold one, room = metres of open water around it, deep = least depth. Places are found by src/sim/lilies.ts. */
+export const GIANT_LILIES = { cell: 480, share: 0.6, tries: 40, size: [0.9, 1.25] as const, room: 6.5, deep: 1, far: 750 };
 
 /** Pale lights over pools on clear nights. reach = metres from the middle of the pool, drift = part of the wind they go with. dark = clouds at which they begin to go out, and at which none is left. */
 export const WISPS = { home: 'Birch dell', places: 4, each: 8, far: 900, reach: 16, drift: 0.3, dark: [0.2, 0.4] as const };

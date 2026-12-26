@@ -3,7 +3,7 @@ import type { Colors } from './coats';
 export type BodyKind = 'deer' | 'crane' | 'stork' | 'horse' | 'sheep' | 'hare' | 'boar' | 'fox' | 'bear' | 'tortoise' | 'tree' | 'antlered'
   | 'pony' | 'cattle' | 'blackGrouse' | 'squirrel' | 'pooka' | 'moose' | 'wolf' | 'grouse' | 'mossback' | 'northernWolf'
   | 'bustard' | 'viper' | 'windHorse' | 'centaur' | 'serpent' | 'muskOx' | 'mammoth' | 'snowGrouse'
-  | 'chamois' | 'ibex' | 'marmot' | 'griffin';
+  | 'chamois' | 'ibex' | 'marmot' | 'griffin' | 'duck' | 'lanternMaw';
 
 export interface Species {
   name: string;
@@ -38,6 +38,8 @@ export interface Species {
   digs?: { shy: number; below: number };
   /** Giants only: takes off as the balloon comes near, circles around it this far away and this much higher, and glides home. It never touches it. */
   soars?: { round: number; high: number };
+  /** Lives on the water: `lowest` is then the highest ground under it, and it swims instead of walking. */
+  swims?: boolean;
   /** Now and then the whole herd gallops, without being scared. */
   gallops?: boolean;
   /** Does not flee, only steps aside when the balloon is about to touch it. */
@@ -55,7 +57,7 @@ const deer = { body: 'deer', sizes: SIZES, lowest: 0.7, walk: 1.4, run: 9 } as c
 const horse = { body: 'horse', sizes: SIZES, lowest: 0.7, walk: 1.5, run: 11, gallops: true } as const;
 const sheep = { body: 'sheep', sizes: SIZES, lowest: 0.7, walk: 0.8, run: 5 } as const;
 const hare = { body: 'hare', size: 1, sizes: SIZES, lowest: 0.7, walk: 2.4, run: 11 } as const;
-const boar = { body: 'boar', sizes: SIZES, lowest: 0.7, walk: 1.2, run: 8 } as const;
+const boar = { body: 'boar', sizes: SIZES, lowest: 0.2, walk: 1.2, run: 8 } as const;
 const fox = { body: 'fox', sizes: SIZES, lowest: 0.7, walk: 1.5, run: 10 } as const;
 const bear = { body: 'bear', sizes: SIZES, lowest: -0.2, walk: 1.1, run: 7 } as const;
 const moose = { body: 'moose', sizes: SIZES, lowest: -0.6, walk: 1.2, run: 8 } as const;
@@ -67,6 +69,8 @@ const centaur = { body: 'centaur', size: 1, sizes: SIZES, lowest: 0.7, walk: 1.5
 
 const muskOx = { body: 'muskOx', sizes: SIZES, lowest: 0.7, walk: 0.9, run: 7 } as const;
 const mammoth = { body: 'mammoth', sizes: SIZES, lowest: 0.7, walk: 1.1, run: 5, bold: true } as const;
+
+const duck = { body: 'duck', size: 1, sizes: SIZES, swims: true, lowest: -0.3, walk: 0.6, run: 12, flies: { high: 16, shy: 45, below: 34 } } as const;
 
 const chamois = { body: 'chamois', sizes: SIZES, lowest: 0.7, walk: 1.3, run: 10 } as const;
 const ibex = { body: 'ibex', sizes: SIZES, lowest: 0.7, walk: 1.1, run: 8 } as const;
@@ -80,6 +84,12 @@ export const SPECIES: Readonly<Record<string, Species>> = {
   antelope: { ...deer, name: 'Antelope', colors: { coat: '#d9a55c' }, size: 0.77 },
   whiteStag: { ...deer, name: 'White stag', colors: { coat: '#f3f0ea' }, size: 1.25, sizes: undefined, antlers: true },
   crane: { name: 'Crane', body: 'crane', size: 0.83, sizes: SIZES, lowest: -0.35, walk: 1.4, run: 9 },
+  whiteCrane: { name: 'White crane', body: 'crane', colors: { coat: '#fbf8f0', tail: '#ece6da', legs: '#6b6470', bill: '#d9a441', crown: '#e0503c' }, size: 0.92, lowest: -0.35, walk: 1.2, run: 9 },
+  heron: { name: 'Grey heron', body: 'stork', colors: { coat: '#8f9ba8', wings: '#4a5462', legs: '#8a7a4e', bill: '#d9a441' }, size: 0.85, sizes: SIZES, lowest: -0.45, walk: 0.5, run: 6 },
+  drake: { ...duck, name: 'Drake' },
+  duck: { ...duck, name: 'Duck', colors: { coat: '#a98660', back: '#7f6146', breast: '#b8946a', head: '#94734f', collar: '#a98660', bill: '#c98a45', tail: '#cdb48c' } },
+  /** size 1: 23 m long, and `top` counts from the bottom of its pool. */
+  lanternMaw: { name: 'Lantern beast', body: 'lanternMaw', size: 1, glows: '#7dffb8', eyeLight: 11, shine: 1.5, swims: true, lowest: -0.9, walk: 0.7, run: 0.7, room: 8, top: 7.5 },
   stork: { name: 'Stork', body: 'stork', size: 0.85, sizes: SIZES, lowest: 0.3, walk: 0.9, run: 7 },
   bay: { ...horse, name: 'Bay horse', marked: true, size: 1 },
   dun: { ...horse, name: 'Dun horse', colors: { coat: '#c9b18c', mane: '#4c3a30' }, size: 0.96 },
@@ -238,13 +248,23 @@ export const HERDS = {
     herd('Hares', 9, [['hare', 2, 4]], undefined, [2, 3]),
     herd('Foxes', 7, [['fox', 1, 2], ['foxCub', 0, 3]], undefined, [3]),
   ],
-  marsh: [herd('Cranes', 1, [['crane', 2, 4]])],
+  marsh: [
+    herd('Flock of cranes', 28, [['crane', 3, 7]]),
+    herd('Ducks', 28, [['drake', 1, 3], ['duck', 2, 4]]),
+    herd('Grey heron', 20, [['heron', 1, 1]]),
+    herd('Moose', 9, [['mooseBull', 1, 1]]),
+    herd('Moose with calves', 7, [['mooseCow', 1, 1], ['mooseCalf', 1, 2]]),
+    herd('Wild boar', 11, [['boar', 1, 3], ['piglet', 0, 5]]),
+    herd('White crane among cranes', 2.5, [['whiteCrane', 1, 1], ['crane', 2, 5]], [4, 8]),
+  ],
 } satisfies Record<string, readonly HerdKind[]>;
 
 export interface GiantKind {
   id: string;
-  /** The large biome it lives in. */
+  /** The biome it lives in, large or small. */
   home: string;
+  /** Places tried in each map cell, where its home is small. */
+  tries?: number;
   hours: Hours;
   /** Only under an open sky. */
   clear: boolean;
@@ -272,4 +292,5 @@ export const GIANTS: readonly GiantKind[] = [
   { id: 'centaur', home: 'Dry steppe', hours: [5.5, 20], clear: false, wakes: 0, share: 0.35, herd: ['centaur', 'centaurArcher', 'centaurElder', 'centaurYoung', 'centaurGuard', 'centaurArcher'] },
   { id: 'mammoth', home: 'Snowfield', hours: [6, 20], clear: false, wakes: 0, share: 0.35, herd: ['mammoth', 'mammothCalf', 'mammothRed', 'mammothCow'], spread: 3 },
   { id: 'griffin', home: 'Mountains', hours: [6, 19.5], clear: false, wakes: 150, share: 0.35, ledge: true },
+  { id: 'lanternMaw', home: 'Marsh', hours: [20.5, 4.5], clear: false, wakes: 130, share: 1, tries: 150 },
 ];

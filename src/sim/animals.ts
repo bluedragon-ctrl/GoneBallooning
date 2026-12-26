@@ -135,11 +135,16 @@ export class Wildlife {
 
   add(x: number, z: number, ids: readonly string[], r: Rng): Herd {
     const herd: Herd = { all: [] };
+    if (SPECIES[ids[0]].swims) { // to the nearest water
+      const pool = Array.from({ length: 60 }, (_, i) => ({ x: x + 8 * Math.sqrt(i) * Math.cos(i * 2.4), z: z + 8 * Math.sqrt(i) * Math.sin(i * 2.4) })).find((p) => this.land.footing(p.x, p.z) < -0.9);
+      if (!pool) return herd;
+      ({ x, z } = pool);
+    }
     ids.forEach((id, i) => {
       const species = SPECIES[id], a = i * 2.4, d = 3 + i * (species.size < 0.7 || species.body === 'hare' || species.flies ? 1.1 : 1.6), ax = x + Math.cos(a) * d, az = z + Math.sin(a) * d;
       // no burrow on a steep slope
       if (species.digs && Math.hypot(this.land.ground(ax + 1.5, az) - this.land.ground(ax - 1.5, az), this.land.ground(ax, az + 1.5) - this.land.ground(ax, az - 1.5)) > 1.4) return;
-      if (this.land.footing(ax, az) < Math.min(0.6, species.lowest) || this.landmarks.covers(ax, az, undefined, 3)) return;
+      if ((species.swims ? this.unfit(ax, az, species) : this.land.footing(ax, az) < Math.min(0.6, species.lowest)) || this.landmarks.covers(ax, az, undefined, 3)) return;
       herd.all.push(newAnimal(id, ax, az, i, r));
     });
     if (herd.all.length) this.herds.add(herd);
@@ -222,15 +227,15 @@ export class Wildlife {
 
   /** Where the giant of this kind lives in a map cell, if there is one: level, open ground in its own biome. */
   giantIn(i: number, j: number, n: number): { x: number; z: number } | null {
-    const { cell: S, share } = CFG.animals.giants, r = this.stream.rngAt(i, j, 10 + n), kind = GIANTS[n], { room: own = 1, lowest, long = 0 } = SPECIES[kind.id], room = kind.herd ? 10 * Math.sqrt(kind.spread ?? 1) : own;
+    const { cell: S, share } = CFG.animals.giants, r = this.stream.rngAt(i, j, 10 + n), kind = GIANTS[n], { room: own = 1, lowest, long = 0, swims } = SPECIES[kind.id], room = kind.herd ? 10 * Math.sqrt(kind.spread ?? 1) : own;
     if (r() > (kind.share ?? share)) return null;
-    for (let t = 0; t < (kind.ledge ? 90 : 16); t++) {
+    for (let t = 0; t < (kind.tries ?? (kind.ledge ? 90 : 16)); t++) {
       const x = (i + r()) * S, z = (j + r()) * S;
       if (this.land.bare.nameAt(x, z) !== kind.home || this.landmarks.covers(x, z, undefined, room + 6 + long)) continue;
       // room for all of a long body, whichever way it lies
       if (long && Array.from({ length: 24 }, (_, k) => this.land.bare.ground(x + Math.cos(k * 0.785) * long * (0.3 + 0.25 * (k % 3)), z + Math.sin(k * 0.785) * long * (0.3 + 0.25 * (k % 3)))).some((h) => h < lowest)) continue;
       const around = Array.from({ length: 6 }, (_, k) => this.land.bare.ground(x + Math.cos((k / 6) * TAU) * (room + 1), z + Math.sin((k / 6) * TAU) * (room + 1)));
-      if (Math.min(...around) < lowest + 1 || Math.max(...around) > (kind.ledge ? 200 : 45) || Math.max(...around) - Math.min(...around) > 2.5) continue;
+      if (swims ? Math.max(...around) > lowest : Math.min(...around) < lowest + 1 || Math.max(...around) > (kind.ledge ? 200 : 45) || Math.max(...around) - Math.min(...around) > 2.5) continue;
       if (kind.ledge && !this.onLedge(x, z)) continue;
       if (!this.land.untouched(x, z, room + 4 + long) || !this.free(x, z, room + 1)) continue;
       return { x, z };
@@ -263,7 +268,7 @@ export class Wildlife {
 
   /** Giants rest until the balloon comes near, then wander about. They let it come close, and push it gently aside. */
   private stepGiant(a: Animal, kind: GiantKind, b: Balloon, dt: number): void {
-    const { motion, land } = this, { room = 1, top = 1, walk, lowest } = a.species, d = Math.hypot(b.x - a.x, b.z - a.z);
+    const { motion, land } = this, { room = 1, top = 1, walk } = a.species, d = Math.hypot(b.x - a.x, b.z - a.z);
     if (d > kind.wakes * 1.6) a.state = 'graze';
     else if (d < kind.wakes && (a.left -= dt) < 0) {
       a.state = a.state === 'walk' ? 'look' : 'walk';
@@ -273,7 +278,7 @@ export class Wildlife {
     a.speed += ((a.state === 'walk' ? walk : 0) - a.speed) * Math.min(1, dt);
     if (a.speed > 0.03) {
       const reach = room + 3, x = a.x + Math.cos(a.dir) * reach, z = a.z - Math.sin(a.dir) * reach;
-      const shut = land.footing(x, z) < lowest || Math.abs(land.ground(x, z) - land.ground(a.x, a.z)) > 3 || Math.hypot(x - b.x, z - b.z) < 5 || this.landmarks.covers(x, z, undefined, room * 0.7) || !this.free(x, z, room * 0.6);
+      const shut = this.unfit(x, z, a.species) || (a.species.swims && land.nameAt(x, z) !== kind.home) || Math.abs(land.ground(x, z) - land.ground(a.x, a.z)) > 3 || Math.hypot(x - b.x, z - b.z) < 5 || this.landmarks.covers(x, z, undefined, room * 0.7) || !this.free(x, z, room * 0.6);
       if (shut) a.turnTo = a.dir + 1.2;
       a.dir = turn(a.dir, a.turnTo, Math.min(1, dt * 0.35));
       if (a.trail) this.wind(a, dt); // winding on, or it could not turn away
@@ -386,7 +391,7 @@ export class Wildlife {
 
   /** Birds that burst up, fly off and come down where there is room. False while this one is on the ground. */
   private stepFlight(a: Animal, b: Balloon, dt: number): boolean {
-    const { land, motion } = this, { flies, lowest, run } = a.species, { high, shy, below } = flies!, dx = a.x - b.x, dz = a.z - b.z;
+    const { land, motion } = this, { flies, run } = a.species, { high, shy, below } = flies!, dx = a.x - b.x, dz = a.z - b.z;
     if (a.left < 1 || a.state !== 'run') if (Math.hypot(dx, dz) < shy && b.y - land.surface(a.x, a.z) < below) {
       a.state = 'run';
       a.left = 5 + motion() * 2.5;
@@ -395,12 +400,12 @@ export class Wildlife {
     if (a.state !== 'run') return false;
     a.left -= dt;
     // once it has begun to sink it goes on, but over water or among trunks it flies a little farther
-    const sinks = a.left < 0 && (a.up < high - 1 || !this.blocked(a.x, a.z, lowest));
+    const sinks = a.left < 0 && (a.up < high - 1 || !this.blocked(a.x, a.z, a.species));
     a.up = sinks ? Math.max(0, a.up - 5 * dt) : Math.min(high, a.up + 7 * dt);
     a.speed += ((sinks ? 1.5 : run) - a.speed) * Math.min(1, dt * 2.5);
     a.dir = turn(a.dir, a.turnTo, Math.min(1, dt * 4));
     const x = a.x + Math.cos(a.dir) * a.speed * dt, z = a.z - Math.sin(a.dir) * a.speed * dt;
-    if (!sinks || !this.blocked(x, z, lowest)) {
+    if (!sinks || !this.blocked(x, z, a.species)) {
       a.x = x;
       a.z = z;
     }
@@ -463,18 +468,24 @@ export class Wildlife {
     const ax = a.x + Math.cos(a.dir) * 4, az = a.z - Math.sin(a.dir) * 4;
     if (pen) {
       if (Math.hypot(ax - pen.x, az - pen.z) > pen.r + 1) a.turnTo = Math.atan2(a.z - pen.z, pen.x - a.x);
-    } else if (this.blocked(ax, az, a.species.lowest)) a.turnTo = a.dir + 1.3;
+    } else if (this.blocked(ax, az, a.species)) a.turnTo = a.dir + 1.3;
     a.dir = turn(a.dir, a.turnTo, Math.min(1, dt * 2.6));
     const nx = a.x + Math.cos(a.dir) * a.speed * dt, nz = a.z - Math.sin(a.dir) * a.speed * dt;
-    if (pen ? Math.hypot(nx - pen.x, nz - pen.z) < pen.r : land.footing(nx, nz) > a.species.lowest - 0.4) {
+    if (pen ? Math.hypot(nx - pen.x, nz - pen.z) < pen.r : a.species.swims ? !this.unfit(nx, nz, a.species) : land.footing(nx, nz) > a.species.lowest - 0.4) {
       a.x = nx;
       a.z = nz;
     }
     a.stride += (dt * (3 + a.speed * 1.7)) / Math.max(1, room ?? 1); // large ones take slow steps
   }
 
-  private blocked(x: number, z: number, lowest: number): boolean {
-    if (this.land.footing(x, z) < lowest || this.land.falls.before(x, this.land.ground(x, z), z, 3)) return true;
+  /** Too deep for what walks, too shallow for what swims. */
+  private unfit(x: number, z: number, { lowest, swims }: Species): boolean {
+    const h = this.land.footing(x, z);
+    return swims ? h > lowest : h < lowest;
+  }
+
+  private blocked(x: number, z: number, species: Species): boolean {
+    if (this.unfit(x, z, species) || this.land.falls.before(x, this.land.ground(x, z), z, 3)) return true;
     if (this.landmarks.covers(x, z, undefined, 1)) return true;
     const S = CFG.world.chunk;
     return this.plants.solidsOf(Math.floor(x / S), Math.floor(z / S)).some((q) => (q.x - x) ** 2 + (q.z - z) ** 2 < (q.r + 0.8) ** 2);
