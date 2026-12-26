@@ -1,10 +1,10 @@
 import * as THREE from 'three';
 import type { Species } from '../../data/animals';
 import { COATS, type BodyKind, type Palette } from '../../data/coats';
-import { merge, type Part, type Triple } from '../geometry';
+import { merge, moved, type Part, type Triple } from '../geometry';
 import { crowdMaterial } from '../stage';
 import { bear, burrow, fox, groundSquirrel, hare, marmot, wolf } from './beasts';
-import { blackGrouse, blackGrouseWing, bustard, bustardWing, capercaillie, capercaillieWing, crane, duck, duckWing, snowGrouse, stork, WING } from './birds';
+import { blackGrouse, blackGrouseWing, bustard, bustardWing, capercaillie, capercaillieWing, crane, DRAFT, duck, duckWing, goose, gooseWing, pelican, pelicanWing, snowGrouse, stork, swan, WING } from './birds';
 import { centaur } from './centaurs';
 import { antlered, grovewalker, livingTree, moonHare, mossback, northernWolf } from './giants';
 import { flyingGriffin, griffin, GRIFFIN_SHOULDER, griffinWing } from './griffin';
@@ -13,6 +13,7 @@ import { giantKoi, oldCatfish } from './fish';
 import { lanternMaw } from './lanternMaw';
 import { longNeck } from './longNeck';
 import { wingPair, type Moves, type Shape } from './parts';
+import { beaver, otter, seal } from './shore';
 import { earthSerpent, viper } from './snakes';
 
 export interface AnimalModel {
@@ -135,9 +136,17 @@ function showing(m: AnimalModel, id: string, parts: () => Part[]): AnimalModel {
   return { ...m, shows };
 }
 
-/** A bird that walks or swims, and flees through the air. eat: how far it tips over to feed. */
-const bird = <K extends BodyKind>(body: (c: Palette<K>, pose: 'rest' | 'fly', hen: boolean) => Part[], wing: (c: Palette<K>) => Part[], shoulder: Triple, eat = -0.3): Maker<K> => (id, { marked: hen = false }, c) =>
-  flying(assemble(id, () => ({ body: body(c, 'rest', hen), moves: { eat } })), id, () => body(c, 'fly', hen), () => wing(c), shoulder);
+/** Lifts an animal whose water line is at y = 0 so that it stands on its lowest point, and remembers how deep that lies. */
+function afloat(s: Shape): Shape {
+  let low = 0;
+  for (const { pos } of s.body) for (let i = 1; i < pos.length; i += 3) low = Math.min(low, pos[i]);
+  const [x, y, z] = s.neckAt ?? [0, 0, 0];
+  return { ...s, body: moved(s.body, 0, -low, 0), neckAt: [x, y - low, z], moves: { ...s.moves, draft: -low } };
+}
+
+/** A bird that walks or swims, and flees through the air. eat: how far it tips over to feed. draft: how deep it swims. */
+const bird = <K extends BodyKind>(body: (c: Palette<K>, pose: 'rest' | 'fly', hen: boolean) => Part[], wing: (c: Palette<K>) => Part[], shoulder: Triple, eat = -0.3, draft = 0): Maker<K> => (id, { marked: hen = false }, c) =>
+  flying(assemble(id, () => ({ body: body(c, 'rest', hen), moves: { eat, draft } })), id, () => body(c, 'fly', hen), () => wing(c), shoulder);
 
 /** An animal with a burrow, which sits up to look about. */
 const digger = <K extends BodyKind>(body: (c: Palette<K>, pose: 'look' | 'feed') => Part[], bound: number): Maker<K> => (id, _, c) =>
@@ -189,7 +198,14 @@ const MAKERS: { [K in BodyKind]: Maker<K> } = {
   antlered: (id, _, c) => assemble(id, () => antlered(c)),
   tortoise: (id) => assemble(id, grovewalker),
   bustard: bird(bustard, bustardWing, WING.bustard),
-  duck: bird(duck, duckWing, WING.duck, -1.15),
+  duck: bird(duck, duckWing, WING.duck, -1.15, DRAFT),
+  swan: (id, s, c) => assemble(id, () => afloat(swan(c, !!s.marked))),
+  goose: (id, s, c) => showing(bird<'goose'>(goose, gooseWing, WING.goose, 0)(id, s, c), id, () => goose(c, 'look')),
+  pelican: bird<'pelican'>((c, pose) => moved(pelican(c, pose), 0, 0.15, 0), pelicanWing, WING.pelican, -0.25, 0.25),
+  otter: (id, s, c) => s.swims ? assemble(id, () => afloat({ body: otter(c, 'float') }))
+    : showing(assemble(id, () => ({ body: otter(c, 'run'), moves: { bound: 0.14, draft: 0.36, lifts: 0.08 } })), id, () => otter(c, 'up')),
+  beaver: (id, _, c) => assemble(id, () => ({ body: beaver(c), moves: { bound: 0.05, draft: 0.34, lifts: 0.08 } })),
+  seal: (id, s, c) => assemble(id, () => ({ body: moved(seal(c, !!s.marked), 0, 0.07, 0), moves: { bound: 0.16, draft: 0.82, lifts: 0.5 } })),
   lanternMaw: (id) => assemble(id, lanternMaw),
   longNeck: (id) => assemble(id, longNeck),
   giantFish: (id) => assemble(id, () => ({ body: id === 'giantKoi' ? giantKoi() : oldCatfish() })), // only for its size: fishView draws it

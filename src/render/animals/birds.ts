@@ -1,12 +1,14 @@
 import * as THREE from 'three';
 import { AIR_COATS, COATS, type Palette } from '../../data/coats';
-import { moved, part, type Part, type Triple } from '../geometry';
+import { FISH_LOOKS } from '../../data/fishLooks';
+import { moved, part, type Part, type Ring, type Triple } from '../geometry';
+import { fish } from './fish';
 import { ball, both, EYE, tube, wing, type Shape } from './parts';
 
 /** The shoulders of birds that beat their wings. Each wing spreads along +z from there. */
 export const WING = {
   jay: [0, 0.09, 0.08], raven: [0, 0.12, 0.12], owl: [0, 0.1, 0.2], skylark: [0, 0.07, 0.08],
-  duck: [0, 0.39, 0.1], capercaillie: [0, 0.1, 0.2], blackGrouse: [0, 0.08, 0.14], bustard: [0, 0.12, 0.2],
+  duck: [0, 0.39, 0.1], capercaillie: [0, 0.1, 0.2], blackGrouse: [0, 0.08, 0.14], bustard: [0, 0.12, 0.2], goose: [0, 0.1, 0.1], pelican: [0, 0.12, 0.34],
 } as const;
 
 /** The grey crane of the marshes. */
@@ -234,7 +236,7 @@ export const bustardWing = ({ coat, belly, tips }: Palette<'bustard'>): Part[] =
 ];
 
 /** Golden eagle on still wings, as large as the birds that circle today. */
-export const eagle = ({ coat, head, bill, wings, dark, tail } = AIR_COATS.eagle): Part[] => [
+export const eagle = ({ coat, head, bill, wings, dark, tail }: Readonly<Record<keyof typeof AIR_COATS.eagle, string>> = AIR_COATS.eagle): Part[] => [
   tube([[-0.95, 0, 0.12], [-0.3, 0, 0.3], [0.5, 0.02, 0.3], [0.95, 0.06, 0.17]], coat, 7), tube([[0.72, 0.1, 0.2], [1.05, 0.12, 0.18], [1.28, 0.08, 0.13]], head, 6), part(new THREE.ConeGeometry(0.08, 0.28, 5), bill, { rot: [0, 0, -1.9], at: [1.42, 0.03, 0] }),
   ...both((s) => [
     ball(0.035, EYE, [1.22, 0.14, s * 0.11]), wing(s, [[0.1, 0.66, -0.5, 0.05], [1.3, 0.82, -0.52, 0.3], [2.3, 0.62, -0.42, 0.48]], coat), wing(s, [[0.15, 0.72, 0.3, 0.09], [1.3, 0.88, 0.42, 0.34], [2.3, 0.66, 0.36, 0.52]], wings),
@@ -242,6 +244,62 @@ export const eagle = ({ coat, head, bill, wings, dark, tail } = AIR_COATS.eagle)
     wing(s, [[0, -0.7, -1.45, 0.01], [0.55, -1.3, -1.6, 0.01]], tail), wing(s, [[0, -1.45, -1.78, 0.012], [0.6, -1.58, -1.82, 0.012]], dark),
   ]),
 ];
+
+/* Lakes and rivers. */
+
+/** Swan, 1.7 m from the water to the top of its head. proud: with raised wings. */
+export function swan({ coat, shade, bill, knob }: Palette<'swan'>, proud: boolean): Shape {
+  return {
+    body: [
+      tube([[-1.05, 0.42, 0.04], [-0.75, 0.24, 0.24], [-0.15, 0.14, 0.4], [0.4, 0.18, 0.36], [0.72, 0.36, 0.16]], coat, 8, 0.95), part(new THREE.ConeGeometry(0.15, 0.4, 5), coat, { rot: [0, 0, 1.15], at: [-1.1, 0.4, 0] }),
+      ...both((s) => (proud ? [0, 1, 2].map((i) => tube([[0.4 - i * 0.12, 0.42 + i * 0.05, 0.12, s * 0.3], [-0.25 - i * 0.12, 0.78 + i * 0.1, 0.17 - i * 0.02, s * (0.43 - i * 0.06)], [-0.95 - i * 0.05, 0.82 + i * 0.16, 0.03, s * (0.3 - i * 0.07)]], i % 2 ? shade : coat, 5, 1))
+        : [tube([[0.42, 0.32, 0.1, s * 0.27], [-0.15, 0.4, 0.19, s * 0.27], [-0.95, 0.5, 0.03, s * 0.1]], coat, 6), tube([[-0.1, 0.27, 0.1, s * 0.36], [-0.85, 0.4, 0.03, s * 0.22]], shade, 5)])),
+    ],
+    neckAt: [0.62, 0.34, 0],
+    neck: moved([
+      tube([[0.55, 0.26, 0.2], [0.82, 0.62, 0.125], [0.72, 1.0, 0.095], [0.55, 1.28, 0.085], [0.62, 1.52, 0.09], [0.8, 1.58, 0.1]], coat, 7), ball(0.14, coat, [0.84, 1.55, 0], [1.2, 0.95, 0.9], 1),
+      tube([[0.94, 1.54, 0.075], [1.22, 1.42, 0.04]], bill, 5, 1.1), ball(0.055, knob, [0.96, 1.6, 0]), ...both((s) => [ball(0.026, EYE, [0.9, 1.59, s * 0.11])]),
+    ], -0.62, -0.34, 0),
+    moves: { eat: -1.65, upright: true },
+  };
+}
+/** Grey goose, 1.6 m tall. It feeds, looks about, or flies with its neck stretched out. */
+export function goose({ coat, dark, belly, bill, legs }: Palette<'goose'>, pose: 'rest' | 'look' | 'fly'): Part[] {
+  const fly = pose === 'fly', y = fly ? 0 : 0.68;
+  const neck: Ring[] = fly ? [[0.42, y + 0.05, 0.14], [0.8, y + 0.08, 0.08], [1.12, y + 0.12, 0.08]] : pose === 'rest' ? [[0.4, y + 0.06, 0.15], [0.72, y, 0.08], [0.86, 0.3, 0.075], [0.95, 0.16, 0.08]] : [[0.38, y + 0.1, 0.16], [0.56, y + 0.4, 0.085], [0.54, y + 0.72, 0.07], [0.64, y + 0.84, 0.08]];
+  const [hx, hy] = neck.at(-1)!;
+  return [
+    tube([[-0.72, y + 0.12, 0.04], [-0.45, y + 0.02, 0.2], [0, y, 0.29], [0.35, y + 0.05, 0.22], [0.5, y + 0.12, 0.1]], coat, 7), tube([[-0.68, y + 0.02, 0.05], [-0.4, y - 0.08, 0.17], [-0.08, y - 0.07, 0.22]], belly, 6), tube(neck, coat, 6), ball(0.115, coat, [hx + 0.03, hy, 0], [1.2, 1, 0.9], 1),
+    pose === 'rest' ? tube([[hx + 0.06, hy - 0.02, 0.055], [hx + 0.14, 0.03, 0.02]], bill, 4) : tube([[hx + 0.1, hy, 0.06], [hx + 0.32, hy - 0.05, 0.025]], bill, 4), part(new THREE.BoxGeometry(0.3, 0.04, 0.24), belly, { at: [-0.78, y + 0.13, 0] }),
+    ...both((s) => [ball(0.02, EYE, [hx + 0.07, hy + 0.035, s * 0.09]),
+      ...(fly ? [] : [tube([[0.24, y + 0.12, 0.08, s * 0.2], [-0.2, y + 0.14, 0.15, s * 0.19], [-0.78, y + 0.14, 0.03, s * 0.08]], dark, 6)]),
+      ...(fly ? [] : [tube([[0, 0.5, 0.035, s * 0.12], [0.02, 0.03, 0.028, s * 0.12]], legs, 4), part(new THREE.BoxGeometry(0.2, 0.03, 0.14), legs, { at: [0.08, 0.02, s * 0.12] })])]),
+  ];
+}
+/** One wing of a goose in the air, from its shoulder outwards. */
+export const gooseWing = ({ coat, dark }: Palette<'goose'>): Part[] => [wing(1, [[0, 0.28, -0.26, 0], [0.52, 0.36, -0.22, 0.02]], coat), wing(1, [[0.52, 0.36, -0.22, 0.02], [1.1, 0.16, -0.24, 0.02], [1.4, -0.1, -0.24, 0]], dark)];
+/** Pelican, 1.5 m high in the water. It swims, or flies with its head drawn in. */
+export function pelican({ coat, dark, bill, pouch }: Palette<'pelican'>, pose: 'rest' | 'fly'): Part[] {
+  const glide = pose === 'fly', y = glide ? 0 : 0.24;
+  const hx = glide ? 0.78 : 0.72, hy = glide ? 0.34 : 1.12;
+  return [
+    tube([[-0.95, y + 0.16, 0.06], [-0.6, y + 0.06, 0.28], [0, y, 0.42], [0.45, y + 0.08, 0.32], [0.7, y + 0.2, 0.14]], coat, 8), tube(glide ? [[0.5, 0.1, 0.2], [0.62, 0.3, 0.13], [hx, hy, 0.13]] : [[0.5, y + 0.12, 0.22], [0.74, y + 0.42, 0.13], [0.6, y + 0.7, 0.11], [hx, hy, 0.13]], coat, 6), ball(0.17, coat, [hx, hy, 0], [1.2, 1, 0.9], 1), tube([[hx - 0.08, hy + 0.12, 0.05], [hx - 0.32, hy + 0.12, 0.01]], coat, 4),
+    tube([[hx + 0.12, hy + 0.01, 0.06], [hx + 0.95, hy - 0.2, 0.03]], bill, 4, 1.4), tube([[hx + 0.05, hy - 0.08, 0.07], [hx + 0.3, hy - 0.2, 0.13], [hx + 0.9, hy - 0.24, 0.015]], pouch, 6, 0.75),
+    ...both((s) => [ball(0.03, EYE, [hx + 0.09, hy + 0.05, s * 0.13]), ...(glide ? [] : [tube([[0.35, y + 0.22, 0.12, s * 0.28], [-0.2, y + 0.26, 0.22, s * 0.27], [-1.0, y + 0.26, 0.03, s * 0.1]], coat, 6), tube([[-0.5, y + 0.2, 0.08, s * 0.3], [-1.02, y + 0.22, 0.02, s * 0.14]], dark, 4)])]),
+  ];
+}
+/** One wing of a pelican in the air, from its shoulder outwards. */
+export const pelicanWing = ({ coat, dark }: Palette<'pelican'>): Part[] => [
+  wing(1, [[-0.24, 0.42, -0.34, 0], [0.76, 0.55, -0.3, 0.1], [1.36, 0.45, -0.22, 0.12]], coat), wing(1, [[-0.04, -0.3, -0.52, 0.01], [0.76, -0.28, -0.5, 0.09], [1.36, -0.2, -0.42, 0.12]], dark),
+  wing(1, [[1.36, 0.45, -0.42, 0.12], [2.06, 0.2, -0.4, 0.1], [2.5, -0.15, -0.38, 0.06]], dark),
+];
+/** The golden eagle in other colours, and what it carries: its legs and a trout. */
+export const fishingEagle = (): Part[] => eagle(AIR_COATS.fishingEagle);
+export const eagleCatch = (): Part[] => {
+  const { coat, bill } = AIR_COATS.fishingEagle, prey = fish(FISH_LOOKS.trout);
+  for (const { pos } of prey) for (let i = 0; i < pos.length; i++) pos[i] *= 1.5;
+  return [...both((s) => [tube([[-0.25, -0.2, 0.13, s * 0.17], [0, -0.55, 0.08, s * 0.14], [0.05, -0.8, 0.05, s * 0.07]], coat, 5), ball(0.1, bill, [0.05, -0.86, s * 0.07])]), ...moved(prey, 0.1, -1.05, 0)];
+};
 
 /* Seen from afar, in one colour or nearly so. */
 

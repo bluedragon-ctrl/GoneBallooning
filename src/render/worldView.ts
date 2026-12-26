@@ -25,6 +25,7 @@ import { MistShadow } from './mistShadow';
 import { PeakView } from './peakView';
 import { Sky } from './sky';
 import { RiverView } from './riverView';
+import { ShoreView } from './shoreView';
 import { SnowDrift } from './snowDrift';
 import { Soarers } from './soarers';
 import type { Stage } from './stage';
@@ -58,6 +59,7 @@ export class WorldView {
   private readonly landmarks: LandmarkView;
   private readonly butterflies: ButterflyView;
   private readonly birds: BirdView;
+  private readonly shores: ShoreView;
   private readonly woodBirds: WoodBirds;
   private readonly starlings: Starlings;
   private readonly wisps: Wisps;
@@ -96,6 +98,7 @@ export class WorldView {
     this.landmarks = new LandmarkView(scene, sim);
     this.butterflies = new ButterflyView(scene, sim);
     this.birds = new BirdView(scene, sim);
+    this.shores = new ShoreView(scene, sim);
     this.woodBirds = new WoodBirds(scene, sim);
     this.starlings = new Starlings(scene, sim);
     this.wisps = new Wisps(scene, sim);
@@ -178,6 +181,7 @@ export class WorldView {
     this.landmarks.update(f);
     this.butterflies.update(f);
     this.birds.update(f);
+    this.shores.update(f);
     this.woodBirds.update(f);
     this.starlings.update(f);
     this.wisps.update(f);

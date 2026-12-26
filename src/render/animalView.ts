@@ -5,7 +5,6 @@ import type { Animal } from '../sim/animals';
 import { nightLife } from '../sim/daylight';
 import { clamp, fade, mix, smooth, turn } from '../sim/math';
 import type { Simulation } from '../sim/simulation';
-import { DRAFT } from './animals/birds';
 import { buildAnimal, type AnimalModel } from './animals/models';
 import { beat } from './animals/parts';
 import { AFLOAT } from './animals/lanternMaw';
@@ -32,7 +31,7 @@ const SINKS = 3, SHUTS = -0.24;
 const NECK = { sinks: 1.5, lies: -1.35 };
 
 /** The ground where an animal stands: its height, and its slope along the animal. */
-interface Footing { x: number; z: number; dir: number; y: number; slope: number }
+interface Footing { x: number; z: number; dir: number; y: number; slope: number; /** Depth of the water. */ deep: number }
 /** gait: 0 walks, 1 gallops. grown: 0 as it appears, then 1. */
 type Shown = AnimalModel & { pose: number; rest: number; gait: number; grown: number; on: Footing };
 
@@ -85,7 +84,7 @@ export class AnimalView {
     const { crowd, lights } = this;
     let m = this.shown.get(a);
     if (!m) {
-      m = { ...buildAnimal(a.id, a.species, a.look, a.size), pose: 0, rest: 1, gait: 0, grown: Math.hypot(a.x - f.x, a.z - f.z) > GROW.beyond ? 0 : 1, on: { x: NaN, z: NaN, dir: 0, y: 0, slope: 0 } };
+      m = { ...buildAnimal(a.id, a.species, a.look, a.size), pose: 0, rest: 1, gait: 0, grown: Math.hypot(a.x - f.x, a.z - f.z) > GROW.beyond ? 0 : 1, on: { x: NaN, z: NaN, dir: 0, y: 0, slope: 0, deep: 0 } };
       this.shown.set(a, m);
     }
     m.grown = Math.min(1, m.grown + f.dt / GROW.seconds);
@@ -125,7 +124,8 @@ export class AnimalView {
     const { land } = this.sim, { on } = m, x = mix(a.px, a.x, f.alpha), z = mix(a.pz, a.z, f.alpha), dir = turn(a.pdir, a.dir, f.alpha);
     if (x !== on.x || z !== on.z || dir !== on.dir) {
       const c = Math.cos(dir) * half, s = Math.sin(dir) * half;
-      Object.assign(on, { x, z, dir, y: a.species.swims ? land.surface(x, z) : land.ground(x, z), slope: half ? Math.atan2(land.ground(x + c, z - s) - land.ground(x - c, z + s), 2 * half) : 0 });
+      const { h, water } = land.at(x, z), wet = a.species.swims || a.species.dives;
+      Object.assign(on, { x, z, dir, y: wet ? Math.max(h, water) : h, deep: Math.max(0, water - h), slope: half ? Math.atan2(land.ground(x + c, z - s) - land.ground(x - c, z + s), 2 * half) : 0 });
     }
     m.root.position.set(x - f.origin.x, on.y, z - f.origin.z);
     m.root.rotation.y = dir;
@@ -138,13 +138,15 @@ export class AnimalView {
     if (a.species.body === 'longNeck') return this.poseLongNeck(a, m, f);
     if (a.species.body === 'tree') return this.poseTree(a, m, f);
     if (a.species.soars) return this.poseGriffin(a, m, f);
+    if (a.species.dives) return this.poseDiver(a, m, f);
     if (a.species.flies) return this.poseGrouse(a, m, f);
     if (a.species.digs) return this.poseSquirrel(a, m, f);
     if (m.waves) return this.poseViper(a, m, f);
-    const { eat = 0, bound = 0, upright } = m.moves;
+    const { eat = 0, bound = 0, draft = 0, upright } = m.moves;
     const on = this.stand(a, m, f, upright ? 0 : 1), run = smooth(3, 8, a.speed), w = Math.min(1, a.speed), wave = Math.sin(a.stride);
     const hop = m.leap ? smooth(0.4, 1.2, a.speed) * a.size : run;
     m.root.position.y = on.y - 0.05 + Math.abs(wave) * hop * bound;
+    if (a.species.swims) m.root.position.y = on.y - draft * a.size + (f.calm ? 0 : 0.03 * Math.sin(f.t * 1.4 + a.x));
     if (m.leap) {
       m.leap.visible = a.speed > 0.6;
       m.body.visible = !m.leap.visible;
@@ -180,6 +182,17 @@ export class AnimalView {
     m.root.position.y = on.y + mix(a.pup, a.up, f.alpha) + m.moves.bound! * hop;
     m.body.rotation.z = clamp(on.slope, -0.5, 0.5) + 0.15 * Math.sin(a.stride) * Math.min(1, a.speed / 3);
     m.shows!.rotation.y = f.calm ? 0 : 0.5 * Math.round(Math.sin(f.t * 0.6 + a.homeX) * 1.4);
+  }
+
+  /** Runs and sits up on the bank like others with a burrow, and lies in the water up to its back; `up` below 0 takes it under. */
+  private poseDiver(a: Animal, m: Shown, f: Frame): void {
+    const { bound = 0, draft = 0, lifts = 0 } = m.moves, on = this.stand(a, m, f, 0.6), lies = draft * a.size, wet = Math.min(1, on.deep / Math.max(0.1, lies)), go = Math.min(1, a.speed / 2), t = f.calm ? 0 : f.t + a.homeX;
+    const up = mix(a.pup, a.up, f.alpha), sits = !!m.shows && !wet && a.state === 'look' && a.speed < 0.3;
+    if (m.shows) m.shows.visible = sits;
+    m.body.visible = !sits;
+    m.root.position.y = on.y - Math.min(on.deep, lies) + 1.3 * up + (wet ? 0.03 * Math.sin(t * 1.3) : bound * go * Math.abs(Math.sin(a.stride)));
+    m.body.rotation.z = wet ? lifts * wet + (up < 0 ? 1.1 * up : 0) : clamp(on.slope, -0.5, 0.5) + 0.12 * go * Math.sin(a.stride);
+    if (sits) m.shows!.rotation.y = 0.5 * Math.round(Math.sin(t * 0.6) * 1.4);
   }
 
   /** Lies with its head low, watches the balloon as it comes, or flies: it beats its wings to climb, glides otherwise, and leans into its turns. */
@@ -224,7 +237,7 @@ export class AnimalView {
       m.shows.rotation.y = shows ? 0.3 * Math.sin(t * 0.8) : 0;
     }
     m.body.visible = !flies && !shows;
-    if (a.species.swims) m.root.position.y = on.y + up - DRAFT * a.size + (flies || f.calm ? 0 : 0.03 * Math.sin(t * 1.9));
+    if (a.species.swims) m.root.position.y = on.y + up - m.moves.draft! * a.size + (flies || f.calm ? 0 : 0.03 * Math.sin(t * 1.9));
     else m.root.position.y = flies ? Math.max(0, on.y) + 0.6 + up : on.y - 0.05 + 0.05 * Math.abs(Math.sin(a.stride)) * Math.min(1, a.speed);
     m.body.rotation.z = a.state === 'graze' ? m.moves.eat! * smooth(0.2, 0.7, Math.sin(t * (a.species.swims ? 0.7 : 1.7))) : 0; // ducks turn tail up
     if (!flies) return;

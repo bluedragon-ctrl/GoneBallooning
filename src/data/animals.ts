@@ -13,7 +13,7 @@ export interface Species {
   sizes?: readonly [least: number, most: number] | undefined;
   /** Also the long tusks of a mammoth bull. */
   antlers?: boolean;
-  /** Spots of a fawn, stripes of a piglet, white blaze and socks of a horse; a calf among moose, cattle, musk oxen and mammoths, a kid among chamois and ibex, a hen among black grouse. */
+  /** Spots of a fawn, stripes of a piglet, white blaze and socks of a horse; a calf among moose, cattle, musk oxen and mammoths, a kid among chamois and ibex, a hen among black grouse; a swan with raised wings. */
   marked?: boolean;
   /** The upper half of a centaur: what is in its hand, a beard, and short hair. */
   rider?: { holds?: 'bow' | 'spear'; beard?: boolean; short?: boolean };
@@ -28,9 +28,11 @@ export interface Species {
   walk: number;
   run: number;
   /** Flees through the air: how high above the ground, and how close the balloon may come, along the ground and in height. */
-  flies?: { high: number; shy: number; below: number };
+  flies?: { high: number; shy: number; below: number; /** All of the herd go up together and fly the same way. */ flock?: boolean; /** How fast it beats its wings. Without it 20. */ beats?: number };
   /** Dives into its burrow, and how close the balloon may come, along the ground and in height. */
   digs?: { shy: number; below: number };
+  /** Slips into the nearest water and dives, and how close the balloon may come, along the ground and in height. */
+  dives?: { shy: number; below: number };
   /** Giants only: takes off as the balloon comes near, circles around it this far away and this much higher, and glides home. It never touches it. */
   soars?: { round: number; high: number };
   /** Lives on the water: `lowest` is then the highest ground under it, and it swims instead of walking. */
@@ -68,6 +70,11 @@ const muskOx = { body: 'muskOx', sizes: SIZES, lowest: 0.7, walk: 0.9, run: 7 } 
 const mammoth = { body: 'mammoth', sizes: SIZES, lowest: 0.7, walk: 1.1, run: 5, bold: true } as const;
 
 const duck = { body: 'duck', size: 1, sizes: SIZES, swims: true, lowest: -0.3, walk: 0.6, run: 12, flies: { high: 16, shy: 45, below: 34 } } as const;
+
+const goose = { body: 'goose', size: 1, sizes: SIZES, lowest: 0.15, walk: 0.7, run: 13, flies: { high: 24, shy: 55, below: 40, flock: true, beats: 12 } } as const;
+const swan = { body: 'swan', size: 1, sizes: SIZES, swims: true, lowest: -0.45, walk: 0.7, run: 2.8 } as const;
+const otter = { body: 'otter', size: 1.1, sizes: SIZES, lowest: 0.1, walk: 1.3, run: 6, dives: { shy: 34, below: 28 } } as const;
+const seal = { body: 'seal', sizes: SIZES, lowest: 0.1, walk: 0.5, run: 3.4, dives: { shy: 36, below: 28 } } as const;
 
 const chamois = { body: 'chamois', sizes: SIZES, lowest: 0.7, walk: 1.3, run: 10 } as const;
 const ibex = { body: 'ibex', sizes: SIZES, lowest: 0.7, walk: 1.1, run: 8 } as const;
@@ -155,6 +162,16 @@ export const SPECIES: Readonly<Record<string, Species>> = {
   oldCatfish: { name: 'Old catfish', body: 'giantFish', size: 26, swims: true, deep: 2.6, lowest: -6.5, walk: 1.3, run: 1.3, room: 14, top: -2 },
   giantKoi: { name: 'Giant koi', body: 'giantFish', size: 24, swims: true, deep: 2.6, lowest: -6.5, walk: 1.5, run: 1.5, room: 14, top: -2 },
   longNeck: { name: 'Long neck of the lake', body: 'longNeck', size: 1, swims: true, lowest: -7, walk: 1.5, run: 1.5, room: 9, top: 10 },
+  swan: { ...swan, name: 'Swan' },
+  cob: { ...swan, name: 'Swan with raised wings', marked: true },
+  cygnet: { ...swan, name: 'Young swan', colors: { coat: '#b3aba3', shade: '#978f88', bill: '#6d6467' }, size: 0.45 },
+  goose: { ...goose, name: 'Grey goose' },
+  pelican: { name: 'Pelican', body: 'pelican', size: 1, sizes: SIZES, swims: true, lowest: -0.5, walk: 0.7, run: 12, flies: { high: 20, shy: 48, below: 36, flock: true, beats: 7 } },
+  otter: { ...otter, name: 'Otter' },
+  otterAfloat: { ...otter, name: 'Otter on its back', swims: true, lowest: -0.6, walk: 0.35 },
+  beaver: { name: 'Beaver', body: 'beaver', size: 1.1, sizes: SIZES, swims: true, lowest: -0.55, walk: 0.8, run: 0.8, dives: { shy: 30, below: 26 } },
+  seal: { ...seal, name: 'Seal', size: 1 },
+  sealPup: { ...seal, name: 'Seal pup', colors: { coat: '#f6f3ec', dark: '#e2ddd4', belly: '#ffffff' }, marked: true, size: 0.5 },
   moonHare: { name: 'Moon hare', body: 'hare', colors: { coat: '#6f7fa3' }, size: 5, glows: '#4fc3e8', lowest: 1.5, walk: 3.2, run: 3.2, room: 2, top: 4.5 },
 };
 

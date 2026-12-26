@@ -4,8 +4,9 @@ import { FISH_LOOKS } from '../data/fishLooks';
 import { within } from '../data/animals';
 import { CFG } from '../config';
 import type { Animal } from '../sim/animals';
-import { dryness } from '../sim/daylight';
+import { dayLife, dryness } from '../sim/daylight';
 import { along, type School, type Spot } from '../sim/fish';
+import { fishing, type Fisher, type Flight } from '../sim/shores';
 import { clamp, fade, mix, smooth, TAU, turn } from '../sim/math';
 import { fixedChance as chance } from '../sim/random';
 import type { Simulation } from '../sim/simulation';
@@ -25,6 +26,8 @@ swimming.onBeforeCompile = (shader) => {
 };
 
 const GRAVITY = 9.8, RINGS = 160, DROPS = 7;
+/** Splashes of eagles and of animals that dive show from this far, metres. */
+const SPLASHES = 400;
 
 /** All fish of one look, drawn in one go. */
 class Bunch {
@@ -89,6 +92,8 @@ export class FishView {
   private readonly spot: Spot = { x: 0, z: 0, dir: 0 };
   private readonly look = new Refresh(3, 25);
   private schools: School[] = [];
+  private fishers: Fisher[] = [];
+  private readonly strike: Flight = { x: 0, z: 0, up: 0, low: 0, fish: 0, since: 0 };
   /** How the giant ones bend into their turns. */
   private readonly bends = new WeakMap<object, number>();
 
@@ -109,9 +114,13 @@ export class FishView {
     const { sim, rings, drops } = this, [, far] = FISH.far;
     for (const b of this.bunches.values()) b.mesh.count = 0;
     rings.count = drops.count = 0;
-    if (this.look.due(f)) this.schools = f.y < far ? sim.fishes.within(f.x, f.z, far) : [];
+    if (this.look.due(f)) {
+      this.schools = f.y < far ? sim.fishes.within(f.x, f.z, far) : [];
+      this.fishers = sim.shores.eagles(f.x, f.z, SPLASHES);
+    }
     for (const s of this.schools) this.drawSchool(s, f);
     for (const h of sim.wildlife.herds) if (h.giant && h.all[0].species.swims) this.drawGiant(h.all[0], f);
+    this.dives(f);
     for (const b of this.bunches.values()) b.finish();
     for (const m of [rings, drops]) {
       m.visible = m.count > 0;
@@ -183,6 +192,24 @@ export class FishView {
       dummy.scale.setScalar(k.long * see);
       dummy.updateMatrix();
       this.bunch(k.fish, () => fish(FISH_LOOKS[k.fish], isSmall(k) ? 4 : 8, isSmall(k)), isSmall(k) ? 512 : 64).add(dummy.matrix, 1, age * 22, 0.7, 0);
+    }
+  }
+
+  /** Where an eagle has struck the water, and where otters, beavers and seals went under or came up. */
+  private dives(f: Frame): void {
+    const { sim, strike } = this, { last, wide } = LEAPS, out = dayLife(f.daylight, sim.weather.wet);
+    for (const e of out > 0.02 ? this.fishers : []) {
+      const { since } = fishing(e, sim.time, strike);
+      if (since < 0 || since > 2 * last) continue;
+      fishing(e, sim.time - since, strike);
+      this.ring(strike.x, e.y, strike.z, since, 2 * last, 2.4 * wide, 1, f);
+      this.splash(strike.x, e.y, strike.z, since, 2.6, e.own, 1, f);
+    }
+    for (const h of sim.wildlife.herds) if (h.all[0].species.dives) for (const a of h.all) {
+      const { h: ground, water } = sim.land.at(a.x, a.z), age = a.dived ?? Infinity;
+      if (age > last || water - ground < 0.4 || Math.hypot(a.x - f.x, a.z - f.z) > SPLASHES) continue;
+      this.ring(a.x, water, a.z, age, last, 1.4 * wide * a.size, 1, f);
+      if (a.state === 'run') this.splash(a.x, water, a.z, age, 1.2, a.homeX, 1, f);
     }
   }
 

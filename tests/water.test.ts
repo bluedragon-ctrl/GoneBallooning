@@ -6,7 +6,9 @@ import { FISH, SCHOOLS } from '../src/data/fish';
 import { landmarkKind } from '../src/data/landmarks';
 import { FishView } from '../src/render/fishView';
 import type { Frame } from '../src/render/frame';
+import { FISHERS, LODGES, SHORE, SHORE_HERDS } from '../src/data/shores';
 import { along } from '../src/sim/fish';
+import { fishing } from '../src/sim/shores';
 import { Simulation } from '../src/sim/simulation';
 
 const worlds = ['2', '3'].map((seed) => new Simulation(seed));
@@ -89,5 +91,114 @@ describe('giants of the lakes', () => {
     }
     expect(found).toBeGreaterThan(id === 'longNeck' ? 5 : 10);
     expect(found).toBeLessThan(140);
+  });
+});
+
+describe('animals of the shores', () => {
+  const S = SHORE.cell;
+  /** Nearest shore where this herd is met at this hour, the balloon above it, high enough to scare nobody. */
+  const visit = (name: string, id: string, seed = '3', hour = 10) => {
+    const s = new Simulation(seed), kind = SHORE_HERDS.find((k) => k.name === name)!;
+    s.weatherOverride = 'clear';
+    while (Math.abs(s.hour - hour) > 0.1) s.time += 2;
+    for (let q = 0; q < 6000; q++) {
+      const a = q * 2.4, i = Math.round(0.6 * Math.sqrt(q) * Math.cos(a)), j = Math.round(0.6 * Math.sqrt(q) * Math.sin(a)), met = s.shores.herdAt(i, j, hour);
+      if (!met || met.ids[0] !== kind.of[0][0] || Math.hypot(i, j) * S < 500) continue;
+      s.teleport(met.shore.bank.x, met.shore.bank.z, 70);
+      const near = (h: { all: { x: number; z: number }[] }) => Math.hypot(h.all[0].x - met.shore.bank.x, h.all[0].z - met.shore.bank.z), [herd] = [...s.wildlife.herds].filter((h) => h.all.some((v) => v.id === id)).sort((p, v) => near(p) - near(v));
+      if (herd) return { s, herd, met };
+    }
+    throw new Error('none met: ' + name);
+  };
+  const run = (s: Simulation, seconds: number, each?: () => void) => { for (let i = 0; i < seconds * 60; i++) { s.time += CFG.step; s.wildlife.mark(); s.wildlife.step(s.balloon, CFG.step); each?.(); } };
+  const over = (s: Simulation, p: { x: number; z: number }, away: number, up: number) => Object.assign(s.balloon, { x: p.x + away, z: p.z, y: s.land.surface(p.x, p.z) + up, vx: 0, vy: 0, vz: 0 });
+
+  test('all their species exist, and each kind is met somewhere', () => {
+    for (const k of [...SHORE_HERDS, LODGES.beavers]) for (const [id] of k.of) expect(SPECIES[id], id).toBeDefined();
+    const met = new Set<string>();
+    for (const s of worlds) for (let i = -32; i < 32; i++) for (let j = -32; j < 32; j++) {
+      const h = s.shores.herdAt(i, j, 12);
+      if (!h) continue;
+      met.add(h.ids[0]);
+      if (h.ids[0] === 'seal') expect(h.shore.land).toBe('Snowfield');
+      if (h.ids[0] === 'pelican') expect(h.shore.land).toBe('Dry steppe');
+      expect(s.land.footing(h.shore.bank.x, h.shore.bank.z)).toBeGreaterThan(0);
+      expect(s.land.footing(h.shore.water.x, h.shore.water.z)).toBeLessThan(0);
+    }
+    for (const k of SHORE_HERDS) expect([...met], k.name).toContain(k.of[0][0]);
+  });
+  test('the same world has the same ones', () => {
+    const s = worlds[1], t = new Simulation(s.seed);
+    for (let i = -8; i < 8; i++) for (let j = -8; j < 8; j++) expect(t.shores.herdAt(i, j, 9)).toEqual(s.shores.herdAt(i, j, 9));
+    expect(t.shores.lodges(0, 0, 2500)).toEqual(s.shores.lodges(0, 0, 2500));
+    expect(t.shores.eagles(0, 0, 2500)).toEqual(s.shores.eagles(0, 0, 2500));
+  });
+  test('swans stay on the water', () => {
+    const { s, herd } = visit('Swans', 'swan');
+    run(s, 60);
+    over(s, herd.all[0], 5, 3);
+    run(s, 20);
+    for (const a of herd.all) expect(s.land.footing(a.x, a.z), a.id).toBeLessThan(0);
+  });
+  test('grey geese go up together and come down on land', () => {
+    const { s, herd } = visit('Grey geese', 'goose');
+    expect(herd.all.length).toBeGreaterThan(3);
+    over(s, herd.all[0], 20, 12);
+    run(s, 2);
+    for (const a of herd.all) expect(a.up).toBeGreaterThan(3);
+    over(s, herd.all[0], 600, 60);
+    run(s, 90);
+    for (const a of herd.all) {
+      expect(a.up).toBe(0);
+      expect(s.land.footing(a.x, a.z)).toBeGreaterThan(-0.3);
+    }
+  });
+  test.each([['Otters', 'otter', '3'], ['Seals', 'seal', '3']])('%s dive as the balloon comes near, and come back', (name, id, seed) => {
+    const { s, herd } = visit(name, id, seed), all = herd.all.filter((a) => !a.species.swims);
+    over(s, all[0], 12, 8);
+    run(s, 14);
+    for (const a of all) {
+      expect(a.up).toBe(-1);
+      expect(s.land.footing(a.x, a.z)).toBeLessThan(-0.6);
+    }
+    over(s, all[0], 500, 60);
+    run(s, 60);
+    for (const a of all) {
+      expect(a.up).toBe(0);
+      expect(Math.hypot(a.x - a.homeX, a.z - a.homeZ)).toBeLessThan(12);
+      expect(s.land.footing(a.x, a.z)).toBeGreaterThan(-0.4);
+    }
+  });
+  test('beavers come out of their lodge in the evening, which stands in the shallows and keeps the balloon out', () => {
+    const s = new Simulation('3'), [l] = s.shores.lodges(0, 0, 6000), beavers = () => [...s.wildlife.herds].filter((h) => h.all[0].id === 'beaver');
+    expect(-s.land.footing(l.x, l.z)).toBeGreaterThan(0.3);
+    expect(-s.land.footing(l.x, l.z)).toBeLessThan(1.1);
+    while (Math.abs(s.hour - 12) > 0.1) s.time += 2;
+    s.teleport(l.x + 60, l.z, 60);
+    expect(beavers()).toHaveLength(0);
+    while (Math.abs(s.hour - 19) > 0.1) s.time += 2;
+    s.teleport(l.x + 60, l.z, 60);
+    expect(beavers().length).toBeGreaterThan(0);
+    run(s, 30);
+    for (const a of beavers()[0].all) expect(Math.hypot(a.x - l.x, a.z - l.z)).toBeGreaterThan(LODGES.room);
+    over(s, l, 1, 1);
+    run(s, 5);
+    expect(Math.hypot(s.balloon.x - l.x, s.balloon.z - l.z)).toBeGreaterThan(LODGES.room);
+  });
+  test('the fishing eagle flies smoothly, and strikes deep water once each round', () => {
+    const s = worlds[1], all = s.shores.eagles(0, 0, 5000), at = () => ({ x: 0, z: 0, up: 0, low: 0, fish: 0, since: 0 });
+    expect(all.length).toBeGreaterThan(3);
+    for (const e of all.slice(0, 6)) {
+      let low = Infinity, was = fishing(e, 1000, at());
+      for (let t = 1000.1; t < 1000 + 2 * FISHERS.every; t += 0.1) {
+        const p = fishing(e, t, at());
+        expect(Math.hypot(p.x - was.x, p.up - was.up, p.z - was.z) / 0.1).toBeLessThan(26);
+        low = Math.min(low, p.up);
+        if (p.up < 1.5) expect(s.land.footing(p.x, p.z)).toBeLessThan(-0.5);
+        was = p;
+      }
+      expect(low).toBeGreaterThan(0.5);
+      expect(low).toBeLessThan(1.2);
+    }
   });
 });

@@ -1,6 +1,7 @@
 import { CFG } from '../config';
 import { GIANTS, SPECIES, within, type GiantKind, type HerdKind, type Species } from '../data/animals';
 import { BIOMES, MOUNTAINS, SITES } from '../data/biomes';
+import { LODGES, SHORE } from '../data/shores';
 import type { Balloon } from './flight';
 import { strongest, type Land } from './land';
 import { landmarkKind } from '../data/landmarks';
@@ -9,6 +10,7 @@ import { cellsWithin, clamp, smooth, TAU, turn } from './math';
 import { patchAt } from './patches';
 import type { Plants } from './plants';
 import { fixedChance, type Rng, type Stream } from './random';
+import { members, type Lodge, type Shores } from './shores';
 import { snowLineIn } from './snow';
 
 export type AnimalState = 'graze' | 'look' | 'walk' | 'run';
@@ -33,12 +35,16 @@ export interface Animal {
   speed: number;
   /** Phase of its steps. */
   stride: number;
-  /** Where it was first met: the burrow of those that dig. */
+  /** Where it was first met: the burrow of those that dig, the place on the bank of those that dive. */
   homeX: number;
   homeZ: number;
   /** Height above the ground or water, for those that fly, and one step earlier. Below 0 in a burrow. */
   up: number;
   pup: number;
+  /** Those that dive from a bank: where they do. Then the seconds since they last went under or came up, and whether they are on their way back. */
+  hole?: { x: number; z: number };
+  dived?: number;
+  back?: boolean;
   /** Long bodies: where the head has been, newest first, one place every TRAIL metres; the body lies along it. */
   trail?: { x: number; y: number; z: number }[];
   /** How far the head has gone, metres. */
@@ -78,7 +84,7 @@ export function pickHerd(kinds: readonly HerdKind[], hour: number, r: Rng, patch
   const about = kinds.filter((k) => (!k.hours || within(k.hours, hour)) && (!k.patches || patch === undefined || k.patches.includes(patch)));
   let q = r() * about.reduce((sum, k) => sum + k.share, 0);
   const kind = about.find((k) => (q -= k.share) <= 0) ?? about[about.length - 1];
-  return kind.of.flatMap(([id, least, most]) => Array<string>(least + Math.floor(r() * (most - least + 1))).fill(id));
+  return members(kind, r);
 }
 
 /** What tells an animal from others of its species. It comes from where it is first met, so the draws that make up a herd stay the same. */
@@ -118,6 +124,10 @@ export class Wildlife {
   /** Chunks already looked at; null where no herd lives. */
   private readonly cells = new Map<string, Herd | null>();
   private readonly pens = new Map<string, Herd>();
+  /** The same as cells for places at a shore, and for lodges. */
+  private readonly banks = new Map<string, Herd | null>();
+  /** Beaver lodges near the balloon. */
+  private lodges: Lodge[] = [];
   /** The same for giants: null where none is about now, 'none' where none ever is. */
   private readonly giants = new Map<string, Herd | null | 'none'>();
 
@@ -125,12 +135,13 @@ export class Wildlife {
     private readonly land: Land,
     private readonly plants: Plants,
     private readonly landmarks: Landmarks,
+    private readonly shores: Shores,
     private readonly stream: Stream,
     private readonly motion: Rng,
   ) {}
 
   get trackedCells(): number {
-    return this.cells.size + this.giants.size;
+    return this.cells.size + this.giants.size + this.banks.size;
   }
 
   add(x: number, z: number, ids: readonly string[], r: Rng): Herd {
@@ -162,6 +173,7 @@ export class Wildlife {
       if (far((i + 0.5) * S, (j + 0.5) * S) > vanish && !(h && this.herds.has(h))) this.cells.delete(key);
     }
     this.populatePens(b);
+    this.populateShores(b, now);
     const c0 = Math.floor(b.x / S), c1 = Math.floor(b.z / S), R = Math.ceil(appear / S);
     for (let i = c0 - R; i <= c0 + R; i++) for (let j = c1 - R; j <= c1 + R; j++) {
       const key = i + ',' + j;
@@ -179,6 +191,48 @@ export class Wildlife {
       const herd = this.add(x, z, pickHerd(kinds, now.hour, r, biome.patches?.byHeight ? patchAt(this.land.noise, biome.patches, x, z, above) : undefined), r);
       if (herd.all.length) this.cells.set(key, herd);
     }
+  }
+
+  /** Herds of the shores, and beavers in the evening. */
+  private populateShores(b: Balloon, now: Moment): void {
+    const { appear, vanish } = CFG.animals, S = SHORE.cell, far = (x: number, z: number) => Math.hypot(x - b.x, z - b.z);
+    this.lodges = this.shores.lodges(b.x, b.z, appear);
+    for (const l of this.lodges) {
+      const key = 'lodge ' + l.x + ' ' + l.z;
+      if (this.banks.has(key) || !within(LODGES.beavers.hours!, now.hour)) continue;
+      const r = this.stream.rngAt(Math.round(l.x), Math.round(l.z), 2);
+      this.banks.set(key, this.settle(members(LODGES.beavers, r), () => l, r, LODGES.room));
+    }
+    for (const [i, j] of cellsWithin(b.x, b.z, appear, S)) {
+      const key = i + ',' + j;
+      if (this.banks.has(key) || far((i + 0.5) * S, (j + 0.5) * S) > appear) continue;
+      const met = this.shores.herdAt(i, j, now.hour);
+      this.banks.set(key, met && this.settle(met.ids, (s) => (s.swims ? met.shore.water : met.shore.bank), this.stream.rngAt(i, j, 3)));
+    }
+    for (const [key, h] of this.banks) {
+      if (h && this.herds.has(h)) continue;
+      const [i, j] = key.split(',').map(Number), lodge = key.startsWith('lodge');
+      if (lodge ? !this.lodges.some((l) => key === 'lodge ' + l.x + ' ' + l.z) : far((i + 0.5) * S, (j + 0.5) * S) > vanish) this.banks.delete(key);
+    }
+  }
+
+  /** Puts each animal at the nearest place around its part of the shore that suits it. near = metres it stays away from there. */
+  private settle(ids: readonly string[], where: (s: Species) => { x: number; z: number }, r: Rng, near = 0): Herd | null {
+    const herd: Herd = { all: [] };
+    ids.forEach((id, i) => {
+      const species = SPECIES[id], { x, z } = where(species), first = r() * TAU;
+      for (let t = 0; t < 14; t++) {
+        const a = first + (i + t) * 2.4, d = near + 1.5 * Math.sqrt(i + t) + 0.5, ax = x + Math.cos(a) * d, az = z + Math.sin(a) * d;
+        if (this.blocked(ax, az, species) || (!species.swims && this.land.footing(ax, az) > 3) || herd.all.some((o) => Math.hypot(o.x - ax, o.z - az) < 1.3)) continue;
+        const hole = species.dives && !species.swims ? this.shores.waterNear(ax, az) : undefined;
+        if (hole === null) continue;
+        herd.all.push({ ...newAnimal(id, ax, az, i, r), hole });
+        break;
+      }
+    });
+    if (!herd.all.length) return null;
+    this.herds.add(herd);
+    return herd;
   }
 
   /** Flocks in the pens of landmarks near the balloon. */
@@ -251,6 +305,7 @@ export class Wildlife {
   }
 
   step(b: Balloon, dt: number): void {
+    for (const l of this.lodges) this.keepOff(l.x, l.z, LODGES.room, LODGES.top, b, dt);
     for (const h of this.herds) {
       if (!h.pen && h.all[0].species.gallops && h.all[0].state !== 'run' && this.motion() < dt / 40) {
         const dir = this.motion() * TAU, left = 5 + this.motion() * 5;
@@ -259,7 +314,8 @@ export class Wildlife {
       for (const a of h.all) {
         if (h.giant && a.species.soars) this.stepSoaring(a, h.giant, b, dt);
         else if (h.giant && !h.giant.herd) this.stepGiant(a, h.giant, b, dt);
-        else if (a.species.flies && this.stepFlight(a, b, dt)) continue;
+        else if (a.species.flies && this.stepFlight(a, h, b, dt)) continue;
+        else if (a.species.dives && this.stepDive(a, b, dt)) continue;
         else if (a.species.digs && this.stepBurrow(a, b, dt)) continue;
         else this.stepAnimal(a, h, b, dt);
       }
@@ -390,12 +446,13 @@ export class Wildlife {
   }
 
   /** Birds that burst up, fly off and come down where there is room. False while this one is on the ground. */
-  private stepFlight(a: Animal, b: Balloon, dt: number): boolean {
-    const { land, motion } = this, { flies, run } = a.species, { high, shy, below } = flies!, dx = a.x - b.x, dz = a.z - b.z;
+  private stepFlight(a: Animal, herd: Herd, b: Balloon, dt: number): boolean {
+    const { land, motion } = this, { flies, run } = a.species, { high, shy, below, flock, beats = 20 } = flies!, dx = a.x - b.x, dz = a.z - b.z;
     if (a.left < 1 || a.state !== 'run') if (Math.hypot(dx, dz) < shy && b.y - land.surface(a.x, a.z) < below) {
       a.state = 'run';
       a.left = 5 + motion() * 2.5;
       a.turnTo = Math.atan2(-dz, dx) + (motion() - 0.5) * 0.8;
+      if (flock) for (const o of herd.all) Object.assign(o, { state: 'run', left: a.left + motion(), turnTo: a.turnTo + (motion() - 0.5) * 0.25 });
     }
     if (a.state !== 'run') return false;
     a.left -= dt;
@@ -409,7 +466,7 @@ export class Wildlife {
       a.x = x;
       a.z = z;
     }
-    a.stride += dt * 20;
+    a.stride += dt * beats;
     if (sinks && a.up === 0) Object.assign(a, { state: 'look', left: 3 + motion() * 3, speed: 0 });
     return true;
   }
@@ -436,13 +493,55 @@ export class Wildlife {
       a.up = Math.max(-1, a.up - 2.5 * dt);
       return true;
     }
-    a.speed += (a.species.run - a.speed) * Math.min(1, dt * 5);
-    a.dir = turn(a.dir, Math.atan2(-dz, dx), Math.min(1, dt * 10));
-    const k = Math.min(1, (a.speed * dt) / d);
-    a.x += dx * k;
-    a.z += dz * k;
+    this.headFor(a, dx, dz, a.species.run, dt);
     a.stride += dt * 16;
     return true;
+  }
+
+  /** Straight to a place close by, dx and dz away. */
+  private headFor(a: Animal, dx: number, dz: number, speed: number, dt: number): void {
+    a.speed += (speed - a.speed) * Math.min(1, dt * 5);
+    a.dir = turn(a.dir, Math.atan2(-dz, dx), Math.min(1, dt * 10));
+    const k = Math.min(1, (a.speed * dt) / Math.hypot(dx, dz));
+    a.x += dx * k;
+    a.z += dz * k;
+  }
+
+  /** Slips into the water and under, comes up once the balloon has gone, and swims back to its place. False while it has no need to. */
+  private stepDive(a: Animal, b: Balloon, dt: number): boolean {
+    const { shy, below } = a.species.dives!, { motion } = this, { x: hx, z: hz } = a.hole ?? a, d = Math.hypot(hx - a.x, hz - a.z);
+    if (a.dived !== undefined) a.dived += dt;
+    if (Math.hypot(a.x - b.x, a.z - b.z) < (a.up < 0 ? shy * 1.4 : shy) && b.y - this.land.surface(a.x, a.z) < below) {
+      if (a.state !== 'run') Object.assign(a, { state: 'run', left: 4 + motion() * 6, back: false });
+      a.left = Math.max(a.left, 3);
+    }
+    if (a.state === 'run') {
+      a.left -= dt;
+      if (d > 0.3) {
+        this.headFor(a, hx - a.x, hz - a.z, a.species.run, dt);
+        a.stride += dt * 14;
+      } else if (a.left > 0) {
+        if (a.up === 0) a.dived = 0;
+        a.speed = 0;
+        a.up = Math.max(-1, a.up - 1.6 * dt);
+      } else {
+        if (a.up === -1) a.dived = 0;
+        a.up = Math.min(0, a.up + dt);
+        if (a.up === 0) Object.assign(a, { state: 'walk', left: 3 + motion() * 4, back: !!a.hole });
+      }
+      return true;
+    }
+    const dx = a.homeX - a.x, dz = a.homeZ - a.z, home = Math.hypot(dx, dz);
+    if (a.back) {
+      if (home < 0.4) Object.assign(a, { back: false, state: 'look', left: 4 + motion() * 4, speed: 0 });
+      else {
+        this.headFor(a, dx, dz, Math.max(1, a.species.walk), dt);
+        a.stride += dt * 6;
+      }
+      return true;
+    }
+    if (home > (a.hole ? 4 : 12) && a.state === 'walk') a.turnTo = Math.atan2(-dz, dx);
+    return false;
   }
 
   private stepAnimal(a: Animal, { pen }: Herd, b: Balloon, dt: number): void {
@@ -486,7 +585,7 @@ export class Wildlife {
 
   private blocked(x: number, z: number, species: Species): boolean {
     if (this.unfit(x, z, species) || this.land.falls.before(x, this.land.ground(x, z), z, 3)) return true;
-    if (this.landmarks.covers(x, z, undefined, 1)) return true;
+    if (this.landmarks.covers(x, z, undefined, 1) || this.lodges.some((l) => Math.hypot(l.x - x, l.z - z) < LODGES.room + 1)) return true;
     const S = CFG.world.chunk;
     return this.plants.solidsOf(Math.floor(x / S), Math.floor(z / S)).some((q) => (q.x - x) ** 2 + (q.z - z) ** 2 < (q.r + 0.8) ** 2);
   }

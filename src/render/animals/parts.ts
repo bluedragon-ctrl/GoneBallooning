@@ -16,6 +16,9 @@ export interface Moves {
   bound?: number;
   /** Stands upright on slopes instead of leaning with them. */
   upright?: boolean;
+  /** How deep it lies in the water when it swims, metres at size 1, and how far it lifts its head there, radians. */
+  draft?: number;
+  lifts?: number;
 }
 
 /** Parts of an animal at size 1. It faces +x. The neck and legs turn around their own places. */
@@ -36,6 +39,14 @@ export interface Shape {
   moves?: Moves;
 }
 
+/** A flat fin through corners, seen from both sides. */
+export function fin(corners: readonly Triple[], color: string): Part {
+  const t: number[] = [];
+  for (let i = 1; i < corners.length - 1; i++) for (const f of [[0, i, i + 1], [0, i + 1, i]]) for (const k of f) t.push(...corners[k]);
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(t), 3));
+  return part(g, color);
+}
 export const ball = (r: number, c: string, at: Triple, scale?: Triple, detail = 0, jitter = 0) => part(new THREE.IcosahedronGeometry(r, detail), c, { at, scale, jitter, id: at[0] * 7 });
 /** The same parts for the left and the right side. */
 export const both = (f: (z: number) => Part[]) => [-1, 1].flatMap(f);

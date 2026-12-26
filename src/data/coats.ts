@@ -40,6 +40,13 @@ export const COATS = {
   antlered: { coat: '#a08c68' },
   /** The drake: the hen has the same model. band: the blue on its wings. */
   duck: { coat: '#c3c4c2', back: '#8d8378', breast: '#6e4030', head: '#2f7a58', collar: '#f7f4ec', bill: '#e0b43c', tail: '#2f2d35', band: '#4a66c4' },
+  /** knob: the black on the bill. */
+  swan: { coat: '#fbfaf5', shade: '#e9ebec', bill: '#ee8a3c', knob: '#2a2529' },
+  goose: { coat: '#94877b', dark: '#5f544d', belly: '#d9d1c4', bill: '#ea8f45', legs: '#e58a5a' },
+  pelican: { coat: '#fbf6ee', dark: '#3a3638', bill: '#efc04e', pouch: '#ee9440' },
+  otter: { coat: '#6d4a34', belly: '#c9a98a', dark: '#573a29', nose: '#2a1c18' },
+  beaver: { coat: '#7a4e30', dark: '#3b2c27', muzzle: '#a0714c', teeth: '#e8963c' },
+  seal: { coat: '#7f8993', dark: '#5c6670', belly: '#c3c8ca', nose: '#26232a' },
   lanternMaw: {}, longNeck: {}, giantFish: {}, tortoise: {}, tree: {}, pooka: {}, mossback: {}, northernWolf: {}, windHorse: {}, serpent: {}, griffin: {},
 } as const satisfies Readonly<Record<string, Readonly<Record<string, string>>>>;
 
@@ -60,6 +67,7 @@ export const AIR_COATS = {
   raven: { coat: '#292b36', sheen: '#3b4260', bill: '#17181f', eyes: '#c9d2e8' },
   owl: { coat: '#7d5f43', dark: '#4c3a2c', pale: '#d2b487', bill: '#33302e', eyes: '#ff9a2e', pupils: '#100c0a' },
   eagle: { coat: '#5c3f2c', head: '#d09a4a', bill: '#e8b93e', wings: '#a87a42', dark: '#3a2922', tail: '#efe3cb' },
+  fishingEagle: { coat: '#46352c', head: '#f8f4ea', bill: '#f0b32e', wings: '#5f493b', dark: '#2c2220', tail: '#f8f4ea' },
   birdOfPrey: { coat: '#3a2a26', wings: '#4a342c', tail: '#6b4a38' },
   flock: { coat: '#4a3b46' },
   starling: { coat: '#33293a' },
