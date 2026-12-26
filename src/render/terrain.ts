@@ -11,8 +11,10 @@ import type { CellRandom } from '../sim/random';
 const C = (c: string) => new THREE.Color(c);
 const ground = BIOMES.map((b) => b.ground.map(C));
 const patchGround = BIOMES.map((b) => b.patches?.grounds.map((g) => g.map(C)));
+const siteIce = SITES.map((s) => s.ice?.map(C)), siteRings = SITES.map((s) => s.rings?.map(([upTo, color]) => ({ upTo, color: C(color) })));
+const SNOW = BIOMES.findIndex((b) => b.name === 'Snowfield');
 const siteGround = SITES.map((s) => (s.ground ? C(s.ground) : null));
-const sand = C('#e6c98c'), rock = C('#98867f'), snow = C('#f6f4f0'), bed = C('#587a6c');
+const sand = C('#e6c98c'), icySand = C('#cdd6da'), rock = C('#98867f'), snow = C('#f6f4f0'), bed = C('#587a6c');
 const c = new THREE.Color(), t = new THREE.Color();
 
 /**
@@ -88,17 +90,30 @@ export function terrain(land: Land, cells: CellRandom, cx: number, cz: number, l
       c.b += t.b * w;
     }
     if (field && l.h > 1.3) c.lerp(t.set(field.colors[0]), blossom);
-    let covered = 0;
+    let covered = 0, rung = false;
     siteGround.forEach((g, k) => {
       if (!g || !l.site[k]) return;
       c.lerp(g, l.site[k] * 0.75);
       covered = Math.max(covered, l.site[k]);
     });
-    if (l.h < 1.6 && covered < 0.4) c.lerp(sand, 0.8 * smooth(1.6, 0.6, l.h));
-    if (l.h < -0.6) c.lerp(bed, 0.7);
+    for (let k = 0; k < SITES.length; k++) {
+      const s = l.site[k], ice = siteIce[k], rings = siteRings[k];
+      if (!s || (!ice && !rings)) continue;
+      covered = Math.max(covered, s);
+      if (ice) {
+        const v = land.noise(x / 34 + 9, z / 34) + 0.35 * land.noise(x / 11, z / 11 + 7);
+        c.lerp(t.copy(ice[1]).lerp(ice[v > 0 ? 2 : 0], v > 0 ? smooth(0.12, 0.4, v) : smooth(-0.05, -0.35, v)), smooth(1.7, 0.9, l.h) * smooth(0.3, 0.6, s));
+      } else if (rings) {
+        rung = s > 0.4;
+        const h = l.h + 0.5 * land.noise(x / 9, z / 9);
+        c.lerp((rings.find((r) => h < r.upTo) ?? rings[rings.length - 1]).color, smooth(0.12, 0.45, s));
+      }
+    }
+    if (l.h < 1.6 && covered < 0.4) c.lerp(t.copy(sand).lerp(icySand, smooth(0.3, 0.7, l.biome[SNOW])), 0.8 * smooth(1.6, 0.6, l.h));
+    if (l.h < -0.6 && !rung) c.lerp(bed, 0.7);
     c.toArray(K, i);
     mount[v] = l.mount;
-    snowLine[v] = snowLineAt(land, x, z, l.warm);
+    snowLine[v] = l.biome[SNOW] > 0.5 ? Infinity : snowLineAt(land, x, z, l.warm); // the Snowfield has its own whites
   }
 
   const size = (n * n * 2 + n * 8) * 9, pos = new Float32Array(size), nor = new Float32Array(size), col = new Float32Array(size);

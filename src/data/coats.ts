@@ -28,6 +28,10 @@ export const COATS = {
   pony: { coat: '#7b4a34', mane: '#d9bd8c', light: '#efdcb4', nose: '#4a3a34', hooves: '#33272a' },
   /** dark and light: the hanging hair. */
   cattle: { coat: '#b0602f', dark: '#8d4825', light: '#ca7d42', nose: '#d3a390', horns: '#eee0c2', tips: '#54453f', hooves: '#3a2c2a' },
+  muskOx: { coat: '#4f382c', dark: '#35261f', light: '#8b6d54', nose: '#5b4a42', horns: '#d9cbb0', tips: '#3a302c', hooves: '#2a2220' },
+  mammoth: { coat: '#6d4833', dark: '#4e3325', light: '#8a6145', skin: '#6a5348', tusks: '#f3e7cb', nails: '#c9b79c' },
+  /** The hen of the black grouse in white; tail is only its outer feathers. */
+  snowGrouse: { coat: '#f4f3ef', breast: '#ffffff', wings: '#e3e6e8', white: '#ffffff', comb: '#d9473a', bill: '#2a2526', legs: '#eceae4', feet: '#d8d3c9', tail: '#33343c' },
   bustard: { coat: '#b9723f', head: '#b9bcc0', belly: '#f4efe4', breast: '#c98a54', bars: '#5a3b2b', wings: '#a7653a', tips: '#4b3a34', whiskers: '#f8f5ec', bill: '#7d7a72', legs: '#8d8a80', feet: '#6f6c64' },
   viper: { coat: '#c3a673', bands: '#5e4632', belly: '#ead9b0', eyes: '#f0a63a', tongue: '#a03a3a' },
   centaur: { coat: '#8d5434', hair: '#2e211d', skin: '#c98e68', cloth: '#5d7f86' },

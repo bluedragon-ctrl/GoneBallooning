@@ -206,6 +206,11 @@ const elm = (): Part[] => [
 const flatStones = (): Part[] => ([[0, 0.15, 0, 1.7, 0.7, '#a08d78'], [0.25, 0.62, 0.1, 1.35, 0.42, '#b6a28a'], [-0.1, 0.95, 0, 0.85, 0.32, '#c4b299'], [1.35, 0.02, 0.75, 0.7, 0.4, '#a8957f']] as const).map(([x, y, z, r, h, c], i) =>
   part(new THREE.CylinderGeometry(r * 0.86, r, h, 7), c, { at: [x, y, z], rot: [0.03 * i, i * 1.3, 0.05], scale: [1.25, 1, 0.9], jitter: 0.09, id: i, vary: 0.16 }));
 
+/** Cracks in the ice as lines of [x, z, half width]: a long one with two branches. */
+const CRACKS: readonly (readonly (readonly [number, number, number])[])[] = [
+  [[-8, 0.8, 0.02], [-5.2, -0.5, 0.11], [-2.4, 0.3, 0.15], [0.4, -0.4, 0.17], [3.4, 0.5, 0.13], [7.4, -0.6, 0.02]], [[0.4, -0.4, 0.13], [1.6, 2, 0.09], [1.3, 4.4, 0.02]], [[-2.4, 0.3, 0.12], [-3.4, -2.1, 0.08], [-3, -4, 0.02]],
+];
+
 const MODELS: Record<PlantKind, { near: Part[]; mid?: Part[]; far?: Part[] }> = {
   pine: { near: pine('#3f7350', '#4a8156', '#58915b'), far: farPine('#3f7350', '#548c59') },
   snowpine: { near: pine('#6f9a92', '#b9d0d2', '#f2f6f7'), far: farPine('#8fb0ac', '#eaf1f3') },
@@ -257,6 +262,14 @@ const MODELS: Record<PlantKind, { near: Part[]; mid?: Part[]; far?: Part[] }> = 
   saxaul: { near: saxaul(), far: [part(new THREE.CylinderGeometry(0.9, 0.3, 1.6, 4, 1, true), '#a39179', { at: [0, 0.6, 0] }), leaves([0, 2, 0], 1.95, 1.1, '#8c9871', 0)] },
   elm: { near: elm(), far: [post(0.4, 0.7, 4, '#6f5b4b', [0.1, 1.6, 0]), leaves([0.6, 5, 0], 4, 2, '#5d7040', 0), leaves([0.9, 8, 0], 2.7, 2.7, '#778b4c', 0)] },
   slab: { near: flatStones(), far: [part(new THREE.CylinderGeometry(1.2, 1.7, 1, 6), '#b09b84', { scale: [1.25, 1, 1], at: [0.1, 0.4, 0], vary: 0.16 })] },
+  iceBlock: {
+    near: [
+      part(new THREE.IcosahedronGeometry(1, 1), '#a9cfe2', { scale: [1.15, 1.45, 0.95], jitter: 0.16, id: 3, vary: 0.2, rot: [0, 0, 0.12] }), part(new THREE.IcosahedronGeometry(0.62, 0), '#bfdeeb', { at: [0.95, 0.1, 0.5], scale: [1, 1.2, 1], vary: 0.2 }),
+      part(new THREE.IcosahedronGeometry(0.6, 0), '#f4f6f6', { at: [-0.12, 1.2, 0], scale: [1.25, 0.45, 1.05] }),
+    ],
+    far: [part(new THREE.IcosahedronGeometry(1.1, 0), '#b9d9e7', { scale: [1.2, 1.3, 1], vary: 0.2 })],
+  },
+  crack: { near: CRACKS.map((path) => part(loft(path.map(([x, z, r]) => [x, 0, r, z]), 4), '#eaf4f8', { scale: [1, 0.05, 1], vary: 0.04 })) },
   shrub: {
     near: [ball(0.95, 0, [0, 0.45, 0], '#ffffff', [1, 0.75, 1]), ball(0.65, 0, [0.75, 0.3, 0.3], '#ece6da', [1, 0.8, 1])],
     far: [ball(1.1, 0, [0, 0.4, 0], '#ffffff', [1.1, 0.7, 1])],

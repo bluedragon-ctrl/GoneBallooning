@@ -151,10 +151,13 @@ export class Wildlife {
       if (this.cells.has(key) || far((i + 0.5) * S, (j + 0.5) * S) > appear) continue;
       this.cells.set(key, null);
       const r = this.stream.rngAt(i, j);
-      if (r() > herdChance) continue;
+      const luck = r();
+      if (luck > herdChance) continue;
       const x = (i + 0.2 + r() * 0.6) * S, z = (j + 0.2 + r() * 0.6) * S, l = this.land.at(x, z);
       if (l.h < 0.2 || l.h > 60) continue;
-      let kinds = BIOMES[strongest(l.biome)].herds;
+      const biome = BIOMES[strongest(l.biome)];
+      if (luck > herdChance * (biome.herdShare ?? 1)) continue;
+      let kinds = biome.herds;
       SITES.forEach((s, k) => { if (s.cover && l.site[k] > s.nameFrom) kinds = s.cover.herds; });
       const herd = this.add(x, z, pickHerd(kinds, now.hour, r), r);
       if (herd.all.length) this.cells.set(key, herd);
@@ -198,7 +201,7 @@ export class Wildlife {
       if (!spot) return this.giants.set(key, 'none');
       if (far(spot) > appear) return;
       const r = this.stream.rngAt(i, j, 20 + n), herd: Herd = { giant: kind, all: kind.herd
-        ? kind.herd.map((id, k) => newAnimal(id, spot.x + Math.cos(k * 2.4) * (2 + k * 1.4), spot.z + Math.sin(k * 2.4) * (2 + k * 1.4), k, r))
+        ? kind.herd.map((id, k) => newAnimal(id, spot.x + Math.cos(k * 2.4) * (2 + k * 1.4) * (kind.spread ?? 1), spot.z + Math.sin(k * 2.4) * (2 + k * 1.4) * (kind.spread ?? 1), k, r))
         : [layOut(newAnimal(kind.id, spot.x, spot.z, 1, r), this.land)] };
       this.herds.add(herd);
       this.giants.set(key, herd);
@@ -207,7 +210,7 @@ export class Wildlife {
 
   /** Where the giant of this kind lives in a map cell, if there is one: level, open ground in its own biome. */
   giantIn(i: number, j: number, n: number): { x: number; z: number } | null {
-    const { cell: S, share } = CFG.animals.giants, r = this.stream.rngAt(i, j, 10 + n), kind = GIANTS[n], { room: own = 1, lowest, long = 0 } = SPECIES[kind.id], room = kind.herd ? 10 : own;
+    const { cell: S, share } = CFG.animals.giants, r = this.stream.rngAt(i, j, 10 + n), kind = GIANTS[n], { room: own = 1, lowest, long = 0 } = SPECIES[kind.id], room = kind.herd ? 10 * Math.sqrt(kind.spread ?? 1) : own;
     if (r() > (kind.share ?? share)) return null;
     for (let t = 0; t < 16; t++) {
       const x = (i + r()) * S, z = (j + r()) * S;
@@ -359,7 +362,7 @@ export class Wildlife {
 
   private stepAnimal(a: Animal, { pen }: Herd, b: Balloon, dt: number): void {
     const { land, motion } = this, dx = a.x - b.x, dz = a.z - b.z;
-    const { bold } = a.species, flees = bold ? 'walk' : 'run';
+    const { bold, room, top = 1 } = a.species, flees = bold ? 'walk' : 'run';
     if (Math.hypot(dx, dz) < (bold ? 6 : 16) && b.y - land.surface(a.x, a.z) < 9) {
       if (a.state !== 'run' && (a.state !== flees || a.left < 0.5)) {
         a.state = flees;
@@ -367,6 +370,7 @@ export class Wildlife {
       }
       a.left = 2.5;
     }
+    if (room) this.keepOff(a.x, a.z, room, top, b, dt);
     if ((a.left -= dt) < 0) {
       a.state = a.state === 'graze' ? (motion() < 0.5 ? 'look' : 'walk') : 'graze';
       a.left = a.state === 'graze' ? 5 + motion() * 7 : 2 + motion() * 3;
@@ -386,7 +390,7 @@ export class Wildlife {
       a.x = nx;
       a.z = nz;
     }
-    a.stride += dt * (3 + a.speed * 1.7);
+    a.stride += (dt * (3 + a.speed * 1.7)) / Math.max(1, room ?? 1); // large ones take slow steps
   }
 
   private blocked(x: number, z: number, lowest: number): boolean {

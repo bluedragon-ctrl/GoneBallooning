@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { CFG } from '../config';
+import { SITES } from '../data/biomes';
 import { landmarkKind } from '../data/landmarks';
 import { toWorld } from '../sim/landmarks';
 import { mix, smooth } from '../sim/math';
@@ -41,7 +42,7 @@ const nameOf = (c: Source) => c.x + ',' + c.z;
 
 const ball = (detail: number) => new THREE.IcosahedronGeometry(1, detail);
 
-/** The smoke of landmarks, such as from a chimney. It bends with each wind layer it rises through. */
+/** The smoke of landmarks, such as from a chimney, and the steam of hot springs. It bends with each wind layer it rises through. */
 export class SmokeView {
   private sources: Source[] = [];
   private readonly smokeMaterial = new THREE.MeshLambertMaterial({ color: '#f4efe9', transparent: true, opacity: 0.55, flatShading: true });
@@ -69,7 +70,12 @@ export class SmokeView {
           const [x, z] = toWorld(l, s.x, s.z);
           return { x, y: l.y + s.y, z, color: new THREE.Color(s.color), thick: 0.6 };
         });
-      }).slice(0, MAX);
+      });
+      for (const p of sim.land.sitesWithin(f.x, f.z, f.reach)) {
+        const { steam } = SITES[p.type];
+        if (steam) this.sources.push({ x: p.x, y: 0.5, z: p.z, color: new THREE.Color(steam.color), thick: steam.thick });
+      }
+      this.sources.length = Math.min(MAX, this.sources.length);
       const now = new Set(this.sources.map(nameOf));
       for (const name of this.plumes.keys()) if (!now.has(name)) this.plumes.delete(name);
     }

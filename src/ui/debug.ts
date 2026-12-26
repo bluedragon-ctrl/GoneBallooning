@@ -88,6 +88,15 @@ export function createDebug(sim: Simulation, view: WorldView, stage: Stage, stat
     if (name === BESIDE || name === INSIDE) return goToRiver(name === INSIDE);
     if (name === SUNNY) return goToSun();
     if (name === LIGHTS) return goToLights();
+    const type = SITES.findIndex((q) => q.name === name), away = (p: { x: number; z: number }) => Math.hypot(p.x - x, p.z - z);
+    // small biomes have known places; a search for their name could miss rare ones
+    if (type >= 0) for (let reach = 2000; reach < 40000; reach *= 2) {
+      const [p] = sim.land.sitesWithin(x, z, reach).filter((q) => q.type === type && away(q) > 300 && sim.land.nameAt(q.x, q.z) === name).sort((p, q) => away(p) - away(q));
+      if (!p) continue;
+      sim.teleport(p.x, p.z + 1.2 * p.r, 40);
+      view.settle();
+      return;
+    }
     for (let i = 1; i < 40000; i++) {
       const a = i * 2.4, r = 60 * Math.sqrt(i), px = x + Math.cos(a) * r, pz = z + Math.sin(a) * r;
       if (sim.land.nameAt(px, pz) !== name) continue;

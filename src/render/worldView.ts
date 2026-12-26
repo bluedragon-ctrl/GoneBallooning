@@ -19,6 +19,7 @@ import { GroundMist } from './groundMist';
 import { LandmarkView } from './landmarkView';
 import { Sky } from './sky';
 import { RiverView } from './riverView';
+import { SnowDrift } from './snowDrift';
 import { Soarers } from './soarers';
 import type { Stage } from './stage';
 import { Starlings } from './starlings';
@@ -37,6 +38,7 @@ export class WorldView {
   private readonly aurora: AuroraView;
   private readonly weather: WeatherView;
   private readonly streaks: Streaks;
+  private readonly drift: SnowDrift;
   private readonly rivers: RiverView;
   private readonly balloon: BalloonView;
   private readonly animals: AnimalView;
@@ -66,6 +68,7 @@ export class WorldView {
     this.chunks = new Chunks(scene, sim.land, sim.plants, new Stream(sim.seed, 'terrain'), this.origin);
     this.weather = new WeatherView(scene, sim);
     this.streaks = new Streaks(scene, sim);
+    this.drift = new SnowDrift(scene, sim);
     this.rivers = new RiverView(scene, sim);
     this.balloon = new BalloonView(scene, sim);
     this.animals = new AnimalView(scene, sim);
@@ -157,6 +160,7 @@ export class WorldView {
     this.aurora.update(f, stage.camera, sky);
     this.weather.update(f, rig.eye, stage.camera, sky);
     this.streaks.update(f, rig.eye);
+    this.drift.update(f);
     this.rivers.update(f, rig.eye, sky);
     this.frost.update(f, rig, stage.camera, sky);
     this.chunks.cull(stage.camera);
