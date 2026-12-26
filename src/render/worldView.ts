@@ -18,6 +18,8 @@ import type { Frame, Origin } from './frame';
 import { FrostView } from './frostView';
 import { GroundMist } from './groundMist';
 import { LandmarkView } from './landmarkView';
+import { MistShadow } from './mistShadow';
+import { PeakView } from './peakView';
 import { Sky } from './sky';
 import { RiverView } from './riverView';
 import { SnowDrift } from './snowDrift';
@@ -56,6 +58,8 @@ export class WorldView {
   private readonly sway: Sway;
   private readonly frost: FrostView;
   private readonly mist: GroundMist;
+  private readonly peaks: PeakView;
+  private readonly mistShadow: MistShadow;
   private readonly waterBase = new THREE.Color('#4fa3a8');
   private readonly frame: Frame;
   private count = 0;
@@ -87,6 +91,8 @@ export class WorldView {
     this.sway = new Sway(sim);
     this.frost = new FrostView(scene, sim);
     this.mist = new GroundMist(sim.land);
+    this.peaks = new PeakView(scene, sim);
+    this.mistShadow = new MistShadow(scene, sim, this.mist);
     this.rig = new CameraRig(camera, sim);
     this.frame = { dt: 0, t: 0, gameDt: 0, alpha: 1, x: b.x, y: b.y, z: b.z, dx: 0, dz: 0, origin: this.origin, daylight: 1, reach, calm };
     this.seen = reach;
@@ -116,7 +122,9 @@ export class WorldView {
     Object.assign(this.frame, { x: b.x, y: b.y, z: b.z });
     this.recentre();
     this.chunks.grow(b.x, b.z, Infinity, this.frame.reach);
+    this.mist.sea = this.sim.mountainAir.sea(this.sim.time);
     this.mist.fill(b.x, b.z);
+    this.peaks.settle(this.frame);
     this.seen = this.frame.reach;
     this.rig.cut();
   }
@@ -158,7 +166,10 @@ export class WorldView {
     this.starlings.update(f);
     this.wisps.update(f);
     rig.update(f);
+    this.mist.sea = sim.mountainAir.sea(sim.time);
     this.mist.update(f, rig.eye);
+    this.mistShadow.update(f, sky);
+    this.peaks.update(f, sky);
     this.balloon.pilot.visible = rig.view !== 'basket';
     sky.follow(stage.camera);
     this.aurora.update(f, stage.camera, sky);
