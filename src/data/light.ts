@@ -97,6 +97,9 @@ export const BURNER_LIGHT = { color: '#ffa040', reach: 46, power: 1.6, envelope:
 /** Colour that northern lights throw on the land, and how much of the soft light they tint. */
 export const AURORA_LIGHT = { color: '#58d898', share: 0.45 };
 
+/** Green mist over the Marshes. It shines a little, most of all low over the water. */
+export const GREEN_MIST = { r: 0.24, g: 0.4, b: 0.28 };
+
 /** Rainbow in the spray of a waterfall. Height of the sun, 0 to 1: it shows from the first on, is full between the middle two, and is gone at the last. far = metres. */
 export const RAINBOW = { power: 0.2, sun: [0.04, 0.16, 0.6, 0.78], far: 420 } as const;
 

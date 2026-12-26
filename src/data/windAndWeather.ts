@@ -110,6 +110,25 @@ export const AIR = {
     /** `fog` of the weather at which haze begins to cover the sky overhead, and at which it hides it. */
     overhead: [0.4, 0.05] as const,
   },
+  /** Mist of the Marshes, only drawn. */
+  marshMist: {
+    /** It lies in banks: metres from one to the next, large and small, and how thick it is in a gap and in a bank. They fade into even mist between the two distances. */
+    banks: { size: [107, 40] as const, thick: [0.12, 2.12] as const, far: [900, 1900] as const },
+    /** Share of the wind near the water that carries the banks. */
+    drift: 1,
+    /** Green mist, in some nights over some great marshes. level: the higher, the rarer; it is there in about 1 night of 8. region = metres over which the choice changes. */
+    green: {
+      level: [0.757, 0.774] as const, region: 9000,
+      /** Hours: it begins, is full, gets weaker, and is gone. */
+      from: 21.7, full: 23.5, fading: 3.5, over: 5,
+      /** Per metre, as for low mist. dark = clouds at which it begins to go, and at which none is left. */
+      density: 0.045, dark: [0.3, 0.6] as const,
+    },
+    /** The small green cloud around a hag's hut, every calm night: density, and metres to all sides and up. */
+    hut: { density: 0.24, wide: 40, high: 8 },
+    /** Wisps that rise from the pools at dawn: one is looked for in each square of `cell` metres. They show up to `far`, and only to a balloon lower than `above`: from the first height on fewer, at the second none. */
+    wisps: { cell: 13, far: 260, most: 1100, hours: [4, 5.2, 8, 9.3] as const, power: 0.42, above: [18, 45] as const },
+  },
   /** The balloon's shadow with rings of colour on thick mist. */
   mistShadow: {
     /** Metres from the balloon to its shadow: nearer or farther there is none. */

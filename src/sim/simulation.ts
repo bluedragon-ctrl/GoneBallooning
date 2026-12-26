@@ -9,6 +9,7 @@ import { GiantLilies } from './lilies';
 import { mix, smooth } from './math';
 import { createNoise } from './noise';
 import { Obstacles, stopAtFall } from './obstacles';
+import { MarshAir } from './marshAir';
 import { MountainAir } from './mountainAir';
 import { Peaks } from './peaks';
 import { Plants } from './plants';
@@ -41,6 +42,7 @@ export class Simulation {
   readonly aurora: Aurora;
   readonly peaks: Peaks;
   readonly mountainAir: MountainAir;
+  readonly marshAir: MarshAir;
   readonly balloon: Balloon;
   readonly weather: WeatherState;
   /** Wind at the balloon in the last step. */
@@ -79,6 +81,7 @@ export class Simulation {
     this.aurora = new Aurora(stream('northern lights'));
     this.peaks = new Peaks(this.land, stream('peaks'));
     this.mountainAir = new MountainAir(stream('mountain air'));
+    this.marshAir = new MarshAir(stream('marsh air'));
 
     this.balloon = newBalloon(start.x, this.land.surface(start.x, start.z) + 13, start.z);
     this.levelLever();

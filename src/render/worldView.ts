@@ -19,6 +19,7 @@ import type { Frame, Origin } from './frame';
 import { FrostView } from './frostView';
 import { GroundMist } from './groundMist';
 import { LandmarkView } from './landmarkView';
+import { MarshMist } from './marshMist';
 import { MistShadow } from './mistShadow';
 import { PeakView } from './peakView';
 import { Sky } from './sky';
@@ -59,6 +60,7 @@ export class WorldView {
   private readonly starlings: Starlings;
   private readonly wisps: Wisps;
   private readonly marshes: MarshView;
+  private readonly marshMist: MarshMist;
   private readonly sway: Sway;
   private readonly frost: FrostView;
   private readonly mist: GroundMist;
@@ -94,6 +96,7 @@ export class WorldView {
     this.starlings = new Starlings(scene, sim);
     this.wisps = new Wisps(scene, sim);
     this.marshes = new MarshView(scene, sim);
+    this.marshMist = new MarshMist(scene, sim);
     this.sway = new Sway(sim);
     this.frost = new FrostView(scene, sim);
     this.mist = new GroundMist(sim.land);
@@ -129,6 +132,7 @@ export class WorldView {
     this.recentre();
     this.chunks.grow(b.x, b.z, Infinity, this.frame.reach);
     this.mist.sea = this.sim.mountainAir.sea(this.sim.time);
+    this.mist.green = (x, z) => this.sim.marshAir.green(this.sim.time, x, z);
     this.mist.fill(b.x, b.z);
     this.peaks.settle(this.frame);
     this.seen = this.frame.reach;
@@ -173,6 +177,7 @@ export class WorldView {
     this.starlings.update(f);
     this.wisps.update(f);
     this.marshes.update(f);
+    this.marshMist.update(f, sky);
     rig.update(f);
     this.mist.sea = sim.mountainAir.sea(sim.time);
     this.mist.update(f, rig.eye);

@@ -16,7 +16,7 @@ import { DAY_SECONDS, nextTimeAt } from '../sim/time';
 import type { Simulation } from '../sim/simulation';
 import { weatherStateOf } from '../sim/weather';
 
-const BESIDE = 'Beside a wind river', INSIDE = 'In a wind river', SUNNY = 'Sunny slope, 14:00', LIGHTS = 'Northern lights', FALL = 'Waterfall', HIGH_FALL = 'Very high waterfall', PLUMES = 'Snow plumes', SEA = 'Sea of mist', GLOWING = 'Glowing peaks', CAP = 'Cloud cap', RINGS = 'Shadow on the mist', TARN = 'Mountain lake';
+const BESIDE = 'Beside a wind river', INSIDE = 'In a wind river', SUNNY = 'Sunny slope, 14:00', LIGHTS = 'Northern lights', FALL = 'Waterfall', HIGH_FALL = 'Very high waterfall', PLUMES = 'Snow plumes', SEA = 'Sea of mist', GLOWING = 'Glowing peaks', CAP = 'Cloud cap', RINGS = 'Shadow on the mist', TARN = 'Mountain lake', GREEN = 'Green mist';
 
 const MOUNTAINS = BIOMES.findIndex((b) => b.name === 'Mountains');
 
@@ -32,7 +32,7 @@ export function createDebug(sim: Simulation, view: WorldView, stage: Stage, stat
   box.className = 'hud card';
   const options = (names: string[]) => names.map((n) => `<option>${n}</option>`).join('');
   box.innerHTML = `<h2>Debug</h2>
-    <label>Go to<select id="d-place"><option value="">…</option>${options([...BIOMES, ...SITES].map((b) => b.name).concat('Lake', 'River', 'Stream', BESIDE, INSIDE, SUNNY, LIGHTS, FALL, HIGH_FALL, TARN, SEA, RINGS, GLOWING, PLUMES, CAP))}</select></label>
+    <label>Go to<select id="d-place"><option value="">…</option>${options([...BIOMES, ...SITES].map((b) => b.name).concat('Lake', 'River', 'Stream', BESIDE, INSIDE, SUNNY, LIGHTS, FALL, HIGH_FALL, TARN, SEA, RINGS, GLOWING, PLUMES, CAP, GREEN))}</select></label>
     <label>Landmark<select id="d-landmark"><option value="">…</option>${Object.entries(LANDMARKS).map(([id, k]) => `<option value="${id}">${k.name} (${k.rarity})</option>`).join('')}</select></label>
     <label>Animals<select id="d-animals"><option value="">…</option>${options([...GIANTS.map((g) => SPECIES[g.id].name), ...Object.values(HERDS).flat().map((h) => h.name).filter((n, i, all) => all.indexOf(n) === i)])}</select></label>
     <label>Weather<select id="d-weather"><option value="">by seed</option>${options(Object.keys(WEATHER))}</select></label>
@@ -88,6 +88,20 @@ export function createDebug(sim: Simulation, view: WorldView, stage: Stage, stat
     view.rig.yaw = 0; // north
     view.rig.pitch = -0.1;
     view.rig.cut();
+  };
+  /** Over the nearest great marsh, in the next night whose mist is green there. */
+  const goToGreenMist = () => {
+    const { x, z } = sim.balloon;
+    for (let i = 1; i < 60000; i++) {
+      const r = 150 * Math.sqrt(i), px = x + Math.cos(i * 2.4) * r, pz = z + Math.sin(i * 2.4) * r;
+      if ([[0, 0], [400, 0], [-400, 0], [0, 400], [0, -400]].some(([a, b]) => sim.land.at(px + a, pz + b).greatMarsh < 0.8)) continue;
+      setWeather('clear');
+      sim.time = nextTimeAt(sim.time, 0.5);
+      for (let n = 0; n < 400 && sim.marshAir.green(sim.time, px, pz) < 1; n++) sim.time += DAY_SECONDS;
+      sim.teleport(px, pz, 60);
+      view.settle();
+      return;
+    }
   };
   const nearestOf = <T extends { x: number; z: number }>(pick: (c: Cascade) => readonly T[]) => {
     const { x, z } = sim.balloon, away = (p: T) => Math.hypot(p.x - x, p.z - z);
@@ -163,6 +177,7 @@ export function createDebug(sim: Simulation, view: WorldView, stage: Stage, stat
     if (name === LIGHTS) return goToLights();
     if (name === FALL || name === HIGH_FALL) return goToFall(name === HIGH_FALL ? 60 : 10);
     if (name === TARN) return goToTarn();
+    if (name === GREEN) return goToGreenMist();
     const type = SITES.findIndex((q) => q.name === name), away = (p: { x: number; z: number }) => Math.hypot(p.x - x, p.z - z);
     // small biomes have known places; a search for their name could miss rare ones
     if (type >= 0) for (let reach = 2000; reach < 40000; reach *= 2) {
