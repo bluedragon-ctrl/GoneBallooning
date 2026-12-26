@@ -5,7 +5,7 @@ The one place that says how wind and weather behave, for development and for eve
 **How to keep it true**
 
 - A change to a rule changes this file in the same commit. A new effect gets a section with the same four parts: rule, how the player sees it, how to use it, where it lives.
-- Exact numbers live only in the code. This file names the setting, for example `sunLift.most` in `src/config.ts`. Weather numbers are in `src/data/weather.ts`.
+- Exact numbers live only in the code. This file names the setting, for example `sunLift.most`. All settings of wind and weather, the kinds of weather and the names of the effects are together in `src/data/windAndWeather.ts`, whose first lines also say which file holds which formula.
 - "Player" lines are written in plain words, so that they can be used in the game as they are.
 - Rules that are not built yet stand under "Planned" and nowhere else.
 
@@ -42,7 +42,7 @@ The balloon eases towards the wind around it (`flight.windGrip`), and rising or 
 
 The top of the panel shows the wind at the balloon: its speed and where it blows to. The rows below show the wind at each height. All arrows are relative to the direction of view.
 
-The bold line under the wind rows names what shapes the wind at the balloon now. Several can apply at once. The names are in `src/data/windEffects.ts`, and `src/sim/effects.ts` decides which apply.
+The bold line under the wind rows names what shapes the wind at the balloon now. Several can apply at once. The names are in `src/data/windAndWeather.ts`, and `src/sim/effects.ts` decides which apply.
 
 | Name | Meaning |
 |---|---|
@@ -58,7 +58,7 @@ The bold line under the wind rows names what shapes the wind at the balloon now.
 ## Wind layers
 
 - **Rule:** each layer blows purely at its height in `wind.heights`, measured from water level and not from the ground. The gaps grow with height: low down a few metres change the wind, high up it takes a longer climb and is easier to hold. Each is turned against the one below by about `wind.veer`, and higher ones are usually faster. Between two layers the wind blends. Direction and speed also shift slowly over land and time.
-- **Seen by:** the wind panel, streaks, clouds, flocks, smoke from landmarks, steam from hot springs, spray of waterfalls, ribbons on stone cairns, prayer flags in the mountains, scarves of snowmen, leaning plants, rain and snow.
+- **Seen by:** the wind panel, streaks, clouds, flocks, smoke from landmarks, steam from hot springs, spray of waterfalls, snow plumes on mountain tops, ribbons on stone cairns, prayer flags in the mountains, scarves of snowmen, leaning plants, rain and snow.
 - **Use:** climb or sink until the wind blows your way.
 - **Code:** `src/sim/wind.ts`
 
@@ -125,9 +125,14 @@ The bold line under the wind rows names what shapes the wind at the balloon now.
 
 - **Low mist:** mist gathers on low land and over water in calm nights, from `mist.from` on, lies thickest around dawn, and is gone at `mist.over`. It thins with height (`mist.depth`), so hills stand clear above it. In the Wild wood, the Pine forest and the Heath it is thicker and lies on the ground instead of at water level, however high the land is (`mist` in `src/data/biomes.ts`): it fills the hollows, and hilltops and treetops stand out. Windy weather keeps it away (`mist.calm`, `mist.windy`). It is only a sight and changes nothing in flight. The weather called mist is something else: it closes the view at every height.
 - **Northern lights:** on some nights (`aurora.odds`), chosen by the seed, curtains of light hang in the north from `aurora.from` to `aurora.over`. They need an open sky, so clouds dim them and bad weather hides them. They show over snow and mountains. A strong one can also be seen from the Pine forest, lower and dimmer, and warmer land has none. Most are faint. They colour the snow a little and are only a sight.
+- **Snow plumes:** strong wind blows long veils of snow off mountain tops above the snow line (`mountainAir.plumes`). They point where the wind blows up there, move as fast as it does, and grow longer and thicker with it, so they tell the wind of that height from far away. On calm days there are none.
+- **Sea of mist:** in some nights (`mountainAir.sea`), chosen by the seed, low mist also fills the valleys of the Mountains, high above their floor, and the tops stand out like islands. It keeps the hours of low mist, and wind keeps it away in the same way. In other nights high valleys stay clear.
+- **Shadow on the mist:** over thick mist, with a low sun behind you, the balloon's shadow falls on the mist inside small rings of colour. The shadow is drawn a little larger than a real one.
+- **Glowing peaks:** for a short time around sunrise and sunset, high ground that faces the sun turns pink while the valleys are dim (`mountainAir.glow`). It counts height above water level, so clouds and a high balloon glow as well. Clouds in the sky take it away.
+- **Cloud caps:** some of the highest tops wear a smooth cloud that stays in place although the wind blows through it (`mountainAir.caps`). It needs wind and some cloud in the sky, and goes in rain and storm.
 - **Rainbow:** a faint one stands in the spray of a waterfall when the sun is low and shines from behind you, as a real one would. Clouds hide it. It is only a sight.
 - **Seen by:** the sky, and the time and weather line in the panel on the left.
-- **Code:** `src/data/weather.ts`, `src/sim/weather.ts`, `src/render/haze.ts`, `src/render/groundMist.ts`, `src/sim/aurora.ts`, `src/render/auroraView.ts`
+- **Code:** `src/data/windAndWeather.ts`, `src/sim/weather.ts`, `src/render/haze.ts`, `src/render/groundMist.ts`, `src/sim/aurora.ts`, `src/render/auroraView.ts`, `src/sim/mountainAir.ts`, `src/sim/peaks.ts`, `src/render/peakView.ts`, `src/render/mistShadow.ts`
 
 ## Rules for every effect
 

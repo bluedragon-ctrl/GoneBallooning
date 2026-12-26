@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import { CFG } from '../src/config';
-import { WEATHER } from '../src/data/weather';
+import { WEATHER } from '../src/data/windAndWeather';
 import { levelLever, neutralHeat, newBalloon, stepFlight } from '../src/sim/flight';
 import type { Land } from '../src/sim/land';
 import { Relief } from '../src/sim/relief';

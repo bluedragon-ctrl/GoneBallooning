@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { CFG } from '../src/config';
-import { WEATHER } from '../src/data/weather';
+import { WEATHER } from '../src/data/windAndWeather';
 import { burnerStrength, leverPower, levelLever, neutralHeat, newBalloon, stepFlight } from '../src/sim/flight';
 import { normalizeSeed, Stream } from '../src/sim/random';
 import { parseSave, SAVE_FORMAT, toSave } from '../src/sim/save';

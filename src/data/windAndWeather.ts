@@ -1,0 +1,198 @@
+/**
+ * All settings of wind and weather in one place: numbers, names and kinds of weather.
+ *
+ * The rules in words are in docs/wind-and-weather.md; change both in the same commit. The formulas are in src/sim/:
+ *   wind.ts        the layers of the free wind
+ *   relief.ts      what the land does to it: valleys, passes, slope lift, and sun lift with sun.ts
+ *   rivers.ts      wind rivers
+ *   simulation.ts  windAt() puts all of these together, and groundCalm()
+ *   flight.ts      thin air
+ *   weather.ts     which weather comes when, and snow.ts where rain falls as snow
+ *   effects.ts     which effects the wind panel names
+ *   mountainAir.ts, peaks.ts, aurora.ts   sights that do not move the balloon
+ */
+
+/** The parts of CFG in src/config.ts about the air. Read them there: CFG.wind, CFG.relief and so on. */
+export const AIR = {
+  weather: { minutes: [2.5, 5] as const, firstSeconds: 150, blendSeconds: 5 },
+  /** heights = where each wind layer blows purely, farther apart higher up. veer = turn between layers in radians. */
+  wind: { heights: [0, 45, 95, 155, 225, 305, 400], veer: 1.25 },
+  /** How the land bends the wind. */
+  relief: {
+    /** Distance between map points, and how far around each one it looks for valley walls. */
+    cell: 45,
+    rings: [75, 160] as const,
+    /** Share of the wind that a deep valley turns along itself. */
+    follow: 0.92,
+    /** Higher means slanting winds lose more speed when they turn into a valley. */
+    calm: 0.12,
+    /** Extra speed in the narrowest passes: 0.6 is 1.6 times as fast. */
+    pass: 0.6,
+    /** Part of the climb (or drop) of the slope that the air follows. Less sink than lift keeps mountains forgiving. */
+    lift: 0.9,
+    sink: 0.5,
+    /** Most the air rises or sinks, m/s. */
+    maxLift: 4,
+    maxSink: 2,
+    /** Slopes below gentle do nothing, from steep on they work fully. 1 is 45 degrees. */
+    gentle: 0.08,
+    steep: 0.3,
+    /** Full lift up to this far above the ground, none from there on. */
+    liftFull: 25,
+    liftNone: 170,
+  },
+  /** Close to the ground the wind is calmer: share of it left at the ground, and the height from which it blows fully. */
+  groundCalm: { left: 0.35, top: 15 },
+  /** Sun-warmed air that rises over slopes facing the sun. */
+  sunLift: {
+    /** Fastest rise, m/s: on a steep slope that faces the sun, in the early afternoon under a clear sky. */
+    most: 2.2,
+    /** Slopes below gentle do nothing, from steep on they work fully. Lower than for the wind's lift, so that plain hills count. */
+    gentle: 0.03,
+    steep: 0.12,
+    /** It reaches this far above the ground when the sun is weak, and when it is strongest. */
+    low: 90,
+    high: 230,
+    /** Hours: it begins, is full, begins to fade, and is over. */
+    from: 6,
+    full: 12.5,
+    fading: 15.5,
+    over: 19,
+    /** Higher means that clouds take more of it. */
+    clouds: 1.5,
+  },
+  /** Wind rivers: narrow, fast streams at a certain height. Lengths in metres. */
+  rivers: {
+    speed: 25,
+    /** Part of the weather's wind factor that rivers follow. */
+    weather: 0.4,
+    /** From the middle to the edge, sideways and up or down. Inside core (a share of that) they blow fully. */
+    halfWidth: 75,
+    halfHeight: 30,
+    core: 0.45,
+    /** How fast the air drifts from the sides towards the middle, m/s. It keeps the balloon in through the bends. */
+    pull: 3,
+    /** Between neighbours of one family. */
+    spacing: 4500,
+    /** How far they wind to the sides, and over what distance. bend / bendLength must stay below 0.3, or they form loops. */
+    bend: 800,
+    bendLength: 3500,
+    /** The two families keep apart in height. Over plains the height varies by wave, over about waveLength. */
+    heights: [{ plain: 115, wave: 25, mountain: 230 }, { plain: 210, wave: 22, mountain: 300 }],
+    waveLength: 1300,
+  },
+  /** Mist on low land, only drawn. It gathers in calm nights and goes as the sun climbs. */
+  mist: {
+    /** Hours: it begins, is full, gets thinner, and is gone. */
+    from: 20,
+    full: 3,
+    thinning: 7,
+    over: 10,
+    /** Per metre, where it lies: at water level, or on the ground in biomes with a `mist` of their own. */
+    density: 0.02,
+    /** Metres of height over which it thins to about a third. */
+    depth: 12,
+    /** Most of the view it can cover. */
+    most: 0.85,
+    /** Wind factors of the weather: up to calm it lies undisturbed, at windy none is left. */
+    calm: 1,
+    windy: 1.5,
+  },
+  /** Mountain tops: one is looked for in each cell of this size, and it has to be this high. */
+  peaks: { cell: 400, least: 85 },
+  /** What the air of the mountains shows. Only sights. */
+  mountainAir: {
+    /** Snow blows off tops this far above the snow line: from the first wind on, m/s, and in the second as much as can be. */
+    plumes: { white: 8, wind: [9.5, 13.5] as const },
+    /** Share of the nights whose mist fills the valleys, how high it stands above their floor, and how thick it is next to the mist over lakes. */
+    sea: { odds: 0.6, deep: 48, strength: 3.5 },
+    /** Hours around sunrise and sunset: the glow begins, is full, fades, and is gone. Heights: none below the first, all of it above the second. */
+    glow: { morning: [5.1, 5.7, 6.2, 7] as const, evening: [18.4, 19.2, 19.7, 20.3] as const, heights: [75, 140] as const },
+    /** A cloud cap needs a top this high, a wind there (m/s) and some cloud in the sky. odds: share of such tops that have one, drawn again after this many hours. */
+    caps: { least: 165, wind: [7, 9] as const, cover: [0.3, 0.5] as const, odds: 0.22, hours: 8 },
+  },
+  /** Northern lights, on some clear nights. */
+  aurora: {
+    /** Share of the nights that have them. */
+    odds: 0.33,
+    /** Strength of the weakest and of the best. The larger rare, the fewer strong ones. */
+    faint: 0.45,
+    strong: 1.2,
+    rare: 2,
+    /** Hours: they begin, are full, get weaker, and are gone. */
+    from: 21,
+    full: 22.5,
+    fading: 3.5,
+    over: 4.6,
+    /** Strength lost over warm land. More than strong, so none show there. */
+    south: 1.25,
+    /** How slowly they follow a change of the land below. */
+    followSeconds: 8,
+  },
+  /** Ice at the edges of the picture high up, only drawn. It begins at from, above the wind rivers, and is full at flight.thinAir.high. */
+  frost: {
+    from: 330,
+    /** From nothing to full, and back. */
+    growSeconds: 18,
+    meltSeconds: 11,
+    /** Share of it that a blast of the burner melts, and about how long that lasts. */
+    blastMelts: 0.6,
+    blastSeconds: 6,
+  },
+};
+
+/**
+ * Cold, thin air weakens the burner: fully strong up to from, only the share left at high, and less above. A full blast then climbs to about high.
+ * Flying is meant to reach the top wind layer, 400 m. The rest is margin for rising air, and later for turbulence in storms.
+ */
+export const THIN_AIR = { from: 200, high: 450, left: 0.53 };
+
+/** Names of the wind effects as the player reads them. Their rules are in docs/wind-and-weather.md. */
+export const WIND_EFFECTS = {
+  free: 'Free wind',
+  valley: 'Valley wind',
+  pass: 'Narrow pass',
+  sheltered: 'Sheltered valley',
+  slopeLift: 'Slope lift',
+  slopeSink: 'Slope sink',
+  sunLift: 'Sun lift',
+  calm: 'Calm near the ground',
+  river: 'Wind river',
+} as const;
+
+export type WindEffect = keyof typeof WIND_EFFECTS;
+
+export interface WeatherState {
+  /** Share of clouds shown. */
+  cover: number;
+  /** Lost sunlight. */
+  dark: number;
+  /** How far you see, 1 = the clear-day view. Cloudy, rain, storm and mist: about 1450, 800, 310 and 120 m. */
+  fog: number;
+  /** Rain, or snow where it is cold. */
+  wet: number;
+  /** Wind strength factor. */
+  wind: number;
+}
+
+export interface WeatherKind extends WeatherState {
+  name: string;
+  coldName?: string;
+  /** What can follow; listing one twice makes it twice as likely. */
+  next: readonly WeatherId[];
+}
+
+export type WeatherId = 'clear' | 'cloudy' | 'rain' | 'storm' | 'mist';
+
+/** Clouds turn from one to the other as the weather gets darker, some sooner than others. */
+export const CLOUD_COLORS = { fair: '#fff6ea', storm: '#59616e' };
+
+export const FIRST_WEATHER: WeatherId = 'clear';
+
+export const WEATHER: Readonly<Record<WeatherId, WeatherKind>> = {
+  clear: { name: 'clear', cover: 0.22, dark: 0, fog: 1, wet: 0, wind: 1, next: ['cloudy', 'cloudy', 'mist'] },
+  cloudy: { name: 'cloudy', cover: 0.65, dark: 0.25, fog: 0.6, wet: 0, wind: 1.15, next: ['clear', 'clear', 'rain'] },
+  rain: { name: 'rain', coldName: 'snow', cover: 1, dark: 0.6, fog: 0.33, wet: 0.7, wind: 1.25, next: ['cloudy', 'storm', 'mist'] },
+  storm: { name: 'storm', coldName: 'snowstorm', cover: 1, dark: 0.82, fog: 0.13, wet: 1, wind: 1.75, next: ['rain'] },
+  mist: { name: 'mist', cover: 0.35, dark: 0.4, fog: 0.05, wet: 0, wind: 0.55, next: ['clear', 'cloudy'] },
+};

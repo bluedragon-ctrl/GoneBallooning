@@ -1,4 +1,4 @@
-import type { WindEffect } from '../data/windEffects';
+import type { WindEffect } from '../data/windAndWeather';
 import type { Air } from './relief';
 import type { Simulation } from './simulation';
 import type { Sun } from './sun';

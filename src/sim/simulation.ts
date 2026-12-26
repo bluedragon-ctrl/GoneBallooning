@@ -1,5 +1,5 @@
 import { CFG } from '../config';
-import { FIRST_WEATHER, type WeatherId, type WeatherState } from '../data/weather';
+import { FIRST_WEATHER, type WeatherId, type WeatherState } from '../data/windAndWeather';
 import { Wildlife } from './animals';
 import { Aurora } from './aurora';
 import { levelLever, newBalloon, stepFlight, type Balloon, type FlightInput, type Ground } from './flight';
@@ -8,6 +8,8 @@ import { Landmarks } from './landmarks';
 import { mix, smooth } from './math';
 import { createNoise } from './noise';
 import { Obstacles, stopAtFall } from './obstacles';
+import { MountainAir } from './mountainAir';
+import { Peaks } from './peaks';
 import { Plants } from './plants';
 import { mulberry, normalizeSeed, Stream } from './random';
 import { Relief, type Air } from './relief';
@@ -35,6 +37,8 @@ export class Simulation {
   readonly wildlife: Wildlife;
   readonly landmarks: Landmarks;
   readonly aurora: Aurora;
+  readonly peaks: Peaks;
+  readonly mountainAir: MountainAir;
   readonly balloon: Balloon;
   readonly weather: WeatherState;
   /** Wind at the balloon in the last step. */
@@ -70,6 +74,8 @@ export class Simulation {
     this.wildlife = new Wildlife(this.land, this.plants, this.landmarks, stream('herds'), mulberry(stream('animal motion').seed));
     this.plan = new WeatherPlan(stream('weather'));
     this.aurora = new Aurora(stream('northern lights'));
+    this.peaks = new Peaks(this.land, stream('peaks'));
+    this.mountainAir = new MountainAir(stream('mountain air'));
 
     this.balloon = newBalloon(start.x, this.land.surface(start.x, start.z) + 13, start.z);
     this.levelLever();

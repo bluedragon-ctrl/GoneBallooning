@@ -1,7 +1,9 @@
 import * as THREE from 'three';
 import { CFG } from '../config';
-import type { WeatherState } from '../data/weather';
+import type { WeatherState } from '../data/windAndWeather';
 import { mod, smooth } from '../sim/math';
+import { peakGlow } from '../sim/mountainAir';
+import { SOUTH } from '../sim/sun';
 import { groundMist, SPAN } from './groundMist';
 
 /**
@@ -17,6 +19,9 @@ const air = {
   glow: { r: 0, g: 0, b: 0 },
   /** Colour of the mist, and last how dense it is where it lies, per metre. Plain numbers would be copied too. */
   mist: { x: 0, y: 0, z: 0, w: 0 },
+  /** Towards the low sun, and the light it throws on the tops of the mountains. */
+  peakSun: { x: 1, y: 0, z: 0 },
+  peakGlow: { r: 0, g: 0, b: 0 },
 };
 
 /** Light around the sun, the same in the sky and in the haze, so that far land melts into the sky behind it. */
@@ -46,7 +51,7 @@ vFogMist = hazeMist.w > 0. ? texture2D( hazeGround, ( cameraPosition.xz + vFogWa
 varying vec3 vFogWay;
 varying vec2 vFogMist; // height where the mist lies here, and its strength
 uniform vec2 hazeEye; // the same at the camera
-uniform vec3 hazeSun, hazeGlow;
+uniform vec3 hazeSun, hazeGlow, hazePeakSun, hazePeakGlow;
 uniform vec4 hazeMist;
 ${GLOW}
 // All the mist between the camera and here. It gets thinner with height, so a look down from above passes little of it.
@@ -55,9 +60,15 @@ float mistOnTheWay() {
   float from = max( cameraPosition.y - hazeEye.x, 0. ) / ${number(CFG.mist.depth)}, to = max( cameraPosition.y + vFogWay.y - vFogMist.x, 0. ) / ${number(CFG.mist.depth)}, rise = to - from;
   float atEye = exp( - from ), here = exp( - to ), mean = abs( rise ) < .01 ? atEye : ( atEye - here ) / rise;
   float strength = ( hazeEye.y * atEye + vFogMist.y * here ) / max( atEye + here, 1e-6 ); // the thicker end counts more
-  return ${number(CFG.mist.most)} * ( 1. - exp( - hazeMist.w * strength * length( vFogWay ) * mean ) );
+  return mix( ${number(CFG.mist.most)}, .97, smoothstep( 1.8, 3., strength ) ) * ( 1. - exp( - hazeMist.w * strength * length( vFogWay ) * mean ) );
 }`),
-    fog_fragment: replaceOnce(fog_fragment, 'gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, fogFactor );', `float mist = hazeMist.w > 0. ? mistOnTheWay() : 0.;
+    fog_fragment: replaceOnce(fog_fragment, 'gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, fogFactor );', `#ifdef LAMBERT
+  if ( hazePeakGlow.r > 0. ) { // tops that the low sun still reaches
+    vec3 face = normalize( cross( dFdx( vFogWay ), dFdy( vFogWay ) ) );
+    gl_FragColor.rgb *= 1. + hazePeakGlow * ( .2 + .8 * smoothstep( -.1, .7, dot( face, hazePeakSun ) ) ) * smoothstep( ${number(CFG.mountainAir.glow.heights[0])}, ${number(CFG.mountainAir.glow.heights[1])}, cameraPosition.y + vFogWay.y );
+  }
+#endif
+float mist = hazeMist.w > 0. ? mistOnTheWay() : 0.;
 #ifdef LIGHT_IN_AIR
   gl_FragColor.rgb *= ( 1. - mist ) * ( 1. - fogFactor ); // light is added to the picture, so haze can only take from it
 #else
@@ -71,7 +82,7 @@ float mistOnTheWay() {
 export function installHaze(): void {
   Object.assign(THREE.ShaderChunk, withHaze(THREE.ShaderChunk));
   for (const shader of Object.values(THREE.ShaderLib)) {
-    if ('fogColor' in shader.uniforms) Object.assign(shader.uniforms, { hazeSun: { value: air.sun }, hazeGlow: { value: air.glow }, hazeMist: { value: air.mist }, hazeGround: { value: groundMist.map }, hazeOrigin: { value: groundMist.origin }, hazeEye: { value: groundMist.eye } });
+    if ('fogColor' in shader.uniforms) Object.assign(shader.uniforms, { hazeSun: { value: air.sun }, hazeGlow: { value: air.glow }, hazeMist: { value: air.mist }, hazePeakSun: { value: air.peakSun }, hazePeakGlow: { value: air.peakGlow }, hazeGround: { value: groundMist.map }, hazeOrigin: { value: groundMist.origin }, hazeEye: { value: groundMist.eye } });
   }
 }
 
@@ -81,10 +92,20 @@ export function mistAt(hour: number, wind: number): number {
   return smooth(0, since(full), h) * (1 - smooth(since(thinning), since(over), h)) * (1 - smooth(calm, windy, wind));
 }
 
+/** Pink and orange light on high ground, from the east in the morning and from the west in the evening. */
+const PEAK_GLOW = [0.85, 0.3, 0.22] as const;
+
+function setPeakGlow(hour: number, dark: number): void {
+  const power = peakGlow(hour, dark), side = hour < 12 ? 1 : -1, l = Math.hypot(1, 0.25, SOUTH);
+  Object.assign(air.peakSun, { x: side / l, y: 0.25 / l, z: SOUTH / l });
+  Object.assign(air.peakGlow, { r: PEAK_GLOW[0] * power, g: PEAK_GLOW[1] * power, b: PEAK_GLOW[2] * power });
+}
+
 /** mist = its colour. */
 export function setHaze(sun: THREE.Vector3, glow: THREE.Color, mist: THREE.Color, hour: number, weather: WeatherState): void {
   const { x, y, z } = sun, { r, g, b } = glow;
   Object.assign(air.sun, { x, y, z });
   Object.assign(air.glow, { r, g, b });
+  setPeakGlow(hour, weather.dark);
   Object.assign(air.mist, { x: mist.r, y: mist.g, z: mist.b, w: CFG.mist.density * mistAt(hour, weather.wind) });
 }

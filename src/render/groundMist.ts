@@ -1,8 +1,13 @@
 import * as THREE from 'three';
+import { CFG } from '../config';
 import { BIOMES } from '../data/biomes';
 import type { Land } from '../sim/land';
 import { mod } from '../sim/math';
 import type { Frame } from './frame';
+
+const MOUNTAINS = BIOMES.findIndex((b) => b.name === 'Mountains');
+/** The floor of a mountain valley is the lowest ground this many points around. */
+const VALLEY = 4;
 
 /** The map has CELLS by CELLS points and wraps around. It is wider than the farthest view to both sides. */
 export const CELLS = 64, CELL = 80;
@@ -50,6 +55,12 @@ export class GroundMist {
   private readonly atX = new Float64Array(CELLS * CELLS).fill(NaN);
   private readonly atZ = new Float64Array(CELLS * CELLS).fill(NaN);
   private readonly found = new Float32Array(CELLS * CELLS * 2);
+  /** Height of the ground, how much of the place is mountains, and the floor of the valley. */
+  private readonly ground = new Float32Array(CELLS * CELLS);
+  private readonly mountains = new Float32Array(CELLS * CELLS);
+  private readonly floor = new Float32Array(CELLS * CELLS);
+  /** How much the mist fills the valleys of the mountains, 0 to 1. Set it before update(). */
+  sea = 0;
   /** The same, evened out. */
   private readonly even = new Float32Array(CELLS * CELLS * 2);
   private next = 0;
@@ -59,6 +70,7 @@ export class GroundMist {
   /** Works out the whole map at once, at the start and after a jump. */
   fill(x: number, z: number): void {
     for (let n = 0; n < CELLS * CELLS; n++) this.measure(n, x, z);
+    for (let n = 0; n < CELLS * CELLS; n++) this.lowest(n);
     for (let n = 0; n < CELLS * CELLS; n++) this.smooth(n);
     map.needsUpdate = true;
   }
@@ -67,6 +79,7 @@ export class GroundMist {
     let changed = false;
     for (let i = 0; i < FRESH; i++, this.next = (this.next + 1) % (CELLS * CELLS)) {
       this.measure(this.next, f.x, f.z);
+      this.lowest(this.next);
       changed = this.smooth(this.next) || changed;
     }
     if (changed) map.needsUpdate = true;
@@ -94,16 +107,27 @@ export class GroundMist {
     this.atX[n] = x;
     this.atZ[n] = z;
     this.found.set(mistOn(this.land, x, z), n * 2);
+    const l = this.land.at(x, z);
+    this.ground[n] = Math.max(0, l.h);
+    this.mountains[n] = l.biome[MOUNTAINS];
+  }
+
+  private lowest(n: number): void {
+    const { ground, mountains, floor } = this, i = n % CELLS, j = Math.floor(n / CELLS);
+    if (!mountains[n]) return;
+    let low = Infinity;
+    for (let b = -VALLEY; b <= VALLEY; b++) for (let a = -VALLEY; a <= VALLEY; a++) low = Math.min(low, ground[((j + b + CELLS) % CELLS) * CELLS + ((i + a + CELLS) % CELLS)]);
+    floor[n] = low;
   }
 
   /** Returns whether the point changed. */
   private smooth(n: number): boolean {
-    const { found, even } = this, i = n % CELLS, j = Math.floor(n / CELLS), data = map.image.data as Uint16Array;
+    const { found, even, mountains, floor } = this, { deep, strength: thick } = CFG.mountainAir.sea, i = n % CELLS, j = Math.floor(n / CELLS), data = map.image.data as Uint16Array;
     let level = 0, strength = 0;
     for (let b = -AROUND; b <= AROUND; b++) for (let a = -AROUND; a <= AROUND; a++) {
-      const m = 2 * (((j + b + CELLS) % CELLS) * CELLS + ((i + a + CELLS) % CELLS));
-      level += found[m];
-      strength += found[m + 1];
+      const m = ((j + b + CELLS) % CELLS) * CELLS + ((i + a + CELLS) % CELLS), sea = this.sea * mountains[m];
+      level += found[m * 2] + (sea && sea * (floor[m] + deep));
+      strength += found[m * 2 + 1] + sea * (thick - 1);
     }
     level = Math.fround(level * SHARE);
     strength = Math.fround(strength * SHARE);

@@ -1,6 +1,5 @@
 import { CFG } from '../config';
-import { WEATHER } from '../data/weather';
-import { WIND_EFFECTS } from '../data/windEffects';
+import { WEATHER, WIND_EFFECTS } from '../data/windAndWeather';
 import type { CameraRig, View } from '../render/cameraRig';
 import { windEffects } from '../sim/effects';
 import { levelLever } from '../sim/flight';

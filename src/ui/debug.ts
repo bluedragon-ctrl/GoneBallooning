@@ -3,18 +3,22 @@ import { CFG } from '../config';
 import { GIANTS, HERDS, SPECIES } from '../data/animals';
 import { BIOMES, SITES } from '../data/biomes';
 import { LANDMARKS, type LandmarkId } from '../data/landmarks';
-import { WEATHER, type WeatherId } from '../data/weather';
+import { WEATHER, type WeatherId } from '../data/windAndWeather';
 import type { Stage } from '../render/stage';
 import type { WorldView } from '../render/worldView';
 import type { Cascade } from '../sim/falls';
 import { mix } from '../sim/math';
 import type { RiverPoint } from '../sim/rivers';
+import type { Peak } from '../sim/peaks';
+import { SOUTH, skyPath } from '../sim/sun';
 import { nightAt } from '../sim/aurora';
 import { DAY_SECONDS, nextTimeAt } from '../sim/time';
 import type { Simulation } from '../sim/simulation';
 import { weatherStateOf } from '../sim/weather';
 
-const BESIDE = 'Beside a wind river', INSIDE = 'In a wind river', SUNNY = 'Sunny slope, 14:00', LIGHTS = 'Northern lights', FALL = 'Waterfall', HIGH_FALL = 'Very high waterfall', TARN = 'Mountain lake';
+const BESIDE = 'Beside a wind river', INSIDE = 'In a wind river', SUNNY = 'Sunny slope, 14:00', LIGHTS = 'Northern lights', FALL = 'Waterfall', HIGH_FALL = 'Very high waterfall', PLUMES = 'Snow plumes', SEA = 'Sea of mist', GLOWING = 'Glowing peaks', CAP = 'Cloud cap', RINGS = 'Shadow on the mist', TARN = 'Mountain lake';
+
+const MOUNTAINS = BIOMES.findIndex((b) => b.name === 'Mountains');
 
 export interface DebugState {
   /** Simulation steps per normal step. */
@@ -28,7 +32,7 @@ export function createDebug(sim: Simulation, view: WorldView, stage: Stage, stat
   box.className = 'hud card';
   const options = (names: string[]) => names.map((n) => `<option>${n}</option>`).join('');
   box.innerHTML = `<h2>Debug</h2>
-    <label>Go to<select id="d-place"><option value="">…</option>${options([...BIOMES, ...SITES].map((b) => b.name).concat('Lake', 'River', 'Stream', BESIDE, INSIDE, SUNNY, LIGHTS, FALL, HIGH_FALL, TARN))}</select></label>
+    <label>Go to<select id="d-place"><option value="">…</option>${options([...BIOMES, ...SITES].map((b) => b.name).concat('Lake', 'River', 'Stream', BESIDE, INSIDE, SUNNY, LIGHTS, FALL, HIGH_FALL, TARN, SEA, RINGS, GLOWING, PLUMES, CAP))}</select></label>
     <label>Landmark<select id="d-landmark"><option value="">…</option>${Object.entries(LANDMARKS).map(([id, k]) => `<option value="${id}">${k.name} (${k.rarity})</option>`).join('')}</select></label>
     <label>Animals<select id="d-animals"><option value="">…</option>${options([...GIANTS.map((g) => SPECIES[g.id].name), ...Object.values(HERDS).flat().map((h) => h.name).filter((n, i, all) => all.indexOf(n) === i)])}</select></label>
     <label>Weather<select id="d-weather"><option value="">by seed</option>${options(Object.keys(WEATHER))}</select></label>
@@ -112,8 +116,48 @@ export function createDebug(sim: Simulation, view: WorldView, stage: Stage, stat
     view.settle();
     return t;
   };
+  /** The best place around for a sight of the mountain air, at its hour and in its weather. */
+  const goToPeaks = (name: string) => {
+    const b = sim.balloon, { cell } = CFG.peaks, i0 = Math.floor(b.x / cell), j0 = Math.floor(b.z / cell), near: Peak[] = [];
+    for (let i = -25; i <= 25; i++) for (let j = -25; j <= 25; j++) {
+      const p = sim.peaks.in(i0 + i, j0 + j);
+      if (p && p.white > 15) near.push(p);
+    }
+    const away = (p: Peak) => Math.hypot(p.x - b.x, p.z - b.z);
+    near.sort((p, q) => away(p) - away(q));
+    setWeather(name === CAP || name === PLUMES ? 'cloudy' : 'clear');
+    sim.time = nextTimeAt(sim.time, { [SEA]: 6.9, [RINGS]: 7.2, [GLOWING]: 19.2, [PLUMES]: 12, [CAP]: 11 }[name]!);
+    const w = { x: 0, y: 0, z: 0 }, speed = (p: Peak) => { sim.windAt(p.x, p.z, p.h + 14, w); return Math.hypot(w.x, w.z); };
+    const show = (x: number, z: number, y: number, atX: number, atZ: number, down: number) => {
+      sim.teleport(x, z, Math.max(25, y - sim.land.surface(x, z)));
+      view.rig.setView('balloon');
+      view.rig.yaw = Math.atan2(x - atX, z - atZ);
+      view.rig.pitch = down;
+      view.settle();
+    };
+    if (name === SEA || name === RINGS) {
+      for (let i = 0; i < 40 && !sim.mountainAir.sea(sim.time); i++) sim.time += DAY_SECONDS;
+      // look down on a low valley with the sun behind
+      const { along } = skyPath(sim.hour), sx = Math.cos(along * Math.PI), sy = Math.sin(along * Math.PI) * 0.85, l = Math.hypot(sx, SOUTH), rise = sy / l;
+      for (const p of near) for (let k = 0; k < 16; k++) {
+        const a = (k / 8) * Math.PI, r = k % 2 ? 350 : 600, vx = p.x + r * Math.cos(a), vz = p.z + r * Math.sin(a), low = sim.land.bare.at(vx, vz).h, d = 330;
+        if (low < 2 || low > 60 || sim.land.nameAt(vx, vz) !== 'Mountains' || [0, 1, 2, 3].some((q) => sim.land.at(vx + 200 * Math.cos(q * 1.57), vz + 200 * Math.sin(q * 1.57)).biome[MOUNTAINS] < 0.9) || [90, 180, 270].some((e) => Math.abs(sim.land.bare.at(vx + e * Math.cos(e), vz + e * Math.sin(e)).h - low) > 45)) continue;
+        const at = (e: number) => [vx + (sx / l) * e, vz + (SOUTH / l) * e] as const, y = low + 50 + d * rise;
+        if ([0.2, 0.4, 0.6, 0.8, 1].some((e) => sim.land.bare.at(...at(e * d)).h > low + 35 + e * d * rise)) continue;
+        return show(...at(d), y, vx, vz, name === SEA ? 0.12 : 0.3);
+      }
+      return;
+    }
+    if (name === CAP) for (let i = 0; i < 60; i++, sim.time += DAY_SECONDS / 24) if (sim.hour > 7 && sim.hour < 18 && near.some((p) => sim.mountainAir.cap(p, sim.time, speed(p), sim.weather.cover, 0) > 0.7)) break;
+    const p = name === CAP ? near.find((p) => sim.mountainAir.cap(p, sim.time, speed(p), sim.weather.cover, 0) > 0.7) : name === PLUMES ? near.slice(0, 60).sort((p, q) => speed(q) - speed(p))[0] : near[0];
+    if (!p) return;
+    speed(p);
+    const side = name === GLOWING ? [-0.8, 0.6] : [-w.z / Math.hypot(w.x, w.z), w.x / Math.hypot(w.x, w.z)]; // across the wind, or with the sun behind
+    show(p.x + side[0] * 420, p.z + side[1] * 420, p.h - 20, p.x - side[1] * 90, p.z + side[0] * 90, 0); // beside the balloon
+  };
   const goTo = (name: string) => {
     const { x, z } = sim.balloon;
+    if ([PLUMES, SEA, GLOWING, CAP, RINGS].includes(name)) return goToPeaks(name);
     if (name === BESIDE || name === INSIDE) return goToRiver(name === INSIDE);
     if (name === SUNNY) return goToSun();
     if (name === LIGHTS) return goToLights();
