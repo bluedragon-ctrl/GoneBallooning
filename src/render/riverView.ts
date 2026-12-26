@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { CFG } from '../config';
-import { mix, smooth, TAU } from '../sim/math';
+import { fade, mix, smooth, TAU } from '../sim/math';
 import { fixedChance as chance } from '../sim/random';
 import { Rivers, type River, type RiverPoint } from '../sim/rivers';
 import type { Simulation } from '../sim/simulation';
@@ -120,7 +120,7 @@ export class RiverView {
       const a = chance(j, 1) * TAU + s * 0.002, r = 0.62 + 0.36 * chance(j, 2);
       const across = Math.cos(a) * r * W, x = p.x - p.dz * across, y = p.y + Math.sin(a) * r * H, z = p.z + p.dx * across;
       const far = Math.hypot(x - eye.x, y - eye.y, z - eye.z);
-      const shown = (1 - smooth(0.8 * f.reach, f.reach, Math.hypot(x - f.x, z - f.z))) * smooth(12, 34, Math.hypot(x - f.x, y - f.y - 6, z - f.z)) * smooth(10, 30, far);
+      const shown = fade(Math.hypot(x - f.x, z - f.z), f.reach) * smooth(12, 34, Math.hypot(x - f.x, y - f.y - 6, z - f.z)) * smooth(10, 30, far);
       if (shown < 0.02) continue;
       const wide = mix(0.8, 1.9, chance(j, 3)) * (1 + far / 700) * shown, long = mix(45, 110, chance(j, 4)) * shown;
       ahead.set(p.dx, p.slope, p.dz).normalize();

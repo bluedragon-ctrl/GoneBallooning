@@ -1,9 +1,11 @@
 import * as THREE from 'three';
 import { expect, test } from 'vitest';
 import { SPECIES } from '../src/data/animals';
+import { AnimalView } from '../src/render/animalView';
 import { buildAnimal } from '../src/render/animals/models';
 import { Chunks } from '../src/render/chunks';
 import { Crowd } from '../src/render/crowd';
+import type { Frame } from '../src/render/frame';
 import { part } from '../src/render/geometry';
 import { PLANT_GEOMETRY } from '../src/render/plantModels';
 import { withSoftShadows } from '../src/render/softShadows';
@@ -66,6 +68,54 @@ test('a crowd draws every part of every model, also when it grows', () => {
     const m = new THREE.Matrix4();
     parts.find((p) => p.count === herd)!.getMatrixAt(herd - 1, m);
     expect(Math.abs(m.elements[12] - (herd - 1))).toBeLessThan(1);
+  }
+});
+
+test('the bounds of a crowd hold all its models, so that none is skipped while it is in view', () => {
+  const scene = new THREE.Scene(), crowd = new Crowd(scene, new THREE.MeshBasicMaterial(), true);
+  for (const places of [[0, 5], [300, -200]]) { // they move on, and the bounds follow
+    crowd.start();
+    for (const x of places) {
+      const { root } = buildAnimal('doe', SPECIES.doe);
+      root.position.x = x;
+      crowd.add(root);
+    }
+    crowd.finish();
+    for (const m of instanced(scene)) {
+      expect(m.frustumCulled).toBe(true);
+      for (const x of places) expect(m.boundingSphere!.distanceToPoint(new THREE.Vector3(x, 1, 0))).toBeLessThan(1);
+    }
+  }
+});
+
+const watch = (daylight: number, ...ids: string[]) => {
+  const sim = new Simulation('watched animals'), scene = new THREE.Scene(), { x, y, z } = sim.balloon, view = new AnimalView(scene, sim);
+  sim.wildlife.herds.clear();
+  const all = ids.map((id, i) => sim.wildlife.add(x + 20 + i * 12, z, [id], () => 0.5).all[0]);
+  const f: Frame = { dt: 1 / 60, t: 0, gameDt: 1 / 60, alpha: 1, x, y, z, dx: 0, dz: 0, origin: { x, z }, daylight, reach: 2500, calm: false };
+  return { scene, view, all, f };
+};
+
+test('each animal that shines has a light of its own', () => {
+  for (const [daylight, lights] of [[0, 2], [1, 0]]) {
+    const { scene, view, f } = watch(daylight, 'pooka', 'moonHare');
+    view.update(f);
+    const halos = instanced(scene).find((m) => m.instanceColor)!, colors = [0, 1].map((i) => { const c = new THREE.Color(); halos.getColorAt(i, c); return c.r > c.b; });
+    expect(halos.count).toBe(lights);
+    if (lights) expect(colors).toEqual([true, false]); // golden, then blue
+  }
+});
+
+test('legs do not jump when an animal begins to run', () => {
+  const { scene, view, all: [buck], f } = watch(1, 'buck'), m = new THREE.Matrix4(), e = new THREE.Euler();
+  const legs = () => instanced(scene).filter((q) => q.count === 2).flatMap((q) => [0, 1].map((i) => { q.getMatrixAt(i, m); return e.setFromRotationMatrix(m, 'YZX').z; }));
+  for (let stride = 0; stride < 6; stride += 0.5) {
+    Object.assign(buck, { state: 'run', stride, speed: 5.4 });
+    for (let i = 0; i < 60; i++) view.update(f);
+    const before = legs();
+    buck.speed = 5.6;
+    view.update(f);
+    legs().forEach((a, i) => expect(Math.abs(a - before[i])).toBeLessThan(0.3));
   }
 });
 

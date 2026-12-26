@@ -4,7 +4,7 @@ import { SMOKE } from '../data/fires';
 import { landmarkKind } from '../data/landmarks';
 import { LIT_THROUGH } from '../data/light';
 import { toWorld } from '../sim/landmarks';
-import { mix, nearest, smooth } from '../sim/math';
+import { fade, mix, nearest, smooth } from '../sim/math';
 import type { Simulation } from '../sim/simulation';
 import { Refresh, type Frame } from './frame';
 import { Puffs } from './puffs';
@@ -100,7 +100,7 @@ export class SmokeView {
     const { path, goal } = p, soft = 1 - Math.exp(-f.gameDt * 8); // glides over to the new path, so it never jumps
     for (let i = 0; i < path.length; i++) path[i] += (goal[i] - path[i]) * soft;
     const born = Math.floor(sim.time / GAP), part = sim.time / GAP - born;
-    const thick = c.thick * (1 - 0.45 * sim.weather.wet) * (1 - smooth(0.85 * f.reach, f.reach, away));
+    const thick = c.thick * (1 - 0.45 * sim.weather.wet) * fade(away, f.reach, 0.85);
     const early = mix(EARLY[0], EARLY[1], thin);
     for (let i = 0; i < PUFFS; i++) {
       const id = born - i, stays = id % THIN === 0;

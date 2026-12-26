@@ -1,9 +1,11 @@
 import * as THREE from 'three';
 import { within } from '../data/animals';
+import { AIR_COATS } from '../data/coats';
 import { STARLINGS } from '../data/smallLife';
 import { dryness } from '../sim/daylight';
 import { mix, smooth, TAU } from '../sim/math';
 import type { Simulation } from '../sim/simulation';
+import { starling } from './animals/birds';
 import { aside } from './aside';
 import type { Frame } from './frame';
 
@@ -25,9 +27,8 @@ export class Starlings {
   private wait = 0;
 
   constructor(scene: THREE.Scene, private readonly sim: Simulation) {
-    const bird = new THREE.BufferGeometry(), bell = () => (Math.random() + Math.random() + Math.random() - 1.5) / 1.5;
-    bird.setAttribute('position', new THREE.Float32BufferAttribute([0.6, 0, 0, -0.7, 0, 0.12, -0.7, 0, -0.12, 0.25, 0, 0, -0.35, 0, 0, -0.35, 0.3, 1.1, 0.25, 0, 0, -0.35, 0.3, -1.1, -0.35, 0, 0], 3));
-    this.mesh = new THREE.InstancedMesh(bird, new THREE.MeshBasicMaterial({ color: '#33293a', side: THREE.DoubleSide }), BIRDS);
+    const bell = () => (Math.random() + Math.random() + Math.random() - 1.5) / 1.5;
+    this.mesh = new THREE.InstancedMesh(starling(), new THREE.MeshBasicMaterial({ color: AIR_COATS.starling.coat, side: THREE.DoubleSide }), BIRDS);
     this.mesh.frustumCulled = false;
     this.mesh.count = 0;
     this.dummy.rotation.order = 'YXZ';

@@ -6,7 +6,7 @@ import type { Hours } from './animals';
  * where they live and when they are out. Herds, giants and everything else that can be met is in animals.ts.
  *
  * Drawn by src/render/: flocks.ts, soarers.ts, starlings.ts, birdView.ts (storks and skylarks), woodBirds.ts (jays,
- * owls and ravens), butterflyView.ts, wisps.ts, marshView.ts (fireflies and giant water lilies). Their models are in src/render/animals/birds.ts.
+ * owls and ravens), butterflyView.ts, wisps.ts, marshView.ts (fireflies and giant water lilies). The models of all birds are in src/render/animals/birds.ts, their colours in coats.ts.
  * Animals of the day and of the night come and go with the daylight, see DAYLIGHT in light.ts and src/sim/daylight.ts.
  * Landmarks name their own guests in landmarks.ts: `nest` (storks), `ravens` and `butterflies`.
  *

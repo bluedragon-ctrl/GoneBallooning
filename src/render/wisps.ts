@@ -3,7 +3,7 @@ import { SITES } from '../data/biomes';
 import { NIGHT_LIGHTS } from '../data/light';
 import { WISPS } from '../data/smallLife';
 import { nightLife } from '../sim/daylight';
-import { smooth, TAU } from '../sim/math';
+import { fade, smooth, TAU } from '../sim/math';
 import type { PlacedSite } from '../sim/land';
 import type { Simulation } from '../sim/simulation';
 import { Refresh, type Frame } from './frame';
@@ -49,7 +49,7 @@ export class Wisps {
           p.x = 0.98 * REACH * Math.cos(a);
           p.z = 0.98 * REACH * Math.sin(a);
         }
-        const size = night * (1 - smooth(0.7 * REACH, REACH, r)) * (0.8 + 0.2 * Math.sin(t * 1.3 + own));
+        const size = night * fade(r, REACH, 0.7) * (0.8 + 0.2 * Math.sin(t * 1.3 + own));
         if (size < 0.02) continue;
         dummy.position.set(d.x + p.x - f.origin.x, 1.9 + (i % 4) * 0.7 + 0.5 * Math.sin(t * 0.5 + own), d.z + p.z - f.origin.z);
         dummy.scale.setScalar(size);

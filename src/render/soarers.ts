@@ -4,11 +4,11 @@ import { BIOMES } from '../data/biomes';
 import { SOARERS } from '../data/smallLife';
 import { dryness } from '../sim/daylight';
 import { strongest } from '../sim/land';
-import { mix, smooth, TAU } from '../sim/math';
+import { fade, mix, TAU } from '../sim/math';
 import type { Simulation } from '../sim/simulation';
 import type { Frame } from './frame';
-import { eagle } from './animals/birds';
-import { merge, part } from './geometry';
+import { birdOfPrey, eagle } from './animals/birds';
+import { merge } from './geometry';
 import { crowdMaterial } from './stage';
 
 const { groups: GROUPS, birds: BIRDS, far: FAR, good: GOOD, weak: WEAK } = SOARERS, NEAR = 120;
@@ -19,26 +19,10 @@ const LOW = 30;
 /** Speed of the glide back down. */
 const GLIDE = 2.5;
 
-/** A bird of prey with broad, still wings, flying towards x. */
-const birdParts = () => {
-  const wing = (side: number) => {
-    const g = new THREE.BufferGeometry(), s = side;
-    g.setAttribute('position', new THREE.Float32BufferAttribute([
-      0.7, 0, 0, -0.5, 0, 0, 0.5, 0.45, 2.2 * s,
-      -0.5, 0, 0, -0.45, 0.45, 2.1 * s, 0.5, 0.45, 2.2 * s,
-      0.5, 0.45, 2.2 * s, -0.45, 0.45, 2.1 * s, -0.3, 0.75, 3.4 * s,
-    ], 3));
-    return part(g, '#4a342c', { vary: 0.3 });
-  };
-  const tail = new THREE.BufferGeometry();
-  tail.setAttribute('position', new THREE.Float32BufferAttribute([-0.6, 0, 0, -1.7, 0, -0.55, -1.7, 0, 0.55], 3));
-  return [wing(1), wing(-1), part(tail, '#6b4a38'), part(new THREE.ConeGeometry(0.28, 2.1, 5), '#3a2a26', { rot: [0, 0, -Math.PI / 2] })];
-};
-
 /** Large birds that circle upwards on still wings where the sun makes the air rise. Seen from afar, they mark the lift. */
 export class Soarers {
   private readonly groups = Array.from({ length: GROUPS }, () => ({ x: 0, y: 0, z: 0, seen: 0, down: false, there: false, tries: 0, best: 0, bx: 0, bz: 0, eagles: false, birds: BIRDS }));
-  private readonly mesh = new THREE.InstancedMesh(merge(birdParts()), new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), GROUPS * BIRDS);
+  private readonly mesh = new THREE.InstancedMesh(merge(birdOfPrey()), new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), GROUPS * BIRDS);
   private readonly eagles = new THREE.InstancedMesh(merge(eagle()), crowdMaterial, GROUPS * BIRDS);
   private readonly dummy = new THREE.Object3D();
   private readonly w = { x: 0, y: 0, z: 0 };
@@ -75,7 +59,7 @@ export class Soarers {
         const r = 15 + i * 6, a = (sim.time * 9) / r + (i * TAU) / BIRDS + n;
         dummy.position.set(g.x + Math.cos(a) * r - f.origin.x, g.y + i * 5, g.z + Math.sin(a) * r - f.origin.z);
         dummy.rotation.set(0.45, -a - Math.PI / 2, 0); // leaning into the turn
-        dummy.scale.setScalar(SOARERS.size * g.seen * (1 - smooth(0.8 * FAR, FAR, away)));
+        dummy.scale.setScalar(SOARERS.size * g.seen * fade(away, FAR));
         dummy.updateMatrix();
         mesh.setMatrixAt(mesh.count++, dummy.matrix);
       }

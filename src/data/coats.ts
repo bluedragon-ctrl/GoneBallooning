@@ -1,5 +1,3 @@
-import type { BodyKind } from './animals';
-
 /*
  * The named colours of each animal model, with the colours it has when its species in animals.ts says nothing else. A species
  * changes them with `colors`, and `coats` gives one species several looks. A model gets all of its own names, so a new
@@ -43,10 +41,26 @@ export const COATS = {
   /** The drake: the hen has the same model. band: the blue on its wings. */
   duck: { coat: '#c3c4c2', back: '#8d8378', breast: '#6e4030', head: '#2f7a58', collar: '#f7f4ec', bill: '#e0b43c', tail: '#2f2d35', band: '#4a66c4' },
   lanternMaw: {}, tortoise: {}, tree: {}, pooka: {}, mossback: {}, northernWolf: {}, windHorse: {}, serpent: {}, griffin: {},
-} as const satisfies Record<BodyKind, Readonly<Record<string, string>>>;
+} as const satisfies Readonly<Record<string, Readonly<Record<string, string>>>>;
+
+/** All kinds of animal models. */
+export type BodyKind = keyof typeof COATS;
 
 type Names<K> = K extends BodyKind ? keyof (typeof COATS)[K] : never;
 /** All colours of one kind of model. */
 export type Palette<K extends BodyKind> = Readonly<Record<Names<K>, string>>;
 /** The colours of a species that differ from those of its model. A test checks that its model has them. */
 export type Colors = Readonly<Partial<Record<Names<BodyKind>, string>>>;
+
+/** The same for birds that are only drawn. Storks have theirs above. How many there are, and where, is in smallLife.ts. */
+export const AIR_COATS = {
+  /** tail: also the tips of the wings. */
+  skylark: { coat: '#a5835a', belly: '#f0e2c4', bill: '#c9a06a', wings: '#b8966a', tail: '#7d5f42' },
+  jay: { coat: '#c08d7c', belly: '#e0bfb0', face: '#f0e2d8', crest: '#a87868', dark: '#2c2a31', blue: '#4c9be8', white: '#f7f3ec', legs: '#8a6a58' },
+  raven: { coat: '#292b36', sheen: '#3b4260', bill: '#17181f', eyes: '#c9d2e8' },
+  owl: { coat: '#7d5f43', dark: '#4c3a2c', pale: '#d2b487', bill: '#33302e', eyes: '#ff9a2e', pupils: '#100c0a' },
+  eagle: { coat: '#5c3f2c', head: '#d09a4a', bill: '#e8b93e', wings: '#a87a42', dark: '#3a2922', tail: '#efe3cb' },
+  birdOfPrey: { coat: '#3a2a26', wings: '#4a342c', tail: '#6b4a38' },
+  flock: { coat: '#4a3b46' },
+  starling: { coat: '#33293a' },
+} as const;

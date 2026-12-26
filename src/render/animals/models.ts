@@ -1,30 +1,37 @@
 import * as THREE from 'three';
-import type { BodyKind, Species } from '../../data/animals';
-import { COATS, type Palette } from '../../data/coats';
-import { merge, type Part } from '../geometry';
+import type { Species } from '../../data/animals';
+import { COATS, type BodyKind, type Palette } from '../../data/coats';
+import { merge, type Part, type Triple } from '../geometry';
 import { crowdMaterial } from '../stage';
 import { bear, burrow, fox, groundSquirrel, hare, marmot, wolf } from './beasts';
-import { blackGrouse, blackGrouseWing, bustard, bustardWing, capercaillie, capercaillieWing, crane, duck, duckWing, snowGrouse, stork } from './birds';
+import { blackGrouse, blackGrouseWing, bustard, bustardWing, capercaillie, capercaillieWing, crane, duck, duckWing, snowGrouse, stork, WING } from './birds';
 import { centaur } from './centaurs';
 import { antlered, grovewalker, livingTree, moonHare, mossback, northernWolf } from './giants';
 import { flyingGriffin, griffin, GRIFFIN_SHOULDER, griffinWing } from './griffin';
 import { boar, cattle, chamois, deer, horse, ibex, mammoth, moose, muskOx, pony, pooka, sheep, windHorse } from './hoofed';
-import { LAMP_AT, lanternMaw } from './lanternMaw';
-import { wingPair, type Shape } from './parts';
+import { lanternMaw } from './lanternMaw';
+import { wingPair, type Moves, type Shape } from './parts';
 import { earthSerpent, viper } from './snakes';
 
 export interface AnimalModel {
   root: THREE.Group;
   body: THREE.Group;
   neck: THREE.Group;
+  moves: Moves;
+  /** Where the neck turns. */
+  neckAt: Triple;
   /** Front pair first. */
   legs: THREE.Object3D[];
+  /** How high the legs turn. */
+  legsAt: number;
   /** Another figure for when it moves, shown instead of the body: hares sit or leap. */
   leap?: THREE.Group;
   /** Parts that shine at night, to be drawn with a look of their own. */
   glow?: THREE.Object3D;
   /** The same for parts that move with the head. */
-  headGlow?: THREE.Object3D;
+  headGlow?: THREE.Mesh;
+  /** Where the light in the air around the head sits, from the neck. */
+  lightAt?: THREE.Vector3;
   /** Living trees: arms, left one first, and the figure shown while it rests. */
   arms?: THREE.Object3D[];
   asleep?: THREE.Object3D;
@@ -67,7 +74,7 @@ const shapes = new Map<string, Shape>();
 function assemble(id: string, make: () => Shape): AnimalModel {
   let shape = shapes.get(id);
   if (!shape) shapes.set(id, (shape = make()));
-  const { body, neck, neckAt = [0, 0, 0], tall = 1, legs = [], leg, glow, headGlow } = shape, s = skeleton(neckAt);
+  const { body, neck, neckAt = [0, 0, 0] as Triple, tall = 1, legs = [], leg, glow, headGlow, lightAt, moves = {} } = shape, s = skeleton(neckAt);
   s.neck.scale.y = tall;
   s.body.add(mesh(id + ' body', () => body));
   if (neck) s.neck.add(mesh(id + ' neck', () => neck));
@@ -77,7 +84,9 @@ function assemble(id: string, make: () => Shape): AnimalModel {
     s.body.add(l);
     return l;
   });
-  return { ...s, legs: all, glow: glow && mesh(id + ' glow', () => glow), headGlow: headGlow && mesh(id + ' head glow', () => headGlow) };
+  const head = headGlow && mesh(id + ' head glow', () => headGlow);
+  if (head && !head.geometry.boundingSphere) head.geometry.computeBoundingSphere();
+  return { ...s, moves, neckAt, legs: all, legsAt: legs[0]?.at[1] ?? 0, glow: glow && mesh(id + ' glow', () => glow), headGlow: head, lightAt: lightAt ? new THREE.Vector3(...lightAt) : head?.geometry.boundingSphere!.center };
 }
 
 function hareModel(id: string, { glows }: Species, c: Palette<'hare'>): AnimalModel {
@@ -107,46 +116,30 @@ function treeModel(id: string): AnimalModel {
   return { ...m, arms, asleep };
 }
 
-function grouseModel(id: string, _: Species, c: Palette<'grouse'>): AnimalModel {
-  const m = assemble(id, () => ({ body: capercaillie(c, 'walk') })), leap = new THREE.Group(), shows = mesh(id + ' showing', () => capercaillie(c, 'show'));
-  const wing = mesh(id + ' wing', () => capercaillieWing(c)).geometry, wings = wingPair(wing, [0, 0.1, 0.2]);
-  leap.add(mesh(id + ' flying', () => capercaillie(c, 'fly')), ...wings);
-  m.root.add(leap, shows);
-  leap.visible = shows.visible = false;
-  return { ...m, leap, shows, wings };
-}
-
-function blackGrouseModel(id: string, { marked: hen = false }: Species, c: Palette<'blackGrouse'>): AnimalModel {
-  const m = assemble(id, () => ({ body: blackGrouse(c, 'walk', hen) })), leap = new THREE.Group(), wings = wingPair(mesh(id + ' wing', () => blackGrouseWing(c)).geometry, [0, 0.08, 0.14]);
-  leap.add(mesh(id + ' flying', () => blackGrouse(c, 'fly', hen)), ...wings);
+/** Adds the flying figure, hidden until it flies. */
+function flying(m: AnimalModel, id: string, body: () => Part[], wing: () => Part[], shoulder: Triple): AnimalModel {
+  const leap = new THREE.Group(), wings = wingPair(mesh(id + ' wing', wing).geometry, shoulder);
+  leap.add(mesh(id + ' flying', body), ...wings);
   m.root.add(leap);
   leap.visible = false;
   return { ...m, leap, wings };
 }
 
-function snowGrouseModel(id: string, _: Species, c: Palette<'snowGrouse'>): AnimalModel {
-  const m = assemble(id, () => ({ body: snowGrouse(c, 'walk') })), leap = new THREE.Group(), wings = wingPair(mesh(id + ' wing', () => blackGrouseWing(c)).geometry, [0, 0.08, 0.14]);
-  leap.add(mesh(id + ' flying', () => snowGrouse(c, 'fly')), ...wings);
-  m.root.add(leap);
-  leap.visible = false;
-  return { ...m, leap, wings };
+/** Adds the figure that looks about, hidden until it does. */
+function showing(m: AnimalModel, id: string, parts: () => Part[]): AnimalModel {
+  const shows = mesh(id + ' showing', parts);
+  m.root.add(shows);
+  shows.visible = false;
+  return { ...m, shows };
 }
 
-function duckModel(id: string, _: Species, c: Palette<'duck'>): AnimalModel {
-  const m = assemble(id, () => ({ body: duck(c, 'swim') })), leap = new THREE.Group(), wings = wingPair(mesh(id + ' wing', () => duckWing(c)).geometry, [0, 0.39, 0.1]);
-  leap.add(mesh(id + ' flying', () => duck(c, 'fly')), ...wings);
-  m.root.add(leap);
-  leap.visible = false;
-  return { ...m, leap, wings };
-}
+/** A bird that walks or swims, and flees through the air. eat: how far it tips over to feed. */
+const bird = <K extends BodyKind>(body: (c: Palette<K>, pose: 'rest' | 'fly', hen: boolean) => Part[], wing: (c: Palette<K>) => Part[], shoulder: Triple, eat = -0.3): Maker<K> => (id, { marked: hen = false }, c) =>
+  flying(assemble(id, () => ({ body: body(c, 'rest', hen), moves: { eat } })), id, () => body(c, 'fly', hen), () => wing(c), shoulder);
 
-function bustardModel(id: string, _: Species, c: Palette<'bustard'>): AnimalModel {
-  const m = assemble(id, () => ({ body: bustard(c, 'walk') })), leap = new THREE.Group(), wings = wingPair(mesh(id + ' wing', () => bustardWing(c)).geometry, [0, 0.12, 0.2]);
-  leap.add(mesh(id + ' flying', () => bustard(c, 'fly')), ...wings);
-  m.root.add(leap);
-  leap.visible = false;
-  return { ...m, leap, wings };
-}
+/** An animal with a burrow, which sits up to look about. */
+const digger = <K extends BodyKind>(body: (c: Palette<K>, pose: 'look' | 'feed') => Part[], bound: number): Maker<K> => (id, _, c) =>
+  ({ ...showing(assemble(id, () => ({ body: body(c, 'feed'), moves: { bound } })), id, () => body(c, 'look')), burrow: mesh('burrow', burrow) });
 
 const WAVES = 8;
 function viperModel(id: string, _: Species, c: Palette<'viper'>): AnimalModel {
@@ -156,27 +149,10 @@ function viperModel(id: string, _: Species, c: Palette<'viper'>): AnimalModel {
   return { ...m, waves };
 }
 
-function squirrelModel(id: string, _: Species, c: Palette<'squirrel'>): AnimalModel {
-  const m = assemble(id, () => ({ body: groundSquirrel(c, 'feed') })), shows = mesh(id + ' looking', () => groundSquirrel(c, 'look'));
-  m.root.add(shows);
-  shows.visible = false;
-  return { ...m, shows, burrow: mesh(id + ' burrow', burrow) };
-}
-
-function marmotModel(id: string, _: Species, c: Palette<'marmot'>): AnimalModel {
-  const m = assemble(id, () => ({ body: marmot(c, 'feed') })), shows = mesh(id + ' looking', () => marmot(c, 'look'));
-  m.root.add(shows);
-  shows.visible = false;
-  return { ...m, shows, burrow: mesh(id + ' burrow', burrow) };
-}
-
 function griffinModel(id: string): AnimalModel {
-  const m = assemble(id, griffin), leap = new THREE.Group(), wings = wingPair(mesh(id + ' wing', griffinWing).geometry, GRIFFIN_SHOULDER);
-  leap.add(mesh(id + ' flying', flyingGriffin), ...wings);
-  leap.rotation.order = 'ZXY';
-  m.root.add(leap);
-  leap.visible = false;
-  return { ...m, leap, wings };
+  const m = flying(assemble(id, griffin), id, flyingGriffin, griffinWing, GRIFFIN_SHOULDER);
+  m.leap!.rotation.order = 'ZXY';
+  return m;
 }
 
 /** Gets a name for its shapes, the species, and all colours of its kind of model. */
@@ -192,31 +168,27 @@ const MAKERS: { [K in BodyKind]: Maker<K> } = {
   bear: (id, _, c) => assemble(id, () => bear(c)),
   moose: (id, s, c) => assemble(id, () => moose(c, s)),
   wolf: (id, _, c) => assemble(id, () => wolf(c)),
-  grouse: grouseModel,
-  blackGrouse: blackGrouseModel,
-  squirrel: squirrelModel,
+  grouse: (id, s, c) => showing(bird<'grouse'>(capercaillie, capercaillieWing, WING.capercaillie)(id, s, c), id, () => capercaillie(c, 'show')),
+  blackGrouse: bird(blackGrouse, blackGrouseWing, WING.blackGrouse),
+  squirrel: digger(groundSquirrel, 0.12),
   chamois: (id, s, c) => assemble(id, () => chamois(c, s)),
   ibex: (id, s, c) => assemble(id, () => ibex(c, s)),
-  marmot: marmotModel,
+  marmot: digger(marmot, 0.1),
   griffin: griffinModel,
   pony: (id, _, c) => assemble(id, () => pony(c)),
   cattle: (id, s, c) => assemble(id, () => cattle(c, s)),
   muskOx: (id, s, c) => assemble(id, () => muskOx(c, s)),
   mammoth: (id, s, c) => assemble(id, () => mammoth(c, s)),
-  snowGrouse: snowGrouseModel,
+  snowGrouse: bird(snowGrouse, blackGrouseWing, WING.blackGrouse),
   pooka: (id) => assemble(id, pooka),
   mossback: (id) => assemble(id, mossback),
   northernWolf: (id) => assemble(id, northernWolf),
   tree: treeModel,
   antlered: (id, _, c) => assemble(id, () => antlered(c)),
   tortoise: (id) => assemble(id, grovewalker),
-  bustard: bustardModel,
-  duck: duckModel,
-  lanternMaw: (id) => {
-    const m = assemble(id, lanternMaw);
-    (m.headGlow as THREE.Mesh).geometry.boundingSphere = new THREE.Sphere(new THREE.Vector3(...LAMP_AT), 1); // the light in the air is put here: around the lamp, not between it and the eyes
-    return m;
-  },
+  bustard: bird(bustard, bustardWing, WING.bustard),
+  duck: bird(duck, duckWing, WING.duck, -1.15),
+  lanternMaw: (id) => assemble(id, lanternMaw),
   viper: viperModel,
   windHorse: (id) => assemble(id, windHorse),
   centaur: (id, s, c) => assemble(id, () => centaur(c, s)),

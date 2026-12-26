@@ -27,6 +27,8 @@ export class Crowd {
   finish(): void {
     for (const m of this.parts.values()) {
       m.visible = m.count > 0;
+      if (!m.visible) continue;
+      m.computeBoundingSphere(); // the view and each shadow zone skip what lies outside them
       m.instanceMatrix.needsUpdate = true;
     }
   }
@@ -34,7 +36,6 @@ export class Crowd {
   private grow(geometry: THREE.BufferGeometry, old?: THREE.InstancedMesh): THREE.InstancedMesh {
     const m = new THREE.InstancedMesh(geometry, this.look, old ? old.count * 2 : 16);
     m.count = 0;
-    m.frustumCulled = false;
     m.castShadow = m.receiveShadow = this.shadows;
     if (old) {
       m.instanceMatrix.array.set(old.instanceMatrix.array);
