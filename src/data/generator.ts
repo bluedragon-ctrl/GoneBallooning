@@ -133,12 +133,11 @@ export const GENERATOR = {
     large: { size: 1150, level: [0.27, 0.5], height: 11, hills: 22 },
   },
 
-  /** Banks of lakes and rivers. Shares by large biome: Meadow, Wild wood, Pine forest, Heath, Dry steppe, Snowfield, Mountains. Where nothing else lies, there is sand. */
+  /** Banks of lakes and rivers. How much of each a biome has is `banks` in biomes.ts. Where nothing else lies, there is sand. */
   banks: {
     /** Cliffs stand on stretches of lake shore of this size, this high. */
-    cliffs: { size: 620, share: [0.5, 0.45, 0.8, 1, 0.75, 0.7, 1], level: [0.02, 0.2], height: 13 },
-    gravel: [0.1, 0.2, 0.75, 0.6, 0.1, 0.8, 1],
-    reeds: { size: 260, share: [1, 0.9, 0.55, 0.35, 0.3, 0, 0.1], level: [-0.02, 0.16] },
+    cliffs: { size: 620, level: [0.02, 0.2], height: 13 },
+    reeds: { size: 260, level: [-0.02, 0.16] },
   },
 
   /** Marshes from the list in biomes.ts look for water up to this far from a river's shore. */

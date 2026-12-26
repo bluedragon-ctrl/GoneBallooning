@@ -95,9 +95,13 @@ export class Plants {
 
   /** Reeds in the shallows, and boulders below cliffs and on banks of gravel. */
   private addShores(cx: number, cz: number, big: boolean, built: readonly Landmark[], out: Plant[]): void {
-    const S = CFG.world.chunk, r = this.stream.rngAt(cx, cz, big ? 4 : 5), [low, high] = big ? [-1.3, 1.6] : [-0.9, 0.7];
+    const S = CFG.world.chunk;
+    if (!this.land.nearBanks((cx + 0.5) * S, (cz + 0.5) * S, S / 2)) return;
+    const r = this.stream.rngAt(cx, cz, big ? 4 : 5), [low, high] = big ? [-1.3, 1.6] : [-0.9, 0.7];
     for (let n = big ? 110 : 420; n > 0; n--) {
-      const lx = r() * S, lz = r() * S, pick = r(), size = r(), turn = r() * TAU, tint = r(), x = cx * S + lx, z = cz * S + lz, l = this.land.at(x, z), y = l.h;
+      const lx = r() * S, lz = r() * S, pick = r(), size = r(), turn = r() * TAU, tint = r(), x = cx * S + lx, z = cz * S + lz;
+      if (!this.land.nearBanks(x, z, 0)) continue;
+      const l = this.land.at(x, z), y = l.h;
       if (y < low || y > high || l.carved || l.site.some((v) => v > 0.3) || pick > (big ? Math.max(l.rock, 0.3 * l.gravel) : l.reeds)) continue;
       if (built.length && this.landmarks!.covers(x, z, built)) continue;
       out.push(big ? { kind: 'boulder', lx, y, lz, size: mix(0.4, 2, size * size), turn, tint: '#ffffff' } : { kind: 'reedBed', lx, y, lz, size: mix(0.8, 1.35, size), turn, tint: REEDS[Math.floor(tint * REEDS.length)] });

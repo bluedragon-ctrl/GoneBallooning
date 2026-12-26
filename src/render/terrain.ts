@@ -17,8 +17,8 @@ const siteGround = SITES.map((s) => (s.ground ? C(s.ground) : null)), sitePatche
 const sand = C('#e6c98c'), icySand = C('#cdd6da'), snow = C('#cdd6dc'), bed = C('#587a6c'), gravel = C('#97958b'), reedy = C('#7f8347'), cliffFoot = C('#8b8985'), seam = C('#4c4a48');
 /** Steep ground in the mountains is bare rock in layers of these colours, from below upwards, LAYER metres thick. Low down, grass holds on to steeper slopes. */
 const ROCK = ['#8b8985', '#a8a39a', '#75757a', '#99958f', '#b9b2a4', '#807d7c'].map(C), LAYER = 13, GRASSY = 40;
-/** The bed of lakes and rivers by large biome, seen through the water: its shallows, and the deep. Metres where the shallows fade and where the deep is complete. */
-const WATERS = [['#8fd0b4', '#1c6078'], ['#7fae8a', '#1d4a4c'], ['#7fa8a0', '#17405c'], ['#a89a6c', '#2f3c40'], ['#a8e4cc', '#1b7f90'], ['#b4dde4', '#2a6a8e'], ['#8fdcd2', '#1f748e']].map((w) => w.map(C)), DEEP = [1, 9] as const;
+/** The bed of lakes and rivers by large biome. DEEP = metres where the shallows begin to fade, and where the deep is complete. */
+const WATERS = BIOMES.map((b) => b.water.map(C)), DEEP = [1, 9] as const;
 const c = new THREE.Color(), t = new THREE.Color();
 
 /**

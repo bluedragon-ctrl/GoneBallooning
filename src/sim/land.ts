@@ -346,7 +346,7 @@ export class Land {
     const shore = smooth(lakes.level[0] - 0.1, lakes.level[0], S[At.basin]) * (1 - mount), byRiver = 1 - smooth(20, 90, away - S[At.half]);
     if (shore > 0 || byRiver > 0) this.banks(x, z, shore, byRiver);
     if (shore > 0) {
-      const rock = L.rock, floor = this.lakeFloor(x, z, h), isle = L.rock; // where an island joins the shore, there is no cliff
+      const rock = L.rock, floor = rock > 0 || lake > 0 ? this.lakeFloor(x, z, h) : 0, isle = L.rock; // where an island joins the shore, there is no cliff
       const cliff = rock * shore * smooth(2, -5, floor); // a steeper way down, and the shore farther out
       h += G.banks.cliffs.height * cliff * (0.75 + 0.5 * noise(x / 90 + 4, z / 90));
       const down = mix(lake, smooth(lakes.level[0] + 0.033, lakes.level[0] + 0.05, S[At.basin]) * (1 - mount), cliff);
@@ -396,14 +396,24 @@ export class Land {
     return L;
   }
 
+  /** Whether a lake or a large river may be this close. Quick, and rather says yes too often. */
+  nearBanks(x: number, z: number, reach: number): boolean {
+    const step = 90, n = Math.ceil(reach / step);
+    for (let i = -n; i <= n; i++) for (let j = -n; j <= n; j++) {
+      const S = this.shape(x + i * step, z + j * step);
+      if (S[At.basin] > G.lakes.level[0] - 0.08 || toRiver(S[At.ramp]) < S[At.half] + 110) return true;
+    }
+    return false;
+  }
+
   /** What the banks at a place are made of. shore, river = how near a lake or a large river is, 0 to 1. */
   private banks(x: number, z: number, shore: number, river: number): void {
     const { noise, sample: L } = this, B = G.banks, near = Math.max(shore, river);
     let cliffs = 0, gravel = 0, reeds = 0;
     for (let i = 0; i < BIOMES.length; i++) {
-      cliffs += L.biome[i] * B.cliffs.share[i];
-      gravel += L.biome[i] * B.gravel[i];
-      reeds += L.biome[i] * B.reeds.share[i];
+      cliffs += L.biome[i] * BIOMES[i].banks.cliffs;
+      gravel += L.biome[i] * BIOMES[i].banks.gravel;
+      reeds += L.biome[i] * BIOMES[i].banks.reeds;
     }
     L.rock = shore && between(B.cliffs.level, noise(x / B.cliffs.size + 38.5, z / B.cliffs.size + 11.6) - 0.35 * (1 - cliffs));
     L.gravel = near * smooth(0.3, 0.6, gravel);
