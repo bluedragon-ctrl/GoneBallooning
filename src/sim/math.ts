@@ -5,6 +5,8 @@ export const smooth = (a: number, b: number, v: number) => {
   v = clamp((v - a) / (b - a), 0, 1);
   return v * v * (3 - 2 * v);
 };
+/** 1 close by, going down to 0 at far; it begins at this share of the way. For what fades or shrinks with distance. */
+export const fade = (away: number, far: number, from = 0.8) => 1 - smooth(from * far, far, away);
 /** Moves angle a towards b by share k, the short way round. */
 export const turn = (a: number, b: number, k: number) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * k;
 export const mod = (a: number, n: number) => ((a % n) + n) % n;

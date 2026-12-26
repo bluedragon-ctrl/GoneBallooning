@@ -54,7 +54,7 @@ Plants are most of the triangles drawn: 84 % in a meadow, 96 % in the Wild wood.
 - Small plants (`small` in a biome) show only up to 400 m and need just `near`, up to about 110 facets.
 - Rare plants keep to the limit too: an elder has 483.
 - Small plants cast no shadows: `FLAT` in planting.ts. Add new ones there.
-- An animal has about 150 to 750 facets, a giant up to 5,000. [crowd.ts](../../../src/render/crowd.ts) draws each part of all animals with the same look in one go, so fewer moving parts and fewer looks mean fewer draws. A look is a species, or one of its `coats`; sizes cost nothing.
+- An animal has about 150 to 750 facets, a giant up to 5,000. [crowd.ts](../../../src/render/crowd.ts) draws each part of all animals with the same look in one go, so fewer moving parts and fewer looks mean fewer draws. Parts that lie outside the view or a shadow zone are skipped, all of one kind together. A look is a species, or one of its `coats`; sizes cost nothing.
 
 ## 3. Add a plant
 
@@ -87,7 +87,8 @@ Then let it live somewhere, steps 4 to 6 below.
 ### A new model
 
 1. Write a function that returns a `Shape`, in the file of its kind: [hoofed.ts](../../../src/render/animals/hoofed.ts), [beasts.ts](../../../src/render/animals/beasts.ts), [birds.ts](../../../src/render/animals/birds.ts) or [giants.ts](../../../src/render/animals/giants.ts). It takes `Palette<'kind'>`, all named colours of its model, and faces +x and stands on y = 0. Helpers: `tube`, `ball`, `both`, `fourLegs`, `wingPair`.
-2. Add a `BodyKind`, its colours in `COATS` (coats.ts), its line in `MAKERS` (models.ts) and in `POSE` (animalView.ts).
+   How it moves is in the `Shape` too: `moves` says how far the head goes down to eat, how high it bounds, and whether it stays upright on slopes.
+2. Add its colours to `COATS` (coats.ts), which also makes its `BodyKind`, and its line to `MAKERS` (models.ts): `bird` for one that flees through the air, with its shoulders in `WING` (birds.ts), `digger` for one with a burrow.
 3. Add it to `SPECIES`: size, `sizes`, `lowest` ground it walks on (below 0 it wades), how fast it walks and runs.
 4. Let it live somewhere:
    - `HERDS`: `share` is its chance against the other herds of the same land. `hours` if it is met only at some time of day.
@@ -96,7 +97,7 @@ Then let it live somewhere, steps 4 to 6 below.
 5. Changing herds or giants changes which ones the player meets in existing worlds. Tell the user.
 6. Place, time, weather and chance decide who meets it. No clue trails and no stealth.
 
-Birds that fly are only drawn: they belong in `src/render/`, read the wind with `sim.windAt()` at their own height and keep clear of the balloon.
+Birds that fly are only drawn: their models are in birds.ts, their colours in `AIR_COATS` (coats.ts), their numbers in smallLife.ts. The rest belongs in `src/render/`; they read the wind with `sim.windAt()` at their own height and keep clear of the balloon.
 
 ## 5. Check and hand over
 

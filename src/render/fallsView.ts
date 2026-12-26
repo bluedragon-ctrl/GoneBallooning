@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { LIT_THROUGH, RAINBOW } from '../data/light';
 import { cliffHalf, shoreOf, type Cascade, type Fall, type Tarn } from '../sim/falls';
-import { clamp, mix, smooth, TAU } from '../sim/math';
+import { clamp, fade, mix, smooth, TAU } from '../sim/math';
 import { fixedChance as chance } from '../sim/random';
 import type { Simulation } from '../sim/simulation';
 import { skyPath } from '../sim/sun';
@@ -247,12 +247,12 @@ diffuseColor.rgb *= band * (1. - smoothstep(.45, 1., length(bowAt)));`);
         sim.windAt(fall.x + 5 * fall.dx, fall.z + 5 * fall.dz, fall.foot + 0.4 * tall, n);
         for (const [k, was] of [['x', x], ['y', y], ['z', z]] as const) n[k] = mix(was, n[k], 0.15);
       }
-      const born = sim.time / FLIGHT * DROPS, first = Math.floor(born), fade = 1 - smooth(0.7 * SPRAY_FAR, SPRAY_FAR, away), swell = 1.2 + 0.075 * tall;
+      const born = sim.time / FLIGHT * DROPS, first = Math.floor(born), shown = fade(away, SPRAY_FAR, 0.7), swell = 1.2 + 0.075 * tall;
       for (let k = 0; k < DROPS; k++) {
         const id = first - k, age = (born - id) / DROPS;
         if (age >= 1) continue;
         const v = (chance(id, 1) * 2 - 1) * fall.half * 0.9, u = 2.5 + 2.5 * chance(id, 2) + age * (2 + 0.06 * tall), t = age * FLIGHT * Math.min(1, 0.35 + age);
-        const size = swell * (0.5 + 1.6 * age) * smooth(0, 0.12, age) * (1 - smooth(0.55, 1, age)) * fade * (0.7 + 0.6 * chance(id, 3));
+        const size = swell * (0.5 + 1.6 * age) * smooth(0, 0.12, age) * (1 - smooth(0.55, 1, age)) * shown * (0.7 + 0.6 * chance(id, 3));
         if (size < 0.05) continue;
         dummy.position.set(
           fall.x + fall.dx * u - fall.dz * v + n.x * t - f.origin.x,
@@ -272,7 +272,7 @@ diffuseColor.rgb *= band * (1. - smoothstep(.45, 1., length(bowAt)));`);
   private rainbow(f: Frame, sky: Sky): void {
     const { bow, sim } = this, n = this.near.find(({ fall }) => fall.top - fall.foot > 12), high = sky.sunDir.y;
     const away = n ? Math.hypot(n.fall.x - f.x, n.fall.z - f.z) : Infinity;
-    const power = skyPath(sim.hour).up ? smooth(RAINBOW.sun[0], RAINBOW.sun[1], high) * (1 - smooth(RAINBOW.sun[2], RAINBOW.sun[3], high)) * (1 - sim.weather.dark) * (1 - smooth(0.6 * RAINBOW.far, RAINBOW.far, away)) : 0;
+    const power = skyPath(sim.hour).up ? smooth(RAINBOW.sun[0], RAINBOW.sun[1], high) * (1 - smooth(RAINBOW.sun[2], RAINBOW.sun[3], high)) * (1 - sim.weather.dark) * fade(away, RAINBOW.far, 0.6) : 0;
     bow.visible = power > 0.01;
     if (!n || !bow.visible) return;
     const { fall } = n, tall = fall.top - fall.foot, r = 16 + 0.75 * tall;

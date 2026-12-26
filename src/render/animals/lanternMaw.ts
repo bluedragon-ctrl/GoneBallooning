@@ -18,8 +18,8 @@ const sprout = (x: number, y: number, z: number, long: number, n = 6) => Array.f
   cone([x + Math.cos(i * 2.4) * 0.4, y + long * 0.45, z + Math.sin(i * 2.4) * 0.4], 0.09, long * (0.7 + (i % 3) * 0.2), ['#a3a552', '#b59b55', '#7f9148'][i % 3], [Math.sin(i * 2.4) * 0.2, 0, -Math.cos(i * 2.4) * 0.2]));
 
 const LAMP: Triple = [10.6, 6.2, 0];
-/** The light, from where the neck turns. */
-export const LAMP_AT: Triple = [LAMP[0] - HINGE[0], LAMP[1] - HINGE[1], 0];
+/** The light, from where the neck turns. The light in the air is put here: around the lamp, not between it and the eyes. */
+const LAMP_AT: Triple = [LAMP[0] - HINGE[0], LAMP[1] - HINGE[1], 0];
 
 /** neck: the upper jaw with the stalk. headGlow: the light and the eyes. */
 export function lanternMaw(): Shape {
@@ -42,5 +42,5 @@ export function lanternMaw(): Shape {
     ]),
   ];
   const [hx, hy] = HINGE;
-  return { body: moved(body, 0, AFLOAT, 0), neckAt: [hx, hy + AFLOAT, 0], neck: moved(head, -hx, -hy, 0), headGlow: moved([ball(0.75, '#c4ffd8', LAMP, undefined, 1), ...both((s) => [ball(0.6, '#d9b84e', [4.1, 5.5, s * 2.25], undefined, 1)])], -hx, -hy, 0) };
+  return { body: moved(body, 0, AFLOAT, 0), lightAt: LAMP_AT, neckAt: [hx, hy + AFLOAT, 0], neck: moved(head, -hx, -hy, 0), headGlow: moved([ball(0.75, '#c4ffd8', LAMP, undefined, 1), ...both((s) => [ball(0.6, '#d9b84e', [4.1, 5.5, s * 2.25], undefined, 1)])], -hx, -hy, 0) };
 }

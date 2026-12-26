@@ -13,6 +13,7 @@ export function centaur({ coat, hair, skin, cloth }: Palette<'centaur'>, { rider
   const right: Triple = holds === 'spear' ? [0.5, 0.75, 0.56] : [0.32, 0.22, 0.5], left: Triple = holds === 'bow' ? [0.72, 0.85, -0.5] : [0.3, 0.2, -0.5];
   return {
     ...s,
+    moves: { eat: 0.04, bound: 0.28 }, // its neck is a whole upper body, which stays upright
     neck: [
       tube([[-0.24, -0.22, 0.42], [-0.02, 0.12, 0.33], [0.02, 0.4, 0.27]], coat, 7, 0.86), tube([[0.02, 0.34, 0.28], [0.02, 0.5, 0.29]], '#5b3a28', 7, 1.05),
       tube([[0.02, 0.46, 0.25], [0.03, 0.84, 0.31], [0, 1.12, 0.29], [0, 1.24, 0.12]], cloth, 7, 1.3), tube([[0, 1.2, 0.11], [0.03, 1.42, 0.1]], skin, 6),

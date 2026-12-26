@@ -107,21 +107,9 @@ export function glowShells(n = 5, lights: readonly { x: number; y: number; z: nu
   return merge([{ pos, color: '#ffffff', vary: 0 }]);
 }
 
-/** x, y, radius, then optionally z and a factor for the width. */
-export type Ring = readonly [number, number, number, number?, number?];
-
-/** A tube through rings, used for bodies, necks, legs and ropes. */
-export function loft(path: readonly Ring[], sides = 6): THREE.BufferGeometry {
-  const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
-  const rings = path.map((q, i) => {
-    const a = path[Math.max(0, i - 1)], b = path[Math.min(path.length - 1, i + 1)];
-    const t = V(b[0] - a[0], b[1] - a[1], (b[3] ?? 0) - (a[3] ?? 0)).normalize();
-    const side = V(0, 0, 1).addScaledVector(t, -t.z).normalize(), up = V(0, 0, 0).crossVectors(side, t);
-    return Array.from({ length: sides }, (_, j) => {
-      const w = ((j + 0.5) / sides) * TAU;
-      return V(q[0], q[1], q[3] ?? 0).addScaledVector(up, Math.cos(w) * q[2]).addScaledVector(side, Math.sin(w) * q[2] * (q[4] ?? 1));
-    });
-  });
+/** The surface through rings of corners, closed at both ends. */
+export function skin(rings: readonly (readonly THREE.Vector3[])[]): THREE.BufferGeometry {
+  const sides = rings[0].length;
   const out: number[] = [];
   const tri = (...v: THREE.Vector3[]) => v.forEach((a) => out.push(a.x, a.y, a.z));
   for (let i = 0; i < rings.length - 1; i++) for (let j = 0; j < sides; j++) {
@@ -137,4 +125,22 @@ export function loft(path: readonly Ring[], sides = 6): THREE.BufferGeometry {
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(out), 3));
   return g;
+}
+
+/** x, y, radius, then optionally z and a factor for the width. */
+export type Ring = readonly [number, number, number, number?, number?];
+
+/** A tube through rings, used for bodies, necks, legs and ropes. */
+export function loft(path: readonly Ring[], sides = 6): THREE.BufferGeometry {
+  const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
+  const rings = path.map((q, i) => {
+    const a = path[Math.max(0, i - 1)], b = path[Math.min(path.length - 1, i + 1)];
+    const t = V(b[0] - a[0], b[1] - a[1], (b[3] ?? 0) - (a[3] ?? 0)).normalize();
+    const side = V(0, 0, 1).addScaledVector(t, -t.z).normalize(), up = V(0, 0, 0).crossVectors(side, t);
+    return Array.from({ length: sides }, (_, j) => {
+      const w = ((j + 0.5) / sides) * TAU;
+      return V(q[0], q[1], q[3] ?? 0).addScaledVector(up, Math.cos(w) * q[2]).addScaledVector(side, Math.sin(w) * q[2] * (q[4] ?? 1));
+    });
+  });
+  return skin(rings);
 }

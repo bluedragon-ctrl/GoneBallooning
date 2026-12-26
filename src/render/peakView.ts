@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { CFG } from '../config';
 import { LIT_THROUGH } from '../data/light';
-import { mix, smooth } from '../sim/math';
+import { fade, mix, smooth } from '../sim/math';
 import { plumeOf } from '../sim/mountainAir';
 import type { Peak } from '../sim/peaks';
 import { fixedChance as chance } from '../sim/random';
@@ -117,7 +117,7 @@ export class PeakView {
     const { sim: { time }, pos, color, veils } = this, tone = this.tone.copy(this.white).lerp(sky.tone.light, 0.35).multiplyScalar(mix(0.3, 1, f.daylight));
     let left = PLUMES, n = 0;
     for (const { peak, x, y, z } of near) {
-      const speed = Math.hypot(x, z), away = Math.hypot(peak.x - f.x, peak.z - f.z), power = plumeOf(peak, speed) * (1 - smooth(0.85 * f.reach, f.reach, away)), thin = mix(0.2, 1, smooth(70, 260, away)); // from close by, veils would show their edges
+      const speed = Math.hypot(x, z), away = Math.hypot(peak.x - f.x, peak.z - f.z), power = plumeOf(peak, speed) * fade(away, f.reach, 0.85), thin = mix(0.2, 1, smooth(70, 260, away)); // from close by, veils would show their edges
       if (power < 0.03) continue;
       const wx = x / speed, wz = z / speed, long = mix(60, 190, power) * (0.8 + 0.4 * peak.luck);
       for (let v = 0; v < VEILS; v++) {
@@ -150,7 +150,7 @@ export class PeakView {
     const { caps, dummy } = this;
     let n = 0;
     for (const { peak, x, z, cap } of near) {
-      const k = cap * (1 - smooth(0.85 * f.reach, f.reach, Math.hypot(peak.x - f.x, peak.z - f.z)));
+      const k = cap * fade(Math.hypot(peak.x - f.x, peak.z - f.z), f.reach, 0.85);
       if (k < 0.03 || n === CAPS) continue;
       const wide = (75 + 35 * peak.luck) * mix(0.4, 1, k);
       dummy.position.set(peak.x - f.origin.x, peak.h + 13, peak.z - f.origin.z);

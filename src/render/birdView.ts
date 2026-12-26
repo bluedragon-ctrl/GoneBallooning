@@ -4,10 +4,10 @@ import { SKYLARKS, STORKS } from '../data/smallLife';
 import { dayLife } from '../sim/daylight';
 import type { FlowerField } from '../sim/flowers';
 import type { Landmark } from '../sim/landmarks';
-import { mix, nearest, smooth, TAU } from '../sim/math';
+import { fade, mix, nearest, smooth, TAU } from '../sim/math';
 import { fixedChance } from '../sim/random';
 import type { Simulation } from '../sim/simulation';
-import { skylark, skylarkWing, storkGliding, storkSitting } from './animals/birds';
+import { skylark, skylarkWing, storkGliding, storkSitting, WING } from './animals/birds';
 import { beat, wingPair } from './animals/parts';
 import { aside, circle } from './aside';
 import { Crowd } from './crowd';
@@ -35,7 +35,7 @@ export class BirdView {
     this.neck = new THREE.Mesh(merge(s.neck));
     this.neck.position.set(...s.neckAt);
     this.sitting.add(new THREE.Mesh(merge(s.body)), this.neck);
-    this.wings = wingPair(skylarkWing(), [0, 0.07, 0.08]);
+    this.wings = wingPair(skylarkWing(), WING.skylark);
     this.lark.add(new THREE.Mesh(merge(skylark())), ...this.wings);
     this.gliding.rotation.order = this.lark.rotation.order = 'YXZ';
     this.crowd = new Crowd(scene, crowdMaterial, true);
@@ -57,7 +57,7 @@ export class BirdView {
   }
 
   private storks(l: Landmark, f: Frame, out: number): void {
-    const { sim, sitting, neck, gliding } = this, far = Math.hypot(l.x - f.x, l.z - f.z), size = STORKS.size * (1 - smooth(0.85 * NEST_FAR, NEST_FAR, far)), t = f.calm ? 0 : f.t + l.x;
+    const { sim, sitting, neck, gliding } = this, far = Math.hypot(l.x - f.x, l.z - f.z), size = STORKS.size * fade(far, NEST_FAR, 0.85), t = f.calm ? 0 : f.t + l.x;
     if (size < 0.02) return;
     sitting.position.set(l.x - f.origin.x, l.y + landmarkKind(l.kind).nest!, l.z - f.origin.z);
     sitting.rotation.y = l.turn;
@@ -84,7 +84,7 @@ export class BirdView {
     x += Math.cos(t * 0.8) * 6 * up * (1 - 0.6 * smooth(UP, UP + 8, t));
     z += Math.sin(t * 0.8) * 6 * up * (1 - 0.6 * smooth(UP, UP + 8, t));
     [x, z] = aside(x, y, z, f);
-    const size = SKYLARKS.size * out * smooth(0, 1.5, t) * (1 - smooth(LANDED - 1, LANDED, t)) * (1 - smooth(0.8 * LARK_FAR, LARK_FAR, Math.hypot(x - f.x, z - f.z)));
+    const size = SKYLARKS.size * out * smooth(0, 1.5, t) * (1 - smooth(LANDED - 1, LANDED, t)) * fade(Math.hypot(x - f.x, z - f.z), LARK_FAR);
     if (size < 0.02) return;
     sim.windAt(x, z, y, w);
     lark.position.set(x - f.origin.x, y, z - f.origin.z);

@@ -4,7 +4,7 @@ import { NIGHT_LIGHTS } from '../data/light';
 import { FIREFLIES, GIANT_LILIES } from '../data/smallLife';
 import { dryness, nightLife } from '../sim/daylight';
 import type { GiantLily } from '../sim/lilies';
-import { cellsWithin, mix, smooth, TAU } from '../sim/math';
+import { cellsWithin, fade, mix, smooth, TAU } from '../sim/math';
 import { fixedChance as chance } from '../sim/random';
 import type { Simulation } from '../sim/simulation';
 import { ball } from './animals/parts';
@@ -93,7 +93,7 @@ export class MarshView {
     const t = f.calm ? 0 : sim.time;
     dummy.rotation.y = 0;
     for (const s of this.swarms) {
-      const edge = 1 - smooth(0.8 * FAR, FAR, Math.hypot(s.x - f.x, s.z - f.z));
+      const edge = fade(Math.hypot(s.x - f.x, s.z - f.z), FAR);
       if (edge > 0) for (let i = 0; i < EACH; i++) {
         const own = s.own + i * 3.7, every = mix(BLINK[0], BLINK[1], chance(own, 3)), now = (sim.time / every + chance(own, 4)) % 1;
         const size = night * edge * smooth(0, 0.08, now) * (1 - smooth(LIT * 0.4, LIT, now));

@@ -3,8 +3,18 @@ import { loft, merge, part, type Part, type Ring, type Triple } from '../geometr
 
 /*
  * What all animals are built from. A new animal is a function that returns a Shape, in the file of its kind (hoofed, beasts,
- * birds, giants), a line in MAKERS in models.ts, one in POSE in animalView.ts, and its species in data/animals.ts.
+ * birds, giants), its colours in data/coats.ts, a line in MAKERS in models.ts, and its species in data/animals.ts.
  */
+
+/** How a model moves. What is left out is 0. */
+export interface Moves {
+  /** How far the head goes down to eat, radians. */
+  eat?: number;
+  /** How high it bounds when it runs, metres. */
+  bound?: number;
+  /** Stands upright on slopes instead of leaning with them. */
+  upright?: boolean;
+}
 
 /** Parts of an animal at size 1. It faces +x. The neck and legs turn around their own places. */
 export interface Shape {
@@ -19,6 +29,9 @@ export interface Shape {
   /** What shines at night, and the same for what moves with the head. */
   glow?: Part[];
   headGlow?: Part[];
+  /** Where the light in the air around the head sits, from the neck. Without it in the middle of headGlow. */
+  lightAt?: Triple;
+  moves?: Moves;
 }
 
 /** A tube through rings; wide below 1 makes it narrow. */

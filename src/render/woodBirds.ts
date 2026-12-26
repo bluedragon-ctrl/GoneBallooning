@@ -6,7 +6,7 @@ import { JAYS, OWLS, RAVENS, TREETOPS, type TreeBirds } from '../data/smallLife'
 import type { Animal } from '../sim/animals';
 import { dayLife, nightLife } from '../sim/daylight';
 import { toWorld, type Landmark } from '../sim/landmarks';
-import { cellsWithin, clamp, mix, mod, nearest, smooth, TAU } from '../sim/math';
+import { cellsWithin, clamp, fade, mix, mod, nearest, smooth, TAU } from '../sim/math';
 import type { Simulation } from '../sim/simulation';
 import { jay, jayWing, owl, owlWing, raven, ravenWing, WING } from './animals/birds';
 import { beat, wingPair } from './animals/parts';
@@ -138,7 +138,7 @@ export class WoodBirds {
       if (rests && ((p.left -= f.gameDt) < 0 || (Math.hypot(to.x - f.x, to.z - f.z) < habit.shy && f.y < to.y + 45))) this.leave(p, habit, f);
       for (const b of p.birds) {
         b.t += f.gameDt;
-        const k = clamp(b.t / b.lasts, 0, 1), size = habit.size * out * (1 - smooth(0.8 * GONE, GONE, Math.hypot(b.to.x - f.x, b.to.z - f.z)));
+        const k = clamp(b.t / b.lasts, 0, 1), size = habit.size * out * fade(Math.hypot(b.to.x - f.x, b.to.z - f.z), GONE);
         if (size < 0.02) continue;
         if (k > 0 && k < 1) this.inFlight(b, k, habit, model, size, f);
         else this.perched(b, k ? b.to : b.from, habit, model, size, f);
@@ -180,7 +180,7 @@ export class WoodBirds {
   /** One sits on top, the other circles and now and then tumbles in the air. */
   private ravens(l: Landmark, out: number, f: Frame): void {
     const { sim, raven: { sits, flies, wings } } = this, [px, py, pz] = landmarkKind(l.kind).ravens!, [x0, z0] = toWorld(l, px, pz), top = l.y + py;
-    const size = RAVENS.size * out * (1 - smooth(0.8 * RAVENS_FAR, RAVENS_FAR, Math.hypot(l.x - f.x, l.z - f.z))), t = f.calm ? 0 : f.t + l.x;
+    const size = RAVENS.size * out * fade(Math.hypot(l.x - f.x, l.z - f.z), RAVENS_FAR), t = f.calm ? 0 : f.t + l.x;
     if (size < 0.02) return;
     sits.position.set(x0 - f.origin.x, top + 0.55 * size, z0 - f.origin.z);
     sits.rotation.set(0, l.turn + 0.8 * Math.round(Math.sin(t * 0.3) * 1.5), 0);
