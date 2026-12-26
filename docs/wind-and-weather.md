@@ -38,6 +38,10 @@ The wind can also be heard: louder and higher the faster it blows (`sound.windSp
 
 The balloon eases towards the wind around it (`flight.windGrip`), and rising or sinking air carries it up or down.
 
+Pale ribbons run along the way the air takes (`airPaths`). Short ones show the free wind above and below the balloon, each at its own height. Where the land shapes the wind they are long and show from farther away: up a slope and down behind it, up from sunny ground, and along a valley, stronger where the effect is stronger. A sheltered valley is too calm for any. Wind rivers have ribbons of their own. The colour of the ribbons is always the same and says nothing about the effect. Code: `src/render/airPaths.ts`, `landEffect()` in `src/sim/effects.ts`.
+
+- **Player:** Short ribbons show the free wind. Long ones show where the land bends it: where they climb, the air will lift you.
+
 ## Names in the wind panel
 
 The top of the panel shows the wind at the balloon: its speed and where it blows to. The rows below show the wind at each height. All arrows are relative to the direction of view.
@@ -58,28 +62,28 @@ The bold line under the wind rows names what shapes the wind at the balloon now.
 ## Wind layers
 
 - **Rule:** each layer blows purely at its height in `wind.heights`, measured from water level and not from the ground. The gaps grow with height: low down a few metres change the wind, high up it takes a longer climb and is easier to hold. Each is turned against the one below by about `wind.veer`, and higher ones are usually faster. Between two layers the wind blends. Direction and speed also shift slowly over land and time.
-- **Seen by:** the wind panel, streaks, clouds, flocks, smoke from landmarks, steam from hot springs, spray of waterfalls, snow plumes on mountain tops, ribbons on stone cairns, prayer flags in the mountains, scarves of snowmen, leaning plants, rain and snow.
+- **Seen by:** the wind panel, short ribbons, clouds, flocks, smoke from landmarks, steam from hot springs, spray of waterfalls, snow plumes on mountain tops, ribbons on stone cairns, prayer flags in the mountains, scarves of snowmen, leaning plants, rain and snow.
 - **Use:** climb or sink until the wind blows your way.
 - **Code:** `src/sim/wind.ts`
 
 ## Valley wind
 
 - **Rule:** in a valley the wind turns along it (`relief.follow`). Wind that blows along the valley keeps its speed, and narrow passes add up to `relief.pass`. Wind straight across leaves the valley nearly calm. The effect fades out above the valley walls.
-- **Seen by:** streaks, plants, smoke, and the low rows of the wind panel.
+- **Seen by:** long ribbons, plants, smoke, and the low rows of the wind panel.
 - **Use:** drop into a valley to follow it, or climb out to leave it.
 - **Code:** `src/sim/relief.ts`
 
 ## Slope lift
 
 - **Rule:** air rises where wind blows up a slope and sinks, more gently, where it blows down one (`relief.lift`, `relief.sink`, at most `relief.maxLift` and `relief.maxSink`). Slopes flatter than `relief.gentle` do nothing. It fades with height above the ground and ends at `relief.liftNone`. It needs wind, not sun, so it also works at night.
-- **Seen by:** "Air rising" or "Air sinking" in the wind panel, the level mark on the burner knob, streaks and smoke.
+- **Seen by:** long ribbons that climb the slope or dip behind it, "Air rising" or "Air sinking" in the wind panel, the level mark on the burner knob, smoke.
 - **Use:** let the windward side carry you over a mountain, and heat early before the far side.
 - **Code:** `src/sim/relief.ts`
 
 ## Calm near the ground
 
 - **Rule:** at the ground, and at the water, only `groundCalm.left` of the wind is left, rising and sinking air included. It grows back to full strength at `groundCalm.top` above the ground.
-- **Seen by:** the lowest row of the wind panel, and streaks and smoke close to the ground. Water shows the wind too, see "Wind on the water". In the Snowfield, snow drifts low over the ground as the wind blows there (`src/render/snowDrift.ts`); in a calm it lies still. Plants lean as the wind blows at the height of a treetop.
+- **Seen by:** the lowest row of the wind panel, and smoke close to the ground. Water shows the wind too, see "Wind on the water". In the Snowfield, snow drifts low over the ground as the wind blows there (`src/render/snowDrift.ts`); in a calm it lies still. Plants lean as the wind blows at the height of a treetop.
 - **Use:** come down early and let the last metres slow you before the basket touches. After take-off, expect the wind to pick up again.
 - **Code:** `Simulation.groundCalm()`
 
