@@ -46,11 +46,11 @@ const sheets: Record<string, () => Sheet> = {
     s.add(solid(merge(A.petalDragon())), 0, 0, 0.3, '', 1); s.add(person(), 6, 12, 0, 'Person', 0, 2.9); s.add(solid(PLANT_GEOMETRY.oak.near), -24, -22); s.add(solid(PLANT_GEOMETRY.birch.near), 22, -12);
     return s.look([6, 6.5, 46], [0.5, 8, 0]);
   },
-  'cabin-day': () => { const s = place(snowSheet('Draft: Hunter\'s cabin'), N.cabin()); s.add(person(), 1.6, 8.6, 0, 'Person', 0, 2.9); s.add(animal('reindeer'), 15, 8, 2.4, 'Reindeer', 0, 3.6); return s.look([9, 11, 40], [-1.5, 4.3, 0]); },
-  'cabin-night': () => { const s = place(snowSheet('Draft: Hunter\'s cabin at night', true), N.cabin()); s.add(person(), 1.6, 8.6, 0); return s.look([-12, 9, 38], [-2, 4.6, 0]); },
+  'cabin-day': () => { const s = place(snowSheet('Draft: Hunter\'s cabin'), N.cabin()); s.add(person(), 1.6, 8.6, 0, 'Person', 0, 2.9); s.add(animal('reindeer'), 15, 8, 2.4, 'Reindeer', 0, 3.6); return s.look([9, 11, 40], [1.5, 4.3, 0]); },
+  'cabin-night': () => { const s = place(snowSheet('Draft: Hunter\'s cabin at night', true), N.cabin()); s.add(person(), 1.6, 8.6, 0); return s.look([-10, 9, 36], [1, 4.6, 0]); },
   'cabin-back': () => place(snowSheet('Draft: Hunter\'s cabin from the balloon'), N.cabin()).look([38, 34, -44], [-1, 2, 0], 28),
-  'igloo-day': () => { const s = place(snowSheet('Draft: Igloos'), N.igloos()); s.add(person(), -1.8, 12, 0, 'Person', 0, 2.9); s.add(animal('polarBear'), -13.5, -5, 0.4, 'Polar bear', 0, 3.1); return s.look([5, 8.5, 38], [0.4, 2.4, 0]); },
-  'igloo-night': () => { const s = place(snowSheet('Draft: Igloos at night', true), N.igloos()); s.add(person(), -1.8, 12, 0); return s.look([8, 9, 36], [2, 2.4, 0]); },
+  'igloo-day': () => { const s = place(snowSheet('Draft: Igloo'), N.snowHouse()); s.add(person(), -1.8, 12, 0, 'Person', 0, 2.9); s.add(animal('polarBear'), 9.5, 2, 2.6, 'Polar bear', 0, 3.1); return s.look([4, 7.5, 33], [-2, 2.4, 0]); },
+  'igloo-night': () => { const s = place(snowSheet('Draft: Igloo at night', true), N.snowHouse()); s.add(person(), -1.8, 12, 0); return s.look([7, 8, 31], [-1, 2.4, 0]); },
   'snowmen-day': () => { const s = snowGroup(snowSheet('Draft: Snowmen', false, 24)); s.add(person(), 9.4, 6.4, 0, 'Person', 0, 2.9); return s.look([2.5, 5.6, 26], [0.6, 2.5, 0]); },
   'snowmen-above': () => { const s = snowGroup(snowSheet('Draft: Snowmen, as seen from the balloon', false, 24)); return s.look([3, 25, 28], [0, 1.4, 0], 32); },
   'spires-night': () => { const s = snowSheet('Draft: Ice spires at night', true, 60); s.add(solid(blocksGeometry(N.spires())), 0, 0); s.add(balloon(), -26, 20, 0, '', 14); return s.look([-10, 20, 105], [0, 21, 0], 34); },

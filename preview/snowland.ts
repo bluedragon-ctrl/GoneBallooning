@@ -1,4 +1,4 @@
-import { box, cos, DEEP, limb, ring, round, sin, thin, type Block, type Extra } from '../src/data/blocks';
+import { box, cos, DEEP, ring, round, sin, thin, type Block, type Extra } from '../src/data/blocks';
 import type { Light, Ribbon, Smoke } from '../src/data/landmarks';
 import { heap } from '../src/data/pinewood';
 import { SCALE } from '../src/data/scale';
@@ -27,7 +27,7 @@ const sledge = (load: Block[] = []): Block[] => [
 
 /* ---------- Hunter's cabin ---------- */
 
-/** A small log cabin sunk in snow, and a store on two posts that keeps meat away from wolves and bears. */
+/** A small log cabin under deep snow, with a sledge and wood for the winter. */
 export function cabin(): Place {
   const blocks: Block[] = [], glow: Block[] = [], hx = 5.2, hz = 3.8, course = 0.62, rows = 8, E = course * rows + 0.3, tall = 4.9;
   blocks.push(box(0, 0, DEEP, 0.1, hx + 0.3, hz + 0.3, STONE, { rough: 0.03 }), box(0, 0, 0, E, hx - 0.1, hz - 0.1, FRAME));
@@ -66,22 +66,6 @@ export function cabin(): Place {
   blocks.push(box(W, -1.9, 2.05, 2.5, 1.05, 1.75, SNOW, { taper: [0.8, 0.9] }));
   // skis and a shovel by the door
   for (const [x, l] of [[0.25, 0.1], [0.6, 0.22]] as const) blocks.push(box(x, front + 0.75, 0, 3.3, 0.11, 0.05, PALEWOOD, { ...thin, lean: [l, -0.5] }));
-  // the store: a small house on two stumps of tall trees, with a ladder
-  const T = { x: -13, z: 1.5, y: 5 };
-  for (const s of [-1, 1]) blocks.push(...limb([[T.x + s * 1.9, DEEP / 3, T.z, 0.62], [T.x + s * 1.75, 0.7, T.z, 0.42], [T.x + s * 1.6, T.y, T.z, 0.34]], 7, LOGS[0]), ...ring(4, (a) => box(T.x + s * 1.9 + cos(a) * 0.65, T.z + sin(a) * 0.65, -1, 0.5, 0.2, 0.2, LOGS[1], { ...thin, lean: [-cos(a) * 0.45, -sin(a) * 0.45] })));
-  blocks.push(box(T.x, T.z, T.y - 0.1, T.y + 0.25, 2.7, 1.9, FRAME));
-  for (let i = 0; i < 5; i++) blocks.push(box(T.x, T.z, T.y + 0.25 + i * 0.52, T.y + 0.72 + i * 0.52, 2.1 + (i % 2) * 0.08, 1.5 + (i % 2) * 0.08, LOGS[i % 3]));
-  const R = T.y + 2.8;
-  blocks.push(box(T.x, T.z, R, R + 1.7, 2.1, 1.5, LOGS[1], { taper: [1, 0.05] }), box(T.x, T.z, R + 1.5, R + 2.35, 2.6, 0.55, SNOW, { taper: [0.97, 0.5] }));
-  for (const s of [-1, 1]) blocks.push(box(T.x, T.z + s * 2.15, R - 0.5, R + 2.05, 2.6, 0.42, s > 0 ? SNOW : SHADE, { lean: [0, -s * 2.05], taper: [0.98, 0.9] }));
-  blocks.push(box(T.x, T.z + 1.62, T.y + 0.35, T.y + 2.35, 0.62, 0.08, '#a4683a', thin));
-  for (const s of [-1, 1]) blocks.push(box(T.x + s * 0.5, T.z + 3.5, -0.6, T.y + 0.5, 0.09, 0.09, PALEWOOD, { ...thin, lean: [0, -1.6] }));
-  for (let i = 0; i < 8; i++) { const y = 0.3 + i * 0.6; blocks.push(box(T.x, T.z + 3.5 - 1.6 * ((y + 0.6) / 6.1), y, y + 0.12, 0.5, 0.07, PALEWOOD, thin)); }
-  // hides stretched on frames
-  for (const [x, z, a, c] of [[-8.7, 9.6, 0.35, 0], [-12.6, 10.4, -0.1, 1]] as const) blocks.push(...put([
-    ...[-1, 1].map((s) => box(s * 1.35, 0, -0.8, 3.3, 0.1, 0.1, FRAME, thin)), box(0, 0, 3.1, 3.28, 1.6, 0.09, FRAME, thin), box(0, 0, 0.5, 0.68, 1.45, 0.09, FRAME, thin),
-    box(0, 0, 0.85, 1.9, 0.72, 0.05, HIDE[c], { ...thin, taper: [1.35, 1] }), box(0, 0, 1.9, 2.75, 0.97, 0.05, HIDE[c], { ...thin, taper: [0.75, 1] }), box(0, 0, 2.7, 2.95, 0.3, 0.05, HIDE[c], thin), ...[-1, 1].flatMap((s) => [box(s * 0.9, 0, 2.35, 2.75, 0.3, 0.04, HIDE[c], { ...thin, lean: [s * 0.1, 0] }), box(s * 0.75, 0, 0.75, 1.1, 0.25, 0.04, HIDE[c], thin)]),
-  ], x, z, a));
   // a loaded sledge, and trunks waiting for the axe
   blocks.push(...put(sledge([box(-0.3, 0, 0.72, 1.25, 1.2, 0.55, HIDE[1], { ...thin, taper: [0.9, 0.8] }), box(-0.7, 0, 1.2, 1.6, 0.6, 0.5, '#8a9a8a', { ...thin, taper: [0.8, 0.7] }), ...[-0.9, 0.3].map((x) => box(x, 0, 0.7, 1.3, 0.05, 0.6, PALEWOOD, thin))]), 5.6, 9.2, 0.5));
   blocks.push(...put(heap(0, 0, 0.42, 2.6, 4, 3, 'x'), 12.2, 1.6, 1.25), ...put([box(0, 0, 2.05, 2.5, 2.3, 0.9, SNOW, { taper: [0.92, 0.6] })], 12.2, 1.6, 1.25), round(8.4, 5.4, -1.5, 0.95, 0.7, 0.66, 8, LOGS[1]), box(8.3, 5.4, 0.9, 2.1, 0.06, 0.06, PALEWOOD, { ...thin, lean: [-0.75, 0] }), box(8.5, 5.4, 0.9, 1.35, 0.32, 0.06, '#c9ced2', thin));
@@ -91,15 +75,15 @@ export function cabin(): Place {
   return { blocks, glow, lights: [{ x: -0.5, y: 2.3, z: front, r: 8 }, { x: -4.6, y: 3.4, z: 12.6, r: 6 }], smoke: [{ x: 3, y: E + 6.9, z: -1.4, color: '#e3e7ec' }] };
 }
 
-/* ---------- Igloos ---------- */
+/* ---------- Igloo ---------- */
 
 const CUTSNOW = ['#d3dce1', '#cad6de', '#bfd0da', '#dae1e4'];
 /** A dome of cut blocks in courses, over a darker one that shows in the joints; `way` is the length of its tunnel. */
-function igloo(r: number, way: number, glow: Block[]): Block[] {
-  const out: Block[] = [], rows = r > 4 ? 7 : 5, tall = r * 1.02, at = (k: number, R: number) => { const a = k * 1.42; return [cos(a) * R, sin(a) * tall * (R / r)] as const; };
+function igloo(glow: Block[], r = 5.4, way = 3.8): Block[] {
+  const out: Block[] = [], rows = 7, tall = r * 1.02, at = (k: number, R: number) => { const a = k * 1.42; return [cos(a) * R, sin(a) * tall * (R / r)] as const; };
   out.push(round(0, 0, DEEP, 0.3, r * 1.12, r * 1.03, 16, SNOW));
   for (let j = 0; j < rows; j++) {
-    const [a, y] = at(j / rows, r), [b, v] = at((j + 1) / rows, r), n = Math.max(5, Math.round((Math.PI * 2 * a) / (r > 4 ? 1.75 : 1.5))), [ia, iy] = at(j / rows, r - 0.14), [ib, iv] = at((j + 1) / rows, r - 0.14), half = Math.PI * 0.955 / n;
+    const [a, y] = at(j / rows, r), [b, v] = at((j + 1) / rows, r), n = Math.max(5, Math.round((Math.PI * 2 * a) / 1.75)), [ia, iy] = at(j / rows, r - 0.14), [ib, iv] = at((j + 1) / rows, r - 0.14), half = Math.PI * 0.955 / n;
     out.push(round(0, 0, iy, iv, ia, ib, 16, '#9dbacb'));
     out.push(...ring(n, (q, i) => {
       const t = q + (j % 2 ? Math.PI / n : 0) + j * 0.13, c = 0.35;
@@ -110,21 +94,20 @@ function igloo(r: number, way: number, glow: Block[]): Block[] {
   out.push(round(0, 0, y - 0.25, y + 0.12, top * 1.05, top * 0.8, 8, CUTSNOW[3]));
   // the tunnel: hoops of blocks, each a round arch of slabs, with a warm light inside
   const hoop = (z: number, d: number, w: number, h: number, color: string, more: Extra = {}) => { const A = [0, 0.3, 0.58, 0.8, 0.94, 1]; return A.slice(1).map((k, i) => { const u = Math.sqrt(1 - A[i] ** 2), e = Math.max(0.12, Math.sqrt(1 - k * k)); return box(0, z, i ? A[i] * h : -1, k * h, w * u, d, color, { taper: [e / u, 1], ...more }); }); };
-  const w = r > 4 ? 1.75 : 1.4, h = r > 4 ? 2.7 : 2.2, n = Math.round(way / 0.95);
+  const w = 1.75, h = 2.7, n = Math.round(way / 0.95);
   for (let i = 0; i < n; i++) out.push(...hoop(r - 0.6 + (i + 0.5) * 0.95, 0.45, w + (i % 2) * 0.07, h + (i % 2) * 0.07, CUTSNOW[(i * 2 + 1) % 4]));
   const Z = r - 0.6 + n * 0.95;
   out.push(...hoop(Z + 0.02, 0.05, w * 0.72, h * 0.76, '#6d5b58', thin));
   glow.push(...hoop(Z + 0.05, 0.05, w * 0.6, h * 0.66, '#e39a45', thin));
   return out;
 }
-/** Two igloos, a rack of fish, a sledge and spears. */
-export function igloos(): Place {
-  const blocks: Block[] = [], glow: Block[] = [], small: Block[] = [];
-  blocks.push(...igloo(5.4, 3.8, glow));
+/** An igloo, a rack of fish, a sledge and spears. */
+export function snowHouse(): Place {
+  const blocks: Block[] = [], glow: Block[] = [];
+  blocks.push(...igloo(glow));
   // a pane of clear ice above the way in
   blocks.push(box(0, 4.25, 3.15, 4.15, 0.8, 0.35, '#9cc6db', { ...thin, lean: [0, -0.86] })); glow.push(box(0, 4.19, 3.3, 4, 0.58, 0.33, '#e9b863', { ...thin, lean: [0, -0.6] }));
-  const s = put(igloo(3.4, 1.9, small), 10.6, 1.4, 0.55); blocks.push(...s); glow.push(...put(small, 10.6, 1.4, 0.55));
-  blocks.push(...drift(-3.4, -4.6, 4, 2, 1.5, 0.6), ...drift(8.4, -2.6, 3.2, 1.5, 1.2, -0.3, SHADE));
+  blocks.push(...drift(-3.4, -4.6, 4, 2, 1.5, 0.6), ...drift(5.2, -2.6, 2.6, 1.5, 1.1, -0.5, SHADE));
   // fish on a rack
   const rack: Block[] = [];
   for (const q of [-1, 1]) for (const e of [-1, 1]) rack.push(box(q * 2.3, e * 0.75, -0.8, 3.2, 0.09, 0.09, FRAME, { ...thin, lean: [0, -e * 0.95] }));
@@ -135,7 +118,7 @@ export function igloos(): Place {
   // spears and a paddle stuck in the snow, blocks left over
   for (const [x, z, l] of [[-3, 8.2, 0.25], [-3.5, 8.5, -0.15]] as const) blocks.push(box(x, z, -0.5, 3.4, 0.05, 0.05, PALEWOOD, { ...thin, lean: [l, 0.1] }), box(x + l, z + 0.1, 3.35, 3.95, 0.12, 0.04, '#dfe6ea', { ...thin, taper: [0.1, 0.5] }));
   for (const [x, z, y, a] of [[-6.4, -0.8, 0, 0.3], [-7.2, 0.7, 0, 0.9], [-6.7, -0.1, 0.72, 0.5]] as const) blocks.push(box(x, z, y - (y ? 0 : 0.6), y + 0.7, 0.8, 0.45, CUTSNOW[1], { turn: a }));
-  return { blocks, glow, lights: [{ x: 0, y: 1.6, z: 8.8, r: 7 }, { x: 13, y: 1.4, z: 5.6, r: 5 }, { x: 0, y: 3, z: 0, r: 9 }], smoke: [] };
+  return { blocks, glow, lights: [{ x: 0, y: 1.6, z: 8.8, r: 7 }, { x: 0, y: 3, z: 0, r: 9 }], smoke: [] };
 }
 
 /* ---------- Snowmen ---------- */
