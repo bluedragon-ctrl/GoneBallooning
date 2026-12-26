@@ -1,9 +1,9 @@
 import * as THREE from 'three';
 import { CFG } from '../config';
-import type { PlantKind } from '../data/plants';
+import { PLANTS, type PlantKind } from '../data/plants';
 import type { Origin } from './frame';
 import { PLANT_GEOMETRY } from './plants/models';
-import { plantMesh, type Planting } from './planting';
+import { plantMeshes, putLand, type Planting } from './planting';
 import { material, plantMaterial } from './stage';
 import { terrainGeometry, type Terrain } from './terrain';
 import type { Water } from './water';
@@ -11,6 +11,12 @@ import type { Water } from './water';
 /** A block is this many chunks wide. Larger means fewer draws, but more to put together again when one chunk changes. */
 const WIDE = 4;
 const S = CFG.world.chunk, SIDE = WIDE * S, RADIUS = SIDE * 0.72 + 45;
+/** Beyond this from the camera no shadow can be seen: the reach of shadows, and how long that of a tree gets under a low sun. */
+const CASTS = Math.max(...Object.values(CFG.shadows).map((s) => s.reach)) + 150;
+/** Shadows end where a plant is about 8 pixels large on a screen 1080 high: this many metres away for each metre of its size. */
+const PER_METRE = 145;
+/** How far away a kind of plant still casts a shadow. Below CFG.world.near it casts none here. */
+const castsTo = (kind: PlantKind) => { const { shape } = PLANTS[kind]; return shape ? Math.min(CASTS, PER_METRE * Math.max(shape.top, 2 * shape.wide)) : CASTS; };
 /** Holds a whole block, in block coordinates. */
 const BOUNDS = new THREE.Sphere(new THREE.Vector3(SIDE / 2, 50, SIDE / 2), RADIUS);
 
@@ -27,6 +33,8 @@ interface Block {
   j: number;
   chunks: Map<string, FarChunk>;
   group: THREE.Group;
+  /** The meshes in it that only cast shadows, and how far from the camera each does. */
+  casters: { mesh: THREE.InstancedMesh; to: number }[];
   /** Frees what is on the graphics card for this block only. */
   free: () => void;
 }
@@ -34,7 +42,7 @@ interface Block {
 /**
  * Land beyond CFG.world.near, at any detail but the finest. Each chunk drawn by itself costs one draw for its ground,
  * its water and every kind of plant, so chunks are put together into blocks that are drawn as one.
- * The price: a block that only touches a shadow zone is drawn into it whole. The tight bounds from plantMesh keep that rare.
+ * The price: a block that only touches a shadow zone is drawn into it whole. The tight bounds from plantMeshes keep that rare.
  */
 export class FarLand {
   private readonly blocks = new Map<string, Block>();
@@ -46,7 +54,7 @@ export class FarLand {
   put(ch: FarChunk): void {
     const i = Math.floor(ch.cx / WIDE), j = Math.floor(ch.cz / WIDE), key = i + ',' + j;
     let b = this.blocks.get(key);
-    if (!b) this.blocks.set(key, (b = { i, j, chunks: new Map(), group: new THREE.Group(), free: () => {} }));
+    if (!b) this.blocks.set(key, (b = { i, j, chunks: new Map(), group: new THREE.Group(), casters: [], free: () => {} }));
     b.chunks.set(ch.cx + ',' + ch.cz, ch);
     this.stale.add(b);
   }
@@ -72,14 +80,16 @@ export class FarLand {
   }
 
   cull(camera: THREE.Camera, frustum: THREE.Frustum): void {
-    for (const { group } of this.blocks.values()) {
+    for (const { group, casters } of this.blocks.values()) {
       this.sphere.center.copy(group.position).add(BOUNDS.center);
-      group.visible = this.sphere.center.distanceTo(camera.position) < RADIUS + 155 || frustum.intersectsSphere(this.sphere);
+      const d = this.sphere.center.distanceTo(camera.position);
+      group.visible = d < RADIUS + 155 || frustum.intersectsSphere(this.sphere);
+      for (const { mesh, to } of casters) mesh.visible = d < RADIUS + to;
     }
   }
 
   private locate({ i, j, group }: Block): void {
-    group.position.set(i * SIDE - this.origin.x, 0, j * SIDE - this.origin.z);
+    putLand(group, i * SIDE - this.origin.x, j * SIDE - this.origin.z);
   }
 
   private assemble(b: Block): void {
@@ -101,6 +111,7 @@ export class FarLand {
       }
     }
     const geometry = terrainGeometry({ position, normal, color }), ground = new THREE.Mesh(geometry, material), made: THREE.InstancedMesh[] = [];
+    b.casters = [];
     ground.receiveShadow = true;
     ground.frustumCulled = false;
     if (wet.length) made.push(this.water.mesh(wet));
@@ -112,7 +123,11 @@ export class FarLand {
         tints.set(of.tints, k * 3);
         k += of.tints.length / 3;
       }
-      made.push(plantMesh({ kind, matrices, tints }, PLANT_GEOMETRY[kind].far, plantMaterial));
+      const { far, farShadow } = PLANT_GEOMETRY[kind], to = castsTo(kind), [drawn, caster] = plantMeshes({ kind, matrices, tints }, far, to > CFG.world.near ? farShadow : null, plantMaterial);
+      made.push(drawn);
+      if (!caster) continue;
+      made.push(caster);
+      b.casters.push({ mesh: caster, to });
     }
     b.group = new THREE.Group();
     b.group.add(ground, ...made);
