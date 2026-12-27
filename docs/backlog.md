@@ -126,4 +126,11 @@ Done when animals behave in their own ways and a rare sighting feels special.
 
 ## Not scheduled
 
+- **Flying post,** a possibility the user likes: the player carries letters and parcels between inhabited places. The wind decides where a balloon can go, so choosing a height is how a delivery is solved, and landing gets a purpose. Best after the journal of phase 5. It does not need the villages: huts, mills, lighthouses, the monastery and the wizard tower can send and receive.
+  - A flag on a post box shows from the air that there is mail. The address is a description with a direction and a rough distance, such as "to the witch, in the old forest north-east of here, where the green smoke rises". The player searches by eye and with the looking glass.
+  - Always optional: no deadlines, markers or penalties. Several letters can be carried at once, kept forever or put back.
+  - Recipients about 2 to 8 km away, where some wind layer can take the balloon.
+  - Rewards change nothing in flight: stamps for the journal, pennants, tips about landmarks. Some letters form short stories, such as the witch and the wizard writing to each other.
+  - First trial: post boxes at five kinds of place and about ten letters, handed over by landing or hovering close.
+  - Still open: lowering post on a rope where landing is hard, and whether tips may also speak of rare animals, which the rule against clue trails forbids today.
 - Fuel, balloon health, events on landing. Do not build yet, only avoid blocking them.

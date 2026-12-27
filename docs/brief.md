@@ -18,7 +18,7 @@ The player flies a classical hot air balloon over an endless low poly fantasy la
 - **Trees and animals may despawn** behind the player and be generated fresh.
 - **Large biomes plus small ones** placed inside them: lakes and marshes now, villages later.
 - **One endless journey.** The player saves at any time, also in mid-air, and continues from there. Landing does not end the game.
-- **What pulls the player onward:** filling the journal, landmarks on the horizon, and distance and records. No quests or photo requests.
+- **What pulls the player onward:** filling the journal, landmarks on the horizon, and distance and records. No photo requests, and no quests but one kind: optional post deliveries are allowed, without deadlines, markers or penalties.
 - **Day and night cycle, and weather.**
 - **Grounded land with rare wonders.** Most of the land looks natural, so the few magical places and creatures feel special.
 - **Calm but skilful flight.** Slow and forgiving, yet reaching an exact spot takes real wind reading. Not a strict simulation.
