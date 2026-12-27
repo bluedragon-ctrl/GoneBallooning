@@ -4,6 +4,7 @@
  * The rules in words are in docs/wind-and-weather.md; change both in the same commit. The formulas are in src/sim/:
  *   wind.ts        the layers of the free wind
  *   relief.ts      what the land does to it: valleys, passes, slope lift, and sun lift with sun.ts
+ *   groundAir.ts   what kind of ground lies below: how far the sun warms it, and how it slows the low wind. Each biome's own is `air` in biomes.ts
  *   rivers.ts      wind rivers
  *   simulation.ts  windAt() puts all of these together, and groundCalm()
  *   flight.ts      thin air
@@ -51,6 +52,15 @@ export const AIR = {
   },
   /** Close to the ground the wind is calmer: share of it left at the ground, and the height from which it blows fully. */
   groundCalm: { left: 0.35, top: 15 },
+  /** The kind of ground below, on top of what `air` in biomes.ts says for each biome. */
+  ground: {
+    /** Water warms the air this little, and so does snow, also on mountains. Next to a meadow, which is 1. */
+    warms: { water: 0.05, snow: 0.15 },
+    /** Metres above the ground up to which its trees slow the wind fully, or open land lets it blow faster, and from where on they do not count. */
+    low: [20, 80] as const,
+    /** Tops: this many metres above the land around, the wind begins to blow faster, and there it is `faster` by its full share. Full up to the first height above the top, none from the second on. */
+    tops: { rise: [12, 45] as const, faster: 0.35, reaches: [30, 130] as const },
+  },
   /** Wind on lakes and rivers, as seen: speeds in m/s as it blows at treetop height. Drawn by render/water.ts. */
   waterWind: {
     /** Below the first speed the water is a mirror, from the second on gusts darken it fully. */
@@ -175,11 +185,11 @@ export const AIR = {
   /** What the air of the mountains shows. Only sights. */
   mountainAir: {
     /** Snow blows off tops this far above the snow line: from the first wind on, m/s, and in the second as much as can be. */
-    plumes: { white: 8, wind: [9.5, 13.5] as const },
+    plumes: { white: 8, wind: [12.7, 18] as const },
     /** Share of the nights whose mist fills the valleys, how high it stands above their floor, and how thick it is next to the mist over lakes. */
     sea: { odds: 0.6, deep: 48, strength: 3.5 },
     /** A cloud cap needs a top this high, a wind there (m/s) and some cloud in the sky. odds: share of such tops that have one, drawn again after this many hours. */
-    caps: { least: 165, wind: [7, 9] as const, cover: [0.3, 0.5] as const, odds: 0.22, hours: 8 },
+    caps: { least: 165, wind: [9.4, 12] as const, cover: [0.3, 0.5] as const, odds: 0.22, hours: 8 },
   },
   /** Northern lights, on some clear nights. */
   aurora: {
@@ -226,6 +236,9 @@ export const WIND_EFFECTS = {
   slopeLift: 'Slope lift',
   slopeSink: 'Slope sink',
   sunLift: 'Sun lift',
+  forest: 'Slowed by trees',
+  open: 'Open land',
+  top: 'Windy top',
   calm: 'Calm near the ground',
   river: 'Wind river',
 } as const;

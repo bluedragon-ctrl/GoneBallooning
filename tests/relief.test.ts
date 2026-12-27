@@ -52,7 +52,7 @@ test('the marked lever position also holds the height in rising air', () => {
   expect(b.y).toBeCloseTo(100, 2);
 });
 
-test('real mountains: valleys, lift and sink all occur, change smoothly, and plains stay as they were', () => {
+test('real mountains: valleys, lift and sink all occur, change smoothly, and plains change it only by what grows there', () => {
   const s = new Simulation(11), w = { x: 0, y: 0, z: 0 }, free = { x: 0, z: 0 };
   let turned = 0, lift = 0, sink = 0, fast = 0, high = 0, plain = 0, plainChanged = 0, jump = 0;
   for (let i = 0; i < 40000; i++) {
@@ -68,7 +68,8 @@ test('real mountains: valleys, lift and sink all occur, change smoothly, and pla
       if (k > 1.15) fast++;
     } else if (s.land.nearMountains(x, z) < 0.5) { // foothills may stir the wind a little
       plain++;
-      if (change > 1 || Math.abs(w.y) > 0.3) plainChanged++;
+      const by = s.relief.overGround(x, z, y); // slower over trees, faster over open land
+      if (Math.hypot(w.x - free.x * by, w.z - free.z * by) > 1 || Math.abs(w.y) > 0.3) plainChanged++;
     }
     const old = { ...w };
     s.windAt(x + 3, z, y, w);
@@ -81,7 +82,7 @@ test('real mountains: valleys, lift and sink all occur, change smoothly, and pla
   expect(share.sink).toBeGreaterThan(0.1);
   expect(share.fast).toBeGreaterThan(0.01);
   expect(share.plainChanged).toBeLessThan(0.1);
-  expect(jump).toBeLessThan(3);
+  expect(jump).toBeLessThan(3 * (1 + CFG.ground.tops.faster)); // on tops all wind is that much faster, and so are its changes
 });
 
 test('sunny slopes: east in the morning, south at noon, west later, most in the early afternoon, nothing at night', () => {

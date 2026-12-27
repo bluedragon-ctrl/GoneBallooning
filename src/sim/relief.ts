@@ -1,4 +1,5 @@
 import { CFG } from '../config';
+import type { GroundAir } from '../data/biomes';
 import type { Land } from './land';
 import { clamp, mix, smooth, TAU } from './math';
 import { Recent } from './recent';
@@ -11,24 +12,27 @@ export interface Air {
   z: number;
 }
 
-/** What one map point stores: ground, slope x, slope z, valley direction (two numbers, their length is its strength), depth, narrowness. */
-const SIZE = 7;
+/** What one map point stores: ground, slope x, slope z, valley direction (two numbers, their length is its strength), depth, narrowness, how far it is a top, how it warms the air, wind low above it. */
+const SIZE = 10;
+/** Ground that is all the same, like a meadow. */
+const PLAIN: GroundAir = { warms: 1, wind: 1 };
 const DIRECTIONS = 8;
 const CACHED = 8192;
 
 /**
  * The shape of the land as the wind feels it: valleys turn the wind along them, narrow ones speed it up,
- * and slopes send it up or down. Slopes that face the sun also warm the air, which then rises. Everything follows from the land, so it needs no randomness of its own.
+ * and slopes send it up or down. Slopes that face the sun also warm the air, which then rises. What grows on the ground slows the
+ * wind low above it, and on tops it blows faster. Everything follows from the land, so it needs no randomness of its own.
  */
 export class Relief {
   private readonly points = new Recent<number, Float32Array>(CACHED);
   private readonly here = new Float32Array(SIZE);
 
-  constructor(private readonly land: Land) {}
+  constructor(private readonly land: Land, private readonly kind: (x: number, z: number) => GroundAir = () => PLAIN) {}
 
-  /** Changes a free wind (x and z of air) into the wind that blows at this place, and sets its rise. */
+  /** Changes a free wind (x and z of air) into the wind that blows at this place, and sets its rise. overGround() comes on top. */
   shape(air: Air, x: number, z: number, y: number, sun: Sun): Air {
-    const R = CFG.relief, [ground, slopeX, slopeZ, tx, tz, depth, narrow] = this.at(x, z), above = Math.max(0, y - ground);
+    const R = CFG.relief, [ground, slopeX, slopeZ, tx, tz, depth, narrow, , warms] = this.at(x, z), above = Math.max(0, y - ground);
     const inside = Math.min(1, Math.hypot(tx, tz)) * (1 - smooth(0.7 * depth, 1.5 * depth + 20, above));
     const speed = Math.hypot(air.x, air.z);
     if (inside > 0.001 && speed > 0.001) {
@@ -40,8 +44,20 @@ export class Relief {
     }
     const steep = smooth(R.gentle, R.steep, Math.hypot(slopeX, slopeZ)) * (1 - smooth(R.liftFull, R.liftNone, above));
     const rise = (air.x * slopeX + air.z * slopeZ) * steep;
-    air.y = clamp(rise * (rise > 0 ? R.lift : R.sink), -R.maxSink, R.maxLift) + this.warm(slopeX, slopeZ, above, sun);
+    air.y = clamp(rise * (rise > 0 ? R.lift : R.sink), -R.maxSink, R.maxLift) + this.warm(slopeX, slopeZ, above, warms, sun);
     return air;
+  }
+
+  /** How many times as fast the level wind blows because of the ground below: slower low over trees, faster low over open land. */
+  overGround(x: number, z: number, y: number): number {
+    const at = this.at(x, z), { low } = CFG.ground;
+    return mix(at[9], 1, smooth(low[0], low[1], y - at[0]));
+  }
+
+  /** How much of a top is below, 0 to 1. The wind is faster there, also up and down, by this part of CFG.ground.tops.faster. */
+  overTop(x: number, z: number, y: number): number {
+    const at = this.at(x, z), { reaches } = CFG.ground.tops;
+    return at[7] * (1 - smooth(reaches[0], reaches[1], y - at[0]));
   }
 
   /** The ground as this map knows it, a few metres off between its points. */
@@ -51,16 +67,16 @@ export class Relief {
 
   /** How fast sun-warmed air rises at a place, m/s. Never sinks. */
   sunLift(x: number, z: number, y: number, sun: Sun): number {
-    const [ground, slopeX, slopeZ] = this.at(x, z);
-    return this.warm(slopeX, slopeZ, Math.max(0, y - ground), sun);
+    const [ground, slopeX, slopeZ, , , , , , warms] = this.at(x, z);
+    return this.warm(slopeX, slopeZ, Math.max(0, y - ground), warms, sun);
   }
 
-  /** The stronger the sun, the faster and the higher the air rises. */
-  private warm(slopeX: number, slopeZ: number, above: number, sun: Sun): number {
+  /** The stronger the sun, the faster and the higher the air rises. Ground that warms well needs less of a slope for the most. */
+  private warm(slopeX: number, slopeZ: number, above: number, warms: number, sun: Sun): number {
     const S = CFG.sunLift, slope = Math.hypot(slopeX, slopeZ);
     if (sun.power <= 0 || slope <= S.gentle) return 0;
     const facing = smooth(-0.2, 0.7, -(slopeX * sun.x + slopeZ * sun.z) / slope), top = mix(S.low, S.high, sun.power);
-    return S.most * sun.power * facing * smooth(S.gentle, S.steep, slope) * (1 - smooth(0.3 * top, top, above));
+    return S.most * sun.power * facing * Math.min(1, warms * smooth(S.gentle, S.steep, slope)) * (1 - smooth(0.3 * top, top, above));
   }
 
   /** Blended between the four nearest map points. The result is one reused array. */
@@ -77,12 +93,14 @@ export class Relief {
   }
 
   private measure(x: number, z: number): Float32Array {
+    const { warms, wind } = this.kind(x, z), { rise } = CFG.ground.tops;
     const ground = this.land.surface(x, z), [near, wide] = CFG.relief.rings.map((r) => this.ring(x, z, r, ground));
     let tx = near.tx + wide.tx, tz = near.tz + wide.tz;
     const long = Math.max(1, Math.hypot(tx, tz));
     tx /= long;
     tz /= long;
-    return Float32Array.of(ground, near.slopeX, near.slopeZ, tx, tz, Math.max(near.walls, wide.walls, 0), smooth(12, 40, near.walls) * Math.hypot(near.tx, near.tz));
+    return Float32Array.of(ground, near.slopeX, near.slopeZ, tx, tz, Math.max(near.walls, wide.walls, 0), smooth(12, 40, near.walls) * Math.hypot(near.tx, near.tz),
+      smooth(rise[0], rise[1], ground - wide.mean), warms, wind);
   }
 
   /** Looks around in a circle. Two high sides facing each other, with lower ways out between them, make a valley. */
@@ -99,6 +117,6 @@ export class Relief {
     const sided = Math.hypot(c2, s2), walls = mean + sided - ground;
     const strength = walls > 0 ? smooth(6, 30, walls) * smooth(0.12, 0.4, sided / walls) : 0;
     // the valley runs at right angles to its walls, which in doubled angles is the opposite direction
-    return { slopeX, slopeZ, walls, tx: sided ? (-c2 / sided) * strength : 0, tz: sided ? (-s2 / sided) * strength : 0 };
+    return { mean, slopeX, slopeZ, walls, tx: sided ? (-c2 / sided) * strength : 0, tz: sided ? (-s2 / sided) * strength : 0 };
   }
 }
