@@ -75,7 +75,7 @@ Browser game: a hot air balloon over an endless seeded low poly land. TypeScript
 - The world feels vast and open: large biomes that vary in size, long mountain ranges, large lakes, broad rivers, and rare extremes. What lies where follows natural logic.
 - Large biomes plus small ones inside them: ponds and marshes now, villages later.
 - One endless journey: save at any time, also in mid-air. Landing does not end the game.
-- Pull onward: journal, landmarks, distance and records. No quests or photo requests.
+- Pull onward: journal, landmarks, distance and records. No photo requests, and no quests but one kind: optional post deliveries are allowed, without deadlines, markers or penalties.
 - Day and night cycle, and weather.
 - Grounded land with rare wonders.
 - A relaxing travel game. What keeps the player interested is exploration and discovery, not challenging mechanics. That takes plenty of varied content: land from the generator, plants, animals and landmarks come before new mechanics. This is the general rule for all future work.
