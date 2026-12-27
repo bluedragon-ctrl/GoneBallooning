@@ -4,24 +4,25 @@ import { CFG } from '../config';
 import { CLOUDS_TAKE, SKY, SKY_GLOW } from '../data/light';
 import type { WeatherState } from '../data/windAndWeather';
 import { daylightAt } from '../sim/daylight';
-import { mix, smooth, TAU } from '../sim/math';
-import { SOUTH, skyPath } from '../sim/sun';
-import { mulberry } from '../sim/random';
+import { mix, smooth } from '../sim/math';
+import { skyPath, skyWay } from '../sim/sun';
 import { GLOW, setHaze } from './haze';
 import { LIGHT, SHADOW_LAYER, SKY_RADIUS } from './stage';
 
-const STARS = SKY_RADIUS * 0.97, DISCS = SKY_RADIUS * 0.95; // sun and moon in front of the stars
+const DISC = SKY_RADIUS * 0.95; // in front of the stars
 const COLOURS = ['top', 'middle', 'horizon', 'light', 'above', 'below'] as const;
 type ColourName = (typeof COLOURS)[number];
 const KEYS = SKY.map((k) => ({ ...k, colour: Object.fromEntries(COLOURS.map((c) => [c, new THREE.Color(k[c])])) as Record<ColourName, THREE.Color> }));
 
-/** Sky, sun, moon, stars, light and haze by hour and weather. */
+/** Sky, sun, light and haze by hour and weather. Moon and stars are drawn by nightSky/view.ts. */
 export class Sky {
   /** Current colours; the horizon is also the colour of the haze. */
   readonly tone = Object.fromEntries(COLOURS.map((c) => [c, new THREE.Color()])) as Record<ColourName, THREE.Color>;
   daylight = 1;
   /** How clearly the stars show, 0 to 1. */
   starlight = 0;
+  /** The same for the moon, 0 while the sun is up. */
+  moonlight = 0;
   private readonly group = new THREE.Group();
   private readonly hemi = new THREE.HemisphereLight('#ffffff', '#7d7a63', 1);
   private readonly sun = new SunLight('#ffffff', 1);
@@ -32,13 +33,12 @@ export class Sky {
   private readonly lightDir = new THREE.Vector3(0, 1, 0);
   private readonly grey = new THREE.Color();
   private readonly glow = new THREE.Color();
+  private readonly halo = new THREE.Color();
   /** Low mist is paler than the haze. */
   private readonly mist = new THREE.Color();
   /** 0 = open sky, 1 = nothing but haze overhead. */
   private readonly closed = { value: 0 };
-  private readonly stars: THREE.Points<THREE.BufferGeometry, THREE.PointsMaterial>;
   private readonly sunDisc: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
-  private readonly moonDisc: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
 
   constructor(scene: THREE.Scene, private readonly fog: THREE.Fog) {
     const { sun } = this;
@@ -49,19 +49,7 @@ export class Sky {
     scene.add(this.hemi, sun, this.group);
     this.group.add(this.dome());
 
-    const pos: number[] = [], random = mulberry(12);
-    for (let i = 0; i < 900; i++) {
-      const y = random(), a = random() * TAU, r = Math.sqrt(1 - y * y);
-      pos.push(Math.cos(a) * r * STARS, y * STARS, Math.sin(a) * r * STARS);
-    }
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-    this.stars = new THREE.Points(g, new THREE.PointsMaterial({ color: '#fff4d8', size: 2.6, sizeAttenuation: false, transparent: true, opacity: 0, fog: false, depthWrite: false }));
-    this.stars.renderOrder = -8;
-    this.stars.frustumCulled = false;
-    this.group.add(this.stars);
-    this.sunDisc = this.disc(DISCS * 0.046, '#fff3cf');
-    this.moonDisc = this.disc(DISCS * 0.028, '#e8ecff');
+    this.sunDisc = this.disc(DISC * 0.046, '#fff3cf');
   }
 
   setShadows(size: number, reach: number): void {
@@ -86,7 +74,7 @@ export class Sky {
       v.lerp(grey.setRGB(l * 0.82, l * 0.87, l * 0.92), dark * CLOUDS_TAKE.colour);
     }
     const { up, along: p } = skyPath(hour);
-    sunDir.set(Math.cos(p * Math.PI), Math.sin(p * Math.PI) * 0.85, SOUTH).normalize();
+    skyWay(hour, sunDir);
     const fade = smooth(0, 0.16, Math.sin(p * Math.PI));
     lightDir.copy(sunDir);
     lightDir.y = Math.max(lightDir.y, 0.2);
@@ -103,15 +91,22 @@ export class Sky {
     this.glow.copy(tone.light).multiplyScalar((1 - dark) * (1 - closed) * (up ? SKY_GLOW.sun : SKY_GLOW.moon) * smooth(0, 0.06, Math.sin(p * Math.PI))); // none while sun and moon take turns
     setHaze(sunDir, this.glow, this.mist.copy(tone.horizon).lerp(tone.above, CFG.mist.pale), hour, weather);
     this.sunDisc.visible = up;
-    this.moonDisc.visible = !up;
-    const d = up ? this.sunDisc : this.moonDisc;
-    d.position.copy(sunDir).multiplyScalar(DISCS);
-    d.lookAt(this.group.position);
-    d.material.opacity = smooth(0, 0.1, sunDir.y) * (1 - dark) * (1 - closed);
-    this.stars.material.opacity = this.starlight = (1 - this.daylight) * (1 - dark * CLOUDS_TAKE.stars) * (1 - closed);
+    this.sunDisc.position.copy(sunDir).multiplyScalar(DISC);
+    this.sunDisc.lookAt(this.group.position);
+    const clear = smooth(0, 0.1, sunDir.y) * (1 - dark) * (1 - closed);
+    this.sunDisc.material.opacity = clear;
+    this.moonlight = up ? 0 : clear;
+    this.starlight = (1 - this.daylight) * (1 - dark * CLOUDS_TAKE.stars) * (1 - closed);
     this.fog.color.copy(tone.horizon);
     this.fog.far = Math.min((CFG.world.view - 90) * weather.fog, seen - 90); // a shorter view does not thicken mist and rain
     this.fog.near = this.fog.far * mix(CFG.haze.near[0], CFG.haze.near[1], weather.fog);
+  }
+
+  /** The colour of the sky at this height, -1 to 1, as the dome shows it; with the glow around the sun or moon if that is there. */
+  colourAt(y: number, glows: boolean, out: THREE.Color): THREE.Color {
+    const { top, middle, horizon } = this.tone;
+    out.copy(horizon).lerp(middle, smooth(0.03, 0.24, y)).lerp(top, smooth(0.2, 0.75, y)).lerp(horizon, this.closed.value);
+    return glows ? out.add(this.halo.copy(this.glow).multiplyScalar(0.75)) : out;
   }
 
   /** Shadows reach so many times farther in the looking glass. They stay as sharp, because its picture is narrower. */

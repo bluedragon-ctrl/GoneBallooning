@@ -4,7 +4,8 @@
  * Where the formulas and the drawing are:
  *   sim/sun.ts            the way of sun and moon across the sky
  *   sim/daylight.ts       how much of the day it is, for lamps and for small animals
- *   render/sky.ts         sky, sun, moon, stars, and their light on the land
+ *   render/sky.ts         sky, sun, and the light of sun and moon on the land
+ *   render/nightSky/      stars, moon, planets and all else in the night sky; its settings are in nightSky.ts
  *   render/haze.ts        the glow around the sun, and the pink light on high ground
  *   render/landmarkView.ts, animalView.ts, wisps.ts, marshView.ts, balloonView.ts   lights at night
  *   render/fallsView.ts   rainbows in spray

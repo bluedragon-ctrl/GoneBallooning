@@ -1,0 +1,106 @@
+import * as THREE from 'three';
+import { describe, expect, test } from 'vitest';
+import { CFG } from '../src/config';
+import { NIGHT_SKY, SIGHTS } from '../src/data/nightSky';
+import { CameraRig } from '../src/render/cameraRig';
+import type { Frame } from '../src/render/frame';
+import { apart, NightSky } from '../src/sim/nightSky';
+import { Stream } from '../src/sim/random';
+import { Simulation } from '../src/sim/simulation';
+import { skyWay } from '../src/sim/sun';
+import { DAY_SECONDS, nextTimeAt } from '../src/sim/time';
+
+const RAD = Math.PI / 180, skies = Array.from({ length: 60 }, (_, i) => new NightSky(new Stream(`world ${i}`, 'night sky'))), at = () => ({ x: 0, y: 0, z: 0 });
+
+describe('what a world has in its sky', () => {
+  test('some of every kind, the same each time, and not all worlds alike', () => {
+    for (const s of skies) for (const kind of ['nebula', 'galaxy', 'figure']) expect(s.sights.some((p) => SIGHTS[p.id].kind === kind)).toBe(true);
+    expect(new NightSky(new Stream('world 3', 'night sky')).sights).toEqual(skies[3].sights);
+    expect(new Set(skies.map((s) => s.sights.map((p) => p.id).join())).size).toBeGreaterThan(20);
+    const broken = skies.filter((s) => s.planets.some((p) => p.id === 'broken')).length;
+    expect(broken).toBeGreaterThan(3);
+    expect(broken).toBeLessThan(24);
+  });
+  test('sights do not cover each other', () => {
+    for (const { sights } of skies) sights.forEach((a, i) => sights.slice(i + 1).forEach((b) => expect(apart(a, b) / RAD).toBeGreaterThan(SIGHTS[a.id].wide + SIGHTS[b.id].wide)));
+  });
+  test('each stands where the glass can reach it on some nights', () => {
+    for (const s of skies) for (const p of s.sights) {
+      const heights = Array.from({ length: NIGHT_SKY.turnDays }, (_, d) => Math.asin(s.wayTo(p, d * DAY_SECONDS, at()).y) / RAD);
+      expect(heights.filter((h) => h > 12 && h < 60).length).toBeGreaterThan(2);
+    }
+  });
+});
+
+describe('the sky over time', () => {
+  test('a place among the stars is found again', () => {
+    const [s] = skies, star = { away: 1.1, along: 0.7 }, back = s.starAt(s.wayTo(star, 5000, at()), 5000);
+    expect(apart(star, back)).toBeCloseTo(0, 5);
+  });
+  test('comets come every 10 to 15 nights, grow, and fade', () => {
+    for (const s of skies.slice(0, 12)) {
+      const best = [...new Set(Array.from({ length: 400 }, (_, n) => s.cometOf(n)?.best).filter((b) => b !== undefined))];
+      best.slice(1).forEach((b, i) => {
+        expect(b - best[i]).toBeGreaterThanOrEqual(NIGHT_SKY.comet.every[0]);
+        expect(b - best[i]).toBeLessThanOrEqual(NIGHT_SKY.comet.every[1]);
+      });
+      expect(s.cometOf(best[2])!.strength).toBe(1);
+      expect(s.cometOf(best[2] - 1)!.strength).toBeLessThan(1);
+      const nights = Array.from({ length: 400 }, (_, n) => s.cometOf(n)).filter(Boolean).length;
+      expect(nights / best.length).toBeLessThan(9);
+    }
+  });
+  test('the moon goes from crescent over full to crescent', () => {
+    const phases = Array.from({ length: NIGHT_SKY.moon.cycle }, (_, n) => skies[0].phaseOf(n));
+    expect(Math.min(...phases)).toBe(-1);
+    expect(Math.max(...phases)).toBe(1);
+    expect(skies[0].phaseOf(NIGHT_SKY.moon.cycle)).toBe(phases[0]);
+  });
+  test('shooting stars are short, fall, and come every minute or two', () => {
+    let seen = 0, was = false;
+    for (let t = 0; t < 6000; t += 0.1) {
+      const s = skies[0].shootingAt(t);
+      if (s) expect(s.to.y).toBeLessThan(s.from.y);
+      if (s && !was) seen++;
+      was = s !== null;
+    }
+    expect(seen).toBeGreaterThan(50);
+    expect(seen).toBeLessThan(130);
+  });
+});
+
+describe('the looking glass in the night sky', () => {
+  const sim = new Simulation('glass'), b = sim.balloon;
+  sim.teleport(b.x, b.z, 90);
+  const frame: Frame = { dt: 1 / 60, t: 0, gameDt: 1 / 60, alpha: 1, x: b.x, y: b.y, z: b.z, dx: 0, dz: 0, origin: { x: 0, z: 0 }, daylight: 0, reach: 2500, calm: false };
+  const aim = (dir: { x: number; y: number; z: number }, beside = 0) => {
+    const rig = new CameraRig(new THREE.PerspectiveCamera(50, 1.6, 0.3, 4000), sim);
+    rig.setView('glass');
+    rig.glass.zoom = CFG.glass.zoom.most;
+    rig.glass.aim(Math.atan2(-dir.x, -dir.z) + beside, -Math.asin(dir.y));
+    rig.update(frame);
+    return rig;
+  };
+  const off = (rig: CameraRig, d: { x: number; y: number; z: number }) => Math.acos(Math.min(1, rig.glass.dir.x * d.x + rig.glass.dir.y * d.y + rig.glass.dir.z * d.z)) / RAD;
+
+  test('follows the moon and brings it to the middle', () => {
+    sim.time = nextTimeAt(0, 21.5);
+    const rig = aim(skyWay(sim.hour, at()), 0.03);
+    for (let i = 0; i < 1200; i++) { sim.time += 1 / 60; rig.update(frame); }
+    expect(off(rig, skyWay(sim.hour, at()))).toBeLessThan(0.2);
+  });
+  test('stays on the stars, wherever it is aimed, and lets go by day', () => {
+    sim.time = nextTimeAt(0, 23);
+    const { nightSky } = sim, dir = { x: 0.6, y: 0.5, z: -Math.sqrt(0.39) }, star = nightSky.starAt(dir, sim.time), rig = aim(dir);
+    for (let i = 0; i < 100; i++) { sim.time += 1; rig.update(frame); }
+    const now = nightSky.wayTo(star, sim.time, at());
+    expect(off(rig, dir)).toBeGreaterThan(0.5);
+    expect(off(rig, now)).toBeLessThan(0.1);
+    sim.time = nextTimeAt(sim.time, 12);
+    for (let i = 0; i < 3; i++) rig.update(frame);
+    const { yaw } = rig.glass;
+    sim.time += 100;
+    rig.update(frame);
+    expect(rig.glass.yaw).toBe(yaw);
+  });
+});
