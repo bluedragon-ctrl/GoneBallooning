@@ -12,7 +12,7 @@ let notes: Record<string, { verdict?: string; note?: string }> = {};
 try { notes = JSON.parse(localStorage.getItem(KEY) ?? '{}'); } catch { /* starts empty */ }
 
 function summary(): void {
-  text.value = CALLS.map(({ id, name }) => {
+  text.value = (DRAFTS.length ? DRAFTS : CALLS).map(({ id, name }) => {
     const n = notes[id];
     return `${name}: ${[n?.verdict ?? 'not rated', n?.note].filter(Boolean).join(', ')}`;
   }).join('\n');
