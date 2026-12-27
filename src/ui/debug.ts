@@ -171,7 +171,7 @@ export function createDebug(sim: Simulation, view: WorldView, stage: Stage, stat
     near.sort((p, q) => away(p) - away(q));
     setWeather(name === CAP || name === PLUMES ? 'cloudy' : 'clear');
     sim.time = nextTimeAt(sim.time, { [SEA]: 6.9, [RINGS]: 7.2, [GLOWING]: 19.2, [PLUMES]: 12, [CAP]: 11 }[name]!);
-    const w = { x: 0, y: 0, z: 0 }, speed = (p: Peak) => { sim.windAt(p.x, p.z, p.h + 14, w); return Math.hypot(w.x, w.z); };
+    const w = { x: 0, y: 0, z: 0 }, speed = (p: Peak) => { sim.windAt(p.x, p.z, p.h + CFG.peaks.wind, w); return Math.hypot(w.x, w.z); };
     const show = (x: number, z: number, y: number, atX: number, atZ: number, down: number) => {
       sim.teleport(x, z, Math.max(25, y - sim.land.surface(x, z)));
       view.rig.showBalloon(Math.atan2(x - atX, z - atZ), down);

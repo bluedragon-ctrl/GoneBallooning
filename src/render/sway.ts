@@ -103,9 +103,6 @@ export const swaying = (flex: number, shrinks: boolean): SwayMaterial => ({
   shadow: bend(new THREE.MeshDepthMaterial(), flex, false),
 });
 
-/** Plants lean as the wind blows at the height of a treetop; right at the ground it is calmer. */
-const CROWN = 10;
-
 /** Moves the gusts along. Reads the wind around the balloon, because swaying is only seen close by. */
 export class Sway {
   private readonly drift = vectors();
@@ -122,12 +119,12 @@ export class Sway {
     this.refresh(f);
     closer = closerIn(f);
     if (f.glass) {
-      const { x, z } = f.glass, w = this.sim.windAt(x, z, this.sim.land.surface(x, z) + CROWN, this.w);
+      const { x, z } = f.glass, w = this.sim.treetopWind(x, z, this.w);
       uniforms.swayThere.value.set(w.x, w.z);
     }
-    const { sim } = this, ground = sim.land.surface(f.x, f.z);
+    const { sim } = this, low = sim.land.surface(f.x, f.z) + CFG.treetop; // gusts run as fast as the wind that bends the plants
     this.drift.forEach((d, i) => {
-      const w = sim.windAt(f.x, f.z, Math.max(ground, HEIGHTS[i]), this.w);
+      const w = sim.windAt(f.x, f.z, Math.max(low, HEIGHTS[i]), this.w);
       d.set(mod(d.x + w.x * f.gameDt, REPEAT), mod(d.y + w.z * f.gameDt, REPEAT));
       uniforms.swayGust.value[i].set(mod(f.origin.x - d.x, REPEAT), mod(f.origin.z - d.y, REPEAT));
     });
@@ -139,7 +136,7 @@ export class Sway {
     for (let n = 0; n < FRESH; n++, this.next = (this.next + 1) % (CELLS * CELLS)) {
       const near = (at: number, i: number) => at + mod((i + 0.5) * CELL - at + SPAN / 2, SPAN) - SPAN / 2;
       const x = near(f.x, this.next % CELLS), z = near(f.z, Math.floor(this.next / CELLS));
-      sim.windAt(x, z, sim.land.surface(x, z) + CROWN, w);
+      sim.treetopWind(x, z, w);
       data[this.next * 2] = half(clamp(w.x, -60, 60));
       data[this.next * 2 + 1] = half(clamp(w.z, -60, 60));
     }

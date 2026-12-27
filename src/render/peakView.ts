@@ -87,7 +87,7 @@ export class PeakView {
     this.tops.set(peak, { peak, x, y, z, to: { x, y, z }, cap: 0 });
   }
 
-  private windAt = (p: Peak, out: { x: number; y: number; z: number }) => this.sim.windAt(p.x, p.z, p.h + 14, out);
+  private windAt = (p: Peak, out: { x: number; y: number; z: number }) => this.sim.windAt(p.x, p.z, p.h + CFG.peaks.wind, out);
 
   private capOf({ peak, x, z }: Top): number {
     const { time, weather, mountainAir } = this.sim;

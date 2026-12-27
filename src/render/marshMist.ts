@@ -11,7 +11,7 @@ import { SPAN } from './groundMist';
 import { air, mistAt } from './haze';
 import type { Sky } from './sky';
 
-const { drift: DRIFT, green: GREEN, hut: HUT } = CFG.marshMist, { cell: CELL, far: FAR, most: MOST, hours: HOURS, power: POWER, above: ABOVE } = CFG.marshMist.wisps;
+const { green: GREEN, hut: HUT } = CFG.marshMist, { cell: CELL, far: FAR, most: MOST, hours: HOURS, power: POWER, above: ABOVE } = CFG.marshMist.wisps;
 
 /** Mist of the Marshes: its banks drift, thin wisps rise from the pools at dawn, and in some nights it is green. Where it lies and is green is in groundMist.ts, how it is drawn in haze.ts. Only a sight. */
 export class MarshMist {
@@ -60,8 +60,8 @@ export class MarshMist {
   update(f: Frame, sky: Sky): void {
     const { sim, w, u } = this, { hour, weather } = sim, open = 1 - smooth(CFG.mist.calm, CFG.mist.windy, weather.wind), night = greenHour(hour) * open;
     sim.windAt(f.x, f.z, 6, w);
-    air.drift.x = mod(air.drift.x + w.x * DRIFT * f.gameDt, SPAN);
-    air.drift.y = mod(air.drift.y + w.z * DRIFT * f.gameDt, SPAN);
+    air.drift.x = mod(air.drift.x + w.x * f.gameDt, SPAN);
+    air.drift.y = mod(air.drift.y + w.z * f.gameDt, SPAN);
     air.green.w = GREEN.density * night * (1 - smooth(GREEN.dark[0], GREEN.dark[1], weather.dark));
     if (this.search.due(f)) this.hut = sim.landmarks.around(f.x, f.z, f.reach).find((l) => l.kind === 'hagHut');
     const { hut } = this;

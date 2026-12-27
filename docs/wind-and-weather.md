@@ -41,7 +41,7 @@ The wind can also be heard: louder and higher the faster it blows (`sound.windSp
 
 The balloon eases towards the wind around it (`flight.windGrip`), and rising or sinking air carries it up or down.
 
-Pale ribbons run along the way the air takes (`airPaths`). Short ones show the free wind above and below the balloon, each at its own height. Where the land shapes the wind they are long and show from farther away: up a slope and down behind it, up from sunny ground, along a valley, and over windy tops, stronger where the effect is stronger. A sheltered valley is too calm for any. Wind rivers have ribbons of their own. The colour of the ribbons is always the same and says nothing about the effect. Code: `src/render/airPaths.ts`, `landEffect()` in `src/sim/effects.ts`.
+Pale ribbons run along the way the air takes (`airPaths`). Short ones show the free wind above and below the balloon, each at its own height, and also the wind inside a wind river. Where the land shapes the wind they are long and show from farther away: up a slope and down behind it, up from sunny ground, along a valley, and over windy tops, stronger where the effect is stronger. A sheltered valley is too calm for any. Wind rivers have ribbons of their own. The colour of the ribbons is always the same and says nothing about the effect. Code: `src/render/airPaths.ts`, `landEffect()` in `src/sim/effects.ts`.
 
 - **Player:** Short ribbons show the free wind. Long ones show where the land bends it: where they climb, the air will lift you.
 
@@ -49,7 +49,7 @@ Pale ribbons run along the way the air takes (`airPaths`). Short ones show the f
 
 The top of the panel shows the wind at the balloon: its speed and where it blows to. The rows below show the wind at each height. All arrows are relative to the direction of view.
 
-The bold line under the wind rows names what shapes the wind at the balloon now. Several can apply at once. The names are in `src/data/windAndWeather.ts`, and `src/sim/effects.ts` decides which apply.
+The bold line under the wind rows names what shapes the wind at the balloon now. Several can apply at once. Weak slope lift and weak sun lift that are only felt together go by the name of the stronger one. The names are in `src/data/windAndWeather.ts`, and `src/sim/effects.ts` decides which apply.
 
 | Name | Meaning |
 |---|---|
@@ -63,11 +63,11 @@ The bold line under the wind rows names what shapes the wind at the balloon now.
 | Open land | Nothing on the heath below holds the wind, so it is faster. |
 | Windy top | A hill or mountain top is close below, where the wind is faster. |
 | Calm near the ground | The ground slows the wind, so it is weak here. |
-| Wind river | The balloon is in a river. No other effect counts there. |
+| Wind river | The balloon is in a river or at its edge. No other effect counts there. |
 
 ## Wind layers
 
-- **Rule:** each layer blows purely at its height in `wind.heights`, measured from water level and not from the ground. The gaps grow with height: low down a few metres change the wind, high up it takes a longer climb and is easier to hold. Each is turned against the one below by about `wind.veer`, and higher ones are usually faster. Between two layers the wind blends. Direction and speed also shift slowly over land and time, see "Turning winds".
+- **Rule:** each layer blows purely at its height in `wind.heights`, measured from water level and not from the ground. The gaps grow with height: low down a few metres change the wind, high up it takes a longer climb and is easier to hold. Each is turned against the one below by about `wind.veer`, and higher ones are usually faster. Between two layers the wind blends. Direction and speed also shift slowly over land and time (`wind.turns`, `wind.speeds`), see "Turning winds".
 - **Seen by:** the wind panel, short ribbons, clouds, flocks, smoke from landmarks, steam from hot springs, spray of waterfalls, snow plumes on mountain tops, ribbons on stone cairns, prayer flags in the mountains, scarves of snowmen, leaning plants, rain and snow.
 - **Use:** climb or sink until the wind blows your way.
 - **Code:** `src/sim/wind.ts`
@@ -104,7 +104,7 @@ The bold line under the wind rows names what shapes the wind at the balloon now.
 ## Calm near the ground
 
 - **Rule:** at the ground, and at the water, only `groundCalm.left` of the wind is left, rising and sinking air included. It grows back to full strength at `groundCalm.top` above the ground.
-- **Seen by:** the lowest row of the wind panel, and smoke close to the ground. Water shows the wind too, see "Wind on the water". In the Snowfield, snow drifts low over the ground as the wind blows there (`src/render/snowDrift.ts`); in a calm it lies still. Plants lean as the wind blows at the height of a treetop.
+- **Seen by:** the lowest row of the wind panel, and smoke close to the ground. Water shows the wind too, see "Wind on the water". In the Snowfield, snow drifts low over the ground as the wind blows there (`src/render/snowDrift.ts`); in a calm it lies still. Plants lean as the wind blows at the height of a treetop (`treetop`), and gusts run over them as fast.
 - **Use:** come down early and let the last metres slow you before the basket touches. After take-off, expect the wind to pick up again.
 - **Code:** `Simulation.groundCalm()`
 
@@ -158,7 +158,7 @@ The bold line under the wind rows names what shapes the wind at the balloon now.
 | Mist | weak | much weaker | shortest |
 
 - **Low mist:** mist gathers on low land and over water in calm nights, from `mist.from` on, lies thickest around dawn, and is gone at `mist.over`. It thins with height (`mist.depth`), so hills stand clear above it. In the Wild wood, the Pine forest and the Heath it is thicker and lies on the ground instead of at water level, however high the land is (`mist` in `src/data/biomes.ts`): it fills the hollows, and hilltops and treetops stand out. Over the Marshes it is thickest of all (`mist` of the small biome in the same file). Windy weather keeps it away (`mist.calm`, `mist.windy`). It is only a sight and changes nothing in flight. The weather called mist is something else: it closes the view at every height.
-- **Mist banks:** over the Marshes low mist lies in banks with gaps between them, which drift with the wind near the water (`marshMist.banks`, `marshMist.drift`). At dawn thin wisps rise from the pools and lean with the wind (`marshMist.wisps`); only a low balloon sees them.
+- **Mist banks:** over the Marshes low mist lies in banks with gaps between them, which drift with the wind near the water (`marshMist.banks`). At dawn thin wisps rise from the pools and lean with the wind (`marshMist.wisps`); only a low balloon sees them.
 - **Green mist:** in about one night of eight, chosen by the seed, the mist over a great marsh is pale green and shines a little, from `marshMist.green.from` to `marshMist.green.over`. Clouds and wind keep it away. A small patch of it lies around every hag's hut, each calm night (`marshMist.hut`). It is only a sight and says nothing about where animals are.
 - **Northern lights:** on some nights (`aurora.odds`), chosen by the seed, curtains of light hang in the north from `aurora.from` to `aurora.over`. They need an open sky, so clouds dim them and bad weather hides them. They show over snow and mountains. A strong one can also be seen from the Pine forest, lower and dimmer, and warmer land has none. Most are faint. They colour the snow a little and are only a sight.
 - **Snow plumes:** strong wind blows long veils of snow off mountain tops above the snow line (`mountainAir.plumes`). They point where the wind blows up there, move as fast as it does, and grow longer and thicker with it, so they tell the wind of that height from far away. On calm days there are none.

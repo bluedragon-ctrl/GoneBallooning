@@ -6,9 +6,9 @@ import type { Simulation } from './simulation';
 import type { Sun } from './sun';
 
 /** Rising or sinking air counts from here, m/s. */
-const FELT = 0.25;
-/** A river counts as the wind around the balloon from this hold on. */
-const IN_RIVER = 0.3;
+export const FELT = 0.25;
+/** A river counts as the wind around the balloon from this hold on. Rivers are so fast that even their soft edge changes the wind a lot. */
+const IN_RIVER = 0.08;
 /** The ground calms the wind noticeably below this share. */
 const CALMED = 0.75;
 /** Trees slow the low wind noticeably below the first share, open land makes it faster above the second. */
@@ -28,9 +28,12 @@ export function windEffects(sim: Simulation, x: number, z: number, y: number): W
   if (Math.hypot(shaped.x - free.x, shaped.z - free.z) > Math.max(0.8, 0.2 * before))
     out.push(after > 1.15 * before ? 'pass' : after < 0.6 * before ? 'sheltered' : 'valley');
   const calm = sim.groundCalm(x, z, y);
-  if (shaped.y * calm > FELT) out.push('slopeLift');
-  if (shaped.y * calm < -FELT) out.push('slopeSink');
-  if (sim.sunLift(x, z, y) * calm > FELT) out.push('sunLift');
+  const share = sim.groundShare(x, z, y), slope = shaped.y * share, warm = sim.sunLift(x, z, y) * share;
+  // two weak lifts can be felt together; then the stronger one is named
+  const both = slope <= FELT && warm <= FELT && slope + warm > FELT;
+  if (slope > FELT || (both && slope >= warm)) out.push('slopeLift');
+  if (slope < -FELT) out.push('slopeSink');
+  if (warm > FELT || (both && slope < warm)) out.push('sunLift');
   const over = sim.relief.overGround(x, z, y);
   if (sim.relief.overTop(x, z, y) > ON_TOP) out.push('top');
   if (calm < CALMED) out.push('calm'); // close to the ground this matters more than what grows there
@@ -42,7 +45,7 @@ export function windEffects(sim: Simulation, x: number, z: number, y: number): W
 /** How strongly the land shapes the wind at a place, 0 to 1: rising and sinking air, valleys and passes, and windy tops. What grows on the ground does not count, or a whole forest would be full of it. 0 in the free wind, and in wind rivers, which have ribbons of their own. */
 export function landEffect(sim: Simulation, x: number, z: number, y: number): number {
   if (sim.rivers.at(x, z, y) > 0) return 0;
-  const { rise, turn, blows } = CFG.airPaths, top = sim.relief.overTop(x, z, y), left = sim.groundCalm(x, z, y) * (1 + CFG.ground.tops.faster * top);
+  const { rise, turn, blows } = CFG.airPaths, top = sim.relief.overTop(x, z, y), left = sim.groundShare(x, z, y);
   sim.wind.at(x, z, y, sim.time, sim.weather.wind, free);
   sim.relief.shape(Object.assign(shaped, free), x, z, y, sim.sun);
   const changed = Math.hypot(shaped.x - free.x, shaped.z - free.z) / (Math.hypot(free.x, free.z) || 1);

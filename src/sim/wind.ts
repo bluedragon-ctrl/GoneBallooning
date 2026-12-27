@@ -39,9 +39,9 @@ export class Wind {
 
   /** Wind at the middle of layer i. strength is the weather's wind factor. */
   layer(i: number, x: number, z: number, time: number, strength: number, out: Vec2): Vec2 {
-    const { noise } = this;
-    const dir = this.turn(time) - 1.1 + i * CFG.wind.veer + 1.1 * noise(x / 1700 + i * 9.3, z / 1700 + time / 500);
-    const speed = (4 + i * 2.1 + 3 * noise(x / 900 + i * 5.1, z / 900 + 40 + time / 300)) * strength;
+    const { noise } = this, { first, veer, turns: T, speeds: S } = CFG.wind;
+    const dir = this.turn(time) + first + i * veer + T.wide * noise(x / T.size + i * 9.3, z / T.size + time / T.seconds);
+    const speed = (S.low + i * S.more + S.wide * noise(x / S.size + i * 5.1, z / S.size + 40 + time / S.seconds)) * strength;
     out.x = Math.cos(dir) * speed;
     out.z = Math.sin(dir) * speed;
     return out;

@@ -26,7 +26,10 @@ const CACHED = 8192;
  */
 export class Relief {
   private readonly points = new Recent<number, Float32Array>(CACHED);
+  /** What at() gave last, and where: the parts of one wind all ask for the same place. */
   private readonly here = new Float32Array(SIZE);
+  private hereX = NaN;
+  private hereZ = NaN;
 
   constructor(private readonly land: Land, private readonly kind: (x: number, z: number) => GroundAir = () => PLAIN) {}
 
@@ -81,9 +84,12 @@ export class Relief {
 
   /** Blended between the four nearest map points. The result is one reused array. */
   private at(x: number, z: number): Float32Array {
+    if (x === this.hereX && z === this.hereZ) return this.here;
     const S = CFG.relief.cell, i = Math.floor(x / S), j = Math.floor(z / S), u = x / S - i, v = z / S - j, { here } = this;
     const a = this.point(i, j), b = this.point(i + 1, j), c = this.point(i, j + 1), d = this.point(i + 1, j + 1);
     for (let k = 0; k < SIZE; k++) here[k] = mix(mix(a[k], b[k], u), mix(c[k], d[k], u), v);
+    this.hereX = x;
+    this.hereZ = z;
     return here;
   }
 

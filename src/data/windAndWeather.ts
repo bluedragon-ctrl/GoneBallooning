@@ -19,8 +19,19 @@
 export const AIR = {
   /** blendSeconds: how slowly the sky follows a change of the weather, windSeconds: the wind. */
   weather: { minutes: [2.5, 5] as const, firstSeconds: 150, blendSeconds: 5, windSeconds: 40 },
-  /** heights = where each wind layer blows purely, farther apart higher up. veer = turn between layers in radians. */
-  wind: { heights: [0, 45, 95, 155, 225, 305, 400], veer: 1.25 },
+  wind: {
+    /** Where each wind layer blows purely, farther apart higher up. */
+    heights: [0, 45, 95, 155, 225, 305, 400],
+    /** Direction of the lowest layer before the world's compass turns it, and the turn from each layer to the next, radians. */
+    first: -1.1,
+    veer: 1.25,
+    /** How far each layer strays from that, radians, over how many metres of land and seconds. */
+    turns: { wide: 1.1, size: 1700, seconds: 500 },
+    /** Speed of the lowest layer, m/s, how much faster each next one is, and how far they stray from that. */
+    speeds: { low: 4, more: 2.1, wide: 3, size: 900, seconds: 300 },
+  },
+  /** Plants and water show the wind that blows this many metres above them; right at the ground it is calmer. */
+  treetop: 10,
   /**
    * The winds of all heights slowly swing to and fro together, so waiting can bring a wind that blows elsewhere, while they keep their order.
    * wide: the higher, the farther and faster, radians. seconds: about how long one swing takes. One game hour is 50 seconds.
@@ -153,8 +164,6 @@ export const AIR = {
   marshMist: {
     /** It lies in banks: metres from one to the next, large and small, and how thick it is in a gap and in a bank. They fade into even mist between the two distances. */
     banks: { size: [107, 40] as const, thick: [0.12, 2.12] as const, far: [900, 1900] as const },
-    /** Share of the wind near the water that carries the banks. */
-    drift: 1,
     /** Green mist, in some nights over some great marshes. level: the higher, the rarer; it is there in about 1 night of 8. region = metres over which the choice changes. */
     green: {
       level: [0.757, 0.774] as const, region: 9000,
@@ -180,8 +189,8 @@ export const AIR = {
     /** Higher means that fewer clouds put it out. */
     clouds: 1.5,
   },
-  /** Mountain tops: one is looked for in each cell of this size, and it has to be this high. */
-  peaks: { cell: 400, least: 85 },
+  /** Mountain tops: one is looked for in each cell of this size, and it has to be this high. Plumes and caps show the wind this far above one. */
+  peaks: { cell: 400, least: 85, wind: 14 },
   /** What the air of the mountains shows. Only sights. */
   mountainAir: {
     /** Snow blows off tops this far above the snow line: from the first wind on, m/s, and in the second as much as can be. */

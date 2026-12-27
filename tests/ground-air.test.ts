@@ -51,7 +51,7 @@ test('mountain tops are windier than the free wind, and only close above them', 
     const p = s.peaks.in(i, j);
     if (!p) continue;
     const y = p.h + 20;
-    s.landWind(p.x, p.z, y, w, 1);
+    s.landWind(p.x, p.z, y, w);
     s.wind.at(p.x, p.z, y, s.time, 1, free);
     faster.push(Math.hypot(w.x, w.z) / Math.hypot(free.x, free.z));
     if (s.relief.overTop(p.x, p.z, y) > 0.5 && !s.rivers.at(p.x, p.z, y)) expect(windEffects(s, p.x, p.z, y)).toContain('top');

@@ -52,18 +52,14 @@ export class SmokeView {
   private readonly plumes = new Map<string, Plume>();
   private frames = 0;
   private readonly w = { x: 0, y: 0, z: 0 };
-  /** Follows the weather's wind factor slowly, or the whole plume would swing when the weather turns. */
-  private strength: number;
   private readonly look = new Refresh(2, 200);
 
   constructor(scene: THREE.Scene, private readonly sim: Simulation) {
-    this.strength = sim.weather.wind;
     this.puffs = new Puffs(scene, this.smokeMaterial, ball(1), ball(0), MAX * PUFFS);
   }
 
   update(f: Frame, sky: Sky): void {
     const { sim, puffs } = this;
-    this.strength += (sim.weather.wind - this.strength) * (1 - Math.exp(-f.gameDt / 25));
     if (this.look.due(f)) {
       this.sources = sim.landmarks.around(f.x, f.z, f.reach).flatMap((l): Source[] => {
         return (landmarkKind(l.kind).smoke ?? []).map((s) => {
@@ -134,7 +130,7 @@ export class SmokeView {
   private follow(c: Source, path: Float32Array): void {
     const { sim, w } = this, time = TOP / RISE / KNOTS;
     for (let i = 0; i < KNOTS * 3; i += 3) {
-      sim.windAt(c.x + path[i], c.z + path[i + 2], c.y + path[i + 1] + 0.5 * RISE * time, w, this.strength);
+      sim.windAt(c.x + path[i], c.z + path[i + 2], c.y + path[i + 1] + 0.5 * RISE * time, w);
       path[i + 3] = path[i] + w.x * time;
       path[i + 4] = path[i + 1] + (RISE + w.y) * time;
       path[i + 5] = path[i + 2] + w.z * time;
