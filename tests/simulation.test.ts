@@ -88,19 +88,24 @@ describe('seeds', () => {
 
 describe('wind', () => {
   test('nearly every direction is reachable by choosing a height', () => {
-    const s = new Simulation('reach'), w = { x: 0, y: 0, z: 0 }, gaps: number[] = [];
-    for (let p = 0; p < 200; p++) {
-      const a: number[] = [];
-      for (let y = s.land.surface(p * 700, p * 300) + 5; y <= 400; y += 5) {
-        s.windAt(p * 700, p * 300, y, w);
-        a.push(Math.atan2(w.z, w.x));
+    // several worlds and times: how far valleys turn the wind depends on where it comes from
+    const w = { x: 0, y: 0, z: 0 }, gaps: number[] = [];
+    for (const seed of ['reach', 'a', 'b', 'c']) for (const time of [0, 1500]) {
+      const s = new Simulation(seed);
+      s.time = time;
+      for (let p = 0; p < 200; p++) {
+        const a: number[] = [];
+        for (let y = s.land.surface(p * 700, p * 300) + 5; y <= 400; y += 5) {
+          s.windAt(p * 700, p * 300, y, w);
+          a.push(Math.atan2(w.z, w.x));
+        }
+        a.sort((q, r) => q - r);
+        gaps.push(Math.max(a[0] + Math.PI * 2 - a[a.length - 1], ...a.slice(1).map((v, i) => v - a[i])));
       }
-      a.sort((q, r) => q - r);
-      gaps.push(Math.max(a[0] + Math.PI * 2 - a[a.length - 1], ...a.slice(1).map((v, i) => v - a[i])));
     }
     gaps.sort((q, r) => q - r);
-    expect(gaps[100]).toBeLessThan(0.8); // about 45 degrees
-    expect(gaps[180]).toBeLessThan(1.3);
+    expect(gaps[gaps.length / 2]).toBeLessThan(0.8); // about 45 degrees
+    expect(gaps[0.9 * gaps.length]).toBeLessThan(1.3);
   });
 });
 

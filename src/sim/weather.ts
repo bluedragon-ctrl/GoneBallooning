@@ -35,12 +35,12 @@ export class WeatherPlan {
   }
 }
 
-/** Eases the current state towards a kind of weather. */
+/** Eases the current state towards a kind of weather. The wind takes longer than the sky, so that it never jumps. */
 export function blendWeather(now: WeatherState, id: WeatherId, dt: number): void {
-  const k = 1 - Math.exp(-dt / CFG.weather.blendSeconds), to = WEATHER[id];
+  const { blendSeconds, windSeconds } = CFG.weather, k = 1 - Math.exp(-dt / blendSeconds), to = WEATHER[id];
   now.cover += (to.cover - now.cover) * k;
   now.dark += (to.dark - now.dark) * k;
   now.fog += (to.fog - now.fog) * k;
   now.wet += (to.wet - now.wet) * k;
-  now.wind += (to.wind - now.wind) * k;
+  now.wind += (to.wind - now.wind) * (1 - Math.exp(-dt / windSeconds));
 }

@@ -17,8 +17,9 @@ The one place that says how wind and weather behave, for development and for eve
 | Valley wind | low in valleys | always | Low down, the wind follows the valley. Narrow passes are fast. |
 | Slope lift | near slopes | when wind blows at them | Air rises where wind meets a slope and sinks behind it. |
 | Sun lift | near slopes facing the sun | clear days, most in the early afternoon | Sunny slopes lift you. Large birds circle there. |
+| Turning winds | everywhere | always, slowly | The winds turn slowly through the day. If none blows your way, land and wait a while. |
 | Calm near the ground | lowest metres | always | Close to the ground the wind is weak. That makes landing gentle. |
-| Wind rivers | narrow streams high up | always, always in the same place | Pale ribbons are fast wind. Match their height to ride along. |
+| Wind rivers | narrow streams high up | always, always in the same place | Bundles of blue-green ribbons are fast wind. Match their height to ride along. |
 | Thin air | high up | always | High up the air is cold and thin, and the burner gets weaker. |
 | Weather | everywhere | changes every few minutes | Storms blow harder, mist is slow, and clouds weaken the sun's lift. |
 
@@ -61,10 +62,17 @@ The bold line under the wind rows names what shapes the wind at the balloon now.
 
 ## Wind layers
 
-- **Rule:** each layer blows purely at its height in `wind.heights`, measured from water level and not from the ground. The gaps grow with height: low down a few metres change the wind, high up it takes a longer climb and is easier to hold. Each is turned against the one below by about `wind.veer`, and higher ones are usually faster. Between two layers the wind blends. Direction and speed also shift slowly over land and time.
+- **Rule:** each layer blows purely at its height in `wind.heights`, measured from water level and not from the ground. The gaps grow with height: low down a few metres change the wind, high up it takes a longer climb and is easier to hold. Each is turned against the one below by about `wind.veer`, and higher ones are usually faster. Between two layers the wind blends. Direction and speed also shift slowly over land and time, see "Turning winds".
 - **Seen by:** the wind panel, short ribbons, clouds, flocks, smoke from landmarks, steam from hot springs, spray of waterfalls, snow plumes on mountain tops, ribbons on stone cairns, prayer flags in the mountains, scarves of snowmen, leaning plants, rain and snow.
 - **Use:** climb or sink until the wind blows your way.
 - **Code:** `src/sim/wind.ts`
+
+## Turning winds
+
+- **Rule:** the winds of all heights swing slowly to and fro together (`windSwing`), and the seed gives every world a compass of its own. They keep their order, each turned against the one below, so almost every direction stays in reach at some height. Waiting about 5 minutes, or 6 game hours, usually turns them by about 45°, and longer waits by more. Sometimes they hardly change for a while. The turn follows from the seed and the time alone, and is hardly ever faster than 40° a minute. Wind rivers do not turn.
+- **Seen by:** the arrows of the wind panel, and everything that shows the wind layers.
+- **Use:** if no height blows your way, land, drop the anchor and wait, or fly on and try again later.
+- **Code:** `windTurn()` in `src/sim/wind.ts`
 
 ## Valley wind
 
@@ -123,7 +131,7 @@ The bold line under the wind rows names what shapes the wind at the balloon now.
 
 ## Weather
 
-- **Rule:** the seed decides the weather and its order. Each kind lasts for a time within `weather.minutes` and blends into the next.
+- **Rule:** the seed decides the weather and its order. Each kind lasts for a time within `weather.minutes` and blends into the next. The wind follows more slowly than the sky (`weather.windSeconds`), so it never jumps.
 - **Effect on flight today:** only the wind factor (`wind`), and lost sunlight (`dark`), which weakens sun lift.
 - **Other effects:** cloud cover, viewing distance and rain. Rain falls as snow in cold land and wherever the land below is white, such as on high mountains, with the same effect on flight. On the way there, rain and snow fall mixed. See `src/sim/snow.ts`.
 

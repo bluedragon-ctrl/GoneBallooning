@@ -24,7 +24,7 @@ import { findStart } from './start';
 import { sunAt, type Sun } from './sun';
 import { hourAt } from './time';
 import { blendWeather, WeatherPlan, weatherStateOf } from './weather';
-import { Wind } from './wind';
+import { Wind, windTurn } from './wind';
 
 /** The relief's map can miss the real ground by this much at cliffs, with the calm air on top. */
 const ROUGH = 90;
@@ -71,7 +71,7 @@ export class Simulation {
     this.seed = normalizeSeed(save?.seed ?? seed);
     const stream = (name: string) => new Stream(this.seed, name);
     this.land = new Land(createNoise(stream('land').rng()), stream('sites'), stream('flower fields'), stream('waterfalls'));
-    this.wind = new Wind(createNoise(stream('wind').rng()));
+    this.wind = new Wind(createNoise(stream('wind').rng()), windTurn(stream('wind compass')));
     this.relief = new Relief(this.land);
     this.rivers = new Rivers(this.land, stream('wind rivers'));
     const start = findStart(this.land);
