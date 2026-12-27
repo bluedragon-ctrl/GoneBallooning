@@ -12,13 +12,12 @@ export interface Sight { name: string; at: [number, number]; zoom: number }
 /** What the page can turn to, and how much closer it is best seen. */
 export const SIGHTS: Sight[] = [
   { name: 'Moon', at: [143.5, 52.1], zoom: 8 },
-  { name: 'Ringed giant', at: [195, 28], zoom: 12 },
-  { name: 'Striped planet', at: [166, 34], zoom: 14 },
+  { name: 'Ringed giant', at: [195, 28], zoom: 16 },
+  { name: 'Striped planet', at: [166, 34], zoom: 16 },
   { name: 'Red planet', at: [216, 21], zoom: 16 },
   { name: 'Living planet', at: [100, 20], zoom: 16 },
-  { name: 'Broken planet', at: [256, 32], zoom: 14 },
+  { name: 'Broken planet', at: [256, 32], zoom: 16 },
   { name: 'Comet', at: [47, 25], zoom: 3 },
-  { name: 'Sky whale', at: [17, 40], zoom: 2.6 },
   { name: 'Rose nebula', at: [331, 43], zoom: 4 },
   { name: 'Dark pines', at: [284, 23], zoom: 4 },
   { name: 'The eye', at: [122, 36], zoom: 7 },
@@ -67,7 +66,7 @@ class Stars {
   readonly position: number[] = [];
   readonly color: number[] = [];
   readonly look: number[] = [];
-  /** size in pixels of a picture 900 high; need = how many times closer it must be seen to show. */
+  /** size in pixels of a picture 900 high; need = how many times closer it must be seen to show; below 0 it is a planet, a steady point until the glass shows a globe. */
   add(dir: THREE.Vector3, size: number, [r, g, b]: RGB, need = 0, light = 1): void {
     this.position.push(dir.x, dir.y, dir.z);
     this.color.push(r * light, g * light, b * light);
@@ -80,12 +79,12 @@ class Facets {
   readonly position: number[] = [];
   readonly color: number[] = [];
   readonly look: number[] = [];
-  /** cover: 0 only adds light, 1 hides what is behind. flow: phase of the shimmer. show: [from, to] times closer. */
-  tri(p: THREE.Vector3[], c: RGB[], light: number[], cover = 0, flow = [-1, -1, -1], show: [number, number] = [0, 99]): void {
+  /** cover: 0 only adds light, 1 hides what is behind. flow: phase of the shimmer. */
+  tri(p: THREE.Vector3[], c: RGB[], light: number[], cover = 0, flow = [-1, -1, -1]): void {
     for (let i = 0; i < 3; i++) {
       this.position.push(p[i].x, p[i].y, p[i].z);
       this.color.push(c[i][0] * light[i], c[i][1] * light[i], c[i][2] * light[i], cover * (cover ? light[i] : 0));
-      this.look.push(flow[i], show[0], show[1]);
+      this.look.push(flow[i]);
     }
   }
   /** Uneven triangles over a rectangle. paint gives colour and strength at a place; facets differ a little. */
@@ -155,27 +154,6 @@ function rose(f: Facets, s: Stars, random: Rng): void {
   });
   sprinkle(s, p, 90, random, around(random, 5), () => rgb(random() < 0.5 ? '#fff4d0' : '#ffd0e4'));
   sprinkle(s, p, 7, random, around(random, 0.8), () => rgb('#fffbe8'), [0, 0], [5, 9]);
-}
-
-/** A whale of light that swims along the river of stars. */
-function whale(f: Facets, s: Stars, random: Rng): void {
-  const p = new Patch(at('Sky whale'), 0.22), hue = ramp('#1b3f8f', '#2a7fc0', '#3fc4c8', '#9af0d8', '#f2ffe6');
-  const half = (x: number) => (x > 5.5 ? 0 : x > 0 ? 2.5 * Math.sqrt(Math.max(0, 1 - (x / 5.6) ** 2.6)) : 2.5 * Math.max(0.09, 1 - (-x / 8.6)) ** 1.25); // head to the right
-  const mid = (x: number) => (x < 0 ? 0.045 * x * x : -0.02 * x * x);
-  const inside = (x: number, y: number) => {
-    const h = half(x), body = h > 0 && x > -8 ? 1 - Math.abs(y - mid(x)) / h : -1; // tail flukes and fin after it
-    const limb = (ax: number, ay: number, bx: number, by: number, w: number) => { const dx = bx - ax, dy = by - ay, t = Math.min(1, Math.max(0, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy))); return 1 - Math.hypot(x - ax - dx * t, y - ay - dy * t) / (w * (0.35 + Math.sin(Math.PI * (0.18 + 0.78 * t)))); };
-    const fluke = Math.max(limb(-7.9, 2.8, -9.3, 5.4, 0.62), limb(-7.9, 2.8, -10.8, 2.7, 0.62)), fin = limb(1.9, -1.5, -0.9, -4, 0.72);
-    return Math.max(body, fluke, fin);
-  };
-  f.field(p, 24, 13, 0.4, random, (x, y) => {
-    const d = inside(x, y), belly = smooth(0.4, -1.6, y - mid(x)), grooves = belly > 0.3 && x > 0.5 && d > 0 ? 0.75 + 0.35 * Math.sin((y - mid(x)) * 7) : 1;
-    const l = smooth(-0.12, 0.3, d) * (0.42 + 0.5 * belly + 0.35 * cloud(x * 0.7 + 30, y * 0.7 + 30, 41)) * grooves, mist = 0.16 * smooth(-1.6, 0.2, d) * cloud(x * 0.5 + 60, y * 0.5 + 60, 45);
-    return [hue(0.12 + 0.62 * belly * smooth(0, 0.4, d) + 0.35 * (1 - smooth(0, 0.3, Math.abs(d - 0.12)))), l * 0.62 + mist];
-  }, 0.16);
-  sprinkle(s, p, 110, random, () => { for (;;) { const x = mix(-9, 5.6, random()), y = mix(-4, 4.5, random()); if (inside(x, y) > 0.05) return [x, y]; } }, () => rgb('#d8fff4'), [0, 7]);
-  s.add(p.to(3.9, 0.15), 11, rgb('#fff6c8')); // its eye
-  for (let i = 0; i < 60; i++) { const h = random(), side = (random() - 0.5) * 2; s.add(p.to(2.4 + side * (0.2 + h * h * 2.2), 2.3 + h * 2.7 - side * side * h), 2 + random() * 2.4, rgb('#bff6ff'), random() < 0.4 ? 0 : 1 + random() * 4); } // its breath
 }
 
 /** Trees of dark dust in front of a glowing cloud. */
@@ -272,27 +250,23 @@ function comet(f: Facets, s: Stars, random: Rng): void {
   for (let i = 0; i < 130; i++) { const k = random() ** 1.4, u = (random() - 0.5) * 1.6; s.add(p.to(u * (0.3 + 2.6 * k) + 5.2 * k * k * 0.81, k * 15), 1.8 + random() * 1.8, rgb(random() < 0.6 ? '#ffe9bd' : '#bfeaff'), 1.6 + random() * 5, 1 - k * 0.6); }
 }
 
-/** Figures of the game's own world. Lines join them only in the glass, and not when it is close. */
-function figures(f: Facets, s: Stars): void {
-  const draw = (name: string, size: number, pts: [number, number, number][], lines: number[][], c: string) => {
-    const p = new Patch(at(name)), color = rgb(c), line = rgb('#9fc0ff');
-    for (const [x, y, m] of pts) s.add(p.to(x * size, y * size), m, m > 9 ? color : blend(color, [1, 1, 1], 0.5));
-    for (const l of lines) for (let i = 0; i + 1 < l.length; i++) {
-      const [ax, ay] = pts[l[i]], [bx, by] = pts[l[i + 1]], d = Math.hypot(bx - ax, by - ay), ux = (bx - ax) / d, uy = (by - ay) / d, gap = 0.45 / size, w = 0.035 / size, q = (t: number, o: number) => p.to((ax + ux * t - uy * o) * size, (ay + uy * t + ux * o) * size);
-      const a = q(gap, w), b = q(gap, -w), e = q(d - gap, w), g = q(d - gap, -w);
-      f.tri([a, b, e], [line, line, line], [0.42, 0.42, 0.42], 0, undefined, [1.5, 5]); f.tri([b, g, e], [line, line, line], [0.42, 0.42, 0.42], 0, undefined, [1.5, 5]);
-    }
-  };
-  draw('The Balloon', 1.45, [[0, 4.6, 11], [-2.4, 3.6, 7], [2.4, 3.6, 8], [-3, 1.2, 8], [3, 1.2, 7], [-1.1, -1.8, 7], [1.1, -1.8, 7], [-0.8, -3.6, 7], [0.8, -3.6, 7], [-0.7, -4.7, 6], [0.7, -4.7, 10]], [[0, 1, 3, 5, 7, 9, 10, 8, 6, 4, 2, 0], [5, 6], [7, 8]], '#ffc27a');
-  draw('The Stag', 1.4, [[-3.6, 0.2, 7], [1.2, 0.5, 8], [-3.3, -4.2, 6], [-2.4, -1.4, 6], [1.5, -4.3, 7], [0.4, -1.6, 6], [2.5, 2.6, 7], [3.9, 2.2, 6], [2.6, 3.4, 11], [1.3, 4.6, 6], [0.4, 6, 7], [2.2, 6.2, 6], [3.8, 4.8, 6], [5.1, 6, 7], [3.6, 6.4, 6], [-4.4, 1, 6]], [[15, 0, 1, 6, 8, 7, 6], [0, 3, 2], [1, 5, 4], [3, 5], [8, 9, 10], [9, 11], [8, 12, 13], [12, 14]], '#dfe8ff');
-  draw('The Fish', 1.4, [[4.6, 0.2, 11], [2.4, 1.8, 7], [-0.6, 1.9, 8], [-3, 0.3, 7], [-5.2, 2.1, 8], [-4.6, -1.8, 7], [-0.4, -1.4, 7], [2.6, -1.2, 6], [0.4, 3.5, 6]], [[0, 1, 2, 3, 4, 5, 3, 6, 7, 0], [1, 8, 2]], '#8ff0dc');
+/** Figures of the game's own world. All stars of one share a size and a tint, and no other bright star stands near. */
+const FIGURE = 13; // degrees around one that are kept free of other bright stars
+function figures(s: Stars): void {
+  const draw = (name: string, size: number, pts: [number, number][], c: string) => { const p = new Patch(at(name)); for (const [x, y] of pts) s.add(p.to(x * size, y * size), 14, rgb(c)); };
+  draw('The Balloon', 1.45, [[0, 4.6], [-2.1, 3.9], [2.1, 3.9], [-3, 1.9], [3, 1.9], [-2.4, -0.1], [2.4, -0.1], [-1.1, -1.9], [1.1, -1.9], [-0.7, -4], [0.7, -4]], '#ffa040');
+  draw('The Stag', 1.4, [[-3.6, 0.2], [-1.2, 0.3], [1.2, 0.5], [-3.3, -4.2], [-2.7, -1.8], [1.5, -4.3], [0.9, -1.9], [2.5, 2.6], [3.9, 2.2], [1.3, 4.2], [0.4, 6], [3.8, 4.5], [5.1, 6]], '#86a8ff');
+  draw('The Fish', 1.4, [[4.6, 0.2], [2.4, 1.6], [-0.6, 1.7], [-3, 0.2], [-5.2, 1.9], [-5, -1.7], [-0.4, -1.4], [2.6, -1.2]], '#4df0c0');
 }
 
+/** What a planet looks like until the glass is close: one colour. */
+const PLAIN: Record<string, string> = { 'Ringed giant': '#ffdf9e', 'Striped planet': '#7cc0ff', 'Red planet': '#ff8a62', 'Living planet': '#8fe8c4', 'Broken planet': '#c9a4f0' };
+
 /** Bodies that turn: real globes, lit from the side by their sun. */
-const globeMaterial = (sun: THREE.Vector3, power: { value: number }, back: { value: THREE.Color }, night = 0.16, soft = 0) => new THREE.ShaderMaterial({
-  uniforms: { sun: { value: sun }, power, back, night: { value: night }, soft: { value: soft } }, transparent: true, side: THREE.DoubleSide,
-  vertexShader: `attribute vec3 color; attribute vec3 facet; attribute float shine; uniform vec3 sun; uniform float night, soft; varying vec3 c; varying float lit;
-    void main() { float d = dot(normalize(mat3(modelMatrix) * facet), sun); lit = soft > 0. ? 1. : smoothstep(-.12, .75, d); lit = max(lit, shine); c = color; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }`,
+const globeMaterial = (sun: THREE.Vector3, power: { value: number }, back: { value: THREE.Color }, night = 0.16, soft = 0, plain = new THREE.Color(), detail = { value: 1 }) => new THREE.ShaderMaterial({
+  uniforms: { sun: { value: sun }, power, back, night: { value: night }, soft: { value: soft }, plain: { value: plain }, detail }, transparent: true, side: THREE.DoubleSide,
+  vertexShader: `attribute vec3 color; attribute vec3 facet; attribute float shine; uniform vec3 sun; uniform vec3 plain; uniform float night, soft, detail; varying vec3 c; varying float lit;
+    void main() { float d = dot(normalize(mat3(modelMatrix) * facet), sun); lit = soft > 0. ? 1. : smoothstep(-.12, .75, d); lit = mix(.85, max(lit, shine), detail); c = mix(plain, color, detail); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }`,
   fragmentShader: 'uniform float power, night; uniform vec3 back; varying vec3 c; varying float lit; void main() { gl_FragColor = vec4(mix(back, vec3(0.), lit * .8) + c * mix(night * .5, 1., lit), power); }',
 });
 type Paint = (p: THREE.Vector3, random: Rng) => { c: RGB; out?: number; shine?: number } | null;
@@ -341,35 +315,41 @@ export class NightSky {
   private readonly closer = { value: 1 };
   private readonly pixels = { value: 1 };
   private readonly back = { value: new THREE.Color('#0b1533') };
+  /** How much of a planet's surface the glass shows: nothing at middle zoom, all of it only close to the most. */
+  private readonly detail = { value: 0 };
+  private readonly planet: THREE.Object3D[] = [];
+  /** Rings, moons and pieces. */
+  private readonly parts: THREE.Object3D[] = [];
   private readonly turning: { mesh: THREE.Object3D; speed: number }[] = [];
 
   constructor() {
     const random = mulberry(77), stars = new Stars(), facets = new Facets();
     river(facets, stars, random);
+    const quiet = ['The Balloon', 'The Stag', 'The Fish'].map((n) => way(at(n)));
     for (let i = 0; i < 5200; i++) { // evenly over the sky, few bright ones
-      const y = random() * 2 - 1, a = random() * TAU, r = Math.sqrt(1 - y * y), rare = random(), need = i < 1900 ? 0 : 1.4 + random() * 7;
-      stars.add(new THREE.Vector3(Math.cos(a) * r, y, Math.sin(a) * r), need ? 1.8 + random() : rare < 0.014 ? 15 + random() * 9 : rare < 0.075 ? 7.5 + random() * 4 : rare < 0.3 ? 3.4 + random() * 1.4 : 1.9 + random() * 1.3, tint(random), need, need ? 0.9 : rare < 0.3 ? 1 : 0.35 + 0.6 * random());
+      const y = random() * 2 - 1, a = random() * TAU, r = Math.sqrt(1 - y * y), need = i < 1900 ? 0 : 1.4 + random() * 7, dir = new THREE.Vector3(Math.cos(a) * r, y, Math.sin(a) * r), rare = quiet.some((q) => q.angleTo(dir) < FIGURE * RAD) ? 1 : random();
+      stars.add(dir, need ? 1.8 + random() : rare < 0.014 ? 15 + random() * 9 : rare < 0.075 ? 7.5 + random() * 4 : rare < 0.3 ? 3.4 + random() * 1.4 : 1.9 + random() * 1.3, tint(random), need, need ? 0.9 : rare < 0.3 ? 1 : 0.35 + 0.6 * random());
     }
     for (const [az, high, n, wide, c] of [[262, 52, 46, 1.7, '#ffcf80'], [112, 50, 26, 1.5, '#a8c8ff'], [28, 24, 60, 0.9, '#ffe8c8']] as const) // clusters
       sprinkle(stars, new Patch([az, high]), n, random, () => { const [x, y] = around(random, wide)(), k = random(); return [x * k, y * k]; }, () => blend(rgb(c), [1, 1, 1], random() * 0.5), [0, 5], [2.4, 8]);
-    rose(facets, stars, random); whale(facets, stars, random); pines(facets, stars, random); eye(facets, stars, random);
+    rose(facets, stars, random); pines(facets, stars, random); eye(facets, stars, random);
     spiral(facets, stars, random, new Patch(at('Pinwheel galaxy'), 0.45), 3.1, 0.62, 1, '#5f8df0', 0.17);
-    spindle(facets, stars, random); dancers(facets, stars, random); comet(facets, stars, random); figures(facets, stars);
+    spindle(facets, stars, random); dancers(facets, stars, random); comet(facets, stars, random); figures(stars);
+    for (const [name, c] of Object.entries(PLAIN)) stars.add(way(at(name)), 11, rgb(c), -1);
     this.group.add(this.facetMesh(facets), this.starPoints(stars));
     this.planets(random);
   }
 
   private facetMesh(f: Facets): THREE.Mesh {
     const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(f.position, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(f.color, 4)); g.setAttribute('look', new THREE.Float32BufferAttribute(f.look, 3));
+    g.setAttribute('position', new THREE.Float32BufferAttribute(f.position, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(f.color, 4)); g.setAttribute('look', new THREE.Float32BufferAttribute(f.look, 1));
     const m = new THREE.Mesh(g, new THREE.ShaderMaterial({
       uniforms: { power: this.power, time: this.time, closer: this.closer }, side: THREE.DoubleSide, transparent: true, depthWrite: false,
       blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
-      vertexShader: `attribute vec4 color; attribute vec3 look; uniform float power, time, closer; varying vec4 c;
+      vertexShader: `attribute vec4 color; attribute float look; uniform float power, time, closer; varying vec4 c;
         void main() {
-          float on = look.y > 0. ? smoothstep(look.y * .7, look.y, closer) * (1. - smoothstep(look.z * .75, look.z, closer)) : 1.;
-          float flow = look.x < -1.5 ? mix(.6, 1., smoothstep(1., 2.6, closer)) : look.x < 0. ? 1. : .82 + .3 * sin(look.x - time * 1.3);
-          c = color * power * on * flow * smoothstep(.0, .12, normalize(mat3(modelMatrix) * position).y);
+          float flow = look < -1.5 ? mix(.6, 1., smoothstep(1., 2.6, closer)) : look < 0. ? 1. : .82 + .3 * sin(look - time * 1.3);
+          c = color * power * flow * smoothstep(.0, .12, normalize(mat3(modelMatrix) * position).y);
           gl_Position = projectionMatrix * modelViewMatrix * vec4(position * ${(SKY_RADIUS * 0.97).toFixed(1)}, 1.);
         }`,
       fragmentShader: 'varying vec4 c; void main() { gl_FragColor = c; }',
@@ -382,78 +362,88 @@ export class NightSky {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(s.position, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(s.color, 3)); g.setAttribute('look', new THREE.Float32BufferAttribute(s.look, 3));
     const m = new THREE.Points(g, new THREE.ShaderMaterial({
-      uniforms: { power: this.power, time: this.time, closer: this.closer, pixels: this.pixels }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
-      vertexShader: `attribute vec3 color, look; uniform float power, time, closer, pixels; varying vec3 c; varying float big;
+      uniforms: { power: this.power, time: this.time, closer: this.closer, pixels: this.pixels }, transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, // covers the blue behind it, which would wash out its colour
+      vertexShader: `attribute vec3 color, look; uniform float power, time, closer, pixels; varying vec3 c; varying float big, round, cover;
         void main() {
-          float on = look.y > 0. ? smoothstep(look.y * .6, look.y, closer) : 1., low = normalize(mat3(modelMatrix) * position).y;
-          float twinkle = 1. - (.12 + .3 * smoothstep(.5, .05, low)) * (.5 + .5 * sin(time * (1.5 + look.z * .5) + look.z * 9.));
+          float on = look.y > 0. ? smoothstep(look.y * .6, look.y, closer) : look.y < 0. ? 1. - smoothstep(5., 7., closer) : 1., low = normalize(mat3(modelMatrix) * position).y;
+          round = look.y < 0. ? 1. : 0.;
+          float twinkle = look.y < 0. ? 1. : 1. - (.12 + .3 * smoothstep(.5, .05, low)) * (.5 + .5 * sin(time * (1.5 + look.z * .5) + look.z * 9.));
           c = color * power * on * twinkle * smoothstep(.0, .1, low);
+          cover = power * on * twinkle * smoothstep(.0, .1, low);
           big = look.x;
           gl_PointSize = look.x * pixels * (1. + .28 * log2(closer)) * (look.x > 6. ? .85 + .15 * twinkle : 1.) * 1.25;
           gl_Position = on < .01 ? vec4(2., 2., 2., 1.) : projectionMatrix * modelViewMatrix * vec4(position * ${(SKY_RADIUS * 0.965).toFixed(1)}, 1.);
         }`,
       // small ones are cut like gems, bright ones have four rays
-      fragmentShader: `varying vec3 c; varying float big;
+      fragmentShader: `varying vec3 c; varying float big, round, cover;
         void main() {
           vec2 p = abs(gl_PointCoord - .5) * 2.; float d = p.x + p.y;
-          if (big < 6.) { if (d > 1.) discard; gl_FragColor = vec4(c, 1.); return; }
+          if (round > .5) { float l = length(p); gl_FragColor = vec4(c * (step(l, .55) + .3 * max(0., 1. - l)), cover * step(l, .55)); return; }
+          if (big < 6.) { if (d > 1.) discard; gl_FragColor = vec4(c, max(max(c.r, c.g), c.b)); return; }
           float ray = sqrt(p.x) + sqrt(p.y), l = max(step(ray, .98) * (1. - .55 * d), step(d, .42)), halo = .16 * max(0., 1. - length(p));
-          gl_FragColor = vec4(mix(c, vec3(dot(c, vec3(.4)) + c * .6), step(d, .3)) * l + c * halo, 1.);
+          gl_FragColor = vec4(mix(c, vec3(dot(c, vec3(.15))) + c * .8, step(d, .3)) * l + c * halo, cover * l);
         }`,
     }));
     m.renderOrder = -7.9; m.frustumCulled = false;
     return m;
   }
 
-  private place(where: [number, number], wide: number, tilt: [number, number], sun: [number, number, number], night?: number) {
+  private place(where: [number, number], wide: number, tilt: [number, number], sun: [number, number, number], night?: number, plain?: string) {
     const D = SKY_RADIUS * 0.95, holder = new THREE.Group(), dir = way(where);
     holder.position.copy(dir).multiplyScalar(D);
     holder.lookAt(0, 0, 0); // z towards the player
     const axis = new THREE.Group();
     axis.rotation.set(tilt[0], 0, tilt[1]);
     axis.scale.setScalar(Math.tan((wide / 2) * RAD) * D);
-    holder.add(axis);
+    const body = new THREE.Group();
+    body.add(axis);
+    holder.add(body);
+    if (plain) this.planet.push(body);
     this.group.add(holder);
     holder.updateMatrixWorld(true);
-    const light = new THREE.Vector3(...sun).normalize().applyQuaternion(holder.quaternion), material = globeMaterial(light, this.power, this.back, night), flat = globeMaterial(light, this.power, this.back, night, 1);
+    const light = new THREE.Vector3(...sun).normalize().applyQuaternion(holder.quaternion), detail = plain ? this.detail : { value: 1 }, one = new THREE.Color(plain), material = globeMaterial(light, this.power, this.back, night, 0, one, detail), flat = globeMaterial(light, this.power, this.back, night, 1, one, detail);
     const add = (g: THREE.BufferGeometry, parent: THREE.Object3D = axis, m = material) => { const mesh = new THREE.Mesh(g, m); mesh.renderOrder = -7; mesh.frustumCulled = false; parent.add(mesh); return mesh; };
     return { axis, add, flat, turn: (mesh: THREE.Object3D, speed: number) => this.turning.push({ mesh, speed }) };
   }
 
   private planets(random: Rng): void {
     const moonOf = (color: string) => globe(2, (p) => ({ c: noise(p.x * 4 + 9, p.y * 4 + 9, 5) > 0.6 ? blend(rgb(color), [0.2, 0.2, 0.3], 0.3) : rgb(color) }), random);
-    const orbit = (b: ReturnType<NightSky['place']>, r: number, size: number, color: string, start: number, speed: number) => { const o = new THREE.Group(), m = b.add(moonOf(color), o); m.position.x = r; m.scale.setScalar(size); o.rotation.y = start; b.axis.add(o); b.turn(o, speed); };
+    const orbit = (b: ReturnType<NightSky['place']>, r: number, size: number, color: string, start: number, speed: number) => { const o = new THREE.Group(), m = b.add(moonOf(color), o); m.position.x = r; m.scale.setScalar(size); o.rotation.y = start; b.axis.add(o); this.parts.push(o); b.turn(o, speed); };
 
     this.place(at('Moon'), 3.4, [0, 0.2], [-0.75, 0.25, 0.75], 0.1).add(globe(20, moonPaint, random));
 
-    const giant = this.place(at('Ringed giant'), 1.25, [0.42, -0.35], [0.8, 0.45, 0.7]), gold = ramp('#c98a58', '#f3cf92', '#e2a468', '#fff0c4', '#d99060', '#f7dca4', '#b9785a');
+    const giant = this.place(at('Ringed giant'), 1, [0.42, -0.35], [0.8, 0.45, 0.7], undefined, PLAIN['Ringed giant']), gold = ramp('#c98a58', '#f3cf92', '#e2a468', '#fff0c4', '#d99060', '#f7dca4', '#b9785a');
     giant.turn(giant.add(globe(9, (p) => ({ c: gold(p.y * 0.5 + 0.5 + 0.02 * Math.sin(p.x * 9)) }), random)), 0.05);
-    giant.add(rings([[1.35, 1.58, '#a98a86'], [1.62, 1.98, '#f0d9ac'], [2, 2.1, '#c79a86'], [2.2, 2.45, '#c9b8d0']], random), giant.axis, giant.flat);
+    this.parts.push(giant.add(rings([[1.35, 1.58, '#a98a86'], [1.62, 1.98, '#f0d9ac'], [2, 2.1, '#c79a86'], [2.2, 2.45, '#c9b8d0']], random), giant.axis, giant.flat));
     orbit(giant, 3.1, 0.12, '#d8e4ff', 0.7, 0.16); orbit(giant, 3.9, 0.17, '#ffb98a', 3.6, 0.09);
 
-    const striped = this.place(at('Striped planet'), 0.95, [0.2, 0.5], [-0.6, 0.35, 0.8]), blue = ramp('#2b5fc0', '#58b4ea', '#3a7cd4', '#a8ecf4', '#4a90e0', '#8a7ae8', '#3350b0');
+    const striped = this.place(at('Striped planet'), 0.95, [0.2, 0.5], [-0.6, 0.35, 0.8], undefined, PLAIN['Striped planet']), blue = ramp('#2b5fc0', '#58b4ea', '#3a7cd4', '#a8ecf4', '#4a90e0', '#8a7ae8', '#3350b0');
     striped.turn(striped.add(globe(9, (p) => { const d = Math.hypot(p.x - 0.35, (p.y + 0.3) * 1.7, p.z - 0.85); return { c: d < 0.2 ? rgb('#fff4ff') : d < 0.33 ? rgb('#ff9fc8') : blue(p.y * 0.5 + 0.5 + 0.05 * Math.sin(Math.atan2(p.z, p.x) * 3 + p.y * 6)) }; }, random)), 0.12);
     orbit(striped, 1.9, 0.13, '#fff0c0', 2.6, 0.3); orbit(striped, 2.6, 0.1, '#e0c0ff', 0.4, 0.2); orbit(striped, 3.4, 0.2, '#b8f0d8', 5.6, 0.12);
 
-    const red = this.place(at('Red planet'), 0.75, [0.3, -0.3], [0.7, 0.3, 0.8]);
+    const red = this.place(at('Red planet'), 0.75, [0.3, -0.3], [0.7, 0.3, 0.8], undefined, PLAIN['Red planet']);
     red.turn(red.add(globe(8, (p) => { const n = cloud(p.x * 2.4 + 9, p.y * 2.4 + p.z * 2 + 9, 81), crack = Math.abs(p.y + 0.1 * Math.sin(p.x * 7 + p.z * 3) + 0.05) < 0.05 && p.z > -0.2; return Math.abs(p.y) > 0.86 + 0.08 * n ? { c: rgb('#fff6f2'), out: 0.02 } : crack ? { c: rgb('#6a2438'), out: -0.03 } : { c: ramp('#9a3a3a', '#d8603f', '#f09a5c')(smooth(0.3, 0.7, n)) }; }, random)), 0.1);
     orbit(red, 1.8, 0.09, '#d8b8a8', 0.8, 0.45);
 
-    const living = this.place(at('Living planet'), 0.8, [0.25, 0.35], [-0.7, 0.3, 0.8]);
+    const living = this.place(at('Living planet'), 0.8, [0.25, 0.35], [-0.7, 0.3, 0.8], undefined, PLAIN['Living planet']);
     living.turn(living.add(globe(9, (p) => { const n = cloud(p.x * 1.9 + 9 + p.z, p.y * 1.9 + 9, 91), w = cloud(p.x * 2.6 + 40, p.y * 4.6 + p.z * 2 + 40, 95); return w > 0.6 ? { c: rgb('#ffffff'), out: 0.03 } : Math.abs(p.y) > 0.9 ? { c: rgb('#eaf6ff') } : n > 0.52 ? { c: rgb(n > 0.62 ? '#c8d070' : '#4fb070'), out: 0.012 } : { c: rgb('#2f86c8') }; }, random)), 0.14);
     orbit(living, 1.9, 0.24, '#f0e8ff', 0.5, 0.18);
 
-    const broken = this.place(at('Broken planet'), 0.95, [0.15, 0.1], [-0.55, 0.45, 0.8], 0.24), wound = new THREE.Vector3(0.72, 0.42, 0.62).normalize();
+    const broken = this.place(at('Broken planet'), 0.95, [0.15, 0.1], [-0.55, 0.45, 0.8], 0.24, PLAIN['Broken planet']), wound = new THREE.Vector3(0.72, 0.42, 0.62).normalize();
     broken.add(globe(13, (p) => { const d = p.distanceTo(wound) + 0.22 * (noise(p.x * 6 + 9, p.y * 6 + p.z * 3 + 9, 7) - 0.5), vein = Math.abs(noise(p.x * 2.2 + 20, p.y * 2.2 + p.z * 1.5 + 20, 9) - 0.5); return d < 0.62 ? { c: ramp('#fff4b0', '#ffb040', '#f0502c')(d / 0.62), out: -0.42 * smooth(0.66, 0.2, d), shine: 1 } : vein < 0.035 ? { c: rgb('#ff8a40'), shine: 1 } : { c: blend(rgb('#6a5a8c'), rgb('#a88cb4'), noise(p.x * 4 + 9, p.y * 4 + 9, 17)) }; }, random));
     const belt = new THREE.Group();
     for (let i = 0; i < 34; i++) { const m = broken.add(globe(0, () => ({ c: rgb(['#8a78a8', '#6a5a8c', '#b89cc0'][i % 3]) }), random), belt), k = random(), a = 0.6 + (random() - 0.5) * 0.9 * (0.4 + k); m.position.set(Math.cos(a) * (1.15 + k * 1.5), Math.sin(a) * (1 + k) * 0.75, 0.5 + (random() - 0.5) * 0.6); m.scale.set(1, 0.7, 0.8).multiplyScalar(mix(0.2, 0.04, k ** 0.6)); m.rotation.set(random() * 6, random() * 6, 0); }
     broken.axis.add(belt);
+    this.parts.push(belt);
   }
 
   /** closer = how many times closer the glass shows things; power = 0 by day or behind clouds, 1 in a clear night. */
   update(camera: THREE.Camera, t: number, closer: number, power: number, pixels: number, top: THREE.Color): void {
     this.group.position.copy(camera.position);
     Object.assign(this.time, { value: t }); this.closer.value = closer; this.power.value = power; this.pixels.value = pixels; this.back.value.copy(top);
+    this.detail.value = smooth(12.5, 15.5, closer);
+    for (const p of this.planet) { p.visible = closer > 5; p.scale.setScalar(mix(0.28, 1, smooth(6, 15.5, closer))); }
+    for (const p of this.parts) { p.visible = closer > 12; p.scale.setScalar(Math.max(0.01, smooth(12, 15, closer))); }
     for (const { mesh, speed } of this.turning) mesh.rotation.y += speed / 60;
   }
 }
