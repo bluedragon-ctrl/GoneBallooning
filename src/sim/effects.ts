@@ -11,6 +11,10 @@ const FELT = 0.25;
 const IN_RIVER = 0.3;
 /** The ground calms the wind noticeably below this share. */
 const CALMED = 0.75;
+/** Trees slow the low wind noticeably below the first share, open land makes it faster above the second. */
+const GROUND = [0.8, 1.1] as const;
+/** And tops do from here on. */
+const ON_TOP = 0.4;
 const NO_SUN: Sun = { x: 1, z: 0, power: 0 };
 const free: Air = { x: 0, y: 0, z: 0 }, shaped: Air = { x: 0, y: 0, z: 0 };
 
@@ -27,19 +31,23 @@ export function windEffects(sim: Simulation, x: number, z: number, y: number): W
   if (shaped.y * calm > FELT) out.push('slopeLift');
   if (shaped.y * calm < -FELT) out.push('slopeSink');
   if (sim.sunLift(x, z, y) * calm > FELT) out.push('sunLift');
-  if (calm < CALMED) out.push('calm');
+  const over = sim.relief.overGround(x, z, y);
+  if (sim.relief.overTop(x, z, y) > ON_TOP) out.push('top');
+  if (calm < CALMED) out.push('calm'); // close to the ground this matters more than what grows there
+  else if (over < GROUND[0]) out.push('forest');
+  else if (over > GROUND[1]) out.push('open');
   return out.length ? out : ['free'];
 }
 
-/** How strongly the land shapes the wind at a place, 0 to 1: rising and sinking air, valleys and passes. 0 in the free wind, and in wind rivers, which have ribbons of their own. */
+/** How strongly the land shapes the wind at a place, 0 to 1: rising and sinking air, valleys and passes, and windy tops. What grows on the ground does not count, or a whole forest would be full of it. 0 in the free wind, and in wind rivers, which have ribbons of their own. */
 export function landEffect(sim: Simulation, x: number, z: number, y: number): number {
   if (sim.rivers.at(x, z, y) > 0) return 0;
-  const { rise, turn, blows } = CFG.airPaths, calm = sim.groundCalm(x, z, y);
+  const { rise, turn, blows } = CFG.airPaths, top = sim.relief.overTop(x, z, y), left = sim.groundCalm(x, z, y) * (1 + CFG.ground.tops.faster * top);
   sim.wind.at(x, z, y, sim.time, sim.weather.wind, free);
   sim.relief.shape(Object.assign(shaped, free), x, z, y, sim.sun);
   const changed = Math.hypot(shaped.x - free.x, shaped.z - free.z) / (Math.hypot(free.x, free.z) || 1);
   return Math.max(
-    smooth(rise[0], rise[1], Math.abs(shaped.y) * calm),
-    smooth(turn[0], turn[1], changed) * smooth(blows[0], blows[1], Math.hypot(shaped.x, shaped.z) * calm),
+    smooth(rise[0], rise[1], Math.abs(shaped.y) * left),
+    Math.max(smooth(ON_TOP, 1, top), smooth(turn[0], turn[1], changed)) * smooth(blows[0], blows[1], Math.hypot(shaped.x, shaped.z) * left),
   );
 }

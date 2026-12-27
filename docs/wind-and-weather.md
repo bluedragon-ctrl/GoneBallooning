@@ -16,7 +16,8 @@ The one place that says how wind and weather behave, for development and for eve
 | Wind layers | everywhere | always | Every height has its own wind. Choose a height to choose a direction. |
 | Valley wind | low in valleys | always | Low down, the wind follows the valley. Narrow passes are fast. |
 | Slope lift | near slopes | when wind blows at them | Air rises where wind meets a slope and sinks behind it. |
-| Sun lift | near slopes facing the sun | clear days, most in the early afternoon | Sunny slopes lift you. Large birds circle there. |
+| Sun lift | near slopes facing the sun | clear days, most in the early afternoon | Sunny slopes lift you, dry ones most, snowy ones hardly at all. Large birds circle there. |
+| Kind of ground | low above forests, heath and tops | always | Forests slow the wind low above them. Over open heath and on mountain tops it blows harder. |
 | Turning winds | everywhere | always, slowly | The winds turn slowly through the day. If none blows your way, land and wait a while. |
 | Calm near the ground | lowest metres | always | Close to the ground the wind is weak. That makes landing gentle. |
 | Wind rivers | narrow streams high up | always, always in the same place | Bundles of blue-green ribbons are fast wind. Match their height to ride along. |
@@ -30,8 +31,9 @@ The one place that says how wind and weather behave, for development and for eve
 1. The free wind of the layers, times the weather's wind factor.
 2. A valley turns it, and speeds it up or calms it.
 3. Slopes make this wind rise or sink. Sun lift is added on top.
-4. Close to the ground all of it gets weaker.
-5. Inside a wind river, the river replaces all of it, softly towards its edges.
+4. Close to the ground all of it gets weaker, and on tops all of it gets stronger.
+5. Low above trees the level wind is slower, and low above open land faster.
+6. Inside a wind river, the river replaces all of it, softly towards its edges.
 
 Everything that shows wind reads `windAt()`, never one effect alone. Only the circling birds pick their places by sun lift.
 
@@ -39,7 +41,7 @@ The wind can also be heard: louder and higher the faster it blows (`sound.windSp
 
 The balloon eases towards the wind around it (`flight.windGrip`), and rising or sinking air carries it up or down.
 
-Pale ribbons run along the way the air takes (`airPaths`). Short ones show the free wind above and below the balloon, each at its own height. Where the land shapes the wind they are long and show from farther away: up a slope and down behind it, up from sunny ground, and along a valley, stronger where the effect is stronger. A sheltered valley is too calm for any. Wind rivers have ribbons of their own. The colour of the ribbons is always the same and says nothing about the effect. Code: `src/render/airPaths.ts`, `landEffect()` in `src/sim/effects.ts`.
+Pale ribbons run along the way the air takes (`airPaths`). Short ones show the free wind above and below the balloon, each at its own height. Where the land shapes the wind they are long and show from farther away: up a slope and down behind it, up from sunny ground, along a valley, and over windy tops, stronger where the effect is stronger. A sheltered valley is too calm for any. Wind rivers have ribbons of their own. The colour of the ribbons is always the same and says nothing about the effect. Code: `src/render/airPaths.ts`, `landEffect()` in `src/sim/effects.ts`.
 
 - **Player:** Short ribbons show the free wind. Long ones show where the land bends it: where they climb, the air will lift you.
 
@@ -57,6 +59,9 @@ The bold line under the wind rows names what shapes the wind at the balloon now.
 | Sheltered valley | The wind blows across the valley, so it is weak down here. |
 | Slope lift, slope sink | Wind blows up a slope, or down behind one. |
 | Sun lift | A sunny slope warms the air, and it rises. |
+| Slowed by trees | A forest below slows the wind. |
+| Open land | Nothing on the heath below holds the wind, so it is faster. |
+| Windy top | A hill or mountain top is close below, where the wind is faster. |
 | Calm near the ground | The ground slows the wind, so it is weak here. |
 | Wind river | The balloon is in a river. No other effect counts there. |
 
@@ -88,6 +93,14 @@ The bold line under the wind rows names what shapes the wind at the balloon now.
 - **Use:** let the windward side carry you over a mountain, and heat early before the far side.
 - **Code:** `src/sim/relief.ts`
 
+## Kind of ground
+
+- **Rule:** each biome says how its ground shapes the air above it (`air` in `src/data/biomes.ts`): how well the sun warms it, see "Sun lift", and how fast the wind blows low above it. Trees slow it, and over the open heath it is faster. That holds fully up to the first height of `ground.low` above the ground, and ends at the second. It changes only the level wind, not rising or sinking air. Over water nothing slows the wind.
+- **Tops:** close above hill and mountain tops all wind is faster, rising and sinking air included, by up to `ground.tops.faster`. A top is ground that lies higher than the land around it (`ground.tops.rise`).
+- **Seen by:** the low rows and the bold line of the wind panel, plants that lean less or more, smoke, short ribbons that are shorter in slow air, and long ribbons over tops.
+- **Use:** sink low over a forest to slow down or to land gently. Stay low over the heath to travel. Expect a push when crossing a top.
+- **Code:** `src/sim/groundAir.ts`, `overGround()` and `overTop()` in `src/sim/relief.ts`
+
 ## Calm near the ground
 
 - **Rule:** at the ground, and at the water, only `groundCalm.left` of the wind is left, rising and sinking air included. It grows back to full strength at `groundCalm.top` above the ground.
@@ -108,6 +121,7 @@ The bold line under the wind rows names what shapes the wind at the balloon now.
 - **Rule:** air rises over slopes that face the sun: east in the morning, south around noon, west later. North slopes and flat land get none. It never makes air sink.
 - **Hours:** it begins at `sunLift.from`, is full from `sunLift.full` to `sunLift.fading`, and is over at `sunLift.over`. A stronger sun lifts faster (up to `sunLift.most`) and higher (from `sunLift.low` to `sunLift.high` above the ground).
 - **Weather:** clouds weaken it (`sunLift.clouds`), rain nearly stops it, a storm stops it.
+- **Ground:** dry land warms the air best, so in the Dry steppe gentler slopes are enough. Forests and marshes warm it less, snow and water hardly at all (`ground.warms`), also snow on mountains.
 - **Slopes:** gentler ones count than for slope lift (`sunLift.gentle`, `sunLift.steep`), so plain hills work too.
 - **Seen by:** large birds circling on still wings, only where it is strong, and everything that shows slope lift.
 - **Use:** climb with little burner in the afternoon, and expect to need more heat at night.

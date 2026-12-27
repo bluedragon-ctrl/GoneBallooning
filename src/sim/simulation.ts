@@ -6,6 +6,7 @@ import { levelLever, newBalloon, stepFlight, type Balloon, type FlightInput, typ
 import { Land } from './land';
 import { Landmarks } from './landmarks';
 import { Fishes } from './fish';
+import { groundAirAt } from './groundAir';
 import { GiantLilies } from './lilies';
 import { mix, smooth } from './math';
 import { createNoise } from './noise';
@@ -72,7 +73,7 @@ export class Simulation {
     const stream = (name: string) => new Stream(this.seed, name);
     this.land = new Land(createNoise(stream('land').rng()), stream('sites'), stream('flower fields'), stream('waterfalls'));
     this.wind = new Wind(createNoise(stream('wind').rng()), windTurn(stream('wind compass')));
-    this.relief = new Relief(this.land);
+    this.relief = new Relief(this.land, (x, z) => groundAirAt(this.land, x, z));
     this.rivers = new Rivers(this.land, stream('wind rivers'));
     const start = findStart(this.land);
     this.startYaw = start.yaw;
@@ -145,13 +146,20 @@ export class Simulation {
 
   /** The wind at a place, bent by the land; inside a wind river, the river. strength is the weather's wind factor. */
   windAt(x: number, z: number, y: number, out: Air, strength = this.weather.wind): Air {
+    return this.rivers.shape(this.landWind(x, z, y, out, strength), x, z, y, strength);
+  }
+
+  /** The same as if there were no wind rivers. */
+  landWind(x: number, z: number, y: number, out: Air, strength = this.weather.wind): Air {
+    const { relief } = this;
     this.wind.at(x, z, y, this.time, strength, out);
-    this.relief.shape(out, x, z, y, this.sun);
-    const calm = this.groundCalm(x, z, y);
-    out.x *= calm;
-    out.y *= calm;
-    out.z *= calm;
-    return this.rivers.shape(out, x, z, y, strength);
+    relief.shape(out, x, z, y, this.sun);
+    // what grows on the ground slows only the level wind, so slopes under a forest lift as well as others
+    const all = this.groundCalm(x, z, y) * (1 + CFG.ground.tops.faster * relief.overTop(x, z, y)), level = all * relief.overGround(x, z, y);
+    out.x *= level;
+    out.y *= all;
+    out.z *= level;
+    return out;
   }
 
   /** Share of the wind that is left this close to the ground, 1 higher up. */
