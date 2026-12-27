@@ -1,4 +1,6 @@
+import { CFG } from '../config';
 import type { WindEffect } from '../data/windAndWeather';
+import { smooth } from './math';
 import type { Air } from './relief';
 import type { Simulation } from './simulation';
 import type { Sun } from './sun';
@@ -27,4 +29,17 @@ export function windEffects(sim: Simulation, x: number, z: number, y: number): W
   if (sim.sunLift(x, z, y) * calm > FELT) out.push('sunLift');
   if (calm < CALMED) out.push('calm');
   return out.length ? out : ['free'];
+}
+
+/** How strongly the land shapes the wind at a place, 0 to 1: rising and sinking air, valleys and passes. 0 in the free wind, and in wind rivers, which have ribbons of their own. */
+export function landEffect(sim: Simulation, x: number, z: number, y: number): number {
+  if (sim.rivers.at(x, z, y) > 0) return 0;
+  const { rise, turn, blows } = CFG.airPaths, calm = sim.groundCalm(x, z, y);
+  sim.wind.at(x, z, y, sim.time, sim.weather.wind, free);
+  sim.relief.shape(Object.assign(shaped, free), x, z, y, sim.sun);
+  const changed = Math.hypot(shaped.x - free.x, shaped.z - free.z) / (Math.hypot(free.x, free.z) || 1);
+  return Math.max(
+    smooth(rise[0], rise[1], Math.abs(shaped.y) * calm),
+    smooth(turn[0], turn[1], changed) * smooth(blows[0], blows[1], Math.hypot(shaped.x, shaped.z) * calm),
+  );
 }

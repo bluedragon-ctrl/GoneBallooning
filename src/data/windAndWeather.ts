@@ -54,6 +54,20 @@ export const AIR = {
     /** Height of the waves in still air, as a part of the usual, and how much each m/s adds, up to most. */
     waves: { still: 0.4, each: 0.16, most: 16 },
   },
+  /** Pale ribbons along the way of the air, drawn by render/airPaths.ts: short ones in the free wind, long ones where the land shapes the wind (landEffect in sim/effects.ts). */
+  airPaths: {
+    /** Seconds until a ribbon that found wind of the other kind looks at another place. So the number of long ones follows how much of the land around has an effect. */
+    again: 2,
+    /** count = most at once, far = metres from the balloon up to which they show, seconds = of wind in one path (the ribbon covers a little less than half of it), wide = factor; high = metres above the ground where they begin. */
+    long: { count: 75, far: 350, seconds: 14, wide: 2.5, high: [4, 45] as const },
+    /** They begin this far from the balloon, over this many metres of height around it, so that they show the wind of other layers. */
+    short: { count: 90, from: 12, far: 140, seconds: 3.6, wide: 1.5, high: 170 },
+    /** Rising or sinking air, m/s, from which long ones show, and with which they show fully. */
+    rise: [0.5, 1.4] as const,
+    /** The same for wind that a valley turns or speeds up, as a part of the free wind. Below the first speed, m/s, a sheltered valley is too calm to show any. */
+    turn: [0.3, 0.6] as const,
+    blows: [1.5, 3] as const,
+  },
   /** Sun-warmed air that rises over slopes facing the sun. */
   sunLift: {
     /** Fastest rise, m/s: on a steep slope that faces the sun, in the early afternoon under a clear sky. */
