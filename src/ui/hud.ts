@@ -1,14 +1,14 @@
 import { CFG } from '../config';
-import { WEATHER, WIND_EFFECTS } from '../data/windAndWeather';
+import { WIND_EFFECTS } from '../data/windAndWeather';
 import type { CameraRig, View } from '../render/cameraRig';
 import { windEffects } from '../sim/effects';
 import { levelLever } from '../sim/flight';
-import { mod, TAU } from '../sim/math';
+import { TAU } from '../sim/math';
 import type { Simulation } from '../sim/simulation';
 import { layerAt } from '../sim/wind';
 import { $ } from './dom';
+import { heading, skyWords } from './words';
 
-const HEADINGS = ['east', 'south-east', 'south', 'south-west', 'west', 'north-west', 'north', 'north-east'];
 const VIEW_BUTTON: Record<View, string> = { balloon: 'View from basket', basket: 'Looking glass', glass: 'Back to balloon' };
 /** The burner knob turns this far, degrees, half of it to each side of straight up. */
 const TURN = 270;
@@ -85,9 +85,7 @@ export class Hud {
     text('speed', speed < 0.5 ? 'Not moving' : `${Math.round(speed * 3.6)} km/h ${heading(b.vx, b.vz)}`);
     text('dist', (b.distance / 1000).toFixed(1) + ' km flown');
     text('place', land.nameAt(b.x, b.z));
-    const hour = sim.hour, kind = WEATHER[sim.weatherId], two = (n: number) => String(n).padStart(2, '0');
-    const name = sim.snow > 0.5 ? kind.coldName ?? kind.name : kind.name;
-    text('sky', `${two(Math.floor(hour))}:${two(Math.floor(((hour * 60) % 60) / 10) * 10)}, ${name}`);
+    text('sky', skyWords(sim));
     const cam = $('cam'), next = VIEW_BUTTON[rig.view];
     if (cam.ariaLabel !== next) {
       cam.ariaLabel = next;
@@ -104,8 +102,6 @@ export class Hud {
     $('me').style.top = `calc(var(--row) * ${(this.rows.length - 0.5 - layerAt(b.y)).toFixed(3)})`;
   }
 }
-
-const heading = (x: number, z: number) => HEADINGS[Math.round((mod(Math.atan2(z, x), TAU) / TAU) * 8) % 8];
 
 function text(id: string, s: string): void {
   const el = $(id);

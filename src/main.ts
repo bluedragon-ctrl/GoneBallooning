@@ -12,6 +12,7 @@ import { $ } from './ui/dom';
 import { firstFlightHints, thinAirHint } from './ui/hints';
 import { Hud } from './ui/hud';
 import { Input } from './ui/input';
+import { LandingScreen } from './ui/landing';
 import { Messages } from './ui/messages';
 import { milestones } from './ui/milestones';
 import { Autosave, browserStorage, SaveStore, type Opening, type SaveResult } from './ui/saves';
@@ -41,7 +42,7 @@ function openStage(canvas: HTMLCanvasElement): Stage | null {
 }
 
 /** What single keys do, by key code. The debug panel adds its own. */
-function keyActions(sim: Simulation, rig: CameraRig, messages: Messages, settings: Readonly<Settings>, change: Changed, layout: TouchLayout): Record<string, () => void> {
+function keyActions(sim: Simulation, rig: CameraRig, messages: Messages, settings: Readonly<Settings>, change: Changed, layout: TouchLayout, landing: LandingScreen): Record<string, () => void> {
   return {
     KeyM: () => {
       change('sound', !settings.sound);
@@ -49,6 +50,7 @@ function keyActions(sim: Simulation, rig: CameraRig, messages: Messages, setting
     },
     KeyC: () => rig.nextView(),
     KeyG: () => rig.toggleGlass(),
+    KeyL: () => landing.toggle(),
     KeyH: () => change('windPanel', !settings.windPanel),
     KeyE: () => {
       const { balloon } = sim;
@@ -85,7 +87,7 @@ function anchorHint({ balloon }: Simulation, messages: Messages, layout: TouchLa
   return () => {
     if (told || !balloon.landed) return;
     told = true;
-    messages.flash(layout.on ? 'You are on the ground. The arrow down lets out heat and settles the balloon, the anchor holds it.' : 'You are on the ground. Shift lets out heat and settles the balloon, E drops the anchor.', 8);
+    messages.flash(layout.on ? 'You are on the ground. The arrow down lets out heat and settles the balloon, the anchor holds it and shows what is around.' : 'You are on the ground. Shift lets out heat and settles the balloon, E drops the anchor and shows what is around.', 8);
   };
 }
 
@@ -93,7 +95,7 @@ function anchorHint({ balloon }: Simulation, messages: Messages, layout: TouchLa
  * The simulation always moves in equal steps; drawing blends between the last two.
  * each runs once per frame after drawing, with the seconds since the last frame and the moment this one began.
  */
-function runLoop(stage: Stage, sim: Simulation, view: WorldView, input: Input, state: DebugState, each: (dt: number, began: number) => void): void {
+function runLoop(stage: Stage, sim: Simulation, view: WorldView, input: Input, landing: LandingScreen, state: DebugState, each: (dt: number, began: number) => void): void {
   const { balloon } = sim, before = { x: balloon.x, y: balloon.y, z: balloon.z };
   let last = performance.now(), owed = 0;
   stage.renderer.setAnimationLoop(() => {
@@ -107,9 +109,11 @@ function runLoop(stage: Stage, sim: Simulation, view: WorldView, input: Input, s
       before.y = balloon.y;
       before.z = balloon.z;
       sim.wildlife.mark();
+      if (landing.skip.on && (input.flight.burn || input.flight.vent)) landing.skip.stop();
       for (let i = 0; i < state.speed; i++) {
         input.follow(balloon.lever);
-        sim.step(input.flight);
+        if (landing.skip.on) sim.rest(landing.skip.next());
+        else sim.step(input.flight);
         gameDt += CFG.step;
       }
     }
@@ -130,7 +134,8 @@ async function start(): Promise<void> {
   const sim = new Simulation(opening.seed, opening.save);
   const askedDebug = new URLSearchParams(location.search).has('debug'), settings = loadSettings(store, { ...defaults(), debug: import.meta.env.DEV });
   if (askedDebug) settings.debug = true;
-  const view = new WorldView(stage, sim, matchMedia('(prefers-reduced-motion:reduce)').matches, settings.view, settings.shadows), { rig } = view;
+  const calm = matchMedia('(prefers-reduced-motion:reduce)').matches, landing = new LandingScreen(sim, calm);
+  const view = new WorldView(stage, sim, calm, settings.view, settings.shadows), { rig } = view;
   const hud = new Hud(sim, rig), sound = new Sound(sim, rig, settings, () => view.singers);
   const showWind = () => hud.showWind(layout.on ? settings.windTouch : settings.windPanel);
 
@@ -154,7 +159,7 @@ async function start(): Promise<void> {
     else if (name === 'shadows') view.setShadows(settings.shadows);
     else if (name === 'debug') void showDebug();
   }, () => input.release());
-  const press = keyActions(sim, rig, messages, settings, change, layout);
+  const press = keyActions(sim, rig, messages, settings, change, layout, landing);
   const input = new Input(canvas, press);
   input.attach(rig);
   $('cam').onclick = () => {
@@ -186,13 +191,14 @@ async function start(): Promise<void> {
   messages.dismiss();
   if (hello) messages.flash(hello, opening.unreadable || opening.landChanged ? 12 : 5);
 
-  runLoop(stage, sim, view, input, state, (dt, began) => {
+  runLoop(stage, sim, view, input, landing, state, (dt, began) => {
     hint();
     thinAir();
     milestone();
     lesson(dt);
     sound.update(dt);
     hud.update(dt);
+    landing.update(dt);
     touch.update();
     autosave.update(dt);
     tools?.update(dt, performance.now() - began);
