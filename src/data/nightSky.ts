@@ -3,7 +3,7 @@
  * but without creatures and without lines between stars.
  *
  * Where the formulas and the drawing are:
- *   sim/nightSky.ts          which sights a world has, where they stand, comets, phases of the moon, shooting stars
+ *   sim/nightSky.ts          which sights a world has, where they stand, comets, phases of the moon, shooting stars and the nights with many
  *   sim/sun.ts               the way of the moon
  *   render/nightSky/         view.ts draws it all; paint.ts stars and facets; sights.ts nebulas, black hole, galaxies, figures, comet, river; globes.ts planets and moon
  *   render/glass.ts          takes hold of the moon, planets and comets, and follows the turning sky
@@ -31,9 +31,9 @@ export const NIGHT_SKY = {
   comet: {
     /** Nights from one to the next, at least and at most. */
     every: [10, 15],
-    /** Nights in which it grows and fades. Great ones are rarer, larger and stay longer. */
-    grows: 3,
-    fades: 4,
+    /** Nights in which it grows and fades. Most are there for three nights, so about one night in four has one. Great ones are rarer, larger and stay longer. */
+    grows: 2,
+    fades: 2,
     great: { odds: 0.12, longer: 1.6, larger: 1.5 },
     height: [16, 26],
     /** How far it moves along the horizon in a day. */
@@ -41,6 +41,13 @@ export const NIGHT_SKY = {
   },
   /** Every so many seconds of the game there may be a shooting star. */
   shooting: { slot: 25, odds: 0.35, seconds: [0.7, 1.5], length: [12, 26] },
+  /**
+   * One night in every so many has a great many, which all fly away from one place among the stars. height: where that place stands
+   * at midnight. from: how far from it they begin.
+   */
+  shower: { every: 8, slot: 2, odds: 0.85, seconds: [0.6, 1.3], length: [9, 22], height: [32, 46], from: [6, 60] },
+  /** At dusk, planets, the moon, comets and bright stars show first. Small stars, then nebulas, galaxies and the river of stars wait for a darker sky: higher is later. */
+  waits: { small: 1, clouds: 2 },
 } as const;
 
 export type SightKind = 'nebula' | 'galaxy' | 'figure' | 'hole';

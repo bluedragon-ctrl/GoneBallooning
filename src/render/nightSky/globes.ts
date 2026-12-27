@@ -7,12 +7,12 @@ import { blend, cloud, noise, ramp, rgb, type RGB } from './paint';
 /** Bodies that turn: real globes, lit from the side by their sun. */
 const globeMaterial = (uniforms: { [name: string]: THREE.IUniform }, soft: boolean) => new THREE.ShaderMaterial({
   uniforms, defines: soft ? { SOFT: '' } : {}, transparent: true, side: THREE.DoubleSide,
-  vertexShader: `attribute vec3 color, facet; attribute float shine; uniform vec3 sun, plain; uniform float detail; varying vec3 c; varying float lit;
+  vertexShader: `attribute vec3 color, facet; attribute float shine; uniform vec3 sun, plain; uniform vec2 edge; uniform float detail; varying vec3 c; varying float lit;
     void main() {
       #ifdef SOFT
         lit = 1.; // rings
       #else
-        lit = smoothstep(-.12, .75, dot(normalize(mat3(modelMatrix) * facet), sun));
+        lit = smoothstep(edge.x, edge.y, dot(normalize(mat3(modelMatrix) * facet), sun));
       #endif
       lit = mix(.85, max(lit, shine), detail); c = mix(plain, color, detail);
       gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.);
@@ -68,7 +68,6 @@ const moonPaint: Paint = (p) => {
   return { c, out };
 };
 
-
 /** A globe in the sky with all that belongs to it. holder: put it in its place, turned towards the player. */
 export class Globe {
   readonly holder = new THREE.Group();
@@ -76,7 +75,7 @@ export class Globe {
   readonly axis = new THREE.Group();
   /** Rings, moons and pieces, which show only close up. */
   readonly parts: THREE.Object3D[] = [];
-  readonly uniforms = { sun: { value: new THREE.Vector3() }, power: { value: 1 }, back: { value: new THREE.Color() }, night: { value: 0.16 }, plain: { value: new THREE.Color() }, detail: { value: 1 }, hides: { value: 1 } };
+  readonly uniforms = { sun: { value: new THREE.Vector3() }, power: { value: 1 }, back: { value: new THREE.Color() }, night: { value: 0.16 }, plain: { value: new THREE.Color() }, detail: { value: 1 }, hides: { value: 1 }, edge: { value: new THREE.Vector2(-0.12, 0.75) } };
   /** Where its light comes from, seen from the player: x to the right, y up, z towards the player. */
   readonly light = new THREE.Vector3();
   private readonly lit = globeMaterial(this.uniforms, false);
@@ -124,6 +123,7 @@ const MATRIX = new THREE.Matrix4(), ZERO = new THREE.Vector3(), UP = new THREE.V
 export const makeMoon = (random: Rng): Globe => {
   const m = new Globe([0, 0.2], [0, 0, 1]);
   m.uniforms.night.value = 0.1;
+  m.uniforms.edge.value.set(-0.03, 0.3); // a hard edge, so that a thin crescent is bright
   m.add(globe(20, moonPaint, random));
   return m;
 };

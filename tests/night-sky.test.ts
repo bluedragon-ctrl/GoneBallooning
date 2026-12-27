@@ -4,6 +4,7 @@ import { CFG } from '../src/config';
 import { NIGHT_SKY, SIGHTS } from '../src/data/nightSky';
 import { CameraRig } from '../src/render/cameraRig';
 import type { Frame } from '../src/render/frame';
+import { nightAt } from '../src/sim/aurora';
 import { apart, NightSky } from '../src/sim/nightSky';
 import { Stream } from '../src/sim/random';
 import { Simulation } from '../src/sim/simulation';
@@ -49,7 +50,7 @@ describe('the sky over time', () => {
       expect(s.cometOf(best[2])!.strength).toBe(1);
       expect(s.cometOf(best[2] - 1)!.strength).toBeLessThan(1);
       const nights = Array.from({ length: 400 }, (_, n) => s.cometOf(n)).filter(Boolean).length;
-      expect(nights / best.length).toBeLessThan(9);
+      expect(nights / best.length).toBeLessThan(4);
     }
   });
   test('the moon goes from crescent over full to crescent', () => {
@@ -57,10 +58,35 @@ describe('the sky over time', () => {
     expect(Math.min(...phases)).toBe(-1);
     expect(Math.max(...phases)).toBe(1);
     expect(skies[0].phaseOf(NIGHT_SKY.moon.cycle)).toBe(phases[0]);
+    const lit = phases.map((_, n) => skies[0].moonLit(n));
+    expect(Math.min(...lit)).toBeLessThan(0.2);
+    expect(Math.max(...lit)).toBeGreaterThan(0.95);
   });
-  test('shooting stars are short, fall, and come every minute or two', () => {
+  test('one night in eight has many shooting stars, which fly away from one place high in the sky', () => {
+    for (const s of skies.slice(0, 12)) {
+      const nights = Array.from({ length: 80 }, (_, n) => n).filter((n) => s.showerOf(n));
+      expect(nights.length).toBe(80 / NIGHT_SKY.shower.every);
+      const from = nextTimeAt(0, 22) + nights[0] * DAY_SECONDS, middle = s.wayTo(s.showerOf(nights[0])!, from, at());
+      expect(nightAt(from)).toBe(nights[0]);
+      expect(Math.asin(middle.y) / RAD).toBeGreaterThan(25);
+      let seen = 0, was = false;
+      for (let t = from; t < from + 60; t += 0.05) {
+        const star = s.shootingAt(t);
+        if (star && !was) {
+          seen++;
+          expect(Math.hypot(star.from.x, star.from.y, star.from.z)).toBeCloseTo(1, 5);
+          const away = (d: typeof star.to) => middle.x * d.x + middle.y * d.y + middle.z * d.z;
+          expect(away(star.to)).toBeLessThan(away(star.from));
+        }
+        was = star !== null;
+      }
+      expect(seen).toBeGreaterThan(14);
+    }
+  });
+  test('on other nights shooting stars are short, fall, and come every minute or two', () => {
     let seen = 0, was = false;
-    for (let t = 0; t < 6000; t += 0.1) {
+    for (let t = 0; t < 7000; t += 0.1) {
+      if (skies[0].showerOf(nightAt(t))) continue;
       const s = skies[0].shootingAt(t);
       if (s) expect(s.to.y).toBeLessThan(s.from.y);
       if (s && !was) seen++;
@@ -91,6 +117,25 @@ describe('the looking glass in the night sky', () => {
     expect(first).toBeGreaterThan(1);
     for (let i = 0; i < 1200; i++) { sim.time += 1 / 60; rig.update(frame); }
     expect(Math.abs(off(rig, skyWay(sim.hour, at())) - first)).toBeLessThan(0.1);
+  });
+  test('lets go of the moon at sunrise, and does not leap to the sun', () => {
+    sim.time = nextTimeAt(0, 5.3);
+    const rig = aim(skyWay(sim.hour, at()));
+    let { yaw } = rig.glass;
+    for (; sim.hour < 5.8; sim.time += 1 / 60) {
+      rig.update(frame);
+      expect(Math.abs(rig.glass.yaw - yaw)).toBeLessThan(0.01);
+      ({ yaw } = rig.glass);
+    }
+  });
+  test('stays on land once a hill hides what it followed', () => {
+    sim.time = nextTimeAt(0, 23);
+    const rig = aim({ x: 0.6, y: 0.5, z: -Math.sqrt(0.39) }), { land } = sim, surface = land.surface.bind(land);
+    expect(rig.glass.held).toBeNull();
+    land.surface = (x, z) => (Math.hypot(x - b.x, z - b.z) > 100 ? 800 : surface(x, z));
+    for (let i = 0; i < 30; i++) rig.update(frame);
+    land.surface = surface;
+    expect(rig.glass.held).not.toBeNull();
   });
   test('stays on the stars, wherever it is aimed, and lets go by day', () => {
     sim.time = nextTimeAt(0, 23);

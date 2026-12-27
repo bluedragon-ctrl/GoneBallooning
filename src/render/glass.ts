@@ -117,7 +117,7 @@ export class Glass {
   /** Turns to the place or animal it is held on. True if it slipped off, and something else has to be found. */
   private keep(f: Frame): boolean {
     const { held, off, eye: from, sim } = this;
-    if (!held) return this.followStar();
+    if (!held) return this.followStar(f);
     if (this.animal && !this.here(this.animal)) this.animal = null; // gone, so the glass stays where it was
     if (this.animal) {
       const a = this.middle(this.animal, f);
@@ -132,11 +132,16 @@ export class Glass {
     return land !== null && land < d - Math.max(8, d * 0.06); // a hill came between
   }
 
-  /** Turns with the night sky. True once what it was held on has set, or the day has come. */
-  private followStar(): boolean {
+  /** Turns with the night sky. True once what it was held on has set, or land is in the way, or the day has come. */
+  private followStar(f: Frame): boolean {
     if (!this.star) return false;
+    const { time, hour } = this.sim;
+    if (this.star.there?.(time) === false) {
+      this.star = null;
+      return true;
+    }
     const { yaw, pitch, y } = this.aimAt(this.star);
-    if (y < 0 || daylightAt(this.sim.hour) > 0.5) {
+    if (y < 0 || daylightAt(hour) > 0.5 || (this.due(f.dt) && toLand(this.sim, this.eye, this.dir, f.reach) !== null)) {
       this.star = null;
       return true;
     }

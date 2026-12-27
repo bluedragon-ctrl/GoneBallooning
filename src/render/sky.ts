@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { SunLight } from 'three/addons/lights/SunLight.js';
 import { CFG } from '../config';
-import { CLOUDS_TAKE, SKY, SKY_GLOW } from '../data/light';
+import { CLOUDS_TAKE, MOONLIGHT, SKY, SKY_GLOW } from '../data/light';
 import type { WeatherState } from '../data/windAndWeather';
 import { daylightAt } from '../sim/daylight';
 import { mix, smooth } from '../sim/math';
@@ -62,8 +62,8 @@ export class Sky {
     shadow.map = null; // made again at the new size
   }
 
-  /** seen = how far the land can be seen in clear air. */
-  update(hour: number, weather: WeatherState, seen: number): void {
+  /** seen = how far the land can be seen in clear air; moonLit = how much of the moon is lit, 0 to 1. */
+  update(hour: number, weather: WeatherState, seen: number, moonLit: number): void {
     let i = 1;
     while (KEYS[i].hour < hour) i++;
     const a = KEYS[i - 1], b = KEYS[i], k = (hour - a.hour) / (b.hour - a.hour), { tone, grey, sun, hemi, sunDir, lightDir } = this, { dark } = weather;
@@ -75,6 +75,7 @@ export class Sky {
     }
     const { up, along: p } = skyPath(hour);
     skyWay(hour, sunDir);
+    const { direct, soft } = MOONLIGHT, moon = up ? 1 : mix(direct[0], direct[1], moonLit); // sun and moon take turns while neither shines
     const fade = smooth(0, 0.16, Math.sin(p * Math.PI));
     lightDir.copy(sunDir);
     lightDir.y = Math.max(lightDir.y, 0.2);
@@ -84,11 +85,11 @@ export class Sky {
     this.daylight = daylightAt(hour);
 
     sun.color.copy(tone.light);
-    sun.intensity = LIGHT * mix(a.lightPower, b.lightPower, k) * fade * (1 - dark * CLOUDS_TAKE.sun);
+    sun.intensity = LIGHT * mix(a.lightPower, b.lightPower, k) * moon * fade * (1 - dark * CLOUDS_TAKE.sun);
     hemi.color.copy(tone.above);
     hemi.groundColor.copy(tone.below);
-    hemi.intensity = LIGHT * mix(a.softPower, b.softPower, k) * (1 - dark * CLOUDS_TAKE.soft);
-    this.glow.copy(tone.light).multiplyScalar((1 - dark) * (1 - closed) * (up ? SKY_GLOW.sun : SKY_GLOW.moon) * smooth(0, 0.06, Math.sin(p * Math.PI))); // none while sun and moon take turns
+    hemi.intensity = LIGHT * mix(a.softPower, b.softPower, k) * (1 - dark * CLOUDS_TAKE.soft) * mix(mix(soft[0], soft[1], moonLit), 1, this.daylight);
+    this.glow.copy(tone.light).multiplyScalar((1 - dark) * (1 - closed) * (up ? SKY_GLOW.sun : SKY_GLOW.moon * moon) * smooth(0, 0.06, Math.sin(p * Math.PI))); // none while sun and moon take turns
     setHaze(sunDir, this.glow, this.mist.copy(tone.horizon).lerp(tone.above, CFG.mist.pale), hour, weather);
     this.sunDisc.visible = up;
     this.sunDisc.position.copy(sunDir).multiplyScalar(DISC);
