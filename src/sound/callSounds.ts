@@ -5,9 +5,9 @@ import { together, type Curve, type Voice } from './speak';
 
 /** How each animal call sounds. The user has approved every one by ear: change none without letting them listen again, on /preview/calls.html. */
 
-const near = (r: Rng, v: number, by = 0.07) => v * (1 + by * (2 * r() - 1));
+export const near = (r: Rng, v: number, by = 0.07) => v * (1 + by * (2 * r() - 1));
 /** All of a curve higher or lower. */
-const times = (c: Curve, by: number): Curve => (typeof c === 'number' ? c * by : c.map(([t, v]) => [t, v * by] as const));
+export const times = (c: Curve, by: number): Curve => (typeof c === 'number' ? c * by : c.map(([t, v]) => [t, v * by] as const));
 
 function bleat(r: Rng, pitch: number, long: number, size: number): Voice {
   return {
@@ -273,6 +273,59 @@ function wingBurst(r: Rng, beat: number, low: number, air: number): Voice[] {
   return out;
 }
 
+/** Felt more than heard. The overtones carry it on small speakers. */
+const rumble = (r: Rng, pitch: number, long: number, at = 0, peak = 1): Voice => ({
+  at, long: near(r, long, 0.15), peak, pitch: times([[0, 0.85], [0.35, 1.1], [0.7, 1.04], [1, 0.8]], near(r, pitch)), soft: 900, rough: 0.02, breath: 0.05, shake: [near(r, 6), 0.01, 0.25],
+  loud: [[0, 0], [0.25, 0.9], [0.6, 1], [1, 0]], throat: [[2.4 * pitch, 70, 0.5], [[[0, 260], [0.5, 340], [1, 250]], 110, 1.4], [720, 200, 0.8]],
+});
+
+/** An eagle's scream over a lion's chest. scream and growl = how loud each part is. */
+function griffin(r: Rng, high: number, scream: number, growl: number): Voice[] {
+  const p = near(r, high), long = near(r, 1.5, 0.12), sink: Curve = [[0, 1.3], [0.35, 1.1], [1, 0.75]];
+  return [
+    { long, peak: scream, pitch: times([[0, 0.7], [0.12, 1.08], [0.5, 1], [1, 0.6]], p), soft: 6500, rough: 0.035, hoarse: [[0, 0.1], [0.5, 0.2], [1, 0.5]], breath: [[0, 0.08], [1, 0.25]], loud: [[0, 0], [0.08, 1], [0.6, 0.75], [1, 0]], throat: [[1.1 * p, 350, 1], [2.2 * p, 600, 0.7], [3.6 * p, 900, 0.3]] },
+    { at: 0.25, long: long + 0.6, peak: growl, pitch: times([[0, 0.8], [0.3, 1.1], [1, 0.65]], near(r, 82)), soft: 1700, rough: 0.07, hoarse: 0.3, breath: 0.18, shake: [near(r, 24), 0.03, 0.4], loud: [[0, 0], [0.3, 1], [0.6, 0.8], [1, 0]], throat: [[times(sink, 320), 120, 1], [times(sink, 720), 190, 0.7], [times(sink, 1400), 320, 0.35]] },
+  ];
+}
+
+/** The approved howl, larger and slower, with its own echoes from the forest. */
+function northernWolf(r: Rng, high: number): Voice[] {
+  const p = near(r, high, 0.04), long = near(r, 5.2, 0.1);
+  return [...howl(r, 0, p, long, 1), ...howl(r, 1.3, p * 0.995, long, 0.16), ...howl(r, 2.7, p * 0.99, long, 0.07)];
+}
+
+/** Long glides under water, as whales sing. */
+function lakeSong(r: Rng, pitch: number): Voice[] {
+  const p = near(r, pitch), long = near(r, 3.8, 0.12), song = (at: number, by: number, peak: number): Voice => ({
+    at, long, peak, tones: [1, 0.4, 0.22, 0.08, 0.03], rough: 0.003, breath: 0.012, pitch: times([[0, 0.7], [0.3, 1], [0.55, 1.5], [0.7, 1.42], [1, 0.62]], p * by), shake: [4.2, 0.012, 0.15], loud: [[0, 0], [0.2, 0.7], [0.55, 1], [0.8, 0.6], [1, 0]],
+  });
+  return [song(0, 1, 1), song(0.9, 0.995, 0.22), song(1.9, 0.99, 0.09)];
+}
+
+function bubbles(r: Rng, from: number, until: number, count: number, peak: number): Voice[] {
+  return Array.from({ length: count }, () => {
+    const p = mix(260, 900, r() ** 1.5);
+    return { at: mix(from, until, r()), long: near(r, 0.07, 0.35), peak: peak * mix(0.4, 1, r()), tones: [1, 0.08], pitch: [[0, p], [1, 1.7 * p]] as Curve, loud: [[0, 0], [0.15, 1], [1, 0]] as Curve };
+  });
+}
+
+/** Soft and glassy, to lure: a few slow tones that beat against each other, over bubbles. */
+function lure(r: Rng): Voice[] {
+  const p = near(r, 330, 0.05), out: Voice[] = [];
+  [1, 1.2, 0.9].forEach((by, i) => [1, 1.013].forEach((off) => out.push({ at: i * 1.15, long: 2.1, peak: 0.55, tones: [1, 0.05, 0.16, 0.02, 0.05], pitch: times([[0, 0.97], [0.3, 1], [1, 0.96]], p * by * off), shake: [3, 0.004, 0.25], loud: [[0, 0], [0.3, 1], [1, 0]] })));
+  return [...out, { long: 4.2, peak: 0.35, pitch: near(r, 62), soft: 700, rough: 0.03, breath: 0.05, shake: [7, 0.01, 0.6], throat: [[160, 60, 1], [360, 110, 0.6]] }, ...bubbles(r, 0.4, 4.2, 9, 0.25)];
+}
+
+/** Old wood that bends: slow cracks that run together. */
+function creak(r: Rng, at: number, long: number, tone: number, peak: number): Voice {
+  return { at, long, peak, pitch: times([[0, 0.5], [0.4, 1.3], [0.75, 1], [1, 0.45]], near(r, 34, 0.2)), soft: 6000, rough: 0.1, breath: 0.05, loud: [[0, 0], [0.2, 0.7], [0.6, 1], [1, 0]], throat: [[[[0, tone], [0.5, 1.2 * tone], [1, 0.95 * tone]], 70, 1], [2.3 * tone, 150, 0.6], [4.1 * tone, 350, 0.3]] };
+}
+
+function groveBreath(r: Rng): Voice[] {
+  const inLong = near(r, 1.4, 0.1), air = (at: number, long: number, from: number, to: number, peak: number): Voice => ({ at, long, peak, pitch: 60, soft: 500, breath: 0.95, loud: [[0, 0], [0.35, 1], [1, 0]], throat: [[[[0, from], [1, to]], 260, 1], [[[0, 2.6 * from], [1, 2.6 * to]], 600, 0.4]] });
+  return [air(0, inLong, 320, 620, 0.35), air(inLong + 0.2, 2.8, 560, 230, 0.8), rumble(r, 58, 2.6, inLong + 0.2, 0.75), creak(r, 0.2, 1.1, near(r, 380, 0.15), 0.3)];
+}
+
 type Sing = (r: Rng) => Voice[];
 
 export const CALL_SOUNDS: Readonly<Record<CallId, Sing>> = {
@@ -308,6 +361,12 @@ export const CALL_SOUNDS: Readonly<Record<CallId, Sing>> = {
   mooseBullNasal: (r) => mooseGrunts(r, 140, 0.45, 520),
   wings: (r) => wingBurst(r, 0.066, 190, 0.35),
   heavyWings: (r) => wingBurst(r, 0.115, 130, 1),
+  mammothRumble: (r) => [rumble(r, 52, 3)],
+  griffin: (r) => griffin(r, 720, 0.5, 1),
+  northernWolf: (r) => northernWolf(r, 390),
+  longNeck: (r) => lakeSong(r, 190),
+  lanternBeast: lure,
+  grovewalker: groveBreath,
 };
 
 /** One call. The same number always gives the same call; other numbers give other animals of the kind. */

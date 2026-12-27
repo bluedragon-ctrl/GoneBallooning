@@ -83,6 +83,14 @@ test('stags roar from dusk until the morning', () => {
   expect(listen(simWith([herdOf('buck', 1)], 20), 600).length).toBeGreaterThan(5);
 });
 
+test('the rare animals call, each in its own voice, and mammoths rumble', () => {
+  for (const [id, call] of [['mammothCow', 'mammothRumble'], ['griffin', 'griffin'], ['northernWolf', 'northernWolf'], ['longNeck', 'longNeck'], ['lanternMaw', 'lanternBeast'], ['grovewalker', 'grovewalker']]) {
+    const heard = listen(simWith([herdOf(id, 1)], 12), 600).map((c) => c.call);
+    expect(heard.length, id).toBeGreaterThan(5);
+    expect(new Set(heard), id).toEqual(new Set([call]));
+  }
+});
+
 test('only one skylark sings at a time, and others may call meanwhile', () => {
   const larks: Bird[] = [30, 50, 60].map((x) => ({ of: {}, kind: 'skylark', x, y: 40, z: 0 }));
   const heard = listen(simWith([herdOf('sheep', 5)], 12), 300, () => larks), songs = heard.filter((c) => c.call === 'skylark');
