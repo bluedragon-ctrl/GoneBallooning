@@ -12,6 +12,7 @@ export interface Bird extends Place { of: object; kind: keyof typeof BIRD_CALLS 
 export interface Called { call: CallId; from: () => Place }
 
 const HABITS = new Map(Object.entries(HERD_CALLS).map(([id, habit]) => [SPECIES[id], habit]));
+const flees = (a: Animal) => !!(a.species.flies ? a.up > 0 : a.species.digs && a.state === 'run');
 /** Seconds between two looks around. */
 const LOOK = 0.25;
 
@@ -26,6 +27,8 @@ export class Callers {
   /** When each herd or bird calls next. */
   private readonly due = new WeakMap<object, number>();
   private readonly alarmed = new WeakSet<object>();
+  /** Herds in the air whose wings were heard. */
+  private readonly burst = new WeakSet<object>();
 
   constructor(private readonly sim: Simulation, private readonly r: Rng = Math.random) {}
 
@@ -36,14 +39,21 @@ export class Callers {
     const out: Called[] = [], { sim, r } = this, far = (p: Place) => Math.hypot(p.x - ear.x, p.y - ear.y, p.z - ear.z);
     const place = (a: Animal): Place => ({ x: a.x, y: sim.land.surface(a.x, a.z) + a.up, z: a.z });
     for (const herd of sim.wildlife.herds) {
-      const able = herd.all.filter((a) => HABITS.has(a.species) && a.up >= 0);
+      const flier = herd.all.find((a) => flees(a) && HABITS.get(a.species)?.bursts);
+      if (!flier) this.burst.delete(herd);
+      else if (!this.burst.has(herd)) {
+        const call = HABITS.get(flier.species)!.bursts!;
+        this.burst.add(herd);
+        if (far(place(flier)) < CALLS[call].reach) out.push({ call, from: () => place(flier) });
+      }
+      const able = herd.all.filter((a) => a.up >= 0 && HABITS.has(a.species) && (HABITS.get(a.species)!.warns || !flees(a)));
       if (!able.length) continue;
-      const one = able[Math.floor(r() * able.length)], habit = HABITS.get(one.species)!, up = able.some((a) => a.up > 0 && a.species.flies);
+      const one = able[Math.floor(r() * able.length)], habit = HABITS.get(one.species)!, alarm = able.some(flees);
       if (Math.hypot(one.x - ear.x, one.z - ear.z) > 600) continue;
-      if (up && !this.alarmed.has(herd)) this.due.set(herd, 0);
-      if (up) this.alarmed.add(herd);
+      if (alarm && !this.alarmed.has(herd)) this.due.set(herd, 0);
+      if (alarm) this.alarmed.add(herd);
       else this.alarmed.delete(herd);
-      this.maybe(herd, habit, far(place(one)), up, able.filter((a) => HABITS.get(a.species) === habit).length, () => place(one), out);
+      this.maybe(herd, habit, far(place(one)), alarm, able.filter((a) => HABITS.get(a.species) === habit).length, () => place(one), out);
     }
     for (const b of [...birds()].sort((a, c) => far(a) - far(c))) {
       const { of, kind } = b;

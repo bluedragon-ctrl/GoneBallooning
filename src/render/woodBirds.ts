@@ -41,7 +41,7 @@ class Model {
 
 /** Jays by day and owls by night in the treetops of the Wild wood, and ravens at old walls. Only decoration. */
 export class WoodBirds {
-  /** Owls that sit and ravens at their walls, which may call. */
+  /** Jays and owls that sit, and ravens at their walls, which may call. */
   readonly singers: Singer[] = [];
   private readonly crowd: Crowd;
   private readonly eyes: Crowd;
@@ -91,6 +91,7 @@ export class WoodBirds {
       const [{ to, t, lasts, own }] = p.birds;
       if (t > lasts) this.singers.push({ of: p, kind: own < 4.5 ? 'eagleOwl' : 'tawnyOwl', ...to });
     }
+    if (day > 0.5) for (const p of this.jays) if (p.birds[0].t > p.birds[0].lasts) this.singers.push({ of: p, kind: 'jay', ...p.birds[0].to });
     this.crowd.finish();
     this.eyes.finish();
   }

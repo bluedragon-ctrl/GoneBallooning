@@ -3,6 +3,8 @@ import { DRAFTS, IN_GAME } from './calls';
 
 /** The listening page for draft calls: /preview/calls.html on the dev server. */
 
+/** Sounds and pictures still to be made. */
+const waiting: (() => void)[] = [];
 const CALLS = [...DRAFTS, ...IN_GAME];
 const RATE = 44100, VERDICTS = ['Good', 'Nearly', 'No'], KEY = 'gone-ballooning/call-drafts';
 const el = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -12,7 +14,7 @@ let notes: Record<string, { verdict?: string; note?: string }> = {};
 try { notes = JSON.parse(localStorage.getItem(KEY) ?? '{}'); } catch { /* starts empty */ }
 
 function summary(): void {
-  text.value = CALLS.map(({ id, name }) => {
+  text.value = (DRAFTS.length ? DRAFTS : CALLS).map(({ id, name }) => {
     const n = notes[id];
     return `${name}: ${[n?.verdict ?? 'not rated', n?.note].filter(Boolean).join(', ')}`;
   }).join('\n');
@@ -98,8 +100,8 @@ for (const call of CALLS) {
   });
   const mark = () => buttons.forEach((b, i) => b.setAttribute('aria-pressed', String(notes[call.id]?.verdict === VERDICTS[i])));
   mark();
-  let sound = render(call.sing, 1, RATE);
-  setTimeout(() => picture(canvas, sound));
+  let sound: Float32Array<ArrayBuffer> | undefined;
+  waiting.push(() => { if (!sound) picture(canvas, (sound = render(call.sing, 1, RATE))); });
   play.onclick = () => {
     try { rig ??= start(); } catch { el('done').textContent = 'This browser cannot play sound here.'; return; }
     void rig.ctx.resume();
@@ -107,16 +109,24 @@ for (const call of CALLS) {
     playing?.source.stop();
     playing?.line.cancel();
     const turn = (turns[call.id] = (turns[call.id] ?? 0) + 1);
-    if (turn > 1) { sound = render(call.sing, turn, RATE); }
-    const buffer = rig.ctx.createBuffer(1, sound.length, RATE), source = new AudioBufferSourceNode(rig.ctx, { buffer }), level = new GainNode(rig.ctx, { gain: 1 });
+    const first = !sound;
+    if (turn > 1 || !sound) sound = render(call.sing, turn, RATE);
+    const shown = sound;
+    const buffer = rig.ctx.createBuffer(1, sound.length, RATE), source = new AudioBufferSourceNode(rig.ctx, { buffer }), level = new GainNode(rig.ctx, { gain: call.loud ?? 1 });
     buffer.copyToChannel(sound, 0);
     source.connect(level).connect(rig.in);
     source.start(rig.ctx.currentTime + 0.03);
     playing = { source, line: line.animate([{ left: '0', opacity: 1 }, { left: '100%', opacity: 1 }], (1000 * sound.length) / RATE) };
-    if (turn > 1) setTimeout(() => picture(canvas, sound), 60);
+    if (turn > 1 || first) setTimeout(() => picture(canvas, shown), 60);
   };
   list.append(box);
 }
+/** One sound after the other, so that the page can be used meanwhile. */
+function next(): void {
+  waiting.shift()?.();
+  if (waiting.length) setTimeout(next, 30);
+}
+setTimeout(next, 60);
 away.oninput = wind.onchange = tune;
 summary();
 el('copy').onclick = () => navigator.clipboard.writeText(text.value).then(() => { el('done').textContent = 'Copied'; }, () => { text.select(); el('done').textContent = 'Select the text below and copy it'; });

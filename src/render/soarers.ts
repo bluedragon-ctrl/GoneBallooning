@@ -6,6 +6,7 @@ import { dryness } from '../sim/daylight';
 import { strongest } from '../sim/land';
 import { fade, mix, TAU } from '../sim/math';
 import type { Simulation } from '../sim/simulation';
+import type { Bird } from '../sound/callers';
 import type { Frame } from './frame';
 import { birdOfPrey, eagle } from './animals/birds';
 import { merge } from './geometry';
@@ -21,6 +22,8 @@ const GLIDE = 2.5;
 
 /** Large birds that circle upwards on still wings where the sun makes the air rise. Seen from afar, they mark the lift. */
 export class Soarers {
+  /** Golden eagles, which may call. */
+  readonly singers: Bird[] = [];
   private readonly groups = Array.from({ length: GROUPS }, () => ({ x: 0, y: 0, z: 0, seen: 0, down: false, there: false, tries: 0, best: 0, bx: 0, bz: 0, eagles: false, birds: BIRDS }));
   private readonly mesh = new THREE.InstancedMesh(merge(birdOfPrey()), crowdMaterial, GROUPS * BIRDS);
   private readonly eagles = new THREE.InstancedMesh(merge(eagle()), crowdMaterial, GROUPS * BIRDS);
@@ -38,7 +41,7 @@ export class Soarers {
 
   update(f: Frame): void {
     const { sim, w, dummy } = this, { land } = sim;
-    this.mesh.count = this.eagles.count = 0;
+    this.mesh.count = this.eagles.count = this.singers.length = 0;
     this.groups.forEach((g, n) => {
       if (!g.there) return this.seek(g, f);
       const ground = land.surface(g.x, g.z), rise = sim.sunLift(g.x, g.z, ground + LOW), away = Math.hypot(g.x - f.x, g.z - f.z);
@@ -54,6 +57,7 @@ export class Soarers {
       if (w.y < 0.3) g.down = true;
       if (g.y < ground + LOW) g.down = false;
       g.y = Math.max(ground + LOW - 1, g.y + (g.down ? -GLIDE : w.y) * f.gameDt);
+      if (g.eagles && g.seen > 0.5) this.singers.push({ of: g, kind: 'goldenEagle', x: g.x, y: g.y, z: g.z });
       const mesh = g.eagles ? this.eagles : this.mesh;
       for (let i = 0; i < g.birds; i++) {
         const r = 15 + i * 6, a = (sim.time * 9) / r + (i * TAU) / BIRDS + n;
