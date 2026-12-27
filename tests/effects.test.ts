@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import { WIND_EFFECTS, type WindEffect } from '../src/data/windAndWeather';
-import { landEffect, windEffects } from '../src/sim/effects';
+import { FELT, landEffect, windEffects } from '../src/sim/effects';
 import { Simulation } from '../src/sim/simulation';
 import { nextTimeAt } from '../src/sim/time';
 
@@ -15,10 +15,9 @@ test('the named effects match the wind that blows, and each of them occurs', () 
     if (effects.includes('river')) expect(effects).toEqual(['river']);
     if (effects.includes('free')) {
       expect(effects).toEqual(['free']);
-      if (s.rivers.at(x, z, y) > 0) continue; // the soft edge of a river
       s.wind.at(x, z, y, s.time, 1, free);
-      expect(Math.abs(w.y)).toBeLessThanOrEqual(0.5);
-      expect(Math.hypot(w.x - free.x, w.z - free.z)).toBeLessThan(5);
+      expect(Math.abs(w.y)).toBeLessThanOrEqual(s.rivers.at(x, z, y) > 0 ? 0.6 : FELT + 1e-9);
+      expect(Math.hypot(w.x - free.x, w.z - free.z)).toBeLessThan(3);
     }
   }
   expect([...seen].sort()).toEqual(Object.keys(WIND_EFFECTS).sort());

@@ -31,7 +31,7 @@ test('a river blows fast along its whole way, never loops, and passes over the l
     const s = new Simulation(seed);
     for (const r of s.rivers.near(0, 0, 4000)) {
       const end = follow(s, r, 1600, (p) => {
-        s.windAt(p.x, p.z, p.y, w, 1);
+        s.windAt(p.x, p.z, p.y, w);
         expect(w.x * p.dx + w.z * p.dz).toBeCloseTo(R.speed, 0);
         expect(Math.abs(w.y)).toBeLessThan(7);
         expect(p.y - s.land.surface(p.x, p.z)).toBeGreaterThan(20);

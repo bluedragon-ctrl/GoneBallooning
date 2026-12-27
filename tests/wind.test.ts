@@ -3,6 +3,7 @@ import { CFG } from '../src/config';
 import { WEATHER } from '../src/data/windAndWeather';
 import { TAU } from '../src/sim/math';
 import { Stream } from '../src/sim/random';
+import { Simulation } from '../src/sim/simulation';
 import { blendWeather, weatherStateOf } from '../src/sim/weather';
 import { windTurn } from '../src/sim/wind';
 
@@ -37,4 +38,14 @@ test('a storm raises the wind slowly, while the sky darkens fast', () => {
   expect(now.wind).toBeLessThan(1.45);
   for (let t = 0; t < 135; t += CFG.step) blendWeather(now, 'storm', CFG.step);
   expect(now.wind).toBeGreaterThan(0.95 * WEATHER.storm.wind);
+});
+
+test('while time is skipped, the wind at the balloon follows the clock', () => {
+  const s = new Simulation('11'), b = s.balloon, now = { x: 0, y: 0, z: 0 };
+  s.teleport(b.x, b.z, 0.1);
+  s.step({ burn: false, vent: true, lever: 0 });
+  const before = { ...s.windHere };
+  for (let i = 0; i < 100; i++) s.rest(s.time + 9);
+  expect(s.windHere).toEqual(s.windAt(b.x, b.z, b.y, now));
+  expect(s.windHere).not.toEqual(before);
 });

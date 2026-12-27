@@ -52,7 +52,7 @@ export class Simulation {
   readonly marshAir: MarshAir;
   readonly balloon: Balloon;
   readonly weather: WeatherState;
-  /** Wind at the balloon in the last step. */
+  /** Wind at the balloon in the last step, also while time is skipped. */
   readonly windHere: Air = { x: 0, y: 0, z: 0 };
   readonly startYaw: number;
   /** Seconds since the world began. */
@@ -147,22 +147,32 @@ export class Simulation {
     return this.relief.sunLift(x, z, y, this.sun);
   }
 
-  /** The wind at a place, bent by the land; inside a wind river, the river. strength is the weather's wind factor. */
-  windAt(x: number, z: number, y: number, out: Air, strength = this.weather.wind): Air {
-    return this.rivers.shape(this.landWind(x, z, y, out, strength), x, z, y, strength);
+  /** The wind at a place, bent by the land; inside a wind river, the river. */
+  windAt(x: number, z: number, y: number, out: Air): Air {
+    return this.rivers.shape(this.landWind(x, z, y, out), x, z, y, this.weather.wind);
   }
 
   /** The same as if there were no wind rivers. */
-  landWind(x: number, z: number, y: number, out: Air, strength = this.weather.wind): Air {
+  landWind(x: number, z: number, y: number, out: Air): Air {
     const { relief } = this;
-    this.wind.at(x, z, y, this.time, strength, out);
+    this.wind.at(x, z, y, this.time, this.weather.wind, out);
     relief.shape(out, x, z, y, this.sun);
     // what grows on the ground slows only the level wind, so slopes under a forest lift as well as others
-    const all = this.groundCalm(x, z, y) * (1 + CFG.ground.tops.faster * relief.overTop(x, z, y)), level = all * relief.overGround(x, z, y);
+    const all = this.groundShare(x, z, y), level = all * relief.overGround(x, z, y);
     out.x *= level;
     out.y *= all;
     out.z *= level;
     return out;
+  }
+
+  /** The wind above the plants at a place, or above the water: how plants lean and water ripples. */
+  treetopWind(x: number, z: number, out: Air): Air {
+    return this.windAt(x, z, this.land.surface(x, z) + CFG.treetop, out);
+  }
+
+  /** How many times as strong all wind is because of the ground below, rising and sinking air included: weaker close to it, stronger over tops. */
+  groundShare(x: number, z: number, y: number): number {
+    return this.groundCalm(x, z, y) * (1 + CFG.ground.tops.faster * this.relief.overTop(x, z, y));
   }
 
   /** Share of the wind that is left this close to the ground, 1 higher up. */
@@ -195,6 +205,7 @@ export class Simulation {
     this.time = until;
     blendWeather(this.weather, this.weatherId, dt);
     Object.assign(b, { vx: 0, vy: 0, vz: 0, power: 0, venting: false });
+    this.windAt(b.x, b.z, b.y, this.windHere);
     if (this.steps++ % 15 === 0) {
       this.wildlife.renew(b, this.moment);
       this.wildlife.populate(b, this.moment);

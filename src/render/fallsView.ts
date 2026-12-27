@@ -3,6 +3,7 @@ import { LIT_THROUGH, RAINBOW } from '../data/light';
 import { cliffHalf, shoreOf, type Cascade, type Fall, type Tarn } from '../sim/falls';
 import { clamp, fade, mix, smooth, TAU } from '../sim/math';
 import { fixedChance as chance } from '../sim/random';
+import type { Air } from '../sim/relief';
 import type { Simulation } from '../sim/simulation';
 import { skyPath } from '../sim/sun';
 import { Refresh, type Frame } from './frame';
@@ -227,12 +228,17 @@ diffuseColor.rgb *= band * (1. - smoothstep(.45, 1., length(bowAt)));`);
       for (const c of all) if (!drawn.has(c)) drawn.set(c, this.build(c));
       const far = (p: Fall) => Math.hypot(p.x - f.x, p.z - f.z);
       this.near = [...all].flatMap((c) => c.falls).filter((p) => far(p) < SPRAY_FAR).sort((a, b) => far(a) - far(b)).slice(0, SPRAYED)
-        .map((fall) => this.near.find((n) => n.fall === fall) ?? { fall, ...sim.windAt(fall.x + 5 * fall.dx, fall.z + 5 * fall.dz, fall.foot + 0.4 * (fall.top - fall.foot), { x: 0, y: 0, z: 0 }) });
+        .map((fall) => this.near.find((n) => n.fall === fall) ?? { fall, ...this.windOn(fall, { x: 0, y: 0, z: 0 }) });
     }
     for (const { cascade: c, group } of drawn.values()) group.position.set(c.x - f.origin.x, 0, c.z - f.origin.z);
     this.falling.emissive.set('#a9c4cc').multiplyScalar(0.05 + 0.1 * f.daylight); // white water is bright even in the shade
     this.spray(f, sky);
     this.rainbow(f, sky);
+  }
+
+  /** The wind that carries the spray of a fall. */
+  private windOn({ x, z, dx, dz, foot, top }: Fall, out: Air): Air {
+    return this.sim.windAt(x + 5 * dx, z + 5 * dz, foot + 0.4 * (top - foot), out);
   }
 
   private spray(f: Frame, sky: Sky): void {
@@ -244,7 +250,7 @@ diffuseColor.rgb *= band * (1. - smoothstep(.45, 1., length(bowAt)));`);
       const { fall } = n, tall = fall.top - fall.foot, away = Math.hypot(fall.x - f.x, fall.z - f.z);
       if ((this.frames + i) % 12 === 0) {
         const { x, y, z } = n;
-        sim.windAt(fall.x + 5 * fall.dx, fall.z + 5 * fall.dz, fall.foot + 0.4 * tall, n);
+        this.windOn(fall, n);
         for (const [k, was] of [['x', x], ['y', y], ['z', z]] as const) n[k] = mix(was, n[k], 0.15);
       }
       const born = sim.time / FLIGHT * DROPS, first = Math.floor(born), shown = fade(away, SPRAY_FAR, 0.7), swell = 1.2 + 0.075 * tall;

@@ -179,7 +179,7 @@ export class WorldView {
     f.daylight = sky.daylight;
     this.chunks.water.material.color.copy(this.waterBase).lerp(sky.tone.horizon, 0.22);
     this.chunks.water.shade(f, sim.land);
-    this.chunks.water.ripple(f, sky.tone.horizon, sim.windAt(x, z, sim.land.surface(x, z) + 10, this.air));
+    this.chunks.water.ripple(f, sky.tone.horizon, sim.treetopWind(x, z, this.air));
     this.balloon.update(f);
     this.sway.update(f);
     this.animals.update(f);

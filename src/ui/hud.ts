@@ -1,7 +1,7 @@
 import { CFG } from '../config';
 import { WIND_EFFECTS } from '../data/windAndWeather';
 import type { CameraRig, View } from '../render/cameraRig';
-import { windEffects } from '../sim/effects';
+import { FELT, windEffects } from '../sim/effects';
 import { levelLever } from '../sim/flight';
 import { TAU } from '../sim/math';
 import type { Simulation } from '../sim/simulation';
@@ -79,7 +79,7 @@ export class Hud {
     const { windHere } = sim, rise = windHere.y, blow = Math.hypot(windHere.x, windHere.z);
     text('now-speed', `${Math.round(blow * 3.6)} km/h`);
     text('now-heading', blow < 0.5 ? 'calm' : `to ${heading(windHere.x, windHere.z)}`);
-    text('air', Math.abs(rise) < 0.25 ? 'Air level' : `Air ${rise > 0 ? 'rising' : 'sinking'} ${Math.abs(rise).toFixed(1)} m/s`);
+    text('air', Math.abs(rise) < FELT ? 'Air level' : `Air ${rise > 0 ? 'rising' : 'sinking'} ${Math.abs(rise).toFixed(1)} m/s`);
     const still = b.anchored ? 'Anchored' : b.floating ? 'Floating' : b.landed ? (speed < 0.5 ? 'Landed' : 'Skidding') : b.branches > 0.6 ? 'In the branches' : '';
     text('climb', still || (Math.abs(b.vy) < 0.25 ? 'Level' : `${b.vy > 0 ? 'Climbing' : 'Sinking'} ${Math.abs(b.vy).toFixed(1)} m/s`));
     text('speed', speed < 0.5 ? 'Not moving' : `${Math.round(speed * 3.6)} km/h ${heading(b.vx, b.vz)}`);

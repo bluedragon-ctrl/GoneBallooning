@@ -4,6 +4,7 @@ import { landEffect } from '../sim/effects';
 import { mix, smooth, TAU } from '../sim/math';
 import type { Simulation } from '../sim/simulation';
 import type { Frame } from './frame';
+import { pathAt, traceWind, type PathPoint } from './windPath';
 
 /** Points of a path, and how many of its pieces the ribbon covers at once. */
 const KNOTS = 33, LONG = 14;
@@ -29,7 +30,7 @@ export class AirPaths {
   private readonly pos: Float32Array;
   private readonly color: Float32Array;
   private readonly mesh: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
-  private readonly w = { x: 0, y: 0, z: 0 };
+  private readonly p: PathPoint = { x: 0, y: 0, z: 0, tx: 0, ty: 0, tz: 0 };
   /** Per point of the ribbon: left edge, middle, right edge. */
   private readonly edge = new Float32Array((LONG + 1) * 9);
   private readonly alpha = new Float32Array(LONG + 1);
@@ -69,9 +70,7 @@ export class AirPaths {
     const { pos, color, edge, alpha } = this, { far, wide } = free ? CFG.airPaths.short : CFG.airPaths.long, part = age / life, head = part * (KNOTS - 1 + LONG);
     for (let k = 0; k <= LONG; k++) {
       // the head runs along the path and waits at its end until the tail has come in
-      const at = Math.min(KNOTS - 1.001, Math.max(0, head - LONG + k)), j = Math.floor(at), q = at - j, a = j * 3;
-      const tx = path[a + 3] - path[a], ty = path[a + 4] - path[a + 1], tz = path[a + 5] - path[a + 2];
-      const x = mix(path[a], path[a + 3], q), y = mix(path[a + 1], path[a + 4], q), z = mix(path[a + 2], path[a + 5], q);
+      const { x, y, z, tx, ty, tz } = pathAt(path, head - LONG + k, this.p);
       const ex = x - eye.x, ey = y - eye.y, ez = z - eye.z, away = Math.hypot(ex, ey, ez), u = k / LONG;
       // across the wind and the line of sight, so the ribbon always shows its width
       const nx = ty * ez - tz * ey, ny = tz * ex - tx * ez, nz = tx * ey - ty * ex;
@@ -96,9 +95,9 @@ export class AirPaths {
 
   /** A new ribbon at a random place, if the wind there is of its kind. If not, it looks again a little later. */
   private begin(r: Ribbon, f: Frame): void {
-    const { sim, w } = this, { again, long, short } = CFG.airPaths, a = Math.random() * TAU;
+    const { sim } = this, { again, long, short } = CFG.airPaths, a = Math.random() * TAU;
     const away = r.free ? mix(short.from, 0.9 * short.far, Math.random()) : 0.9 * long.far * Math.random() ** 0.7;
-    let x = f.x + Math.cos(a) * away, z = f.z + Math.sin(a) * away;
+    const x = f.x + Math.cos(a) * away, z = f.z + Math.sin(a) * away;
     const ground = sim.land.surface(x, z), around = f.y + 5 + (Math.random() - 0.5) * (r.free ? short.high : 50);
     // the land does most near the ground; some long ribbons are around the height of the balloon
     let y = r.free ? Math.max(ground + 3, around) : ground + mix(long.high[0], long.high[1], Math.random());
@@ -110,12 +109,6 @@ export class AirPaths {
     if (!r.strength) return;
     const step = (r.free ? short : long).seconds / (KNOTS - 1);
     r.life = step * (KNOTS - 1 + LONG);
-    for (let k = 0; k < KNOTS; k++) {
-      r.path.set([x, y, z], k * 3);
-      sim.windAt(x, z, y, w);
-      x += w.x * step;
-      z += w.z * step;
-      y = Math.max(y + w.y * step, sim.land.surface(x, z) + 1.5);
-    }
+    traceWind(sim, r.path, x, y, z, step, (px, pz, py) => Math.max(py, sim.land.surface(px, pz) + 1.5));
   }
 }
