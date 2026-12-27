@@ -11,11 +11,8 @@ const G = CFG.glass;
 /** The field of view of the camera, degrees from the top of the picture to its bottom, and half of it as a slope. */
 export const FIELD = 50;
 const HALF = Math.tan((FIELD * Math.PI) / 360);
-/** Lowest and highest pitch, radians; down is above 0. */
-export const PITCH = [-0.9, 1.35] as const;
-
-/** The glass can be raised higher, up to where the envelope begins. */
-const HIGHEST = -1.08;
+/** Highest and lowest pitch of every view, radians; down is above 0. Up to almost straight above, for the night sky. */
+export const PITCH = [-1.5, 1.35] as const;
 
 /** The field of view that shows things so many times larger. */
 export const fieldAt = (zoom: number) => (Math.atan(HALF / zoom) * 360) / Math.PI;
@@ -23,7 +20,7 @@ export const fieldAt = (zoom: number) => (Math.atan(HALF / zoom) * 360) / Math.P
 /** Where the head is in the basket, metres above its floor. */
 export const HEAD_HEIGHT = 1.95;
 /** The glass is held out over the rim, so that ropes and basket are not in the way. */
-const LEAN = 1.1;
+export const LEAN = 1.1;
 /** Aimed at the sky, the land below is made finer around this many metres away. */
 const SKY = 800;
 
@@ -84,7 +81,7 @@ export class Glass {
     let search = this.fresh || turned;
     if (!this.fresh) search = this.keep(f) || search;
     this.yaw += this.turnYaw;
-    this.pitch = clamp(this.pitch + this.turnPitch, HIGHEST, PITCH[1]);
+    this.pitch = clamp(this.pitch + this.turnPitch, PITCH[0], PITCH[1]);
     this.turnYaw = this.turnPitch = 0;
     this.stand(f);
     if (search) this.find(f);
@@ -115,7 +112,7 @@ export class Glass {
       Object.assign(held, { x: a.x + off.x, y: a.y + off.y, z: a.z + off.z });
     }
     const x = held.x - from.x, y = held.y - from.y, z = held.z - from.z, d = Math.hypot(x, y, z), pitch = Math.asin(clamp(-y / d, -1, 1));
-    if (pitch > PITCH[1] || pitch < HIGHEST) return true; // it passes below the basket
+    if (pitch > PITCH[1] || pitch < PITCH[0]) return true; // it passes below the basket
     this.yaw = Math.atan2(-x, -z);
     this.pitch = pitch;
     if ((this.check -= f.dt) > 0) return false;
@@ -161,7 +158,7 @@ export class Glass {
       along = d;
       this.animal = a;
     }
-    this.held = along === null ? null : { x: from.x + dir.x * along, y: from.y + dir.y * along, z: from.z + dir.z * along };
+    this.held = along === null || along < 1 ? null : { x: from.x + dir.x * along, y: from.y + dir.y * along, z: from.z + dir.z * along };
     this.star = this.held ? null : sim.nightSky.hold(dir, sim.time, (G.takes * HALF) / this.zoom);
     if (this.star) {
       const { yaw, pitch } = this.aimAt(this.star);

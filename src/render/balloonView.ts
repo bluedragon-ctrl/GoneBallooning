@@ -5,7 +5,7 @@ import { clamp, mix, TAU } from '../sim/math';
 import type { Simulation } from '../sim/simulation';
 import type { Frame } from './frame';
 import { loft, merge, part, type Part } from './geometry';
-import { LIGHT, material } from './stage';
+import { LIGHT, material, SHADOW_LAYER } from './stage';
 import { AnchorView } from './anchorView';
 import { LeafView } from './leafView';
 import { VentView } from './ventView';
@@ -77,6 +77,16 @@ export class BalloonView {
     this.vent = new VentView(scene, sim);
     this.anchor = new AnchorView(scene, sim);
     this.leaves = new LeafView(scene, sim);
+  }
+
+  /** After update. The looking glass sees nothing of the balloon but its shadow, so that the whole sky is free (decided by the user). */
+  show(on: boolean, pilot: boolean): void {
+    this.pilot.visible = pilot;
+    this.body.layers.set(on ? 0 : SHADOW_LAYER);
+    this.flame.visible &&= on;
+    if (on) return;
+    this.vent.hide();
+    this.anchor.hide();
   }
 
   update(f: Frame): void {

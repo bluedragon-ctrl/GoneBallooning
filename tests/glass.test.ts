@@ -89,6 +89,32 @@ describe('looking glass', () => {
     expect(rig.view).toBe('balloon');
   });
 
+  test('changing the view keeps the same thing in the middle of the picture', () => {
+    const camera = new THREE.PerspectiveCamera(50, 1.6, 0.3, 4000), rig = new CameraRig(camera, sim), dir = new THREE.Vector3();
+    /** What is in the middle, seen past the balloon; null for the sky, or a branch at the basket. */
+    const middle = () => {
+      rig.update(frame());
+      camera.getWorldDirection(dir);
+      const eye = rig.eye.clone(), from = eye.clone();
+      if (rig.view === 'balloon') from.addScaledVector(dir, Math.hypot(eye.x - b.x, eye.z - b.z) / Math.hypot(dir.x, dir.z));
+      const d = toFirst(sim, from, dir, 2500);
+      return { dir: dir.clone(), eye, at: d === null || d < 6 ? null : from.addScaledVector(dir, d) };
+    };
+    const above = b.y;
+    for (const high of [above, sim.land.surface(b.x, b.z)]) for (const pitch of [-1.4, -0.9, -0.4, 0.3, 0.8]) {
+      b.y = high;
+      rig.showBalloon(0.7, pitch);
+      let last = middle();
+      for (const change of [() => rig.nextView(), () => rig.nextView(), () => rig.nextView(), () => rig.toggleGlass(), () => rig.toggleGlass()]) {
+        change();
+        const now = middle();
+        expect(now.dir.angleTo(last.at ? last.at.clone().sub(now.eye) : last.dir), `${rig.view} at pitch ${pitch}, ${b.y} m high`).toBeLessThan(0.02);
+        last = now;
+      }
+    }
+    b.y = above;
+  });
+
   test('aims all around without trouble', () => {
     const { rig } = open();
     for (let i = 0; i < 400; i++) {

@@ -14,7 +14,7 @@ export const NIGHT_SKY = {
   tilt: 25,
   /** Days for one turn. Each night shows a somewhat different part. */
   turnDays: 12,
-  /** Sights stand this far from that point: never overhead, where the envelope would hide them. */
+  /** Sights stand this far from that point: never overhead, where the envelope hides them from the basket. */
   away: [48, 84],
   /** Stars seen by the bare eye, and those only seen in the glass. */
   stars: { bare: 1900, faint: 3300, river: 60000 },
