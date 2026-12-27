@@ -8,7 +8,7 @@ Browser game: a hot air balloon over an endless seeded low poly land. TypeScript
 - `npm test`: all tests; `npx vitest run tests/simulation.test.ts` for one file
 - `npm run typecheck`, `npm run build`, `npm run preview`
 - `node scripts/survey-land.mjs <folder> [seed ...]`: measures the land and draws a map of each world; use it when tuning the generator
-- `/preview/` on the dev server: pictures of draft models from `preview/`, for the user's approval; `/preview/calls.html`: animal calls to listen to, drafts from `preview/calls.ts` and those in the game. Never part of the build, and nothing in `src/` may import it.
+- `/preview/` on the dev server: pictures of draft models from `preview/`, for the user's approval; `/preview/calls.html`: animal calls to listen to, drafts from `preview/calls.ts` and those in the game. `/preview/sky.html`: the draft of the night sky (`preview/nightSky.ts`) over a real land, to look around in with the looking glass; `?now` shows the sky of today. Never part of the build, and nothing in `src/` may import it.
 - `npm run record-poc`: records reference numbers from the POC again (only if the script changes)
 
 ## Architecture
