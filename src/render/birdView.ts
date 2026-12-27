@@ -20,7 +20,7 @@ const { far: NEST_FAR } = STORKS, { far: LARK_FAR, every: FLIGHT, up: UP, down: 
 
 /** Storks at their nests, and skylarks that rise from the flower fields and hover against the wind. Only decoration. */
 export class BirdView {
-  /** Skylarks that hover and sing right now. */
+  /** Skylarks that hover and sing right now, and storks at their nests. */
   readonly singers: Bird[] = [];
   private readonly crowd: Crowd;
   private readonly sitting = new THREE.Group();
@@ -69,6 +69,7 @@ export class BirdView {
     // looks about, and now and then throws its head back as storks do
     neck.rotation.set(0, 0.5 * Math.sin(t * 0.35) * Math.sin(t * 0.13), 0.9 * smooth(0.93, 1, Math.sin(t * 0.21)));
     this.crowd.add(sitting);
+    if (out > 0.5) this.singers.push({ of: l, kind: 'stork', x: l.x, y: l.y + landmarkKind(l.kind).nest!, z: l.z });
 
     if (out < 0.02) return;
     const r = 46 + 10 * Math.sin(sim.time * 0.05 + l.z), a = (sim.time * 8) / 46 + l.x;

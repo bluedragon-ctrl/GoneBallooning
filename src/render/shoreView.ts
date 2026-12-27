@@ -6,6 +6,7 @@ import { fishing, type Fisher, type Flight, type Lodge } from '../sim/shores';
 import type { Simulation } from '../sim/simulation';
 import { eagleCatch, fishingEagle } from './animals/birds';
 import { lodge } from './animals/shore';
+import type { Bird } from '../sound/callers';
 import { aside } from './aside';
 import { Crowd } from './crowd';
 import { Refresh, type Frame } from './frame';
@@ -14,6 +15,8 @@ import { crowdMaterial } from './stage';
 
 /** Beaver lodges, and fishing eagles that circle, stoop and carry off a fish. The splash is drawn by fishView. */
 export class ShoreView {
+  /** Fishing eagles, which may call. */
+  readonly singers: Bird[] = [];
   private readonly crowd: Crowd;
   private readonly lodge = new THREE.Mesh(merge(lodge()));
   private readonly eagle = new THREE.Group();
@@ -37,6 +40,7 @@ export class ShoreView {
       this.eagles = nearest(shores.eagles(f.x, f.z, FISHERS.far), f, FISHERS.most);
     }
     crowd.start();
+    this.singers.length = 0;
     for (const l of this.lodges) {
       this.lodge.position.set(l.x - f.origin.x, l.y - 0.2, l.z - f.origin.z);
       this.lodge.rotation.y = l.turn;
@@ -60,5 +64,6 @@ export class ShoreView {
     prey.scale.setScalar(Math.max(0.02, at.fish));
     prey.visible = at.fish > 0.02;
     this.crowd.add(eagle);
+    if (out > 0.5) this.singers.push({ of: e, kind: 'fishingEagle', x, y, z });
   }
 }

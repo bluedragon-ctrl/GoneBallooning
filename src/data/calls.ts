@@ -5,7 +5,8 @@ import type { Hours } from './animals';
  * right now is decided by src/sound/callers.ts, and src/sound/callPlayer.ts plays it. Loudness of all: CFG.sound.calls.
  */
 
-export type CallId = 'sheep' | 'lamb' | 'cow' | 'whinny' | 'snort' | 'wolf' | 'pack' | 'eagleOwl' | 'tawnyOwl' | 'raven' | 'duck' | 'goose' | 'crane' | 'skylark';
+export type CallId = 'sheep' | 'lamb' | 'cow' | 'whinny' | 'snort' | 'wolf' | 'pack' | 'eagleOwl' | 'tawnyOwl' | 'raven' | 'duck' | 'goose' | 'crane' | 'skylark'
+  | 'stag' | 'bark' | 'mooseCow' | 'boar' | 'piglet' | 'marmot' | 'grouse' | 'hiss' | 'jay' | 'fishingEagle' | 'goldenEagle' | 'swan' | 'seal' | 'stork' | 'mooseBull' | 'mooseBullNasal' | 'wings' | 'heavyWings';
 
 /** Metres from the ear beyond which a call is not heard, in height too, and its loudness close by. */
 export const CALLS: Readonly<Record<CallId, { reach: number; loud: number }>> = {
@@ -23,6 +24,24 @@ export const CALLS: Readonly<Record<CallId, { reach: number; loud: number }>> = 
   goose: { reach: 300, loud: 0.9 },
   crane: { reach: 300, loud: 0.9 },
   skylark: { reach: 150, loud: 0.4 },
+  stag: { reach: 350, loud: 1 },
+  bark: { reach: 170, loud: 0.7 },
+  mooseCow: { reach: 280, loud: 0.85 },
+  boar: { reach: 90, loud: 0.7 },
+  piglet: { reach: 110, loud: 0.5 },
+  marmot: { reach: 280, loud: 0.6 },
+  grouse: { reach: 220, loud: 0.7 },
+  hiss: { reach: 110, loud: 0.5 },
+  jay: { reach: 170, loud: 0.65 },
+  fishingEagle: { reach: 280, loud: 0.7 },
+  goldenEagle: { reach: 350, loud: 0.7 },
+  swan: { reach: 250, loud: 0.85 },
+  seal: { reach: 220, loud: 0.8 },
+  stork: { reach: 160, loud: 0.65 },
+  mooseBull: { reach: 200, loud: 0.85 },
+  mooseBullNasal: { reach: 200, loud: 0.85 },
+  wings: { reach: 110, loud: 0.6 },
+  heavyWings: { reach: 130, loud: 0.75 },
 };
 
 export interface CallHabit {
@@ -33,6 +52,10 @@ export interface CallHabit {
   hours?: Hours;
   /** Goes on without a pause, so it does not keep others silent, and only the nearest one sings. */
   song?: boolean;
+  /** Calls as it flees into the air or its burrow. All others flee without a call. */
+  warns?: boolean;
+  /** Its wings, heard once as the herd bursts up. */
+  bursts?: CallId;
 }
 
 const HERD = [15, 40] as const, DAY: Hours = [5, 21.5];
@@ -40,8 +63,11 @@ const sheep: CallHabit = { calls: [['sheep', 1]], every: HERD, hours: DAY };
 const cow: CallHabit = { calls: [['cow', 1]], every: HERD, hours: DAY };
 const horse: CallHabit = { calls: [['whinny', 2], ['snort', 3]], every: HERD, hours: DAY };
 const wolf: CallHabit = { calls: [['wolf', 1], ['pack', 1, 3]], every: [35, 80], hours: [19.5, 5.5] };
-const duck: CallHabit = { calls: [['duck', 1]], every: HERD };
+const duck: CallHabit = { calls: [['duck', 1]], every: HERD, warns: true };
 const crane: CallHabit = { calls: [['crane', 1]], every: HERD, hours: DAY };
+const swan: CallHabit = { calls: [['swan', 1]], every: HERD, hours: DAY };
+/** Stags roar from dusk until the morning. */
+const stag: CallHabit = { calls: [['stag', 1]], every: [40, 90], hours: [17.5, 8.5] };
 
 /** By species of src/data/animals.ts. All others are silent. */
 export const HERD_CALLS: Readonly<Record<string, CallHabit>> = {
@@ -50,8 +76,20 @@ export const HERD_CALLS: Readonly<Record<string, CallHabit>> = {
   bay: horse, dun: horse, grey: horse, duncoat: horse, chestnut: horse, darkPony: horse,
   wolf, darkWolf: wolf, whiteWolf: wolf,
   drake: duck, duck,
-  goose: { calls: [['goose', 1]], every: HERD, hours: DAY },
+  goose: { calls: [['goose', 1]], every: HERD, hours: DAY, warns: true },
   crane, whiteCrane: crane,
+  buck: stag, whiteStag: stag,
+  doe: { calls: [['bark', 1]], every: [70, 150] },
+  mooseCow: { calls: [['mooseCow', 1]], every: [25, 60] },
+  boar: { calls: [['boar', 1]], every: HERD }, piglet: { calls: [['piglet', 1]], every: HERD },
+  marmot: { calls: [['marmot', 1]], every: [20, 50], warns: true },
+  mooseBull: { calls: [['mooseBull', 1], ['mooseBullNasal', 1]], every: [25, 60] },
+  blackcock: { calls: [['grouse', 3], ['hiss', 1]], every: HERD, bursts: 'wings' },
+  greyhen: { calls: [], every: HERD, bursts: 'wings' }, snowGrouse: { calls: [], every: HERD, bursts: 'wings' },
+  capercaillie: { calls: [], every: HERD, bursts: 'heavyWings' },
+  swan, cob: swan,
+  seal: { calls: [['seal', 1]], every: [20, 50] },
+  stork: { calls: [['stork', 1]], every: [20, 50], hours: DAY },
 };
 
 /** Birds that are only drawn. They are out at their own hours, see smallLife.ts. */
@@ -60,9 +98,14 @@ export const BIRD_CALLS = {
   tawnyOwl: { calls: [['tawnyOwl', 1]], every: [16, 34] },
   raven: { calls: [['raven', 1]], every: [18, 45] },
   skylark: { calls: [['skylark', 1]], every: [7.2, 8.5], song: true },
+  jay: { calls: [['jay', 1]], every: [16, 40] },
+  /** At its nest. */
+  stork: { calls: [['stork', 1]], every: [25, 60] },
+  fishingEagle: { calls: [['fishingEagle', 1]], every: [25, 60] },
+  goldenEagle: { calls: [['goldenEagle', 1]], every: [30, 70] },
 } as const satisfies Record<string, CallHabit>;
 
-/** A flock that bursts up calls at once and again after so many seconds, until it is down. */
+/** A herd that warns calls at once as it flees and again after so many seconds, until it is down or hidden. */
 export const ALARM = [1.2, 3] as const;
 /** Between the calls of different herds there are at least so many seconds. */
 export const PAUSE = [2.5, 6] as const;

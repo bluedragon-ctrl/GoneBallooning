@@ -133,6 +133,146 @@ function skylark(r: Rng): Voice[] {
   return out;
 }
 
+/** The larynx sinks during the roar, so the resonances fall and then stay low. */
+function roar(r: Rng): Voice[] {
+  const p = near(r, 110), out: Voice[] = [], n = 1 + Math.floor(3 * r()), sink: Curve = [[0, 1.5], [0.4, 1.05], [0.9, 1], [1, 1.12]];
+  for (let i = 0, at = 0; i < n; i++) {
+    const long = near(r, i ? 1.3 : 2.1, 0.15);
+    out.push({
+      at, long, peak: i ? 0.8 : 1, pitch: times([[0, 0.72], [0.25, 1.05], [0.6, 1], [1, 0.66]], p), soft: 1500, rough: 0.026, hoarse: 0.19, breath: 0.063,
+      shake: [near(r, 19), 0.01, 0.15], loud: [[0, 0], [0.18, 0.8], [0.45, 1], [0.8, 0.8], [1, 0]],
+      throat: [[times(sink, 240), 90, 0.8], [times(sink, 470), 120, 1], [times(sink, 760), 160, 0.7], [times(sink, 1080), 200, 0.45], [times(sink, 1600), 300, 0.2]],
+    });
+    at += long + near(r, 0.35, 0.2);
+  }
+  return out;
+}
+
+const bark = (r: Rng): Voice[] => [{
+  long: near(r, 0.3, 0.15), pitch: times([[0, 0.7], [0.2, 1.1], [1, 0.6]], near(r, 420)), soft: 2600, rough: 0.05, hoarse: 0.35, breath: 0.16, loud: [[0, 0], [0.08, 1], [0.4, 0.6], [1, 0]],
+  throat: [[[[0, 700], [0.25, 1050], [1, 720]], 220, 1], [1900, 320, 0.6], [2900, 450, 0.25]],
+}];
+
+function mooseMoan(r: Rng, pitch: number): Voice[] {
+  return [{
+    long: near(r, 3, 0.15), pitch: times([[0, 0.72], [0.2, 0.95], [0.5, 1.12], [0.75, 1.02], [1, 0.6]], near(r, pitch)), soft: 1700, rough: 0.014, breath: 0.05, shake: [5, 0.012, 0.14],
+    loud: [[0, 0], [0.15, 0.55], [0.5, 1], [0.8, 0.7], [1, 0]], throat: [[[[0, 300], [0.5, 520], [1, 340]], 110, 1], [980, 150, 0.55], [1750, 240, 0.4], [2500, 350, 0.15]],
+  }];
+}
+
+function boarGrunts(r: Rng): Voice[] {
+  const p = near(r, 72), out: Voice[] = [];
+  for (let i = 0, at = 0, n = 3 + Math.floor(4 * r()); i < n; i++) {
+    const long = near(r, 0.21, 0.3);
+    out.push({ at, long, peak: near(r, 0.75, 0.25), pitch: times([[0, 0.9], [0.4, 1.15], [1, 0.8]], near(r, p)), soft: 1500, rough: 0.09, hoarse: 0.3, breath: 0.28, loud: [[0, 0], [0.18, 1], [0.6, 0.7], [1, 0]], throat: [[near(r, 380), 130, 1], [near(r, 950), 220, 0.7], [2000, 400, 0.3]] });
+    at += long + near(r, 0.24, 0.5);
+  }
+  return out;
+}
+
+function squeals(r: Rng): Voice[] {
+  const p = near(r, 1), out: Voice[] = [];
+  for (let i = 0, at = 0, n = 2 + Math.floor(3 * r()); i < n; i++) {
+    const long = near(r, 0.32, 0.4);
+    out.push({ at, long, peak: near(r, 0.85, 0.15), pitch: times([[0, 620], [0.35, 1250], [0.7, 1120], [1, 700]], near(r, p, 0.12)), soft: 5000, rough: 0.03, hoarse: [[0, 0.4], [0.3, 0.05], [1, 0.4]], breath: 0.07, loud: [[0, 0], [0.2, 1], [0.7, 0.8], [1, 0]], throat: [[1300, 400, 1], [2700, 500, 0.7], [4100, 700, 0.35]] });
+    at += long + near(r, 0.16, 0.5);
+  }
+  return out;
+}
+
+function whistles(r: Rng, high: number, count: number, long: number): Voice[] {
+  const p = near(r, high, 0.05), gap = near(r, 0.42, 0.2);
+  return Array.from({ length: count }, (_, i) => ({ at: i * (long + gap), long: near(r, long, 0.05), peak: mix(1, 0.7, i / count), tones: [1, 0.12, 0.05], breath: 0.012, pitch: times([[0, 0.62], [0.2, 0.97], [0.55, 1], [1, 0.8]], p), loud: [[0, 0], [0.1, 0.9], [0.7, 1], [1, 0]] }));
+}
+
+/** Bubbling coos that run into each other, each phrase swelling to its highest one. */
+function rookoo(r: Rng, pitch: number): Voice[] {
+  const p = near(r, pitch), out: Voice[] = [];
+  for (let phrase = 0, at = 0; phrase < 3; phrase++) {
+    const n = 7 + Math.floor(3 * r());
+    for (let i = 0; i < n; i++) {
+      const up = i / (n - 1), top = Math.sin(Math.PI * up ** 1.4), long = mix(0.13, 0.27, up);
+      out.push({ at, long: long * 1.25, peak: mix(0.4, 1, top), tones: [1, 0.22, 0.1, 0.04], rough: 0.012, breath: 0.02, shake: [near(r, 27), 0.03, 0.5], pitch: times([[0, 0.82], [0.4, 1.08], [1, 0.8]], p * mix(0.92, 1.22, top)), loud: [[0, 0], [0.3, 1], [0.6, 0.7], [1, 0]] });
+      at += long;
+    }
+    at += 0.12;
+  }
+  return out;
+}
+
+const hiss = (r: Rng): Voice[] => [
+  { long: 0.16, peak: 0.55, pitch: 300, breath: 0.9, soft: 2000, loud: [[0, 0], [0.3, 1], [1, 0]], throat: [[1100, 500, 1], [2300, 900, 0.5]] },
+  { at: 0.2, long: near(r, 0.75, 0.12), pitch: 200, breath: 0.96, soft: 2000, loud: [[0, 0], [0.12, 1], [0.5, 0.6], [1, 0]], throat: [[[[0, 1300], [0.25, 2300], [1, 1500]], 700, 1], [3400, 1300, 0.5]] },
+];
+
+function jay(r: Rng): Voice[] {
+  const p = near(r, 1), out: Voice[] = [];
+  for (let i = 0, at = 0, n = 1 + Math.floor(2.5 * r()); i < n; i++) {
+    const long = near(r, 0.52, 0.15);
+    out.push({ at, long, peak: near(r, 0.9, 0.1), pitch: times([[0, 1250], [0.3, 1450], [1, 1050]], p), soft: 7000, rough: 0.1, hoarse: 0.5, breath: 0.42, shake: [near(r, 85), 0.05, 0.5], loud: [[0, 0], [0.08, 1], [0.75, 0.85], [1, 0]], throat: [[[[0, 1700], [0.4, 2100], [1, 1650]], 500, 1], [3200, 700, 0.8], [4800, 1100, 0.35]] });
+    at += long + near(r, 0.22, 0.3);
+  }
+  return out;
+}
+
+/** Yelps that speed up a little and sink. */
+function yelps(r: Rng, pitch: number, count: number, long: number, gap: number): Voice[] {
+  const p = near(r, pitch), out: Voice[] = [];
+  for (let i = 0, at = 0; i < count; i++) {
+    const s = i / count;
+    out.push({ at, long: near(r, long), peak: mix(0.7, 1, Math.sin(Math.PI * Math.min(1, s + 0.2))), tones: [1, 0.4, 0.2, 0.08], rough: 0.014, hoarse: 0.12, breath: 0.03, pitch: times([[0, 0.72], [0.25, 1.06], [0.5, 1], [1, 0.7]], p * mix(1.04, 0.9, s)), loud: [[0, 0], [0.2, 1], [0.6, 0.75], [1, 0]] });
+    at += near(r, mix(long + gap, long + 0.6 * gap, s), 0.05);
+  }
+  return out;
+}
+
+function bugle(r: Rng, pitch: number): Voice[] {
+  const p = near(r, pitch, 0.05), out: Voice[] = [];
+  for (let i = 0, at = 0, n = 2 + Math.floor(3 * r()); i < n; i++) {
+    const long = near(r, 0.27, 0.15);
+    out.push({ at, long, peak: near(r, 0.88, 0.12), pitch: times([[0, 0.8], [0.25, 1], [0.7, 1.05], [1, 0.88]], p * (i % 2 ? 1.09 : 1)), soft: 2600, rough: 0.008, breath: 0.03, loud: [[0, 0], [0.2, 0.9], [0.6, 1], [1, 0]], throat: [[p * 1.05, 220, 1], [p * 2.1, 300, 0.45], [p * 3.2, 450, 0.2]] });
+    at += long + near(r, 0.1, 0.3);
+  }
+  return out;
+}
+
+function sealMoan(r: Rng, pitch: number): Voice[] {
+  const p = near(r, pitch), long = near(r, 2.4, 0.2), up = near(r, 0.4, 0.2);
+  return [{ long, pitch: times([[0, 0.7], [up, 1.12], [up + 0.2, 1.05], [1, 0.62]], p), tones: [1, 0.35, 0.2, 0.08, 0.04], rough: 0.012, hoarse: [[0, 0.2], [0.4, 0], [0.8, 0.1], [1, 0.3]], breath: 0.03, shake: [5.5, 0.012, 0.18], loud: [[0, 0], [0.25, 0.7], [0.5, 1], [0.8, 0.6], [1, 0]], throat: [[[[0, 380], [0.45, 620], [1, 400]], 260, 1], [1150, 320, 0.4], [2300, 500, 0.15]] }];
+}
+
+/** Dry claps of the bill: hesitant, then faster, then slowing down. tone = pitch of the hollow bill, Hz. */
+function clatter(r: Rng, tone: number): Voice[] {
+  const out: Voice[] = [], t = near(r, tone, 0.08), whole = near(r, 3.4, 0.15);
+  for (let at = 0; at < whole;) {
+    const s = at / whole, swell = Math.sin(Math.PI * Math.min(1, 0.12 + 0.88 * s));
+    out.push({ at, long: 0.045, peak: near(r, mix(0.3, 1, swell), 0.15), pitch: 180, soft: 6000, breath: 0.85, loud: [[0, 1], [0.12, 0.6], [0.4, 0.12], [1, 0]], throat: [[near(r, t, 0.03), 110, 1], [near(r, 2.3 * t, 0.03), 260, 0.8], [near(r, 4.1 * t, 0.03), 600, 0.35]] });
+    at += near(r, mix(0.16, 0.083, Math.min(1, 2.2 * swell)), 0.07);
+  }
+  return out;
+}
+
+/** Nasal and short, each sinking. */
+function mooseGrunts(r: Rng, pitch: number, long: number, nose: number): Voice[] {
+  const p = near(r, pitch), out: Voice[] = [];
+  for (let i = 0, at = 0, n = 2 + Math.floor(3 * r()); i < n; i++) {
+    out.push({ at, long: near(r, long, 0.1), peak: near(r, 0.92, 0.08), pitch: times([[0, 1.02], [0.25, 1.12], [1, 0.72]], p), soft: 1500, rough: 0.025, hoarse: 0.12, breath: 0.07, loud: [[0, 0], [0.1, 1], [0.5, 0.7], [1, 0]], throat: [[[[0, 0.8 * nose], [0.3, nose], [1, 0.65 * nose]], 110, 1], [2.1 * nose, 180, 0.6], [3.4 * nose, 300, 0.25]] });
+    at += near(r, 1.6, 0.15);
+  }
+  return out;
+}
+
+/** A heavy bird bursts up and flies away. beat = seconds from one wing beat to the next at first; air = how much the feathers hiss, 0 to 1. */
+function wingBurst(r: Rng, beat: number, low: number, air: number): Voice[] {
+  const out: Voice[] = [], whole = near(r, 1.7, 0.1);
+  for (let at = 0, i = 0; at < whole; i++) {
+    const s = at / whole, step = near(r, beat * mix(1, 1.3, s), 0.05), loud = Math.min(1, 0.55 + 0.15 * i) * mix(1, 0.1, s ** 0.8);
+    out.push({ at, long: step * 1.3, peak: near(r, loud, 0.1), pitch: 60, soft: 300, breath: 0.96, loud: [[0, 0], [0.3, 1], [0.6, 0.4], [1, 0]], throat: [[near(r, low), low, 1], [near(r, 3.2 * low), 2.5 * low, 0.45], [3200, 1800, 0.3 * air]] });
+    at += step;
+  }
+  return out;
+}
+
 type Sing = (r: Rng) => Voice[];
 
 export const CALL_SOUNDS: Readonly<Record<CallId, Sing>> = {
@@ -150,6 +290,24 @@ export const CALL_SOUNDS: Readonly<Record<CallId, Sing>> = {
   goose: honks,
   crane: trumpet,
   skylark,
+  stag: roar,
+  bark,
+  mooseCow: (r) => mooseMoan(r, 170),
+  boar: boarGrunts,
+  piglet: squeals,
+  marmot: (r) => whistles(r, 2200, 1 + Math.floor(2 * r()), 0.42),
+  grouse: (r) => rookoo(r, 480),
+  hiss,
+  jay,
+  fishingEagle: (r) => yelps(r, 1050, 7 + Math.floor(5 * r()), 0.15, 0.14),
+  goldenEagle: (r) => yelps(r, 1900, 2 + Math.floor(3 * r()), 0.24, 0.5),
+  swan: (r) => bugle(r, 500),
+  seal: (r) => sealMoan(r, 270),
+  stork: (r) => clatter(r, 700),
+  mooseBull: (r) => mooseGrunts(r, 80, 0.32, 340),
+  mooseBullNasal: (r) => mooseGrunts(r, 140, 0.45, 520),
+  wings: (r) => wingBurst(r, 0.066, 190, 0.35),
+  heavyWings: (r) => wingBurst(r, 0.115, 130, 1),
 };
 
 /** One call. The same number always gives the same call; other numbers give other animals of the kind. */
