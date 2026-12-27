@@ -70,12 +70,12 @@ describe('looking glass', () => {
     rig.cut();
     rig.update(frame());
     expect(glass.animal).not.toBeNull();
-    const held = glass.animal!;
+    const held = glass.animal!, beside = { x: glass.held!.x - held.x, z: glass.held!.z - held.z };
     for (let i = 0; i < 300; i++) {
       held.px = held.x += 0.03;
       rig.update(frame());
     }
-    expect(Math.hypot(glass.held!.x - held.x, glass.held!.z - held.z)).toBeLessThan(1.5);
+    expect(Math.hypot(glass.held!.x - held.x - beside.x, glass.held!.z - held.z - beside.z)).toBeLessThan(0.1); // stays where it was in the picture
     Object.assign(a, place);
   });
 

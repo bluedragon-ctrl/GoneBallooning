@@ -26,7 +26,8 @@ const SKY = 800;
 
 /**
  * The looking glass: magnifies what is seen from the basket. When the player lets go, it stays on that
- * place while the balloon drifts, or follows an animal near the middle, or at night the moon, a planet, a comet or the stars. In world coordinates; reads the simulation only.
+ * place while the balloon drifts, or follows an animal near the middle, or at night the moon, a planet, a comet or the stars. It never
+ * moves them to the middle by itself (decided by the user). In world coordinates; reads the simulation only.
  */
 export class Glass {
   /** What the player chose; the picture follows softly. */
@@ -50,7 +51,6 @@ export class Glass {
   private readonly off: Point = { x: 0, y: 0, z: 0 };
   private turnYaw = 0;
   private turnPitch = 0;
-  private quiet = 0;
   private check = 0;
   private fresh = true;
 
@@ -77,7 +77,6 @@ export class Glass {
     this.shown = this.fresh ? this.zoom : mix(this.shown, this.zoom, 1 - Math.exp(-f.dt * 10));
     this.stand(f);
     const turned = this.turnYaw !== 0 || this.turnPitch !== 0;
-    this.quiet = turned ? 0 : this.quiet + f.dt;
     let search = this.fresh || turned;
     if (!this.fresh) search = this.keep(f) || search;
     this.yaw += this.turnYaw;
@@ -104,10 +103,9 @@ export class Glass {
   /** Turns to the place or animal it is held on. True if it slipped off, and something else has to be found. */
   private keep(f: Frame): boolean {
     const { held, off, eye: from, sim } = this;
-    if (!held) return this.followStar(f);
+    if (!held) return this.followStar();
     if (this.animal && !this.here(this.animal)) this.animal = null; // gone, so the glass stays where it was
     if (this.animal) {
-      if (this.quiet > 0.3) for (const k of ['x', 'y', 'z'] as const) off[k] *= Math.exp(-f.dt * 2);
       const a = this.middle(this.animal, f);
       Object.assign(held, { x: a.x + off.x, y: a.y + off.y, z: a.z + off.z });
     }
@@ -122,16 +120,12 @@ export class Glass {
   }
 
   /** Turns with the night sky. True once what it was held on has set, or the day has come. */
-  private followStar({ dt }: Frame): boolean {
+  private followStar(): boolean {
     if (!this.star) return false;
     const { yaw, pitch, y } = this.aimAt(this.star);
     if (y < 0 || daylightAt(this.sim.hour) > 0.5) {
       this.star = null;
       return true;
-    }
-    if (this.star.pulls && this.quiet > 0.3) {
-      this.besideYaw *= Math.exp(-dt * 2);
-      this.besidePitch *= Math.exp(-dt * 2);
     }
     this.yaw = yaw + this.besideYaw;
     this.pitch = pitch + this.besidePitch;

@@ -85,11 +85,12 @@ describe('the looking glass in the night sky', () => {
   };
   const off = (rig: CameraRig, d: { x: number; y: number; z: number }) => Math.acos(Math.min(1, rig.glass.dir.x * d.x + rig.glass.dir.y * d.y + rig.glass.dir.z * d.z)) / RAD;
 
-  test('follows the moon and brings it to the middle', () => {
+  test('follows the moon, but does not bring it to the middle', () => {
     sim.time = nextTimeAt(0, 21.5);
-    const rig = aim(skyWay(sim.hour, at()), 0.03);
+    const rig = aim(skyWay(sim.hour, at()), 0.03), first = off(rig, skyWay(sim.hour, at()));
+    expect(first).toBeGreaterThan(1);
     for (let i = 0; i < 1200; i++) { sim.time += 1 / 60; rig.update(frame); }
-    expect(off(rig, skyWay(sim.hour, at()))).toBeLessThan(0.2);
+    expect(Math.abs(off(rig, skyWay(sim.hour, at())) - first)).toBeLessThan(0.1);
   });
   test('stays on the stars, wherever it is aimed, and lets go by day', () => {
     sim.time = nextTimeAt(0, 23);
