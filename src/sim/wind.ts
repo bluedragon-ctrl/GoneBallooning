@@ -1,6 +1,7 @@
 import { CFG } from '../config';
-import { clamp, mix, smooth } from './math';
-import type { Noise } from './noise';
+import { clamp, mix, smooth, TAU } from './math';
+import { createNoise, type Noise } from './noise';
+import type { Stream } from './random';
 
 export interface Vec2 {
   x: number;
@@ -22,17 +23,24 @@ export function layerHeight(l: number): number {
   return mix(heights[i], heights[i + 1], l - i);
 }
 
+/** How far the winds of all heights are turned at a time, radians: each world has a compass of its own, which swings slowly. */
+export function windTurn(stream: Stream): (time: number) => number {
+  const base = stream.cell(0, 0) * TAU, noise = createNoise(stream.rng());
+  return (time) => base + CFG.windSwing.wide * noise(time / CFG.windSwing.seconds, 0.5);
+}
+
 /** Each height layer blows its own way, and shifts slowly over land and time. */
 export class Wind {
   private readonly a: Vec2 = { x: 0, z: 0 };
   private readonly b: Vec2 = { x: 0, z: 0 };
 
-  constructor(private readonly noise: Noise) {}
+  /** Without turn the winds keep to the compass of the POC. */
+  constructor(private readonly noise: Noise, private readonly turn: (time: number) => number = () => 0) {}
 
   /** Wind at the middle of layer i. strength is the weather's wind factor. */
   layer(i: number, x: number, z: number, time: number, strength: number, out: Vec2): Vec2 {
     const { noise } = this;
-    const dir = -1.1 + i * CFG.wind.veer + 1.1 * noise(x / 1700 + i * 9.3, z / 1700 + time / 500);
+    const dir = this.turn(time) - 1.1 + i * CFG.wind.veer + 1.1 * noise(x / 1700 + i * 9.3, z / 1700 + time / 500);
     const speed = (4 + i * 2.1 + 3 * noise(x / 900 + i * 5.1, z / 900 + 40 + time / 300)) * strength;
     out.x = Math.cos(dir) * speed;
     out.z = Math.sin(dir) * speed;

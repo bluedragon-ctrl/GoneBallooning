@@ -16,9 +16,15 @@
 
 /** The parts of CFG in src/config.ts about the air. Read them there: CFG.wind, CFG.relief and so on. */
 export const AIR = {
-  weather: { minutes: [2.5, 5] as const, firstSeconds: 150, blendSeconds: 5 },
+  /** blendSeconds: how slowly the sky follows a change of the weather, windSeconds: the wind. */
+  weather: { minutes: [2.5, 5] as const, firstSeconds: 150, blendSeconds: 5, windSeconds: 40 },
   /** heights = where each wind layer blows purely, farther apart higher up. veer = turn between layers in radians. */
   wind: { heights: [0, 45, 95, 155, 225, 305, 400], veer: 1.25 },
+  /**
+   * The winds of all heights slowly swing to and fro together, so waiting can bring a wind that blows elsewhere, while they keep their order.
+   * wide: the higher, the farther and faster, radians. seconds: about how long one swing takes. One game hour is 50 seconds.
+   */
+  windSwing: { wide: 3.5, seconds: 800 },
   /** How the land bends the wind. */
   relief: {
     /** Distance between map points, and how far around each one it looks for valley walls. */
