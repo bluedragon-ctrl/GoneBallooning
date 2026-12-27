@@ -17,9 +17,11 @@ describe('what a world has in its sky', () => {
     for (const s of skies) for (const kind of ['nebula', 'galaxy', 'figure']) expect(s.sights.some((p) => SIGHTS[p.id].kind === kind)).toBe(true);
     expect(new NightSky(new Stream('world 3', 'night sky')).sights).toEqual(skies[3].sights);
     expect(new Set(skies.map((s) => s.sights.map((p) => p.id).join())).size).toBeGreaterThan(20);
-    const broken = skies.filter((s) => s.planets.some((p) => p.id === 'broken')).length;
-    expect(broken).toBeGreaterThan(3);
-    expect(broken).toBeLessThan(24);
+    const broken = skies.filter((s) => s.planets.some((p) => p.id === 'broken')).length, holes = skies.filter((s) => s.sights.some((p) => p.id === 'hole')).length;
+    for (const rare of [broken, holes]) {
+      expect(rare).toBeGreaterThan(3);
+      expect(rare).toBeLessThan(24);
+    }
   });
   test('sights do not cover each other', () => {
     for (const { sights } of skies) sights.forEach((a, i) => sights.slice(i + 1).forEach((b) => expect(apart(a, b) / RAD).toBeGreaterThan(SIGHTS[a.id].wide + SIGHTS[b.id].wide)));

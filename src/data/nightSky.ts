@@ -43,7 +43,7 @@ export const NIGHT_SKY = {
   shooting: { slot: 25, odds: 0.35, seconds: [0.7, 1.5], length: [12, 26] },
 } as const;
 
-export type SightKind = 'nebula' | 'galaxy' | 'figure';
+export type SightKind = 'nebula' | 'galaxy' | 'figure' | 'hole';
 export interface Sight {
   name: string;
   kind: SightKind;
@@ -54,11 +54,11 @@ export interface Sight {
   /** How many times closer it is best seen. */
   zoom: number;
 }
-/** Each world has some of every kind: at least one, and each of the others with these odds. */
-export const SIGHT_ODDS = 0.6;
+/** Each world has at least one nebula, galaxy and figure, and each other sight with the odds of its kind. The black hole is rare (decided by the user). */
+export const SIGHT_ODDS: Record<SightKind, number> = { nebula: 0.6, galaxy: 0.6, figure: 0.6, hole: 0.2 };
 export const SIGHTS = {
   rose: { name: 'Rose nebula', kind: 'nebula', wide: 6, lean: 180, zoom: 4 },
-  hole: { name: 'Black hole', kind: 'nebula', wide: 8, lean: 28, zoom: 4 }, // counts as a nebula when a world picks its sights
+  hole: { name: 'Black hole', kind: 'hole', wide: 8, lean: 28, zoom: 4 },
   eye: { name: 'The eye', kind: 'nebula', wide: 4, lean: 180, zoom: 7 },
   pinwheel: { name: 'Pinwheel galaxy', kind: 'galaxy', wide: 4, lean: 180, zoom: 6 },
   spindle: { name: 'Spindle galaxy', kind: 'galaxy', wide: 4, lean: 180, zoom: 7 },

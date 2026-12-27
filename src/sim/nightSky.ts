@@ -49,7 +49,7 @@ export class NightSky {
     const cell = (i: number, j: number, k = 0) => random.cell(i, j, k), ids = Object.keys(SIGHTS) as SightId[], sights: PlacedSight[] = [];
     const sure = new Set((['nebula', 'galaxy', 'figure'] as SightKind[]).map((kind, k) => { const of = ids.filter((id) => SIGHTS[id].kind === kind); return of[Math.floor(cell(0, k) * of.length)]; }));
     ids.forEach((id, i) => {
-      if (!sure.has(id) && cell(1, i) >= SIGHT_ODDS) return;
+      if (!sure.has(id) && cell(1, i) >= SIGHT_ODDS[SIGHTS[id].kind]) return;
       let best: Star = { away: 0, along: 0 }, most = -Infinity;
       for (let t = 0; t < 60; t++) { // the place with the most room of these
         const s = { away: mix(N.away[0], N.away[1], cell(10 + i, t, 0)) * RAD, along: cell(10 + i, t, 1) * TAU };
