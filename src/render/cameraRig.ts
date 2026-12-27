@@ -76,6 +76,12 @@ export class CameraRig {
     this.zoom = clamp(this.zoom * factor, 0.5, 4);
   }
 
+  /** Two fingers moved apart by this factor: what is seen grows with them. */
+  pinch(apart: number): void {
+    if (this.view === 'glass') this.glass.zoomBy(apart);
+    else this.zoomBy(1 / apart);
+  }
+
   update(f: Frame): void {
     const { eye, look, wantEye, wantLook, camera, sim } = this, { land } = sim;
     const { glass } = this, close = this.view === 'glass';

@@ -42,6 +42,7 @@ Browser game: a hot air balloon over an endless seeded low poly land. TypeScript
 - Shadows come in three steps, `CFG.shadows`. High uses `render/softShadows.ts`, which extends a shader of three.js; look at it after updating three.js.
 - `src/sound/`: burner, vent, wind, waterfalls and the frogs of the Marshes, made in code, no audio files. Reads a `Simulation` and never changes it. `levels.ts` decides what is heard, `voices.ts` how it sounds; the mix is `CFG.sound`. The wind heard is the simulation's wind at the ear.
 - `src/ui/`: HTML panels, input, seed dialog, debug panel (loaded in development, from the settings, or with `?debug`). Its "Distance at the cursor" (`pointer.ts`) names what is there, which version of a plant is drawn, and how far away it is; its "Detail distances" change those of `CFG.world` until the page is loaded again.
+- `src/ui/touch.ts`: touch controls and their layout, on from the start on phones and tablets, elsewhere from the first touch until the mouse is pressed. `TouchLayout` sets the class `touch` on the page; `touch-only` and `keys-only` in `index.html` show what belongs to one of them, and the rules are at the end of `style.css`. They do what the keys do, through `Input`. Any text that names a key needs a second wording for touch.
 - `src/ui/settings.ts`: the player's choices, the same in every world. How far to draw comes from `Frame.reach`, never straight from `CFG.world.view`, which is the most it can be.
 - `src/ui/saves.ts`: one journey per world in browser storage, autosave, and which world to open. The format is in `src/sim/save.ts`.
 - `src/main.ts`: fixed-step loop; drawing blends between the last two steps.
@@ -80,7 +81,7 @@ Browser game: a hot air balloon over an endless seeded low poly land. TypeScript
 - A relaxing travel game. What keeps the player interested is exploration and discovery, not challenging mechanics. That takes plenty of varied content: land from the generator, plants, animals and landmarks come before new mechanics. This is the general rule for all future work.
 - Calm but skilful flight, not a strict simulation. Flight feel wins over other features.
 - Rare animals depend on place, time, weather and chance. No clue trails, no stealth mechanic.
-- PC first: keyboard and mouse.
+- PC first: keyboard and mouse. Phones and tablets can play too, with a burner slider and the wind panel closed at first; not every control needs to be there.
 - Clear-day view range of about 2.5 km, from Phase 1 on. The player can lower it in the settings, not raise it.
 - Tunable burner: the player raises and lowers its strength gradually (Phase 1).
 - Keep the screen free for the view: few texts and panels. Buttons are icons with a tooltip and an `aria-label`; anything not needed while flying goes into a window or the settings.

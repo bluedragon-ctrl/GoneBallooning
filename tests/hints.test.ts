@@ -2,10 +2,10 @@ import { expect, test } from 'vitest';
 import { Simulation } from '../src/sim/simulation';
 import { firstFlightHints, thinAirHint } from '../src/ui/hints';
 
-function setUp(told: string | null = null) {
+function setUp(told: string | null = null, on = false) {
   const sim = new Simulation('hints'), kept: Record<string, string> = {};
   const messages = { flashing: false, text: '', keep(t: string) { this.text = t; }, dismiss() { this.text = ''; } };
-  const tick = firstFlightHints(sim, messages, { setting: () => told, keepSetting: (k, v) => { kept[k] = v; } });
+  const tick = firstFlightHints(sim, messages, { setting: () => told, keepSetting: (k, v) => { kept[k] = v; } }, { on });
   const wait = (seconds: number) => { for (let i = 0; i < seconds * 10; i++) tick(0.1); };
   return { sim, messages, kept, wait };
 }
@@ -37,6 +37,20 @@ test('hints wait while a notice covers them', () => {
   messages.flashing = false;
   wait(1);
   expect(messages.text).toContain('Hold W');
+});
+
+test('with touch controls no hint names a key', () => {
+  const { sim: { balloon }, messages, wait } = setUp(null, true), told: string[] = [];
+  wait(1);
+  told.push(messages.text);
+  balloon.lever += 0.1;
+  wait(6);
+  told.push(messages.text);
+  balloon.y += 60;
+  wait(11);
+  told.push(messages.text);
+  expect(new Set(told).size).toBe(3);
+  for (const text of told) expect(text).not.toMatch(/\b[A-Z]\b|Shift/);
 });
 
 test('a player who has seen the hints gets none', () => {

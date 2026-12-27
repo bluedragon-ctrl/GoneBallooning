@@ -11,6 +11,8 @@ export interface Settings {
   burner: number;
   wind: number;
   windPanel: boolean;
+  /** The same with touch controls, where it covers more of the view. */
+  windTouch: boolean;
   debug: boolean;
   /** How far the land is drawn, metres. */
   view: number;
@@ -19,7 +21,7 @@ export interface Settings {
 
 export type Changed = <K extends keyof Settings>(name: K, value: Settings[K]) => void;
 
-export const defaults = (): Settings => ({ sound: true, burner: 1, wind: 1, windPanel: true, debug: false, view: CFG.world.view, shadows: 'medium' });
+export const defaults = (): Settings => ({ sound: true, burner: 1, wind: 1, windPanel: true, windTouch: false, debug: false, view: CFG.world.view, shadows: 'medium' });
 
 const LIMITS = { burner: [0, 1], wind: [0, 1], view: [CFG.world.viewLeast, CFG.world.view] } as const;
 
@@ -36,7 +38,7 @@ export function loadSettings(store: SaveStore, base = defaults()): Settings {
   const shadows = store.setting('shadows') ?? '';
   return {
     sound: flag('sound', base.sound), burner: number('burner'), wind: number('wind'),
-    windPanel: flag('windPanel', base.windPanel), debug: flag('debug', base.debug), view: number('view'),
+    windPanel: flag('windPanel', base.windPanel), windTouch: flag('windTouch', base.windTouch), debug: flag('debug', base.debug), view: number('view'),
     shadows: Object.hasOwn(CFG.shadows, shadows) ? (shadows as Shadows) : base.shadows,
   };
 }
