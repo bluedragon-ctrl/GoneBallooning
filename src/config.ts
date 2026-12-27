@@ -108,6 +108,8 @@ export const CFG = {
      * seconds; while it pours most are quiet. They are half as loud from `reach` metres above, and not heard above `high`.
      */
     frogs: { loud: 0.3, hours: [18.5, 20, 23.5, 25] as const, damp: 300, reach: 32, high: 130 },
+    /** All calls of animals. Who calls, how often and how far it is heard is in src/data/calls.ts. */
+    calls: 0.4,
     /** Wind of this speed, m/s, is at about two thirds of its full loudness. */
     windSpeed: 12,
     /** Heard only, they do not move the balloon. Each stretch of this many seconds has a gust with this chance; how much louder and higher one sounds. */

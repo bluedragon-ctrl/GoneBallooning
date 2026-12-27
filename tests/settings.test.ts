@@ -12,8 +12,8 @@ test('without stored choices, everything is at its default, with the full view',
 });
 
 test('stored choices win over the defaults', () => {
-  expect(loadSettings(storeWith({ sound: 'off', burner: '0', wind: '0.35', windPanel: 'off', windTouch: 'on', debug: 'on', view: '1200', shadows: 'high' })))
-    .toEqual({ sound: false, burner: 0, wind: 0.35, windPanel: false, windTouch: true, debug: true, view: 1200, shadows: 'high' });
+  expect(loadSettings(storeWith({ sound: 'off', burner: '0', wind: '0.35', animals: '0.6', windPanel: 'off', windTouch: 'on', debug: 'on', view: '1200', shadows: 'high' })))
+    .toEqual({ sound: false, burner: 0, wind: 0.35, animals: 0.6, windPanel: false, windTouch: true, debug: true, view: 1200, shadows: 'high' });
   expect(loadSettings(storeWith({ debug: 'off' }), { ...defaults(), debug: true }).debug).toBe(false);
 });
 

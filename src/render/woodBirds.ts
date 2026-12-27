@@ -8,6 +8,7 @@ import { dayLife, nightLife } from '../sim/daylight';
 import { toWorld, type Landmark } from '../sim/landmarks';
 import { cellsWithin, clamp, fade, mix, mod, nearest, smooth, TAU } from '../sim/math';
 import type { Simulation } from '../sim/simulation';
+import type { Bird as Singer } from '../sound/callers';
 import { jay, jayWing, owl, owlWing, raven, ravenWing, WING } from './animals/birds';
 import { beat, wingPair } from './animals/parts';
 import { aside, circle } from './aside';
@@ -40,6 +41,8 @@ class Model {
 
 /** Jays by day and owls by night in the treetops of the Wild wood, and ravens at old walls. Only decoration. */
 export class WoodBirds {
+  /** Owls that sit and ravens at their walls, which may call. */
+  readonly singers: Singer[] = [];
   private readonly crowd: Crowd;
   private readonly eyes: Crowd;
   private readonly jay = new Model(jay(true), jay(false), jayWing(), WING.jay);
@@ -76,6 +79,7 @@ export class WoodBirds {
       this.settle(this.owls, OWLS, night > 0.05, f);
     }
     this.crowd.start();
+    this.singers.length = 0;
     this.eyes.start();
     if (day > 0.01) {
       this.wake(f);
@@ -83,6 +87,10 @@ export class WoodBirds {
       for (const l of this.places) this.ravens(l, day, f);
     }
     if (night > 0.01) this.move(this.owls, OWLS, this.owl, night, f);
+    if (night > 0.5) for (const p of this.owls) {
+      const [{ to, t, lasts, own }] = p.birds;
+      if (t > lasts) this.singers.push({ of: p, kind: own < 4.5 ? 'eagleOwl' : 'tawnyOwl', ...to });
+    }
     this.crowd.finish();
     this.eyes.finish();
   }
@@ -186,6 +194,7 @@ export class WoodBirds {
     sits.rotation.set(0, l.turn + 0.8 * Math.round(Math.sin(t * 0.3) * 1.5), 0);
     sits.scale.setScalar(size);
     this.crowd.add(sits);
+    if (out > 0.5) this.singers.push({ of: l, kind: 'raven', x: x0, y: top, z: z0 });
     const r = 24 + 8 * Math.sin(sim.time * 0.06 + l.z), a = (sim.time * 9) / 24 + l.x, tumble = smooth(0.96, 1, Math.sin(sim.time * 0.33 + l.x));
     circle(flies, x0, z0, r, a, 0.35 + Math.PI * tumble, (x, z) => Math.max(top + 7 + 5 * Math.sin(sim.time * 0.11 + l.x), sim.land.surface(x, z) + 26) - 3 * tumble, f);
     flies.scale.setScalar(size);

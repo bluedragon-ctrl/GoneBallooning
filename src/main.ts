@@ -131,7 +131,7 @@ async function start(): Promise<void> {
   const askedDebug = new URLSearchParams(location.search).has('debug'), settings = loadSettings(store, { ...defaults(), debug: import.meta.env.DEV });
   if (askedDebug) settings.debug = true;
   const view = new WorldView(stage, sim, matchMedia('(prefers-reduced-motion:reduce)').matches, settings.view, settings.shadows), { rig } = view;
-  const hud = new Hud(sim, rig), sound = new Sound(sim, rig, settings);
+  const hud = new Hud(sim, rig), sound = new Sound(sim, rig, settings, () => view.singers);
   const showWind = () => hud.showWind(layout.on ? settings.windTouch : settings.windPanel);
 
   const state: DebugState = { speed: 1 };

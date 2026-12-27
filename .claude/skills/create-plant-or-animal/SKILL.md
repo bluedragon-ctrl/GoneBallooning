@@ -29,7 +29,8 @@ The user sees every new animal as a picture and approves it before it goes into 
 1. Write the draft in `preview/`, as a function that returns `Part[]`, like those in [preview/animals.ts](../../../preview/animals.ts).
 2. Add a sheet to `sheets` in [preview/main.ts](../../../preview/main.ts), with `person()` for scale and a known tree or animal beside it.
 3. Start the `game` server and open `/preview/?only=name`. Look at it yourself first, then show it to the user and wait.
-4. Once approved, move the model to `src/` and delete the draft. Nothing in `src/` may import from `preview/`.
+4. If it should be heard, draft its call in `preview/calls.ts` in two or three versions and let the user listen on `/preview/calls.html`; approved ones go to `src/sound/callSounds.ts` and `src/data/calls.ts`.
+5. Once approved, move the model to `src/` and delete the draft. Nothing in `src/` may import from `preview/`.
 
 What makes a good model
 - Its outline says what it is, from the air and against the light. Large, simple shapes and flat facets.

@@ -4,6 +4,7 @@ import type { Shadows } from '../data/shadows';
 import { mix } from '../sim/math';
 import { Stream } from '../sim/random';
 import type { Simulation } from '../sim/simulation';
+import type { Bird } from '../sound/callers';
 import { AnimalView } from './animalView';
 import { AirPaths } from './airPaths';
 import { AuroraView } from './auroraView';
@@ -76,6 +77,11 @@ export class WorldView {
   private count = 0;
   /** How far the haze lets you see. After the view got longer it opens only as fast as the land is built. */
   private seen: number;
+
+  /** Birds that are only drawn and may call. */
+  get singers(): readonly Bird[] {
+    return [...this.birds.singers, ...this.woodBirds.singers];
+  }
 
   constructor(private readonly stage: Stage, private readonly sim: Simulation, calm: boolean, reach: number = CFG.world.view, shadows: Shadows = 'medium') {
     const { scene, camera, fog } = stage, b = sim.balloon;

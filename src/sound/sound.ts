@@ -4,6 +4,8 @@ import { MARSH } from '../data/biomes';
 import { clamp } from '../sim/math';
 import type { Simulation } from '../sim/simulation';
 import type { Settings } from '../ui/settings';
+import { CallPlayer } from './callPlayer';
+import { Callers, type Bird } from './callers';
 import { gustAt, levelsOf } from './levels';
 import { Voices } from './voices';
 
@@ -16,12 +18,15 @@ const HEARD = 600;
 export class Sound {
   private ctx: AudioContext | null = null;
   private voices: Voices | null = null;
+  private calls: CallPlayer | null = null;
+  private readonly callers: Callers;
   private broken = false;
   private t = 0;
   /** How damp the last rain has left the land, 1 while it rains. Only for the frogs, so it need not be saved. */
   private damp = 0;
 
-  constructor(private readonly sim: Simulation, private readonly rig: CameraRig, private readonly settings: Readonly<Settings>) {
+  constructor(private readonly sim: Simulation, private readonly rig: CameraRig, private readonly settings: Readonly<Settings>, private readonly birds: () => readonly Bird[]) {
+    this.callers = new Callers(sim);
     // browsers only allow sound once the player has pressed something
     for (const n of ['keydown', 'pointerdown', 'pointerup']) addEventListener(n, () => this.wake(), true);
     document.addEventListener('visibilitychange', () => {
@@ -55,8 +60,9 @@ export class Sound {
     l.vent *= settings.burner ** 2;
     l.wind *= settings.wind ** 2;
     l.water *= settings.wind ** 2;
-    l.frogs *= settings.wind ** 2;
+    l.frogs *= settings.animals ** 2;
     voices.set(l);
+    this.calls?.update(this.callers.update(dt, eye, this.birds), eye, rig.yaw, settings.animals ** 2);
   }
 
   private falls() {
@@ -86,11 +92,13 @@ export class Sound {
         this.voices = new Voices(this.ctx);
         this.voices.out.gain.value = this.volume;
         this.voices.out.connect(this.ctx.destination);
+        this.calls = new CallPlayer(this.ctx, this.voices.out);
       }
       if (this.ctx.state !== 'running') void this.ctx.resume().catch(() => {});
     } catch {
       this.broken = true;
       this.voices = null;
+      this.calls = null;
     }
   }
 }
