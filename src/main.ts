@@ -16,6 +16,7 @@ import { Messages } from './ui/messages';
 import { milestones } from './ui/milestones';
 import { Autosave, browserStorage, SaveStore, type Opening, type SaveResult } from './ui/saves';
 import { defaults, loadSettings, setUpSettings, type Changed, type Settings } from './ui/settings';
+import { TouchControls, TouchLayout } from './ui/touch';
 import { openWorld, setUpWorlds } from './ui/worlds';
 
 const SAVE_PROBLEM: Record<Exclude<SaveResult, 'saved'>, string> = {
@@ -40,7 +41,7 @@ function openStage(canvas: HTMLCanvasElement): Stage | null {
 }
 
 /** What single keys do, by key code. The debug panel adds its own. */
-function keyActions(sim: Simulation, rig: CameraRig, messages: Messages, settings: Readonly<Settings>, change: Changed): Record<string, () => void> {
+function keyActions(sim: Simulation, rig: CameraRig, messages: Messages, settings: Readonly<Settings>, change: Changed, layout: TouchLayout): Record<string, () => void> {
   return {
     KeyM: () => {
       change('sound', !settings.sound);
@@ -52,7 +53,7 @@ function keyActions(sim: Simulation, rig: CameraRig, messages: Messages, setting
     KeyE: () => {
       const { balloon } = sim;
       if (!sim.toggleAnchor()) messages.flash(balloon.floating ? 'The anchor does not hold in water. Drift ashore, or burn to rise.' : 'The anchor only holds on the ground. Land first.');
-      else messages.flash(balloon.anchored ? 'Anchored. Press E to let go.' : 'Anchor up. Burn to rise.');
+      else messages.flash(balloon.anchored ? (layout.on ? 'Anchored. Tap the anchor again to let go.' : 'Anchored. Press E to let go.') : 'Anchor up. Burn to rise.');
     },
   };
 }
@@ -79,12 +80,12 @@ function setUpSaving(autosave: Autosave, messages: Messages): void {
 }
 
 /** Tells about the anchor at the first landing. Call every frame. */
-function anchorHint({ balloon }: Simulation, messages: Messages): () => void {
+function anchorHint({ balloon }: Simulation, messages: Messages, layout: TouchLayout): () => void {
   let told = balloon.anchored;
   return () => {
     if (told || !balloon.landed) return;
     told = true;
-    messages.flash('You are on the ground. Shift lets out heat and settles the balloon, E drops the anchor.', 8);
+    messages.flash(layout.on ? 'You are on the ground. The arrow down lets out heat and settles the balloon, the anchor holds it.' : 'You are on the ground. Shift lets out heat and settles the balloon, E drops the anchor.', 8);
   };
 }
 
@@ -107,6 +108,7 @@ function runLoop(stage: Stage, sim: Simulation, view: WorldView, input: Input, s
       before.z = balloon.z;
       sim.wildlife.mark();
       for (let i = 0; i < state.speed; i++) {
+        input.follow(balloon.lever);
         sim.step(input.flight);
         gameDt += CFG.step;
       }
@@ -118,6 +120,7 @@ function runLoop(stage: Stage, sim: Simulation, view: WorldView, input: Input, s
 }
 
 async function start(): Promise<void> {
+  const layout = new TouchLayout(); // first, so that the page is not seen in the wrong layout
   const msg = $('msg'), canvas = $<HTMLCanvasElement>('view'), stage = openStage(canvas);
   if (!stage) {
     msg.textContent = 'This browser has WebGL turned off, so the 3D scene cannot be drawn.';
@@ -129,7 +132,7 @@ async function start(): Promise<void> {
   if (askedDebug) settings.debug = true;
   const view = new WorldView(stage, sim, matchMedia('(prefers-reduced-motion:reduce)').matches, settings.view, settings.shadows), { rig } = view;
   const hud = new Hud(sim, rig), sound = new Sound(sim, rig, settings);
-  hud.showWind(settings.windPanel);
+  const showWind = () => hud.showWind(layout.on ? settings.windTouch : settings.windPanel);
 
   const state: DebugState = { speed: 1 };
   let debug: Promise<ReturnType<typeof createDebug>> | null = null, tools: ReturnType<typeof createDebug> | null = null;
@@ -146,18 +149,30 @@ async function start(): Promise<void> {
   };
   const change = setUpSettings(settings, store, (name) => {
     if (name === 'sound') sound.switched();
-    else if (name === 'windPanel') hud.showWind(settings.windPanel);
+    else if (name === 'windPanel' || name === 'windTouch') showWind();
     else if (name === 'view') view.setReach(settings.view);
     else if (name === 'shadows') view.setShadows(settings.shadows);
     else if (name === 'debug') void showDebug();
   }, () => input.release());
-  const press = keyActions(sim, rig, messages, settings, change);
+  const press = keyActions(sim, rig, messages, settings, change, layout);
   const input = new Input(canvas, press);
   input.attach(rig);
   $('cam').onclick = () => {
     rig.nextView();
     $('cam').blur();
   };
+
+  const touch = new TouchControls(sim, input, layout, press.KeyE);
+  $('wind-button').onclick = () => {
+    change('windTouch', !settings.windTouch);
+    $('wind-button').ariaPressed = String(settings.windTouch);
+  };
+  $('wind-button').ariaPressed = String(settings.windTouch);
+  layout.onChange((on) => {
+    input.release();
+    hud.arrange(on);
+    showWind();
+  });
 
   const autosave = new Autosave(sim, store, !!opening.save, (problem) => {
     if (problem !== 'saved') messages.flash(SAVE_PROBLEM[problem], 12);
@@ -167,7 +182,7 @@ async function start(): Promise<void> {
 
   if (import.meta.env.DEV || settings.debug) await showDebug();
   if (import.meta.env.DEV || askedDebug) Object.assign(window, { game: tools });
-  const hint = anchorHint(sim, messages), lesson = firstFlightHints(sim, messages, store), thinAir = thinAirHint(sim, messages, store), milestone = milestones(sim, messages), hello = greeting(opening);
+  const hint = anchorHint(sim, messages, layout), lesson = firstFlightHints(sim, messages, store, layout), thinAir = thinAirHint(sim, messages, store), milestone = milestones(sim, messages), hello = greeting(opening);
   messages.dismiss();
   if (hello) messages.flash(hello, opening.unreadable || opening.landChanged ? 12 : 5);
 
@@ -178,6 +193,7 @@ async function start(): Promise<void> {
     lesson(dt);
     sound.update(dt);
     hud.update(dt);
+    touch.update();
     autosave.update(dt);
     tools?.update(dt, performance.now() - began);
   });

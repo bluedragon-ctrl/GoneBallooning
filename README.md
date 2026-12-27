@@ -18,6 +18,8 @@ Play: https://bluedragon-ctrl.github.io/GoneBallooning/ (published from `main`)
 | M | Turn the sound off or on |
 | Ctrl+S | Save now |
 
+On a phone or tablet: a slider for the burner, buttons to hold for full burner and vent, an anchor that shows on the ground, one finger to look around and two to zoom. The wind button opens the winds by height. The game saves by itself.
+
 The buttons at the bottom left change the view, save, open the worlds and open the settings.
 
 **Settings** (the cog) holds the distance flown, the controls, some flying hints, the loudness of burner and wind, the wind and debug panels, how far you see, and shadows in three steps. A shorter distance and lower shadows run faster on slow computers. The browser remembers it all.

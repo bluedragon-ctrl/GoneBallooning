@@ -10,7 +10,6 @@ import { $ } from './dom';
 
 const HEADINGS = ['east', 'south-east', 'south', 'south-west', 'west', 'north-west', 'north', 'north-east'];
 const VIEW_BUTTON: Record<View, string> = { balloon: 'View from basket', basket: 'Looking glass', glass: 'Back to balloon' };
-const ROW = 29;
 /** The burner knob turns this far, degrees, half of it to each side of straight up. */
 const TURN = 270;
 
@@ -63,6 +62,11 @@ export class Hud {
     $('wind').hidden = !on;
   }
 
+  /** With touch controls the first card is small, and place and weather stand below the winds. */
+  arrange(touch: boolean): void {
+    $(touch ? 'wind' : 'info').append($('place'), $('sky'));
+  }
+
   update(dt: number): void {
     this.burner();
     this.compass();
@@ -97,7 +101,7 @@ export class Hud {
       r.arrow.style.transform = this.arrow(w.x, w.z);
       r.speed.textContent = String(Math.round(Math.hypot(w.x, w.z) * 3.6));
     }
-    $('me').style.top = ROW / 2 + (this.rows.length - 1 - layerAt(b.y)) * ROW + 'px';
+    $('me').style.top = `calc(var(--row) * ${(this.rows.length - 0.5 - layerAt(b.y)).toFixed(3)})`;
   }
 }
 
