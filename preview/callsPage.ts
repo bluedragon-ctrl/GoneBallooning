@@ -1,7 +1,8 @@
-import { CALLS, render } from './calls';
+import { CALLS as ALL, render } from './calls';
 
 /** The listening page for draft calls: /preview/calls.html on the dev server. */
 
+const CALLS = ALL.filter((c) => !c.approved);
 const RATE = 44100, VERDICTS = ['Good', 'Nearly', 'No'], KEY = 'gone-ballooning/call-drafts';
 const el = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const away = el<HTMLInputElement>('away'), wind = el<HTMLInputElement>('wind'), list = el('list'), text = el<HTMLTextAreaElement>('text');

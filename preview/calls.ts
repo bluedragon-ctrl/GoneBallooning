@@ -116,6 +116,8 @@ export interface Call {
   id: string;
   name: string;
   about: string;
+  /** The user has heard and approved it. The page shows only the others. */
+  approved?: true;
   sing: (r: Rng) => Voice[];
 }
 
@@ -131,33 +133,29 @@ function bleat(r: Rng, pitch: number, long: number, size: number): Voice {
   };
 }
 
-function moo(r: Rng, high: boolean): Voice {
-  const p = near(r, high ? 1.12 : 0.8), open: Curve = high ? [[0, 0.04], [0.22, 0.12], [0.45, 1], [0.85, 0.8], [1, 0.1]] : [[0, 0.05], [1, 0.08]];
+function moo(r: Rng): Voice {
+  const open: Curve = [[0, 0.04], [0.22, 0.12], [0.45, 1], [0.85, 0.8], [1, 0.1]];
   return {
-    long: near(r, high ? 1.9 : 1.3, 0.12), pitch: times([[0, 88], [0.25, 104], [0.5, 142], [0.8, 134], [1, 92]], high ? p : p * 0.88), soft: 900, rough: 0.012, breath: 0.03,
+    long: near(r, 1.9, 0.12), pitch: times([[0, 88], [0.25, 104], [0.5, 142], [0.8, 134], [1, 92]], near(r, 1.12)), soft: 900, rough: 0.012, breath: 0.03,
     loud: [[0, 0], [0.12, 0.6], [0.5, 1], [0.82, 0.8], [1, 0]],
     throat: [[[[0, 210], [0.5, 330], [1, 230]], 90, 1], [[[0, 560], [0.5, 760], [1, 600]], 130, open], [1250, 180, times(open, 0.6)], [2050, 260, times(open, 0.3)]],
   };
 }
 
-function whinny(r: Rng): Voice[] {
-  const p = near(r, 1), long = near(r, 1.9, 0.12);
-  const throat = [[900, 260, 1], [1700, 320, 0.9], [2800, 420, 0.55], [3900, 600, 0.25]] as const;
+/** high = its highest note, Hz; tremble = 0 to 1. */
+function whinny(r: Rng, high: number, tremble: number): Voice[] {
+  const p = near(r, high), long = near(r, 1.7, 0.12);
   return [
-    { long, pitch: times([[0, 620], [0.1, 980], [0.35, 900], [0.7, 620], [0.9, 330], [1, 200]], p), soft: 3200, rough: 0.02, breath: [[0, 0.12], [0.6, 0.08], [1, 0.3]], second: [[[0, 1500 * p], [0.3, 1750 * p], [1, 1300 * p]], 0.12],
-      shake: [near(r, 11.5, 0.08), 0.075, 0.72], loud: [[0, 0], [0.08, 0.9], [0.4, 1], [0.8, 0.6], [1, 0]], throat },
-    { at: long + 0.05, long: 0.5, pitch: 115 * p, soft: 1200, rough: 0.05, breath: 0.25, shake: [15, 0.03, 0.95], loud: [[0, 0], [0.2, 1], [1, 0]], throat: [[380, 150, 1], [1000, 250, 0.5], [2100, 400, 0.2]], peak: 0.35 },
+    { long, pitch: times([[0, 0.66], [0.12, 1], [0.35, 0.93], [0.7, 0.64], [0.9, 0.38], [1, 0.26]], p), soft: 2400, rough: 0.025, breath: [[0, 0.14], [0.6, 0.1], [1, 0.3]], second: [[[0, 1.7 * p], [0.3, 1.85 * p], [1, 1.4 * p]], 0.06],
+      shake: [near(r, 8.5, 0.08), 0.06 * tremble, 0.8 * tremble], loud: [[0, 0], [0.08, 0.9], [0.4, 1], [0.8, 0.6], [1, 0]],
+      throat: [[620, 240, 1], [1350, 300, 0.8], [2350, 420, 0.4], [3400, 600, 0.15]] },
+    { at: long + 0.05, long: 0.45, pitch: 0.19 * p, soft: 1000, rough: 0.05, breath: 0.3, shake: [14, 0.02, 0.8], loud: [[0, 0], [0.2, 1], [1, 0]], throat: [[380, 150, 1], [1000, 250, 0.5], [2100, 400, 0.2]], peak: 0.3 },
   ];
 }
 
 const snort = (r: Rng): Voice[] => [{
   long: near(r, 0.85), pitch: 60, soft: 500, breath: 0.94, shake: [near(r, 23), 0, 0.85], loud: [[0, 0], [0.07, 1], [0.35, 0.7], [1, 0]],
   throat: [[[[0, 900], [1, 520]], 700, 1], [2300, 1400, 0.45], [4200, 2200, 0.2]],
-}];
-
-const nicker = (r: Rng): Voice[] => [{
-  long: near(r, 1.15, 0.15), pitch: times([[0, 95], [0.35, 128], [1, 84]], near(r, 1)), soft: 1100, rough: 0.04, breath: 0.12, shake: [near(r, 13), 0.05, 0.96], loud: [[0, 0], [0.2, 0.8], [0.45, 1], [1, 0]],
-  throat: [[420, 140, 1], [980, 220, 0.6], [2000, 380, 0.25]],
 }];
 
 function howl(r: Rng, at: number, base: number, long: number, peak: number): Voice {
@@ -168,6 +166,8 @@ function howl(r: Rng, at: number, base: number, long: number, peak: number): Voi
     shake: [4.5, 0.006, 0.08], loud: [[0, 0], [0.12, 0.7], [0.4, 1], [0.75, 0.75], [1, 0]],
   };
 }
+
+const pack = (r: Rng, base: number): Voice[] => [howl(r, 0, near(r, base), 5, 1), howl(r, 1.6, near(r, base * 1.26), 4.4, 0.7), howl(r, 2.7, near(r, base * 0.84), 4.8, 0.65), howl(r, 3.9, near(r, base * 1.45), 3.4, 0.4)];
 
 function quacks(r: Rng): Voice[] {
   const count = 4 + Math.floor(4 * r()), p = near(r, 1), out: Voice[] = [];
@@ -206,17 +206,18 @@ function trumpet(r: Rng): Voice[] {
 
 const hoot = (at: number, long: number, pitch: Curve, peak = 1, shake?: Voice['shake']): Voice => ({ at, long, pitch, peak, shake, tones: [1, 0.07, 0.03], breath: 0.012, loud: [[0, 0], [0.2, 0.9], [0.65, 1], [1, 0]] });
 
-function eagleOwl(r: Rng): Voice[] {
-  const p = near(r, 330);
-  return [hoot(0, 0.42, [[0, p * 0.92], [0.35, p * 1.08], [1, p * 0.9]]), hoot(0.5, 0.2, [[0, p * 0.86], [1, p * 0.74]], 0.45)];
+function eagleOwl(r: Rng, pitch: number): Voice[] {
+  const p = near(r, pitch);
+  return [hoot(0, 0.5, [[0, p * 0.92], [0.35, p * 1.06], [1, p * 0.9]]), hoot(0.6, 0.24, [[0, p * 0.88], [1, p * 0.78]], 0.45)];
 }
 
-function tawnyOwl(r: Rng): Voice[] {
-  const p = near(r, 800, 0.05);
+/** waver = how much the last hoot shakes, 0 to 1. */
+function tawnyOwl(r: Rng, pitch: number, waver: number): Voice[] {
+  const p = near(r, pitch, 0.05);
   return [
     hoot(0, 0.95, [[0, p * 0.88], [0.3, p * 1.04], [1, p * 0.92]]),
-    hoot(2.3, 0.11, p * 0.9, 0.35),
-    hoot(2.65, 1.35, [[0, p * 0.92], [0.4, p * 1.03], [1, p * 0.9]], 0.95, [near(r, 13), 0.012, 0.8]),
+    hoot(1.75, 0.12, p * 0.9, 0.35),
+    hoot(2.1, 1.4, [[0, p * 0.92], [0.4, p * 1.03], [1, p * 0.88]], 0.95, [near(r, 9), 0.01, waver]),
   ];
 }
 
@@ -247,20 +248,23 @@ function skylark(r: Rng): Voice[] {
 }
 
 export const CALLS: readonly Call[] = [
-  { id: 'sheep', name: 'Sheep', about: 'One bleat with its shaking voice', sing: (r) => [bleat(r, 165, 0.95, 1)] },
-  { id: 'lamb', name: 'Lamb', about: 'Higher, thinner and shorter', sing: (r) => [bleat(r, 340, 0.62, 1.25)] },
-  { id: 'cow', name: 'Cow, loud', about: 'Begins with a closed mouth, then opens', sing: (r) => [moo(r, true)] },
-  { id: 'cow-low', name: 'Cow, soft', about: 'Mouth stays closed, for cows with calves', sing: (r) => [moo(r, false)] },
-  { id: 'whinny', name: 'Horse, whinny', about: 'Long and falling, for herds and lone horses', sing: whinny },
-  { id: 'nicker', name: 'Horse, nicker', about: 'Low and friendly, only heard close by', sing: nicker },
-  { id: 'snort', name: 'Horse, snort', about: 'Breath and fluttering lips', sing: snort },
-  { id: 'wolf', name: 'Wolf, alone', about: 'One long howl at night', sing: (r) => [howl(r, 0, near(r, 460, 0.12), near(r, 4.8, 0.15), 1)] },
-  { id: 'pack', name: 'Wolf pack', about: 'Others join in, each at its own pitch', sing: (r) => [howl(r, 0, near(r, 430), 5, 1), howl(r, 1.6, near(r, 545), 4.4, 0.7), howl(r, 2.7, near(r, 360), 4.8, 0.65), howl(r, 3.9, near(r, 640), 3.4, 0.45)] },
-  { id: 'eagle-owl', name: 'Owl, deep', about: 'Eagle owl: one deep hoot, large and calm', sing: eagleOwl },
-  { id: 'tawny-owl', name: 'Owl, classic', about: 'Tawny owl: the wavering hoot known from films', sing: tawnyOwl },
-  { id: 'raven', name: 'Raven', about: 'Two or three hoarse croaks', sing: croaks },
-  { id: 'duck', name: 'Duck', about: 'A row of quacks that fades', sing: quacks },
-  { id: 'goose', name: 'Goose', about: 'Honks that break upwards', sing: honks },
-  { id: 'crane', name: 'Crane', about: 'A rolling trumpet, heard from far', sing: trumpet },
-  { id: 'skylark', name: 'Skylark', about: 'Endless quick song from high above', sing: skylark },
+  { id: 'sheep', name: 'Sheep', about: 'One bleat with its shaking voice', approved: true, sing: (r) => [bleat(r, 165, 0.95, 1)] },
+  { id: 'lamb', name: 'Lamb', about: 'Higher, thinner and shorter', approved: true, sing: (r) => [bleat(r, 340, 0.62, 1.25)] },
+  { id: 'cow', name: 'Cow', about: 'Begins with a closed mouth, then opens', approved: true, sing: (r) => [moo(r)] },
+  { id: 'whinny-a', name: 'Horse, whinny A', about: 'Lower, with a gentle tremble', sing: (r) => whinny(r, 620, 0.5) },
+  { id: 'whinny-b', name: 'Horse, whinny B', about: 'Lower still, almost steady', sing: (r) => whinny(r, 480, 0.25) },
+  { id: 'snort', name: 'Horse, snort', about: 'Breath and fluttering lips', approved: true, sing: snort },
+  { id: 'wolf-a', name: 'Wolf, alone A', about: 'Lower: about a third below the last one', sing: (r) => [howl(r, 0, near(r, 310, 0.1), near(r, 5, 0.15), 1)] },
+  { id: 'wolf-b', name: 'Wolf, alone B', about: 'Very low: half of the last one', sing: (r) => [howl(r, 0, near(r, 230, 0.1), near(r, 5, 0.15), 1)] },
+  { id: 'pack-a', name: 'Wolf pack A', about: 'Lower, like wolf A', sing: (r) => pack(r, 290) },
+  { id: 'pack-b', name: 'Wolf pack B', about: 'Very low, like wolf B', sing: (r) => pack(r, 220) },
+  { id: 'eagle-owl-a', name: 'Owl, deep A', about: 'Lower', sing: (r) => eagleOwl(r, 240) },
+  { id: 'eagle-owl-b', name: 'Owl, deep B', about: 'Very low, a large old owl', sing: (r) => eagleOwl(r, 185) },
+  { id: 'tawny-owl-a', name: 'Owl, classic A', about: 'Lower, wavers more slowly', sing: (r) => tawnyOwl(r, 620, 0.7) },
+  { id: 'tawny-owl-b', name: 'Owl, classic B', about: 'Lower still, wavers only a little', sing: (r) => tawnyOwl(r, 500, 0.4) },
+  { id: 'raven', name: 'Raven', about: 'Two or three hoarse croaks', approved: true, sing: croaks },
+  { id: 'duck', name: 'Duck', about: 'A row of quacks that fades', approved: true, sing: quacks },
+  { id: 'goose', name: 'Goose', about: 'Honks that break upwards', approved: true, sing: honks },
+  { id: 'crane', name: 'Crane', about: 'A rolling trumpet, heard from far', approved: true, sing: trumpet },
+  { id: 'skylark', name: 'Skylark', about: 'Endless quick song from high above', approved: true, sing: skylark },
 ];
