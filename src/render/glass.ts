@@ -53,6 +53,7 @@ export class Glass {
   private turnPitch = 0;
   private check = 0;
   private fresh = true;
+  private follows = true;
 
   constructor(private readonly sim: Simulation) {}
 
@@ -60,6 +61,12 @@ export class Glass {
   aim(yaw: number, pitch: number): void {
     this.yaw = yaw;
     this.pitch = pitch;
+    this.fresh = true;
+  }
+
+  /** Whether it stays on what it is aimed at. If not, it keeps its direction. Only the debug panel turns this off. */
+  follow(on: boolean): void {
+    this.follows = on;
     this.fresh = true;
   }
 
@@ -78,7 +85,7 @@ export class Glass {
     this.stand(f);
     const turned = this.turnYaw !== 0 || this.turnPitch !== 0;
     let search = this.fresh || turned;
-    if (!this.fresh) search = this.keep(f) || search;
+    if (!this.fresh) search = (this.follows ? this.keep(f) : this.due(f.dt)) || search;
     this.yaw += this.turnYaw;
     this.pitch = clamp(this.pitch + this.turnPitch, PITCH[0], PITCH[1]);
     this.turnYaw = this.turnPitch = 0;
@@ -100,6 +107,13 @@ export class Glass {
     Object.assign(dir, { x: -sx * c, y: -Math.sin(this.pitch), z: -sz * c });
   }
 
+  /** True four times a second. */
+  private due(dt: number): boolean {
+    if ((this.check -= dt) > 0) return false;
+    this.check = 0.25;
+    return true;
+  }
+
   /** Turns to the place or animal it is held on. True if it slipped off, and something else has to be found. */
   private keep(f: Frame): boolean {
     const { held, off, eye: from, sim } = this;
@@ -113,8 +127,7 @@ export class Glass {
     if (pitch > PITCH[1] || pitch < PITCH[0]) return true; // it passes below the basket
     this.yaw = Math.atan2(-x, -z);
     this.pitch = pitch;
-    if ((this.check -= f.dt) > 0) return false;
-    this.check = 0.25;
+    if (!this.due(f.dt)) return false;
     const land = toLand(sim, from, { x: x / d, y: y / d, z: z / d }, d);
     return land !== null && land < d - Math.max(8, d * 0.06); // a hill came between
   }

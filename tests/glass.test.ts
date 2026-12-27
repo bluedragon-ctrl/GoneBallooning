@@ -61,6 +61,18 @@ describe('looking glass', () => {
     expect(rig.yaw).not.toBeCloseTo(yaw, 2);
   });
 
+  test('keeps its direction while following is turned off, and follows again after', () => {
+    const { rig, glass } = open(), { yaw, pitch } = glass;
+    glass.follow(false);
+    for (let i = 1; i <= 120; i++) rig.update(frame(b.x + i / 6, b.z));
+    expect([glass.yaw, glass.pitch]).toEqual([yaw, pitch]);
+    const to = gap(glass.eye, glass.held!); // still knows what it shows, for the detail there
+    expect(gap({ x: glass.eye.x + glass.dir.x * to, y: glass.eye.y + glass.dir.y * to, z: glass.eye.z + glass.dir.z * to }, glass.held!)).toBeLessThan(4);
+    glass.follow(true);
+    for (let i = 120; i <= 240; i++) rig.update(frame(b.x + i / 6, b.z));
+    expect(glass.yaw).not.toBeCloseTo(yaw, 2);
+  });
+
   test('takes hold of an animal near the middle and follows it', () => {
     const { rig, glass } = open(0.6), herd = [...sim.wildlife.herds][0] ?? null;
     expect(herd).not.toBeNull();

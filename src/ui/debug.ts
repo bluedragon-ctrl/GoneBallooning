@@ -53,6 +53,7 @@ export function createDebug(sim: Simulation, view: WorldView, stage: Stage, stat
     <label>Hour<input id="d-hour" type="range" min="0" max="23.75" step="0.25"></label>
     <label class="check"><input id="d-layers" type="checkbox">Show wind layers</label>
     <label class="check"><input id="d-pointer" type="checkbox">Distance at the cursor</label>
+    <label class="check"><input id="d-follow" type="checkbox" checked>Looking glass follows</label>
     <details><summary>Detail distances</summary>${DISTANCES.map(({ name, about, least, most }, i) => `<label title="${about}"><span>${name} <b></b></span><input data-distance="${i}" type="range" min="${least}" max="${most}" step="10"></label>`).join('')}<button id="d-distances" type="button">Reset distances</button></details>
     <div>F fast, T +2 hours, N weather</div><pre></pre>`;
   document.body.append(box);
@@ -328,6 +329,8 @@ export function createDebug(sim: Simulation, view: WorldView, stage: Stage, stat
   hour.oninput = () => { sim.time = nextTimeAt(sim.time, +hour.value); };
   hour.onchange = () => hour.blur();
   layers.onchange = () => layers.blur();
+  const follow = get<HTMLInputElement>('d-follow');
+  follow.onchange = () => { view.rig.glass.follow(follow.checked); follow.blur(); };
   pointer.onchange = () => pointer.blur();
   press.KeyT = () => { if (!box.hidden) sim.time = nextTimeAt(sim.time, (sim.hour + 2) % 24); };
   press.KeyN = () => {
