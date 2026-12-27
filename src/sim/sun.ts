@@ -11,6 +11,12 @@ export function skyPath(hour: number): { up: boolean; along: number } {
   return { up, along: up ? (hour - SUNRISE) / day : mod(hour - SUNSET, 24) / (24 - day) };
 }
 
+/** The way to the sun, or at night the moon, 1 long. */
+export function skyWay(hour: number, out: { x: number; y: number; z: number }) {
+  const a = skyPath(hour).along * Math.PI, x = Math.cos(a), y = Math.sin(a) * 0.85, l = Math.hypot(x, y, SOUTH);
+  return Object.assign(out, { x: x / l, y: y / l, z: SOUTH / l });
+}
+
 /** The sun as the ground feels it. */
 export interface Sun {
   /** Level direction towards the sun, length 1. */

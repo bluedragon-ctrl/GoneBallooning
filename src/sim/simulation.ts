@@ -2,6 +2,7 @@ import { CFG } from '../config';
 import { FIRST_WEATHER, type WeatherId, type WeatherState } from '../data/windAndWeather';
 import { Wildlife } from './animals';
 import { Aurora } from './aurora';
+import { NightSky } from './nightSky';
 import { levelLever, newBalloon, stepFlight, type Balloon, type FlightInput, type Ground } from './flight';
 import { Land } from './land';
 import { Landmarks } from './landmarks';
@@ -45,6 +46,7 @@ export class Simulation {
   readonly fishes: Fishes;
   readonly shores: Shores;
   readonly aurora: Aurora;
+  readonly nightSky: NightSky;
   readonly peaks: Peaks;
   readonly mountainAir: MountainAir;
   readonly marshAir: MarshAir;
@@ -86,6 +88,7 @@ export class Simulation {
     this.wildlife = new Wildlife(this.land, this.plants, this.landmarks, this.shores, stream('herds'), mulberry(stream('animal motion').seed));
     this.plan = new WeatherPlan(stream('weather'));
     this.aurora = new Aurora(stream('northern lights'));
+    this.nightSky = new NightSky(stream('night sky'));
     this.peaks = new Peaks(this.land, stream('peaks'));
     this.mountainAir = new MountainAir(stream('mountain air'));
     this.marshAir = new MarshAir(stream('marsh air'));

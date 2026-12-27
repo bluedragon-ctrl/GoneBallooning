@@ -1,6 +1,8 @@
 import { CFG } from '../config';
 import type { Animal } from '../sim/animals';
-import { clamp, mix } from '../sim/math';
+import { daylightAt } from '../sim/daylight';
+import { clamp, mix, mod, TAU } from '../sim/math';
+import type { Hold } from '../sim/nightSky';
 import { toFirst, toLand, type Point } from '../sim/sight';
 import type { Simulation } from '../sim/simulation';
 import type { Frame, GlassSight } from './frame';
@@ -11,6 +13,9 @@ export const FIELD = 50;
 const HALF = Math.tan((FIELD * Math.PI) / 360);
 /** Lowest and highest pitch, radians; down is above 0. */
 export const PITCH = [-0.9, 1.35] as const;
+
+/** The glass can be raised higher, up to where the envelope begins. */
+const HIGHEST = -1.08;
 
 /** The field of view that shows things so many times larger. */
 export const fieldAt = (zoom: number) => (Math.atan(HALF / zoom) * 360) / Math.PI;
@@ -24,7 +29,7 @@ const SKY = 800;
 
 /**
  * The looking glass: magnifies what is seen from the basket. When the player lets go, it stays on that
- * place while the balloon drifts, or follows an animal near the middle. In world coordinates; reads the simulation only.
+ * place while the balloon drifts, or follows an animal near the middle, or at night the moon, a planet, a comet or the stars. In world coordinates; reads the simulation only.
  */
 export class Glass {
   /** What the player chose; the picture follows softly. */
@@ -40,7 +45,11 @@ export class Glass {
   animal: Animal | null = null;
   /** The place it is held on; null while it is aimed at the sky. */
   held: Point | null = null;
-  /** From the animal to the place in the middle of the picture. */
+  /** What it stays on in the night sky, and how far beside it the glass is aimed. */
+  private star: Hold | null = null;
+  private besideYaw = 0;
+  private besidePitch = 0;
+  /** From the animal to the place in the middle of the picture; in the sky only used for a moment. */
   private readonly off: Point = { x: 0, y: 0, z: 0 };
   private turnYaw = 0;
   private turnPitch = 0;
@@ -75,7 +84,7 @@ export class Glass {
     let search = this.fresh || turned;
     if (!this.fresh) search = this.keep(f) || search;
     this.yaw += this.turnYaw;
-    this.pitch = clamp(this.pitch + this.turnPitch, PITCH[0], PITCH[1]);
+    this.pitch = clamp(this.pitch + this.turnPitch, HIGHEST, PITCH[1]);
     this.turnYaw = this.turnPitch = 0;
     this.stand(f);
     if (search) this.find(f);
@@ -98,7 +107,7 @@ export class Glass {
   /** Turns to the place or animal it is held on. True if it slipped off, and something else has to be found. */
   private keep(f: Frame): boolean {
     const { held, off, eye: from, sim } = this;
-    if (!held) return false;
+    if (!held) return this.followStar(f);
     if (this.animal && !this.here(this.animal)) this.animal = null; // gone, so the glass stays where it was
     if (this.animal) {
       if (this.quiet > 0.3) for (const k of ['x', 'y', 'z'] as const) off[k] *= Math.exp(-f.dt * 2);
@@ -106,13 +115,35 @@ export class Glass {
       Object.assign(held, { x: a.x + off.x, y: a.y + off.y, z: a.z + off.z });
     }
     const x = held.x - from.x, y = held.y - from.y, z = held.z - from.z, d = Math.hypot(x, y, z), pitch = Math.asin(clamp(-y / d, -1, 1));
-    if (pitch > PITCH[1] || pitch < PITCH[0]) return true; // it passes below the basket
+    if (pitch > PITCH[1] || pitch < HIGHEST) return true; // it passes below the basket
     this.yaw = Math.atan2(-x, -z);
     this.pitch = pitch;
     if ((this.check -= f.dt) > 0) return false;
     this.check = 0.25;
     const land = toLand(sim, from, { x: x / d, y: y / d, z: z / d }, d);
     return land !== null && land < d - Math.max(8, d * 0.06); // a hill came between
+  }
+
+  /** Turns with the night sky. True once what it was held on has set, or the day has come. */
+  private followStar({ dt }: Frame): boolean {
+    if (!this.star) return false;
+    const { yaw, pitch, y } = this.aimAt(this.star);
+    if (y < 0 || daylightAt(this.sim.hour) > 0.5) {
+      this.star = null;
+      return true;
+    }
+    if (this.star.pulls && this.quiet > 0.3) {
+      this.besideYaw *= Math.exp(-dt * 2);
+      this.besidePitch *= Math.exp(-dt * 2);
+    }
+    this.yaw = yaw + this.besideYaw;
+    this.pitch = pitch + this.besidePitch;
+    return false;
+  }
+
+  private aimAt(star: Hold): { yaw: number; pitch: number; y: number } {
+    const { x, y, z } = star.way(this.sim.time, this.off);
+    return { yaw: Math.atan2(-x, -z), pitch: -Math.asin(clamp(y, -1, 1)), y };
   }
 
   /** Takes hold of the animal closest to the middle of the picture, or of the first thing there. */
@@ -131,6 +162,12 @@ export class Glass {
       this.animal = a;
     }
     this.held = along === null ? null : { x: from.x + dir.x * along, y: from.y + dir.y * along, z: from.z + dir.z * along };
+    this.star = this.held ? null : sim.nightSky.hold(dir, sim.time, (G.takes * HALF) / this.zoom);
+    if (this.star) {
+      const { yaw, pitch } = this.aimAt(this.star);
+      this.besideYaw = mod(this.yaw - yaw + Math.PI, TAU) - Math.PI;
+      this.besidePitch = this.pitch - pitch;
+    }
     if (!this.animal || !this.held) return;
     const m = this.middle(this.animal, f);
     Object.assign(this.off, { x: this.held.x - m.x, y: this.held.y - m.y, z: this.held.z - m.z });

@@ -47,7 +47,7 @@ export class CameraRig {
     }
     const { view, pitch } = this.before, looked = this.pitch;
     this.setView(view);
-    this.pitch = view === 'basket' ? looked : pitch;
+    this.pitch = view === 'basket' ? Math.max(looked, PITCH[0]) : pitch; // the glass can look up higher
   }
 
   nextView(): void {

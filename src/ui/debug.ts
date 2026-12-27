@@ -12,9 +12,10 @@ import type { Cascade } from '../sim/falls';
 import { cellsWithin, mix } from '../sim/math';
 import type { RiverPoint } from '../sim/rivers';
 import type { Peak } from '../sim/peaks';
-import { SOUTH, skyPath } from '../sim/sun';
+import { SOUTH, skyPath, skyWay } from '../sim/sun';
 import { nightAt } from '../sim/aurora';
 import { along } from '../sim/fish';
+import { SIGHTS, PLANETS } from '../data/nightSky';
 import { DAY_SECONDS, nextTimeAt } from '../sim/time';
 import type { Simulation } from '../sim/simulation';
 import { weatherStateOf } from '../sim/weather';
@@ -47,6 +48,7 @@ export function createDebug(sim: Simulation, view: WorldView, stage: Stage, stat
     <label>Go to<select id="d-place"><option value="">…</option>${options([...BIOMES, ...SITES].map((b) => b.name).concat('Lake', 'River', 'Stream', BESIDE, INSIDE, SUNNY, LIGHTS, FALL, HIGH_FALL, TARN, SEA, RINGS, GLOWING, PLUMES, CAP, GREEN))}</select></label>
     <label>Landmark<select id="d-landmark"><option value="">…</option>${Object.entries(LANDMARKS).map(([id, k]) => `<option value="${id}">${k.name} (${k.rarity})</option>`).join('')}</select></label>
     <label>Animals<select id="d-animals"><option value="">…</option>${options([...GIANTS.map((g) => SPECIES[g.id].name), ...Object.values(HERDS).flat().map((h) => h.name), ...SHORE_HERDS.map((k) => k.name)].filter((n, i, all) => all.indexOf(n) === i).concat(LODGES.beavers.name, EAGLE, SCHOOLS.map((k) => k.name)))}</select></label>
+    <label>Night sky<select id="d-sky"><option value="">…</option>${options(['Moon', 'Comet', 'Great comet', ...sim.nightSky.planets.map((p) => PLANETS[p.id].name), ...sim.nightSky.sights.map((s) => SIGHTS[s.id].name)])}</select></label>
     <label>Weather<select id="d-weather"><option value="">by seed</option>${options(Object.keys(WEATHER))}</select></label>
     <label>Hour<input id="d-hour" type="range" min="0" max="23.75" step="0.25"></label>
     <label class="check"><input id="d-layers" type="checkbox">Show wind layers</label>
@@ -305,6 +307,30 @@ export function createDebug(sim: Simulation, view: WorldView, stage: Stage, stat
     if (deep) view.rig.pitch = 0.6;
     view.settle();
   };
+  /** Aims the glass at something in the night sky, in the next clear night in which it stands well. */
+  const goToSky = (name: string) => {
+    const { nightSky } = sim, planet = nightSky.planets.find((p) => PLANETS[p.id].name === name), sight = nightSky.sights.find((s) => SIGHTS[s.id].name === name), at = { x: 0, y: 0, z: 0 };
+    const look = () => {
+      if (name === 'Moon') return skyWay(sim.hour, at);
+      if (planet) return nightSky.wayTo(nightSky.planetAt(planet, sim.time), sim.time, at);
+      if (sight) return nightSky.wayTo(sight, sim.time, at);
+      const c = nightSky.cometOf(nightAt(sim.time));
+      if (!c || c.strength < 1 || (name === 'Great comet' && !c.great)) return;
+      const a = nightSky.cometCompass(c, sim.time), h = c.height + 0.12;
+      return Object.assign(at, { x: Math.sin(a) * Math.cos(h), y: Math.sin(h), z: -Math.cos(a) * Math.cos(h) });
+    };
+    setWeather('clear');
+    sim.time = nextTimeAt(sim.time, 22.5);
+    let p = look();
+    for (let i = 0; i < 1000 && (!p || p.y < 0.25 || p.y > 0.8); i++, p = look()) sim.time += DAY_SECONDS;
+    if (!p) return;
+    view.rig.setView('glass');
+    view.rig.glass.zoom = sight ? SIGHTS[sight.id].zoom : planet || name === 'Moon' ? CFG.glass.zoom.most : 2;
+    view.rig.glass.aim(Math.atan2(-p.x, -p.z), -Math.asin(p.y));
+    view.rig.yaw = view.rig.glass.yaw;
+  };
+  const night = get<HTMLSelectElement>('d-sky');
+  night.onchange = () => { goToSky(night.value); night.value = ''; night.blur(); };
   const animals = get<HTMLSelectElement>('d-animals');
   animals.onchange = () => { goToAnimals(animals.value); animals.value = ''; animals.blur(); };
   landmark.onchange = () => { goToLandmark(landmark.value as LandmarkId); landmark.value = ''; landmark.blur(); };

@@ -8,6 +8,7 @@ import type { Bird } from '../sound/callers';
 import { AnimalView } from './animalView';
 import { AirPaths } from './airPaths';
 import { AuroraView } from './auroraView';
+import { NightSkyView } from './nightSky/view';
 import { BalloonView } from './balloonView';
 import { BirdView } from './birdView';
 import { ButterflyView } from './butterflyView';
@@ -45,6 +46,7 @@ export class WorldView {
   readonly origin: Origin = { x: 0, z: 0 };
   private readonly sky: Sky;
   private readonly aurora: AuroraView;
+  private readonly night: NightSkyView;
   private readonly weather: WeatherView;
   private readonly airPaths: AirPaths;
   private readonly drift: SnowDrift;
@@ -87,6 +89,7 @@ export class WorldView {
     const { scene, camera, fog } = stage, b = sim.balloon;
     this.sky = new Sky(scene, fog);
     this.aurora = new AuroraView(scene, sim);
+    this.night = new NightSkyView(scene, sim);
     this.useShadows(shadows);
     this.chunks = new Chunks(scene, sim.land, sim.plants, new Stream(sim.seed, 'terrain'), this.origin);
     this.weather = new WeatherView(scene, sim);
@@ -201,6 +204,7 @@ export class WorldView {
     this.peaks.update(f, sky);
     this.balloon.pilot.visible = rig.view === 'balloon';
     sky.follow(stage.camera);
+    this.night.update(f, stage.camera, sky, stage.renderer.domElement.height);
     this.aurora.update(f, stage.camera, sky);
     this.weather.update(f, rig.eye, stage.camera, sky);
     this.airPaths.update(f, rig.eye);
