@@ -61,6 +61,18 @@ describe('looking glass', () => {
     expect(rig.yaw).not.toBeCloseTo(yaw, 2);
   });
 
+  test('keeps its direction while following is turned off, and follows again after', () => {
+    const { rig, glass } = open(), { yaw, pitch } = glass;
+    glass.follow(false);
+    for (let i = 1; i <= 120; i++) rig.update(frame(b.x + i / 6, b.z));
+    expect([glass.yaw, glass.pitch]).toEqual([yaw, pitch]);
+    const to = gap(glass.eye, glass.held!); // still knows what it shows, for the detail there
+    expect(gap({ x: glass.eye.x + glass.dir.x * to, y: glass.eye.y + glass.dir.y * to, z: glass.eye.z + glass.dir.z * to }, glass.held!)).toBeLessThan(4);
+    glass.follow(true);
+    for (let i = 120; i <= 240; i++) rig.update(frame(b.x + i / 6, b.z));
+    expect(glass.yaw).not.toBeCloseTo(yaw, 2);
+  });
+
   test('takes hold of an animal near the middle and follows it', () => {
     const { rig, glass } = open(0.6), herd = [...sim.wildlife.herds][0] ?? null;
     expect(herd).not.toBeNull();
@@ -70,12 +82,12 @@ describe('looking glass', () => {
     rig.cut();
     rig.update(frame());
     expect(glass.animal).not.toBeNull();
-    const held = glass.animal!;
+    const held = glass.animal!, beside = { x: glass.held!.x - held.x, z: glass.held!.z - held.z };
     for (let i = 0; i < 300; i++) {
       held.px = held.x += 0.03;
       rig.update(frame());
     }
-    expect(Math.hypot(glass.held!.x - held.x, glass.held!.z - held.z)).toBeLessThan(1.5);
+    expect(Math.hypot(glass.held!.x - held.x - beside.x, glass.held!.z - held.z - beside.z)).toBeLessThan(0.1); // stays where it was in the picture
     Object.assign(a, place);
   });
 
@@ -87,6 +99,32 @@ describe('looking glass', () => {
     rig.toggleGlass();
     rig.toggleGlass();
     expect(rig.view).toBe('balloon');
+  });
+
+  test('changing the view keeps the same thing in the middle of the picture', () => {
+    const camera = new THREE.PerspectiveCamera(50, 1.6, 0.3, 4000), rig = new CameraRig(camera, sim), dir = new THREE.Vector3();
+    /** What is in the middle, seen past the balloon; null for the sky, or a branch at the basket. */
+    const middle = () => {
+      rig.update(frame());
+      camera.getWorldDirection(dir);
+      const eye = rig.eye.clone(), from = eye.clone();
+      if (rig.view === 'balloon') from.addScaledVector(dir, Math.hypot(eye.x - b.x, eye.z - b.z) / Math.hypot(dir.x, dir.z));
+      const d = toFirst(sim, from, dir, 2500);
+      return { dir: dir.clone(), eye, at: d === null || d < 6 ? null : from.addScaledVector(dir, d) };
+    };
+    const above = b.y;
+    for (const high of [above, sim.land.surface(b.x, b.z)]) for (const pitch of [-1.4, -0.9, -0.4, 0.3, 0.8]) {
+      b.y = high;
+      rig.showBalloon(0.7, pitch);
+      let last = middle();
+      for (const change of [() => rig.nextView(), () => rig.nextView(), () => rig.nextView(), () => rig.toggleGlass(), () => rig.toggleGlass()]) {
+        change();
+        const now = middle();
+        expect(now.dir.angleTo(last.at ? last.at.clone().sub(now.eye) : last.dir), `${rig.view} at pitch ${pitch}, ${b.y} m high`).toBeLessThan(0.02);
+        last = now;
+      }
+    }
+    b.y = above;
   });
 
   test('aims all around without trouble', () => {

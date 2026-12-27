@@ -17,9 +17,11 @@ describe('what a world has in its sky', () => {
     for (const s of skies) for (const kind of ['nebula', 'galaxy', 'figure']) expect(s.sights.some((p) => SIGHTS[p.id].kind === kind)).toBe(true);
     expect(new NightSky(new Stream('world 3', 'night sky')).sights).toEqual(skies[3].sights);
     expect(new Set(skies.map((s) => s.sights.map((p) => p.id).join())).size).toBeGreaterThan(20);
-    const broken = skies.filter((s) => s.planets.some((p) => p.id === 'broken')).length;
-    expect(broken).toBeGreaterThan(3);
-    expect(broken).toBeLessThan(24);
+    const broken = skies.filter((s) => s.planets.some((p) => p.id === 'broken')).length, holes = skies.filter((s) => s.sights.some((p) => p.id === 'hole')).length;
+    for (const rare of [broken, holes]) {
+      expect(rare).toBeGreaterThan(3);
+      expect(rare).toBeLessThan(24);
+    }
   });
   test('sights do not cover each other', () => {
     for (const { sights } of skies) sights.forEach((a, i) => sights.slice(i + 1).forEach((b) => expect(apart(a, b) / RAD).toBeGreaterThan(SIGHTS[a.id].wide + SIGHTS[b.id].wide)));
@@ -83,11 +85,12 @@ describe('the looking glass in the night sky', () => {
   };
   const off = (rig: CameraRig, d: { x: number; y: number; z: number }) => Math.acos(Math.min(1, rig.glass.dir.x * d.x + rig.glass.dir.y * d.y + rig.glass.dir.z * d.z)) / RAD;
 
-  test('follows the moon and brings it to the middle', () => {
+  test('follows the moon, but does not bring it to the middle', () => {
     sim.time = nextTimeAt(0, 21.5);
-    const rig = aim(skyWay(sim.hour, at()), 0.03);
+    const rig = aim(skyWay(sim.hour, at()), 0.03), first = off(rig, skyWay(sim.hour, at()));
+    expect(first).toBeGreaterThan(1);
     for (let i = 0; i < 1200; i++) { sim.time += 1 / 60; rig.update(frame); }
-    expect(off(rig, skyWay(sim.hour, at()))).toBeLessThan(0.2);
+    expect(Math.abs(off(rig, skyWay(sim.hour, at())) - first)).toBeLessThan(0.1);
   });
   test('stays on the stars, wherever it is aimed, and lets go by day', () => {
     sim.time = nextTimeAt(0, 23);

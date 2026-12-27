@@ -11,11 +11,8 @@ const G = CFG.glass;
 /** The field of view of the camera, degrees from the top of the picture to its bottom, and half of it as a slope. */
 export const FIELD = 50;
 const HALF = Math.tan((FIELD * Math.PI) / 360);
-/** Lowest and highest pitch, radians; down is above 0. */
-export const PITCH = [-0.9, 1.35] as const;
-
-/** The glass can be raised higher, up to where the envelope begins. */
-const HIGHEST = -1.08;
+/** Highest and lowest pitch of every view, radians; down is above 0. Up to almost straight above, for the night sky. */
+export const PITCH = [-1.5, 1.35] as const;
 
 /** The field of view that shows things so many times larger. */
 export const fieldAt = (zoom: number) => (Math.atan(HALF / zoom) * 360) / Math.PI;
@@ -23,13 +20,14 @@ export const fieldAt = (zoom: number) => (Math.atan(HALF / zoom) * 360) / Math.P
 /** Where the head is in the basket, metres above its floor. */
 export const HEAD_HEIGHT = 1.95;
 /** The glass is held out over the rim, so that ropes and basket are not in the way. */
-const LEAN = 1.1;
+export const LEAN = 1.1;
 /** Aimed at the sky, the land below is made finer around this many metres away. */
 const SKY = 800;
 
 /**
  * The looking glass: magnifies what is seen from the basket. When the player lets go, it stays on that
- * place while the balloon drifts, or follows an animal near the middle, or at night the moon, a planet, a comet or the stars. In world coordinates; reads the simulation only.
+ * place while the balloon drifts, or follows an animal near the middle, or at night the moon, a planet, a comet or the stars. It never
+ * moves them to the middle by itself (decided by the user). In world coordinates; reads the simulation only.
  */
 export class Glass {
   /** What the player chose; the picture follows softly. */
@@ -53,9 +51,9 @@ export class Glass {
   private readonly off: Point = { x: 0, y: 0, z: 0 };
   private turnYaw = 0;
   private turnPitch = 0;
-  private quiet = 0;
   private check = 0;
   private fresh = true;
+  private follows = true;
 
   constructor(private readonly sim: Simulation) {}
 
@@ -63,6 +61,12 @@ export class Glass {
   aim(yaw: number, pitch: number): void {
     this.yaw = yaw;
     this.pitch = pitch;
+    this.fresh = true;
+  }
+
+  /** Whether it stays on what it is aimed at. If not, it keeps its direction. Only the debug panel turns this off. */
+  follow(on: boolean): void {
+    this.follows = on;
     this.fresh = true;
   }
 
@@ -80,11 +84,10 @@ export class Glass {
     this.shown = this.fresh ? this.zoom : mix(this.shown, this.zoom, 1 - Math.exp(-f.dt * 10));
     this.stand(f);
     const turned = this.turnYaw !== 0 || this.turnPitch !== 0;
-    this.quiet = turned ? 0 : this.quiet + f.dt;
     let search = this.fresh || turned;
-    if (!this.fresh) search = this.keep(f) || search;
+    if (!this.fresh) search = (this.follows ? this.keep(f) : this.due(f.dt)) || search;
     this.yaw += this.turnYaw;
-    this.pitch = clamp(this.pitch + this.turnPitch, HIGHEST, PITCH[1]);
+    this.pitch = clamp(this.pitch + this.turnPitch, PITCH[0], PITCH[1]);
     this.turnYaw = this.turnPitch = 0;
     this.stand(f);
     if (search) this.find(f);
@@ -104,37 +107,38 @@ export class Glass {
     Object.assign(dir, { x: -sx * c, y: -Math.sin(this.pitch), z: -sz * c });
   }
 
+  /** True four times a second. */
+  private due(dt: number): boolean {
+    if ((this.check -= dt) > 0) return false;
+    this.check = 0.25;
+    return true;
+  }
+
   /** Turns to the place or animal it is held on. True if it slipped off, and something else has to be found. */
   private keep(f: Frame): boolean {
     const { held, off, eye: from, sim } = this;
-    if (!held) return this.followStar(f);
+    if (!held) return this.followStar();
     if (this.animal && !this.here(this.animal)) this.animal = null; // gone, so the glass stays where it was
     if (this.animal) {
-      if (this.quiet > 0.3) for (const k of ['x', 'y', 'z'] as const) off[k] *= Math.exp(-f.dt * 2);
       const a = this.middle(this.animal, f);
       Object.assign(held, { x: a.x + off.x, y: a.y + off.y, z: a.z + off.z });
     }
     const x = held.x - from.x, y = held.y - from.y, z = held.z - from.z, d = Math.hypot(x, y, z), pitch = Math.asin(clamp(-y / d, -1, 1));
-    if (pitch > PITCH[1] || pitch < HIGHEST) return true; // it passes below the basket
+    if (pitch > PITCH[1] || pitch < PITCH[0]) return true; // it passes below the basket
     this.yaw = Math.atan2(-x, -z);
     this.pitch = pitch;
-    if ((this.check -= f.dt) > 0) return false;
-    this.check = 0.25;
+    if (!this.due(f.dt)) return false;
     const land = toLand(sim, from, { x: x / d, y: y / d, z: z / d }, d);
     return land !== null && land < d - Math.max(8, d * 0.06); // a hill came between
   }
 
   /** Turns with the night sky. True once what it was held on has set, or the day has come. */
-  private followStar({ dt }: Frame): boolean {
+  private followStar(): boolean {
     if (!this.star) return false;
     const { yaw, pitch, y } = this.aimAt(this.star);
     if (y < 0 || daylightAt(this.sim.hour) > 0.5) {
       this.star = null;
       return true;
-    }
-    if (this.star.pulls && this.quiet > 0.3) {
-      this.besideYaw *= Math.exp(-dt * 2);
-      this.besidePitch *= Math.exp(-dt * 2);
     }
     this.yaw = yaw + this.besideYaw;
     this.pitch = pitch + this.besidePitch;
@@ -161,7 +165,7 @@ export class Glass {
       along = d;
       this.animal = a;
     }
-    this.held = along === null ? null : { x: from.x + dir.x * along, y: from.y + dir.y * along, z: from.z + dir.z * along };
+    this.held = along === null || along < 1 ? null : { x: from.x + dir.x * along, y: from.y + dir.y * along, z: from.z + dir.z * along };
     this.star = this.held ? null : sim.nightSky.hold(dir, sim.time, (G.takes * HALF) / this.zoom);
     if (this.star) {
       const { yaw, pitch } = this.aimAt(this.star);

@@ -1,14 +1,24 @@
 import * as THREE from 'three';
+import { CFG } from '../config';
 import { clamp } from '../sim/math';
+import { toFirst } from '../sim/sight';
 import type { Simulation } from '../sim/simulation';
 import type { Frame } from './frame';
-import { FIELD, fieldAt, Glass, HEAD_HEIGHT, PITCH } from './glass';
+import { FIELD, fieldAt, Glass, HEAD_HEIGHT, LEAN, PITCH } from './glass';
 
 export type View = 'balloon' | 'basket' | 'glass';
 const NEXT: Record<View, View> = { balloon: 'basket', basket: 'glass', glass: 'balloon' };
 
 /** Nothing closer than this is drawn, metres. The larger, the better far heights are told apart, so high up and outside the basket it is larger. */
 const CLOSEST = 0.3, CLOSEST_HIGH = 1;
+/** From outside, the picture turns around this point of the balloon, metres above its floor. */
+const MIDDLE = 5.5;
+/** The eye stays this far above the ground. */
+const LOWEST = 1.4;
+/** In the basket the eye is a little behind the middle. */
+const BACK = 0.15;
+/** What is closer than this is not kept in the middle when the view changes, metres. */
+const BESIDE = 6;
 
 /** Where the player looks from. Works in world coordinates and moves the camera near the drawing origin. */
 export class CameraRig {
@@ -23,7 +33,7 @@ export class CameraRig {
   private readonly wantLook = new THREE.Vector3();
   private readonly way = new THREE.Vector3();
   /** The view the looking glass was opened from. */
-  private before: { view: View; pitch: number } = { view: 'basket', pitch: 0 };
+  private before: View = 'basket';
   /** Jump instead of gliding to the next position. */
   private jump = true;
 
@@ -32,22 +42,50 @@ export class CameraRig {
     this.glass = new Glass(sim);
   }
 
+  /** What was in the middle of the picture stays there (decided by the user). */
   setView(v: View): void {
-    if (v === 'glass') this.glass.aim(this.yaw, this.pitch); // the way the player looked
-    else this.pitch = v === 'balloon' ? 0.1 : 0;
+    if (v !== this.view) this.pitch = this.pitchTo(v);
     this.view = v;
-    this.jump = true;
+    this.cut();
+  }
+
+  /** Shows the balloon from outside, looking this way. */
+  showBalloon(yaw = this.yaw, pitch = 0.1): void {
+    this.view = 'balloon';
+    this.yaw = yaw;
+    this.pitch = pitch;
+    this.cut();
+  }
+
+  /** The pitch that keeps the same thing in the middle in another view. All of them look out from the line through the middle of the balloon, only from different heights. */
+  private pitchTo(v: View): number {
+    const { sim, glass, yaw, pitch, view } = this, b = sim.balloon;
+    const ahead = { balloon: 0, basket: -BACK, glass: LEAN }, high = (of: View, p: number) => b.y + (of === 'balloon' ? MIDDLE + this.lift(b, p) : HEAD_HEIGHT);
+    const c = Math.cos(pitch), sx = Math.sin(yaw), sz = Math.cos(yaw), y = high(view, pitch), from = { x: b.x - sx * ahead[view], y, z: b.z - sz * ahead[view] }, { held } = glass;
+    const d = view === 'glass' && held ? Math.hypot(held.x - from.x, held.y - y, held.z - from.z) : toFirst(sim, from, { x: -sx * c, y: -Math.sin(pitch), z: -sz * c }, CFG.world.view);
+    if (d === null || d < BESIDE) return pitch; // the sky, which is the same from everywhere, or a branch at the basket
+    const out = ahead[view] + d * c - ahead[v], down = d * Math.sin(pitch) - y;
+    let to = pitch;
+    for (let i = 0; i < 4; i++) to = clamp(Math.atan2(high(v, to) + down, Math.max(0.1, out)), PITCH[0], PITCH[1]); // the lift depends on the pitch
+    return to;
+  }
+
+  /** How far the view from outside is raised so that the eye stays above the ground while it looks up. */
+  private lift({ x, y, z }: { x: number; y: number; z: number }, pitch: number): number {
+    const r = this.away(), c = Math.cos(pitch), ex = x + Math.sin(this.yaw) * c * r, ez = z + Math.cos(this.yaw) * c * r;
+    return Math.max(0, this.sim.land.surface(ex, ez) + LOWEST - (y + MIDDLE + Math.sin(pitch) * r));
+  }
+
+  /** Metres from the balloon to the eye outside. */
+  private away(): number {
+    return 34 * this.zoom * Math.min(1.45, Math.max(1, 1.15 / this.camera.aspect));
   }
 
   /** Opens the looking glass from any view, and goes back to that view. */
   toggleGlass(): void {
-    if (this.view !== 'glass') {
-      this.before = { view: this.view, pitch: this.pitch };
-      return this.setView('glass');
-    }
-    const { view, pitch } = this.before, looked = this.pitch;
-    this.setView(view);
-    this.pitch = view === 'basket' ? Math.max(looked, PITCH[0]) : pitch; // the glass can look up higher
+    if (this.view === 'glass') return this.setView(this.before);
+    this.before = this.view;
+    this.setView('glass');
   }
 
   nextView(): void {
@@ -85,7 +123,7 @@ export class CameraRig {
   update(f: Frame): void {
     const { eye, look, wantEye, wantLook, camera, sim } = this, { land } = sim;
     const { glass } = this, close = this.view === 'glass';
-    const tall = Math.max(1, 1.15 / camera.aspect), c = Math.cos(this.pitch), s = Math.sin(this.pitch), sx = Math.sin(this.yaw), sz = Math.cos(this.yaw);
+    const c = Math.cos(this.pitch), s = Math.sin(this.pitch), sx = Math.sin(this.yaw), sz = Math.cos(this.yaw);
     if (close) {
       glass.update(f);
       this.yaw = glass.yaw;
@@ -94,18 +132,17 @@ export class CameraRig {
       wantLook.copy(wantEye).addScaledVector(this.way.copy(glass.dir), 10);
       this.jump = true; // it moves softly by itself
     } else if (this.view === 'basket') {
-      wantEye.set(f.x + sx * 0.15, f.y + HEAD_HEIGHT, f.z + sz * 0.15);
+      wantEye.set(f.x + sx * BACK, f.y + HEAD_HEIGHT, f.z + sz * BACK);
       wantLook.set(wantEye.x - sx * c * 10, wantEye.y - s * 10, wantEye.z - sz * c * 10);
       this.jump = true;
     } else {
-      const far = 34 * this.zoom * Math.min(1.45, tall);
-      wantLook.set(f.x, f.y + 5.5, f.z);
-      for (let r = far; r > 6; r *= 0.85) { // closer while a landmark is in the way of the eye
+      wantLook.set(f.x, f.y + MIDDLE + this.lift(f, this.pitch), f.z); // raised together with the eye, so that it still looks the same way
+      for (let r = this.away(); r > 6; r *= 0.85) { // closer while a landmark is in the way of the eye
         wantEye.set(f.x + sx * c * r, wantLook.y + s * r, f.z + sz * c * r);
         if (!sim.landmarks.inside(wantEye.x, wantEye.y, wantEye.z, 1)) break;
       }
     }
-    wantEye.y = Math.max(wantEye.y, land.surface(wantEye.x, wantEye.z) + 1.4);
+    wantEye.y = Math.max(wantEye.y, land.surface(wantEye.x, wantEye.z) + LOWEST);
     eye.x += f.dx; // move along with the balloon, then ease
     eye.z += f.dz;
     look.x += f.dx;

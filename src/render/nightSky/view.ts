@@ -10,7 +10,7 @@ import type { Sky } from '../sky';
 import { SKY_RADIUS } from '../stage';
 import { Globe, makeMoon, makePlanet } from './globes';
 import { Facets, Patch, RAD, rgb, Stars, tint } from './paint';
-import { comet, PAINTERS, river } from './sights';
+import { comet, HOLE, PAINTERS, river } from './sights';
 
 const N = NIGHT_SKY, SHOWS = PLANET_SHOWS, GLOBES = SKY_RADIUS * 0.95;
 const starWay = ({ away, along }: Star, out = new THREE.Vector3()) => out.set(Math.sin(away) * Math.sin(along), Math.cos(away), -Math.sin(away) * Math.cos(along));
@@ -92,6 +92,8 @@ export class NightSkyView {
 
   constructor(scene: THREE.Scene, private readonly sim: Simulation) {
     const { nightSky: sky } = sim, { uniforms } = this, facetLook = facetMaterial(uniforms), starLook = starMaterial(uniforms), facets = new Facets(), stars = new Stars();
+    const hole = sky.sights.find((s) => s.id === 'hole');
+    if (hole) stars.empty = { mid: starWay(hole), edge: Math.cos(HOLE * 1.05 * RAD) };
     river(facets, stars, sky.rng(0), starWay(sky.river), Math.floor(sky.rng(1)() * 500));
     const random = sky.rng(2), quiet = sky.sights.filter((s) => s.id === 'balloon' || s.id === 'stag' || s.id === 'fish').map((s) => starWay(s)), { bare, faint } = N.stars;
     for (let i = 0; i < bare + faint; i++) { // evenly over the sky, few bright ones

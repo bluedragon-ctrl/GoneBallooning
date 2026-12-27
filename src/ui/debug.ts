@@ -53,6 +53,7 @@ export function createDebug(sim: Simulation, view: WorldView, stage: Stage, stat
     <label>Hour<input id="d-hour" type="range" min="0" max="23.75" step="0.25"></label>
     <label class="check"><input id="d-layers" type="checkbox">Show wind layers</label>
     <label class="check"><input id="d-pointer" type="checkbox">Distance at the cursor</label>
+    <label class="check"><input id="d-follow" type="checkbox" checked>Looking glass follows</label>
     <details><summary>Detail distances</summary>${DISTANCES.map(({ name, about, least, most }, i) => `<label title="${about}"><span>${name} <b></b></span><input data-distance="${i}" type="range" min="${least}" max="${most}" step="10"></label>`).join('')}<button id="d-distances" type="button">Reset distances</button></details>
     <div>F fast, T +2 hours, N weather</div><pre></pre>`;
   document.body.append(box);
@@ -93,8 +94,7 @@ export function createDebug(sim: Simulation, view: WorldView, stage: Stage, stat
     const off = inside ? 0 : -Math.sign(across) * 260, px = p.x - p.dz * off, pz = p.z + p.dx * off;
     sim.teleport(px, pz, p.y - sim.land.surface(px, pz));
     const lookX = p.dx + (p.x - px) / 200, lookZ = p.dz + (p.z - pz) / 200;
-    view.rig.setView('balloon');
-    view.rig.yaw = Math.atan2(-lookX, -lookZ);
+    view.rig.showBalloon(Math.atan2(-lookX, -lookZ));
     view.settle();
   };
   /** A hill with strong sun lift under a clear sky, with the balloon low above it. */
@@ -148,8 +148,7 @@ export function createDebug(sim: Simulation, view: WorldView, stage: Stage, stat
     if (!f) return;
     const away = 60 + 1.3 * (f.top - f.foot), x = f.x + f.dx * away, z = f.z + f.dz * away;
     sim.teleport(x, z, Math.max(12, mix(f.foot, f.top, 0.6) - sim.land.surface(x, z)));
-    view.rig.setView('balloon');
-    view.rig.yaw = Math.atan2(f.dx, f.dz);
+    view.rig.showBalloon(Math.atan2(f.dx, f.dz));
     view.settle();
     return f;
   };
@@ -157,8 +156,7 @@ export function createDebug(sim: Simulation, view: WorldView, stage: Stage, stat
     const t = nearestOf((c) => (c.tarn ? [c.tarn] : []));
     if (!t) return;
     sim.teleport(t.x, t.z + t.r + 60, Math.max(20, t.y + 35 - sim.land.surface(t.x, t.z + t.r + 60)));
-    view.rig.setView('balloon');
-    view.rig.yaw = 0;
+    view.rig.showBalloon(0);
     view.settle();
     return t;
   };
@@ -176,9 +174,7 @@ export function createDebug(sim: Simulation, view: WorldView, stage: Stage, stat
     const w = { x: 0, y: 0, z: 0 }, speed = (p: Peak) => { sim.windAt(p.x, p.z, p.h + 14, w); return Math.hypot(w.x, w.z); };
     const show = (x: number, z: number, y: number, atX: number, atZ: number, down: number) => {
       sim.teleport(x, z, Math.max(25, y - sim.land.surface(x, z)));
-      view.rig.setView('balloon');
-      view.rig.yaw = Math.atan2(x - atX, z - atZ);
-      view.rig.pitch = down;
+      view.rig.showBalloon(Math.atan2(x - atX, z - atZ), down);
       view.settle();
     };
     if (name === SEA || name === RINGS) {
@@ -235,8 +231,7 @@ export function createDebug(sim: Simulation, view: WorldView, stage: Stage, stat
       if (!l) continue;
       const x = l.x + away * Math.sin(l.turn + 0.5), z = l.z + away * Math.cos(l.turn + 0.5);
       sim.teleport(x, z, Math.max(20, l.y + above - sim.land.surface(x, z)));
-      view.rig.setView('balloon');
-      view.rig.yaw = l.turn + 0.5;
+      view.rig.showBalloon(l.turn + 0.5);
       view.settle();
       return l;
     }
@@ -249,9 +244,7 @@ export function createDebug(sim: Simulation, view: WorldView, stage: Stage, stat
       if (!s) continue;
       const at = along(s, sim.time + 8, 0, { x: 0, z: 0, dir: 0 });
       sim.teleport(at.x, at.z + 14, 12);
-      view.rig.setView('balloon');
-      view.rig.yaw = 0.35;
-      view.rig.pitch = 0.6;
+      view.rig.showBalloon(0.35, 0.6);
       view.settle();
       return;
     }
@@ -274,8 +267,7 @@ export function createDebug(sim: Simulation, view: WorldView, stage: Stage, stat
     if (!spots.length) return;
     const away = name === EAGLE ? 80 : 48;
     sim.teleport(spots[0].x, spots[0].z + away, 20);
-    view.rig.setView('balloon');
-    view.rig.yaw = 0;
+    view.rig.showBalloon(0);
     view.settle();
   };
   /** A herd is put beside the balloon. To a giant it travels, at its hour and in its weather. */
@@ -302,9 +294,7 @@ export function createDebug(sim: Simulation, view: WorldView, stage: Stage, stat
     const { deep } = SPECIES[GIANTS[n].id];
     if (deep) sim.teleport(spot.x, spot.z + 26, 24); // seen from above
     else sim.teleport(spot.x, spot.z + 60, Math.max(22, sim.land.ground(spot.x, spot.z) + 14 - sim.land.surface(spot.x, spot.z + 60))); // level with a ledge
-    view.rig.setView('balloon');
-    view.rig.yaw = deep ? 0.4 : 0;
-    if (deep) view.rig.pitch = 0.6;
+    view.rig.showBalloon(deep ? 0.4 : 0, deep ? 0.6 : 0.1);
     view.settle();
   };
   /** Aims the glass at something in the night sky, in the next clear night in which it stands well. */
@@ -339,6 +329,8 @@ export function createDebug(sim: Simulation, view: WorldView, stage: Stage, stat
   hour.oninput = () => { sim.time = nextTimeAt(sim.time, +hour.value); };
   hour.onchange = () => hour.blur();
   layers.onchange = () => layers.blur();
+  const follow = get<HTMLInputElement>('d-follow');
+  follow.onchange = () => { view.rig.glass.follow(follow.checked); follow.blur(); };
   pointer.onchange = () => pointer.blur();
   press.KeyT = () => { if (!box.hidden) sim.time = nextTimeAt(sim.time, (sim.hour + 2) % 24); };
   press.KeyN = () => {

@@ -24,6 +24,11 @@ export class AnchorView {
     scene.add(...this.ropes, ...this.pegs);
   }
 
+  /** Until the next update. */
+  hide(): void {
+    for (const m of [...this.ropes, ...this.pegs]) m.visible = false;
+  }
+
   update(f: Frame): void {
     const { sim, from, to } = this, shown = sim.balloon.anchored;
     for (let i = 0; i < LINES; i++) {

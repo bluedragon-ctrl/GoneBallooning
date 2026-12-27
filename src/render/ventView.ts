@@ -36,6 +36,11 @@ export class VentView {
     }
   }
 
+  /** Until the next update. */
+  hide(): void {
+    for (const { mesh } of this.wisps) mesh.visible = false;
+  }
+
   /** crown = top of the envelope in the world. */
   update(f: Frame, crown: THREE.Vector3): void {
     const { sim, w } = this, b = sim.balloon;

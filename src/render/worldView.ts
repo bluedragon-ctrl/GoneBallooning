@@ -202,7 +202,7 @@ export class WorldView {
     this.mist.update(f, rig.eye);
     this.mistShadow.update(f, sky);
     this.peaks.update(f, sky);
-    this.balloon.pilot.visible = rig.view === 'balloon';
+    this.balloon.show(rig.view !== 'glass', rig.view === 'balloon');
     sky.follow(stage.camera);
     this.night.update(f, stage.camera, sky, stage.renderer.domElement.height);
     this.aurora.update(f, stage.camera, sky);

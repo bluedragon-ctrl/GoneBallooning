@@ -46,32 +46,36 @@ const rose: Painter = (f, s, random, p) => {
   sprinkle(s, p, 7, random, around(random, 0.8), () => rgb('#fffbe8'), [0, 0], [5, 9]);
 };
 
-/** Trees of dark dust in front of a glowing cloud. */
-const pines: Painter = (f, s, random, p) => {
-  const hue = ramp('#5a1f5c', '#b03a5a', '#f0683c', '#ffb050', '#fff0b0');
-  f.field(p, 17, 12, 0.42, random, (x, y) => {
-    const u = x / 7.5, v = (y + 0.8) / 4.6, r = Math.hypot(u, v), l = smooth(1.05, 0.25, r + (cloud(x * 0.5 + 70, y * 0.5 + 70, 51) - 0.5) * 0.9);
-    return [hue(l * 0.75 + 0.25 * cloud(x + 80, y + 80, 55) - 0.1), l * 0.72];
-  });
-  const dark = [rgb('#0c1030'), rgb('#141237'), rgb('#1d1840'), rgb('#2c1c46')];
-  const cut = (pts: [number, number][], c: RGB, strong = 0.97) => f.tri(pts.map(([x, y]) => p.to(x, y)), [c, c, c], [strong, strong, strong], 1);
-  for (const [x, high, base] of [[-3.6, 3.1, -3.4], [-1.9, 5.2, -3.7], [0.2, 3.7, -3.8], [1.5, 6.1, -3.8], [3.4, 3.9, -3.5], [4.6, 2.5, -3.2], [-5, 2, -3]] as const) {
-    const tiers = 5, wide = high * 0.23;
-    for (let i = 0; i < tiers; i++) {
-      const y0 = base + high * (0.1 + 0.17 * i), top = Math.min(base + high, y0 + high * 0.36), w = wide * (1 - i * 0.17), lean = (random() - 0.5) * 0.12;
-      cut([[x - w, y0 - 0.1 * w], [x + lean, y0 + 0.12 * w], [x, top]], dark[1 + (i % 2)]);
-      cut([[x + lean, y0 + 0.12 * w], [x + w, y0 - 0.1 * w], [x, top]], dark[i % 2 ? 3 : 2]);
-    }
-    cut([[x - 0.1, base - 0.4], [x + 0.1, base - 0.4], [x, base + high * 0.3]], dark[0]);
-  }
-  let last: [number, number] = [-6.4, -3.6]; // the ground they stand on, which fades out below
-  for (let i = 1; i <= 16; i++) {
-    const next: [number, number] = [-6.4 + i * 0.8, -3.55 + (random() - 0.4) * 0.6 - Math.abs(i - 8) * 0.03], a = p.to(...last), b = p.to(...next), c = p.to(next[0], -5), d = p.to(last[0], -5), k = dark[i % 3], e = Math.min(1, i / 3, (17 - i) / 3), q = Math.min(1, (i - 1) / 3, (18 - i) / 3);
-    f.tri([a, d, b], [k, k, k], [q * 0.97, 0, e * 0.97], 1); f.tri([b, d, c], [k, k, k], [e * 0.97, 0, 0], 1);
-    last = next;
-  }
-  sprinkle(s, p, 60, random, () => [mix(-6, 6, random()), mix(0, 4, random())], () => rgb('#ffe9c0'), [1, 6]);
-  s.add(p.to(-0.5, 2.6), 9, rgb('#fff6d8'));
+/** Half the width of the black hole itself, degrees. No star shows within (view.ts). */
+export const HOLE = 1.3;
+/** A round darkness in a glowing disc seen almost from its edge. The light of the disc's far side is bent over and under the hole. */
+const hole: Painter = (f, s, random, p) => {
+  const heat = ramp('#fff4cc', '#ffd27a', '#ff9c3c', '#f0603c', '#a8367c', '#4a2a90');
+  /** Part of a ring of facets. at = place at an angle and a share of the way out; light = strength there. */
+  const ring = (from: number, to: number, n: number, m: number, at: (a: number, k: number) => [number, number], light: (a: number, k: number) => number, warm: (k: number) => number) => {
+    const pts = Array.from({ length: m + 1 }, (_, j) => Array.from({ length: n + 1 }, (_, i) => {
+      const a = mix(from, to, (i + (i && i < n ? (random() - 0.5) * 0.5 : 0)) / n), k = (j + (j && j < m ? (random() - 0.5) * 0.4 : 0)) / m;
+      return { p: p.to(...at(a, k)), l: light(a, k), k, w: 40 - a * 3 + k * 7 }; // the shimmer runs around with the disc
+    }));
+    const put = (...v: (typeof pts)[0]) => {
+      const c = heat(warm((v[0].k + v[1].k + v[2].k) / 3) + (random() - 0.5) * 0.1), e = 0.86 + random() * 0.28;
+      f.tri(v.map((q) => q.p), [c, c, c], v.map((q) => Math.min(1, q.l * e)), 0.85, v.map((q) => q.w));
+    };
+    for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) { const a = pts[j][i], b = pts[j][i + 1], c = pts[j + 1][i], d = pts[j + 1][i + 1]; put(a, b, d); put(a, d, c); }
+  };
+  const nearer = (a: number) => 1 - 0.38 * Math.cos(a); // the side that turns towards us is brighter
+  const disc = (from: number, to: number, strong: number) => ring(from, to, 34, 9, (a, k) => { const r = mix(1.5, 6.6, k ** 1.25); return [Math.cos(a) * r, Math.sin(a) * r * 0.17]; },
+    (a, k) => strong * nearer(a) * (1 - k) ** 1.1 * smooth(0, 0.07, k) * (0.72 + 0.28 * Math.sin(k * 21 + 1)), (k) => k * 1.05);
+  f.field(p, 15, 9, 0.7, random, (x, y) => [heat(0.62 + Math.hypot(x, y) / 16), 0.2 * smooth(1, 0.1, Math.hypot(x / 7, y / 4))]);
+  disc(0, Math.PI, 1.15); // its far side
+  const bent = (a: number, k: number): [number, number] => { const r = HOLE * 1.08 + k * (Math.sin(a) > 0 ? 1.15 : 0.55); return [Math.cos(a) * r, Math.sin(a) * r]; };
+  ring(0, Math.PI, 26, 4, bent, (a, k) => 0.85 * nearer(a) * (1 - k) ** 0.9, (k) => 0.12 + k * 0.6);
+  ring(Math.PI, TAU, 26, 3, bent, (a, k) => 0.6 * nearer(a) * (1 - k), (k) => 0.2 + k * 0.6);
+  const n = 40, night: RGB = [0.004, 0.004, 0.012];
+  for (let i = 0; i < n; i++) { const q = (j: number) => p.to(Math.cos((j / n) * TAU) * HOLE * 1.06, Math.sin((j / n) * TAU) * HOLE * 1.06); f.tri([p.to(0, 0), q(i), q(i + 1)], [night, night, night], [1, 1, 1], 1); }
+  ring(0, TAU, 44, 1, (a, k) => [Math.cos(a) * HOLE * (1.02 + 0.09 * k), Math.sin(a) * HOLE * (1.02 + 0.09 * k)], (a) => 0.8 * nearer(a), () => 0.04); // light that circles it
+  disc(Math.PI, TAU, 1.6); // its near side, in front of the hole
+  sprinkle(s, p, 60, random, () => { const a = random() * TAU, r = mix(2.8, 7, random()); return [Math.cos(a) * r, Math.sin(a) * r * 0.7]; }, () => rgb(random() < 0.6 ? '#ffe2b8' : '#d8c4ff'), [1.5, 6.5]);
 };
 
 const eye: Painter = (f, s, random, p) => {
@@ -149,7 +153,7 @@ export function comet(f: Facets, s: Stars, random: Rng, p: Patch, { size, hue }:
 const figure = (size: number, color: string, stars: [number, number][]): Painter => (_, s, __, p) => { for (const [x, y] of stars) s.add(p.to(x * size, y * size), 14, rgb(color)); };
 
 export const PAINTERS: Record<SightId, Painter> = {
-  rose, pines, eye, spindle, dancers,
+  rose, hole, eye, spindle, dancers,
   pinwheel: (f, s, random, p) => spiral(f, s, random, p, 3.1, 0.62, 1, '#5f8df0', 0.17),
   balloon: figure(1.45, '#ffa040', [[0, 4.6], [-2.1, 3.9], [2.1, 3.9], [-3, 1.9], [3, 1.9], [-2.4, -0.1], [2.4, -0.1], [-1.1, -1.9], [1.1, -1.9], [-0.7, -4], [0.7, -4]]),
   stag: figure(1.4, '#86a8ff', [[-3.6, 0.2], [-1.2, 0.3], [1.2, 0.5], [-3.3, -4.2], [-2.7, -1.8], [1.5, -4.3], [0.9, -1.9], [2.5, 2.6], [3.9, 2.2], [1.3, 4.2], [0.4, 6], [3.8, 4.5], [5.1, 6]]),

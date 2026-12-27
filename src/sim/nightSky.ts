@@ -31,8 +31,8 @@ export interface Comet {
 }
 /** A shooting star: where it begins and ends, as directions, and how far it has come, 0 to 1. */
 export interface ShootingStar { from: Point; to: Point; done: number }
-/** Something in the sky that the glass stays on. pulls: it is drawn to the middle of the picture. */
-export interface Hold { way(time: number, out: Point): Point; pulls: boolean }
+/** Something in the sky that the glass stays on. */
+export interface Hold { way(time: number, out: Point): Point }
 
 /** A direction from radians clockwise from north and radians above the horizon. x points east, z south. */
 const direction = (compass: number, height: number, out: Point): Point =>
@@ -49,7 +49,7 @@ export class NightSky {
     const cell = (i: number, j: number, k = 0) => random.cell(i, j, k), ids = Object.keys(SIGHTS) as SightId[], sights: PlacedSight[] = [];
     const sure = new Set((['nebula', 'galaxy', 'figure'] as SightKind[]).map((kind, k) => { const of = ids.filter((id) => SIGHTS[id].kind === kind); return of[Math.floor(cell(0, k) * of.length)]; }));
     ids.forEach((id, i) => {
-      if (!sure.has(id) && cell(1, i) >= SIGHT_ODDS) return;
+      if (!sure.has(id) && cell(1, i) >= SIGHT_ODDS[SIGHTS[id].kind]) return;
       let best: Star = { away: 0, along: 0 }, most = -Infinity;
       for (let t = 0; t < 60; t++) { // the place with the most room of these
         const s = { away: mix(N.away[0], N.away[1], cell(10 + i, t, 0)) * RAD, along: cell(10 + i, t, 1) * TAU };
@@ -134,9 +134,9 @@ export class NightSky {
       const off = Math.acos(clamp(at.x * dir.x + at.y * dir.y + at.z * dir.z, -1, 1)) - b.wide * RAD;
       if (at.y > 0 && off < Math.min(within, best)) { best = off; way = b.way; }
     }
-    if (way) return { way, pulls: true };
+    if (way) return { way };
     const star = this.starAt(dir, time);
-    return { way: (t, out) => this.wayTo(star, t, out), pulls: false };
+    return { way: (t, out) => this.wayTo(star, t, out) };
   }
 }
 

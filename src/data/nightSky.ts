@@ -5,7 +5,7 @@
  * Where the formulas and the drawing are:
  *   sim/nightSky.ts          which sights a world has, where they stand, comets, phases of the moon, shooting stars
  *   sim/sun.ts               the way of the moon
- *   render/nightSky/         view.ts draws it all; paint.ts stars and facets; sights.ts nebulas, galaxies, figures, comet, river; globes.ts planets and moon
+ *   render/nightSky/         view.ts draws it all; paint.ts stars and facets; sights.ts nebulas, black hole, galaxies, figures, comet, river; globes.ts planets and moon
  *   render/glass.ts          takes hold of the moon, planets and comets, and follows the turning sky
  * Angles are in degrees.
  */
@@ -14,7 +14,7 @@ export const NIGHT_SKY = {
   tilt: 25,
   /** Days for one turn. Each night shows a somewhat different part. */
   turnDays: 12,
-  /** Sights stand this far from that point: never overhead, where the envelope would hide them. */
+  /** Sights stand this far from that point: never overhead, where the envelope hides them from the basket. */
   away: [48, 84],
   /** Stars seen by the bare eye, and those only seen in the glass. */
   stars: { bare: 1900, faint: 3300, river: 60000 },
@@ -43,7 +43,7 @@ export const NIGHT_SKY = {
   shooting: { slot: 25, odds: 0.35, seconds: [0.7, 1.5], length: [12, 26] },
 } as const;
 
-export type SightKind = 'nebula' | 'galaxy' | 'figure';
+export type SightKind = 'nebula' | 'galaxy' | 'figure' | 'hole';
 export interface Sight {
   name: string;
   kind: SightKind;
@@ -54,11 +54,11 @@ export interface Sight {
   /** How many times closer it is best seen. */
   zoom: number;
 }
-/** Each world has some of every kind: at least one, and each of the others with these odds. */
-export const SIGHT_ODDS = 0.6;
+/** Each world has at least one nebula, galaxy and figure, and each other sight with the odds of its kind. The black hole is rare (decided by the user). */
+export const SIGHT_ODDS: Record<SightKind, number> = { nebula: 0.6, galaxy: 0.6, figure: 0.6, hole: 0.2 };
 export const SIGHTS = {
   rose: { name: 'Rose nebula', kind: 'nebula', wide: 6, lean: 180, zoom: 4 },
-  pines: { name: 'Dark pines', kind: 'nebula', wide: 8, lean: 6, zoom: 4 },
+  hole: { name: 'Black hole', kind: 'hole', wide: 8, lean: 28, zoom: 4 },
   eye: { name: 'The eye', kind: 'nebula', wide: 4, lean: 180, zoom: 7 },
   pinwheel: { name: 'Pinwheel galaxy', kind: 'galaxy', wide: 4, lean: 180, zoom: 6 },
   spindle: { name: 'Spindle galaxy', kind: 'galaxy', wide: 4, lean: 180, zoom: 7 },

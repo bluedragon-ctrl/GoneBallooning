@@ -37,8 +37,11 @@ export class Stars {
   readonly position: number[] = [];
   readonly color: number[] = [];
   readonly look: number[] = [];
+  /** A round place without stars: its middle, and the cosine of half its width. */
+  empty: { mid: THREE.Vector3; edge: number } | null = null;
   /** size in pixels of a picture 900 high; need = how many times closer it must be seen to show; below 0 it is a planet, a steady point until the glass shows a globe. */
   add(dir: THREE.Vector3, size: number, [r, g, b]: RGB, need = 0, light = 1): void {
+    if (this.empty && dir.dot(this.empty.mid) > this.empty.edge) return;
     this.position.push(dir.x, dir.y, dir.z);
     this.color.push(r * light, g * light, b * light);
     this.look.push(size, need, spot(dir.x * 91, dir.z * 57, dir.y * 33) * TAU);
