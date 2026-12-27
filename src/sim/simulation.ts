@@ -186,6 +186,19 @@ export class Simulation {
     this.wildlife.step(b, dt);
   }
 
+  /** One step in which the clock moves on to a later time while the landed balloon rests, as the landing screen does. The flight stands still. */
+  rest(until: number): void {
+    const b = this.balloon, dt = until - this.time;
+    this.time = until;
+    blendWeather(this.weather, this.weatherId, dt);
+    Object.assign(b, { vx: 0, vy: 0, vz: 0, power: 0, venting: false });
+    if (this.steps++ % 15 === 0) {
+      this.wildlife.renew(b, this.moment);
+      this.wildlife.populate(b, this.moment);
+    }
+    this.wildlife.step(b, CFG.step);
+  }
+
   /** For the debug panel. */
   teleport(x: number, z: number, above: number): void {
     const b = this.balloon;

@@ -45,6 +45,7 @@ Browser game: a hot air balloon over an endless seeded low poly land. TypeScript
 - `src/ui/`: HTML panels, input, seed dialog, debug panel (loaded in development, from the settings, or with `?debug`). Its "Distance at the cursor" (`pointer.ts`) names what is there, which version of a plant is drawn, and how far away it is; its "Detail distances" change those of `CFG.world` until the page is loaded again.
 - `src/ui/touch.ts`: touch controls and their layout, on from the start on phones and tablets, elsewhere from the first touch until the mouse is pressed. `TouchLayout` sets the class `touch` on the page; `touch-only` and `keys-only` in `index.html` show what belongs to one of them, and the rules are at the end of `style.css`. They do what the keys do, through `Input`. Any text that names a key needs a second wording for touch.
 - `src/ui/settings.ts`: the player's choices, the same in every world. How far to draw comes from `Frame.reach`, never straight from `CFG.world.view`, which is the most it can be.
+- `src/ui/landing.ts`: the landing screen, with its numbers and the names of herds in `src/data/landing.ts` and what it tells in `src/ui/surroundings.ts`. While time is skipped the loop calls `sim.rest()` in place of `sim.step()`: the flight stands still, clock and weather go on, and herds farther off are exchanged for those of the hour. A new species needs a name in `HERD_NAMES`, or a place in `RARE_ANIMALS`.
 - `src/ui/saves.ts`: one journey per world in browser storage, autosave, and which world to open. The format is in `src/sim/save.ts`.
 - `src/main.ts`: fixed-step loop; drawing blends between the last two steps.
 
@@ -87,7 +88,7 @@ Browser game: a hot air balloon over an endless seeded low poly land. TypeScript
 - Tunable burner: the player raises and lowers its strength gradually (Phase 1).
 - Keep the screen free for the view: few texts and panels. Buttons are icons with a tooltip and an `aria-label`; anything not needed while flying goes into a window or the settings.
 - Full wind panel by default; a key or the settings hide it.
-- Skipping time comes with the landing screen (phase 5 of the backlog), only while landed. Until then time controls are debug only.
+- Time can only be skipped on the landing screen, while landed. All other time controls are debug only. Rare landmarks far off are only hinted at there, and rare animals without a direction.
 - Performance and visuals are tuned later, when they become an issue.
 - First hosting: GitHub Pages, so static files only and saves in the browser.
 - Every new animal and landmark is shown to the user as a picture first. It goes into the game only after they approve how it looks.

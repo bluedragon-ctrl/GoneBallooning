@@ -1,5 +1,6 @@
 import { CFG } from '../config';
 import { GIANTS, SPECIES, within, type GiantKind, type HerdKind, type Species } from '../data/animals';
+import { LANDING } from '../data/landing';
 import { BIOMES, MOUNTAINS, SITES } from '../data/biomes';
 import { LODGES, SHORE } from '../data/shores';
 import type { Balloon } from './flight';
@@ -134,6 +135,8 @@ export class Wildlife {
   /** The same for giants: null where none is about now, 'none' where none ever is. */
   private readonly giants = new Map<string, Herd | null | 'none'>();
   private steps = 0;
+  /** The hour of the last renew(). */
+  private renewed = -1;
 
   constructor(
     private readonly land: Land,
@@ -195,6 +198,15 @@ export class Wildlife {
       const herd = this.add(x, z, pickHerd(kinds, now.hour, r, biome.patches?.byHeight ? patchAt(this.land.noise, biome.patches, x, z, above) : undefined, l.warm), r);
       if (herd.all.length) this.cells.set(key, herd);
     }
+  }
+
+  /** For time that is skipped: herds farther off make way for those of the hour. populate() then brings these. Each place is asked once an hour. */
+  renew(b: Balloon, now: Moment): void {
+    const hour = Math.floor(now.hour), far = (h: Herd) => Math.hypot(h.all[0].x - b.x, h.all[0].z - b.z) > LANDING.renewBeyond;
+    if (hour === this.renewed) return;
+    this.renewed = hour;
+    for (const h of this.herds) if (!h.pen && far(h) && !(h.giant && about(h.giant, now))) this.herds.delete(h);
+    for (const map of [this.cells, this.banks]) for (const [key, h] of map) if (!h || !this.herds.has(h)) map.delete(key);
   }
 
   /** Herds of the shores, and beavers in the evening. */
