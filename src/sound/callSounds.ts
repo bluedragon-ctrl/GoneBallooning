@@ -5,9 +5,9 @@ import { together, type Curve, type Voice } from './speak';
 
 /** How each animal call sounds. The user has approved every one by ear: change none without letting them listen again, on /preview/calls.html. */
 
-const near = (r: Rng, v: number, by = 0.07) => v * (1 + by * (2 * r() - 1));
+export const near = (r: Rng, v: number, by = 0.07) => v * (1 + by * (2 * r() - 1));
 /** All of a curve higher or lower. */
-const times = (c: Curve, by: number): Curve => (typeof c === 'number' ? c * by : c.map(([t, v]) => [t, v * by] as const));
+export const times = (c: Curve, by: number): Curve => (typeof c === 'number' ? c * by : c.map(([t, v]) => [t, v * by] as const));
 
 function bleat(r: Rng, pitch: number, long: number, size: number): Voice {
   return {
@@ -43,7 +43,7 @@ const snort = (r: Rng): Voice[] => [{
 }];
 
 /** A hoarse, low start, a quick rise to one long steady note, and a fall at the end: a curve measured on a real wolf. high = the steady note, Hz. */
-function howl(r: Rng, at: number, high: number, long: number, peak: number): Voice[] {
+export function howl(r: Rng, at: number, high: number, long: number, peak: number): Voice[] {
   const up = near(r, 0.13, 0.2), sinks = near(r, 0.62, 0.12);
   return [
     { at, long: 0.4, peak: 0.4 * peak, pitch: [[0, 0.4 * high], [0.5, 0.48 * high], [1, 0.72 * high]], soft: 1800, rough: 0.04, breath: 0.2, loud: [[0, 0], [0.25, 1], [0.6, 0.6], [1, 0]], throat: [[high, 0.5 * high, 1], [2 * high, 0.6 * high, 0.3]] },
