@@ -158,16 +158,18 @@ const snort = (r: Rng): Voice[] => [{
   throat: [[[[0, 900], [1, 520]], 700, 1], [2300, 1400, 0.45], [4200, 2200, 0.2]],
 }];
 
-function howl(r: Rng, at: number, base: number, long: number, peak: number): Voice {
-  const breaks = r() < 0.4;
+/** Rises to a first, higher part and glides down into a long lower one. lift = how much higher the first part is, glide = share of the howl the way down takes. */
+interface Howl { lift: number; glide: number }
+function howl(r: Rng, at: number, base: number, long: number, peak: number, { lift, glide }: Howl): Voice {
+  const top = near(r, lift, 0.05), down = near(r, 0.24, 0.2);
   return {
     at, long, peak, tones: [1, 0.3, 0.16, 0.05, 0.02], rough: 0.002, breath: [[0, 0.03], [0.1, 0.006], [0.9, 0.008], [1, 0.04]],
-    pitch: times(breaks ? [[0, 0.62], [0.1, 1.12], [0.32, 1.06], [0.36, 0.86], [0.75, 0.82], [1, 0.58]] : [[0, 0.6], [0.14, 0.98], [0.45, 1.06], [0.75, 0.98], [1, 0.62]], base),
-    shake: [4.5, 0.006, 0.08], loud: [[0, 0], [0.12, 0.7], [0.4, 1], [0.75, 0.75], [1, 0]],
+    pitch: times([[0, 0.72], [0.13, top], [down, top * 0.98], [down + glide, 0.9], [0.82, 0.86], [1, 0.6]], base),
+    shake: [4.5, 0.006, 0.08], loud: [[0, 0], [0.14, 0.7], [0.4, 1], [0.75, 0.75], [1, 0]],
   };
 }
 
-const pack = (r: Rng, base: number): Voice[] => [howl(r, 0, near(r, base), 5, 1), howl(r, 1.6, near(r, base * 1.26), 4.4, 0.7), howl(r, 2.7, near(r, base * 0.84), 4.8, 0.65), howl(r, 3.9, near(r, base * 1.45), 3.4, 0.4)];
+const pack = (r: Rng, base: number, h: Howl): Voice[] => [howl(r, 0, near(r, base), 5, 1, h), howl(r, 1.6, near(r, base * 1.16), 4.6, 0.7, h), howl(r, 2.7, near(r, base * 0.86), 4.8, 0.65, h), howl(r, 3.9, near(r, base * 1.28), 3.8, 0.4, h)];
 
 function quacks(r: Rng): Voice[] {
   const count = 4 + Math.floor(4 * r()), p = near(r, 1), out: Voice[] = [];
@@ -251,17 +253,14 @@ export const CALLS: readonly Call[] = [
   { id: 'sheep', name: 'Sheep', about: 'One bleat with its shaking voice', approved: true, sing: (r) => [bleat(r, 165, 0.95, 1)] },
   { id: 'lamb', name: 'Lamb', about: 'Higher, thinner and shorter', approved: true, sing: (r) => [bleat(r, 340, 0.62, 1.25)] },
   { id: 'cow', name: 'Cow', about: 'Begins with a closed mouth, then opens', approved: true, sing: (r) => [moo(r)] },
-  { id: 'whinny-a', name: 'Horse, whinny A', about: 'Lower, with a gentle tremble', sing: (r) => whinny(r, 620, 0.5) },
-  { id: 'whinny-b', name: 'Horse, whinny B', about: 'Lower still, almost steady', sing: (r) => whinny(r, 480, 0.25) },
+  { id: 'whinny', name: 'Horse, whinny', about: 'Long and falling, with a gentle tremble', approved: true, sing: (r) => whinny(r, 620, 0.5) },
   { id: 'snort', name: 'Horse, snort', about: 'Breath and fluttering lips', approved: true, sing: snort },
-  { id: 'wolf-a', name: 'Wolf, alone A', about: 'Lower: about a third below the last one', sing: (r) => [howl(r, 0, near(r, 310, 0.1), near(r, 5, 0.15), 1)] },
-  { id: 'wolf-b', name: 'Wolf, alone B', about: 'Very low: half of the last one', sing: (r) => [howl(r, 0, near(r, 230, 0.1), near(r, 5, 0.15), 1)] },
-  { id: 'pack-a', name: 'Wolf pack A', about: 'Lower, like wolf A', sing: (r) => pack(r, 290) },
-  { id: 'pack-b', name: 'Wolf pack B', about: 'Very low, like wolf B', sing: (r) => pack(r, 220) },
-  { id: 'eagle-owl-a', name: 'Owl, deep A', about: 'Lower', sing: (r) => eagleOwl(r, 240) },
-  { id: 'eagle-owl-b', name: 'Owl, deep B', about: 'Very low, a large old owl', sing: (r) => eagleOwl(r, 185) },
-  { id: 'tawny-owl-a', name: 'Owl, classic A', about: 'Lower, wavers more slowly', sing: (r) => tawnyOwl(r, 620, 0.7) },
-  { id: 'tawny-owl-b', name: 'Owl, classic B', about: 'Lower still, wavers only a little', sing: (r) => tawnyOwl(r, 500, 0.4) },
+  { id: 'wolf-3a', name: 'Wolf, alone A', about: 'First part higher, then a soft glide', sing: (r) => [howl(r, 0, near(r, 310, 0.1), near(r, 5, 0.15), 1, { lift: 1.32, glide: 0.24 })] },
+  { id: 'wolf-3b', name: 'Wolf, alone B', about: 'First part higher still, and a longer glide', sing: (r) => [howl(r, 0, near(r, 310, 0.1), near(r, 5, 0.15), 1, { lift: 1.52, glide: 0.38 })] },
+  { id: 'pack-3a', name: 'Wolf pack A', about: 'First part higher, then a soft glide', sing: (r) => pack(r, 290, { lift: 1.32, glide: 0.24 }) },
+  { id: 'pack-3b', name: 'Wolf pack B', about: 'First part higher still, and a longer glide', sing: (r) => pack(r, 290, { lift: 1.52, glide: 0.38 }) },
+  { id: 'eagle-owl', name: 'Owl, deep', about: 'Eagle owl: one deep hoot', approved: true, sing: (r) => eagleOwl(r, 240) },
+  { id: 'tawny-owl', name: 'Owl, classic', about: 'Tawny owl: a hoot, a pause, and a wavering one', approved: true, sing: (r) => tawnyOwl(r, 500, 0.4) },
   { id: 'raven', name: 'Raven', about: 'Two or three hoarse croaks', approved: true, sing: croaks },
   { id: 'duck', name: 'Duck', about: 'A row of quacks that fades', approved: true, sing: quacks },
   { id: 'goose', name: 'Goose', about: 'Honks that break upwards', approved: true, sing: honks },
