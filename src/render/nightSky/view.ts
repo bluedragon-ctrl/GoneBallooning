@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { NIGHT_SKY, PLANET_SHOWS, PLANETS } from '../../data/nightSky';
 import { nightAt } from '../../sim/aurora';
-import { mix, smooth, TAU } from '../../sim/math';
+import { clamp, mix, smooth, TAU } from '../../sim/math';
 import type { Star } from '../../sim/nightSky';
 import { mulberry } from '../../sim/random';
 import type { Simulation } from '../../sim/simulation';
@@ -122,7 +122,7 @@ export class NightSkyView {
   }
 
   /** After the camera and the sky. tall = height of the picture in pixels. */
-  update(f: Frame, camera: THREE.Camera, sky: Sky, tall: number): void {
+  update(f: Frame, camera: THREE.PerspectiveCamera, sky: Sky, tall: number): void {
     const { sim: { nightSky, time }, uniforms, stars, around } = this, closer = closerIn(f), power = sky.starlight;
     stars.visible = power > 0.004;
     around.visible = stars.visible || sky.moonlight > 0;
@@ -135,7 +135,7 @@ export class NightSkyView {
     uniforms.pixels.value = tall / 900;
     if (!f.calm) uniforms.time.value = f.t;
     this.showMoon(sky);
-    this.showPlanets(sky, closer);
+    this.showPlanets(sky, closer, Math.min(1, camera.aspect));
     this.showComet(power);
     this.showStreak();
   }
@@ -152,8 +152,10 @@ export class NightSkyView {
     sky.colourAt(sunDir.y, true, uniforms.back.value);
   }
 
-  private showPlanets(sky: Sky, closer: number): void {
+  /** opening = width of the glass's opening as a share of that on a wide screen: tall screens have a narrower one. */
+  private showPlanets(sky: Sky, closer: number, opening: number): void {
     const { sim: { nightSky, time }, points, dir } = this, at = points.geometry.attributes.position, { grows, surface, parts, small } = SHOWS;
+    const size = opening * mix(small, 1, clamp((closer - grows[0]) / (grows[1] - grows[0]), 0, 1)); // evenly, so that nothing leaps at the eye
     nightSky.planets.forEach((p, i) => {
       const star = nightSky.planetAt(p, time), { holder, uniforms, parts: more } = this.planets[i];
       starWay(star, dir);
@@ -161,7 +163,7 @@ export class NightSkyView {
       nightSky.wayTo(star, time, dir);
       holder.visible = closer > SHOWS.disc[0] && dir.y > 0 && sky.starlight > 0.004;
       if (!holder.visible) return;
-      this.planets[i].place(dir, GLOBES, Math.tan((PLANETS[p.id].wide / 2) * RAD) * GLOBES * mix(small, 1, smooth(grows[0], grows[1], closer)), time);
+      this.planets[i].place(dir, GLOBES, Math.tan((PLANETS[p.id].wide / 2) * RAD) * GLOBES * size, time);
       uniforms.power.value = sky.starlight * smooth(0, 0.1, dir.y);
       uniforms.detail.value = smooth(surface[0], surface[1], closer);
       sky.colourAt(dir.y, false, uniforms.back.value);

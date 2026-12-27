@@ -73,7 +73,7 @@ export interface Planet {
   name: string;
   /** Its colour as a point, and as a disc before the glass shows its surface. */
   color: string;
-  /** Seen this wide at the glass's most. */
+  /** Its disc is this wide at the glass's most, degrees; the opening of the glass then shows 6, and a disc fills no more than a quarter of it (decided by the user). On a tall screen the opening shows less, and all planets are drawn smaller by as much. */
   wide: number;
   odds: number;
   /** Degrees from the point the sky turns around: planets keep their own distances, so they never meet. */
@@ -82,11 +82,11 @@ export interface Planet {
   pace: number;
 }
 export const PLANETS = {
-  ringed: { name: 'Ringed giant', color: '#ffdf9e', wide: 2, odds: 0.85, away: 60, pace: 1.5 },
-  striped: { name: 'Striped planet', color: '#7cc0ff', wide: 1.9, odds: 0.8, away: 66, pace: 2.5 },
-  red: { name: 'Red planet', color: '#ff8a62', wide: 1.5, odds: 0.8, away: 72, pace: 8 },
-  living: { name: 'Living planet', color: '#8fe8c4', wide: 1.6, odds: 0.7, away: 77, pace: 5 },
-  broken: { name: 'Broken planet', color: '#c9a4f0', wide: 1.9, odds: 0.2, away: 54, pace: 1 },
+  ringed: { name: 'Ringed giant', color: '#ffdf9e', wide: 1, odds: 0.85, away: 60, pace: 1.5 },
+  striped: { name: 'Striped planet', color: '#7cc0ff', wide: 1.5, odds: 0.8, away: 66, pace: 2.5 },
+  red: { name: 'Red planet', color: '#ff8a62', wide: 1.2, odds: 0.8, away: 72, pace: 8 },
+  living: { name: 'Living planet', color: '#8fe8c4', wide: 1.3, odds: 0.7, away: 77, pace: 5 },
+  broken: { name: 'Broken planet', color: '#c9a4f0', wide: 1.3, odds: 0.2, away: 54, pace: 1 },
 } as const satisfies Record<string, Planet>;
 export type PlanetId = keyof typeof PLANETS;
 
@@ -94,4 +94,4 @@ export type PlanetId = keyof typeof PLANETS;
  * How many times closer the glass must show a planet: until then a point, then a plain disc that grows faster than all else,
  * and its surface, rings and moons only near the most the glass can do, CFG.glass.zoom.most (decided by the user).
  */
-export const PLANET_SHOWS = { disc: [3, 3.8], grows: [3.2, 7.9], surface: [6.6, 7.8], parts: [6.4, 7.6], small: 0.14 } as const;
+export const PLANET_SHOWS = { disc: [3, 3.8], grows: [3, 8], surface: [6.6, 7.8], parts: [6.4, 7.6], small: 0.3 } as const;
