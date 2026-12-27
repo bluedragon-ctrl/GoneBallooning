@@ -6,6 +6,7 @@ import type { FlowerField } from '../sim/flowers';
 import type { Landmark } from '../sim/landmarks';
 import { fade, mix, nearest, smooth, TAU } from '../sim/math';
 import { fixedChance } from '../sim/random';
+import type { Bird } from '../sound/callers';
 import type { Simulation } from '../sim/simulation';
 import { skylark, skylarkWing, storkGliding, storkSitting, WING } from './animals/birds';
 import { beat, wingPair } from './animals/parts';
@@ -19,6 +20,8 @@ const { far: NEST_FAR } = STORKS, { far: LARK_FAR, every: FLIGHT, up: UP, down: 
 
 /** Storks at their nests, and skylarks that rise from the flower fields and hover against the wind. Only decoration. */
 export class BirdView {
+  /** Skylarks that hover and sing right now. */
+  readonly singers: Bird[] = [];
   private readonly crowd: Crowd;
   private readonly sitting = new THREE.Group();
   private readonly neck: THREE.Mesh;
@@ -45,6 +48,7 @@ export class BirdView {
     if (this.look.due(f)) this.search(f);
     const out = dayLife(f.daylight, this.sim.weather.wet);
     this.crowd.start();
+    this.singers.length = 0;
     for (const l of this.nests) this.storks(l, f, out);
     if (out > 0.01) for (const q of this.fields) for (let i = 0; i < SKYLARKS.birds; i++) this.skylark(q, i, f, out);
     this.crowd.finish();
@@ -86,6 +90,7 @@ export class BirdView {
     [x, z] = aside(x, y, z, f);
     const size = SKYLARKS.size * out * smooth(0, 1.5, t) * (1 - smooth(LANDED - 1, LANDED, t)) * fade(Math.hypot(x - f.x, z - f.z), LARK_FAR);
     if (size < 0.02) return;
+    if (sings && out > 0.5) this.singers.push({ of: q, kind: 'skylark', x, y, z });
     sim.windAt(x, z, y, w);
     lark.position.set(x - f.origin.x, y, z - f.origin.z);
     lark.rotation.set(0, Math.atan2(w.z, -w.x), t < UP ? 0.45 : t > DOWN ? -0.9 : 0.2); // always against the wind

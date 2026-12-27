@@ -1,0 +1,68 @@
+import type { Hours } from './animals';
+
+/**
+ * Which animals call, how often, and how far they are heard. How a call sounds is in src/sound/callSounds.ts, who calls
+ * right now is decided by src/sound/callers.ts, and src/sound/callPlayer.ts plays it. Loudness of all: CFG.sound.calls.
+ */
+
+export type CallId = 'sheep' | 'lamb' | 'cow' | 'whinny' | 'snort' | 'wolf' | 'pack' | 'eagleOwl' | 'tawnyOwl' | 'raven' | 'duck' | 'goose' | 'crane' | 'skylark';
+
+/** Metres from the ear beyond which a call is not heard, in height too, and its loudness close by. */
+export const CALLS: Readonly<Record<CallId, { reach: number; loud: number }>> = {
+  sheep: { reach: 160, loud: 0.8 },
+  lamb: { reach: 140, loud: 0.65 },
+  cow: { reach: 190, loud: 1 },
+  whinny: { reach: 190, loud: 0.85 },
+  snort: { reach: 70, loud: 0.6 },
+  wolf: { reach: 600, loud: 1 },
+  pack: { reach: 600, loud: 1 },
+  eagleOwl: { reach: 190, loud: 0.8 },
+  tawnyOwl: { reach: 190, loud: 0.75 },
+  raven: { reach: 180, loud: 0.8 },
+  duck: { reach: 150, loud: 0.75 },
+  goose: { reach: 300, loud: 0.9 },
+  crane: { reach: 300, loud: 0.9 },
+  skylark: { reach: 150, loud: 0.4 },
+};
+
+export interface CallHabit {
+  /** Its calls and how often each is chosen. least = only if so many of the herd can call it. */
+  calls: readonly (readonly [call: CallId, share: number, least?: number])[];
+  /** Seconds from one call of the herd to the next. */
+  every: readonly [least: number, most: number];
+  hours?: Hours;
+  /** Goes on without a pause, so it does not keep others silent, and only the nearest one sings. */
+  song?: boolean;
+}
+
+const HERD = [15, 40] as const, DAY: Hours = [5, 21.5];
+const sheep: CallHabit = { calls: [['sheep', 1]], every: HERD, hours: DAY };
+const cow: CallHabit = { calls: [['cow', 1]], every: HERD, hours: DAY };
+const horse: CallHabit = { calls: [['whinny', 2], ['snort', 3]], every: HERD, hours: DAY };
+const wolf: CallHabit = { calls: [['wolf', 1], ['pack', 1, 3]], every: [35, 80], hours: [19.5, 5.5] };
+const duck: CallHabit = { calls: [['duck', 1]], every: HERD };
+const crane: CallHabit = { calls: [['crane', 1]], every: HERD, hours: DAY };
+
+/** By species of src/data/animals.ts. All others are silent. */
+export const HERD_CALLS: Readonly<Record<string, CallHabit>> = {
+  sheep, darkSheep: sheep, lamb: { ...sheep, calls: [['lamb', 1]] },
+  redCow: cow, darkCow: cow,
+  bay: horse, dun: horse, grey: horse, duncoat: horse, chestnut: horse, darkPony: horse,
+  wolf, darkWolf: wolf, whiteWolf: wolf,
+  drake: duck, duck,
+  goose: { calls: [['goose', 1]], every: HERD, hours: DAY },
+  crane, whiteCrane: crane,
+};
+
+/** Birds that are only drawn. They are out at their own hours, see smallLife.ts. */
+export const BIRD_CALLS = {
+  eagleOwl: { calls: [['eagleOwl', 1]], every: [14, 30] },
+  tawnyOwl: { calls: [['tawnyOwl', 1]], every: [16, 34] },
+  raven: { calls: [['raven', 1]], every: [18, 45] },
+  skylark: { calls: [['skylark', 1]], every: [7.2, 8.5], song: true },
+} as const satisfies Record<string, CallHabit>;
+
+/** A flock that bursts up calls at once and again after so many seconds, until it is down. */
+export const ALARM = [1.2, 3] as const;
+/** Between the calls of different herds there are at least so many seconds. */
+export const PAUSE = [2.5, 6] as const;

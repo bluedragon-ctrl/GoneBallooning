@@ -1,8 +1,9 @@
-import { CALLS as ALL, render } from './calls';
+import { render } from '../src/sound/callSounds';
+import { DRAFTS, IN_GAME } from './calls';
 
 /** The listening page for draft calls: /preview/calls.html on the dev server. */
 
-const CALLS = ALL.filter((c) => !c.approved);
+const CALLS = [...DRAFTS, ...IN_GAME];
 const RATE = 44100, VERDICTS = ['Good', 'Nearly', 'No'], KEY = 'gone-ballooning/call-drafts';
 const el = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const away = el<HTMLInputElement>('away'), wind = el<HTMLInputElement>('wind'), list = el('list'), text = el<HTMLTextAreaElement>('text');
@@ -75,18 +76,6 @@ function tune(): void {
   rig.wind.gain.setTargetAtTime(wind.checked ? 0.16 : 0, t, 0.3);
 }
 
-/** Calls differ in how peaky they are; this evens out how loud they seem. */
-function evened(x: Float32Array): number {
-  let most = 0;
-  const N = 4410;
-  for (let i = 0; i < x.length; i += N) {
-    let e = 0;
-    for (let j = i; j < Math.min(x.length, i + N); j++) e += x[j] * x[j];
-    most = Math.max(most, Math.sqrt(e / N));
-  }
-  return Math.min(1.6, 0.24 / most);
-}
-
 const turns: Record<string, number> = {};
 for (const call of CALLS) {
   const box = document.createElement('section');
@@ -109,7 +98,7 @@ for (const call of CALLS) {
   });
   const mark = () => buttons.forEach((b, i) => b.setAttribute('aria-pressed', String(notes[call.id]?.verdict === VERDICTS[i])));
   mark();
-  let sound = render(call, 1, RATE);
+  let sound = render(call.sing, 1, RATE);
   setTimeout(() => picture(canvas, sound));
   play.onclick = () => {
     try { rig ??= start(); } catch { el('done').textContent = 'This browser cannot play sound here.'; return; }
@@ -118,8 +107,8 @@ for (const call of CALLS) {
     playing?.source.stop();
     playing?.line.cancel();
     const turn = (turns[call.id] = (turns[call.id] ?? 0) + 1);
-    if (turn > 1) { sound = render(call, turn, RATE); }
-    const buffer = rig.ctx.createBuffer(1, sound.length, RATE), source = new AudioBufferSourceNode(rig.ctx, { buffer }), level = new GainNode(rig.ctx, { gain: evened(sound) });
+    if (turn > 1) { sound = render(call.sing, turn, RATE); }
+    const buffer = rig.ctx.createBuffer(1, sound.length, RATE), source = new AudioBufferSourceNode(rig.ctx, { buffer }), level = new GainNode(rig.ctx, { gain: 1 });
     buffer.copyToChannel(sound, 0);
     source.connect(level).connect(rig.in);
     source.start(rig.ctx.currentTime + 0.03);

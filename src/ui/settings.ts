@@ -10,6 +10,8 @@ export interface Settings {
   /** Loudness on the slider, 0 to 1. */
   burner: number;
   wind: number;
+  /** Calls of animals, and frogs. */
+  animals: number;
   windPanel: boolean;
   /** The same with touch controls, where it covers more of the view. */
   windTouch: boolean;
@@ -21,9 +23,9 @@ export interface Settings {
 
 export type Changed = <K extends keyof Settings>(name: K, value: Settings[K]) => void;
 
-export const defaults = (): Settings => ({ sound: true, burner: 1, wind: 1, windPanel: true, windTouch: false, debug: false, view: CFG.world.view, shadows: 'medium' });
+export const defaults = (): Settings => ({ sound: true, burner: 1, wind: 1, animals: 1, windPanel: true, windTouch: false, debug: false, view: CFG.world.view, shadows: 'medium' });
 
-const LIMITS = { burner: [0, 1], wind: [0, 1], view: [CFG.world.viewLeast, CFG.world.view] } as const;
+const LIMITS = { burner: [0, 1], wind: [0, 1], animals: [0, 1], view: [CFG.world.viewLeast, CFG.world.view] } as const;
 
 /** What is missing or damaged in the browser's storage keeps its default. */
 export function loadSettings(store: SaveStore, base = defaults()): Settings {
@@ -37,7 +39,7 @@ export function loadSettings(store: SaveStore, base = defaults()): Settings {
   };
   const shadows = store.setting('shadows') ?? '';
   return {
-    sound: flag('sound', base.sound), burner: number('burner'), wind: number('wind'),
+    sound: flag('sound', base.sound), burner: number('burner'), wind: number('wind'), animals: number('animals'),
     windPanel: flag('windPanel', base.windPanel), windTouch: flag('windTouch', base.windTouch), debug: flag('debug', base.debug), view: number('view'),
     shadows: Object.hasOwn(CFG.shadows, shadows) ? (shadows as Shadows) : base.shadows,
   };
@@ -75,7 +77,7 @@ export function setUpSettings(settings: Settings, store: SaveStore, changed: Cha
     };
   };
   // land is dropped and built again when the distance changes, so that waits until the slider is let go
-  const sliders = [slider('burner', percent, 0.05, true), slider('wind', percent, 0.05, true), slider('view', km, 100, false)];
+  const sliders = [slider('burner', percent, 0.05, true), slider('wind', percent, 0.05, true), slider('animals', percent, 0.05, true), slider('view', km, 100, false)];
   const shadows = $<HTMLSelectElement>('set-shadows');
   shadows.onchange = () => set('shadows', shadows.value as Shadows);
   button.onclick = () => {

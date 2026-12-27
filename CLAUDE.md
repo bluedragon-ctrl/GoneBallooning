@@ -8,7 +8,7 @@ Browser game: a hot air balloon over an endless seeded low poly land. TypeScript
 - `npm test`: all tests; `npx vitest run tests/simulation.test.ts` for one file
 - `npm run typecheck`, `npm run build`, `npm run preview`
 - `node scripts/survey-land.mjs <folder> [seed ...]`: measures the land and draws a map of each world; use it when tuning the generator
-- `/preview/` on the dev server: pictures of draft models from `preview/`, for the user's approval; `/preview/calls.html`: draft animal calls to listen to, made in `preview/calls.ts`. Never part of the build, and nothing in `src/` may import it.
+- `/preview/` on the dev server: pictures of draft models from `preview/`, for the user's approval; `/preview/calls.html`: animal calls to listen to, drafts from `preview/calls.ts` and those in the game. Never part of the build, and nothing in `src/` may import it.
 - `npm run record-poc`: records reference numbers from the POC again (only if the script changes)
 
 ## Architecture
@@ -41,6 +41,7 @@ Browser game: a hot air balloon over an endless seeded low poly land. TypeScript
 - Small plants are drawn only near the balloon, and only near ones lean with the wind. `FADE` in `render/sway.ts` lets both end gradually, by the plant's own distance and before its chunk changes detail (`CFG.world.near`, `slack`), so that nothing jumps. Leaves that fly off (`render/leafView.ts`) take their colour from the model of the plant that is touched, `Obstacles.brushed`.
 - Shadows come in three steps, `CFG.shadows`. High uses `render/softShadows.ts`, which extends a shader of three.js; look at it after updating three.js.
 - `src/sound/`: burner, vent, wind, waterfalls and the frogs of the Marshes, made in code, no audio files. Reads a `Simulation` and never changes it. `levels.ts` decides what is heard, `voices.ts` how it sounds; the mix is `CFG.sound`. The wind heard is the simulation's wind at the ear.
+- Calls of animals: `src/data/calls.ts` says which species and drawn birds call, how often, at which hours and how far they are heard; everything not listed is silent. `src/sound/callers.ts` picks who calls, only animals that are really there (herds from the simulation, owls, ravens and skylarks from `singers` of their views), `callPlayer.ts` plays it from its direction. `callSounds.ts` has how each call sounds, made by the voices of `speak.ts` in `callWorker.ts`, because some take long enough to make the picture stutter.
 - `src/ui/`: HTML panels, input, seed dialog, debug panel (loaded in development, from the settings, or with `?debug`). Its "Distance at the cursor" (`pointer.ts`) names what is there, which version of a plant is drawn, and how far away it is; its "Detail distances" change those of `CFG.world` until the page is loaded again.
 - `src/ui/touch.ts`: touch controls and their layout, on from the start on phones and tablets, elsewhere from the first touch until the mouse is pressed. `TouchLayout` sets the class `touch` on the page; `touch-only` and `keys-only` in `index.html` show what belongs to one of them, and the rules are at the end of `style.css`. They do what the keys do, through `Input`. Any text that names a key needs a second wording for touch.
 - `src/ui/settings.ts`: the player's choices, the same in every world. How far to draw comes from `Frame.reach`, never straight from `CFG.world.view`, which is the most it can be.
@@ -90,5 +91,6 @@ Browser game: a hot air balloon over an endless seeded low poly land. TypeScript
 - Performance and visuals are tuned later, when they become an issue.
 - First hosting: GitHub Pages, so static files only and saves in the browser.
 - Every new animal and landmark is shown to the user as a picture first. It goes into the game only after they approve how it looks.
+- Every new animal call is heard and approved by the user first, on the listening page. No recordings in the game; one may be measured as a model.
 
 Ask the user when a choice affects how the game feels. Decide technical details yourself and say so briefly.
