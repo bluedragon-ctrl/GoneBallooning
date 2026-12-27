@@ -86,7 +86,7 @@ Browser game: a hot air balloon over an endless seeded low poly land. TypeScript
 - Tunable burner: the player raises and lowers its strength gradually (Phase 1).
 - Keep the screen free for the view: few texts and panels. Buttons are icons with a tooltip and an `aria-label`; anything not needed while flying goes into a window or the settings.
 - Full wind panel by default; a key or the settings hide it.
-- Skipping time comes later, while landed. Until then time controls are debug only.
+- Skipping time comes with the landing screen (phase 5 of the backlog), only while landed. Until then time controls are debug only.
 - Performance and visuals are tuned later, when they become an issue.
 - First hosting: GitHub Pages, so static files only and saves in the browser.
 - Every new animal and landmark is shown to the user as a picture first. It goes into the game only after they approve how it looks.

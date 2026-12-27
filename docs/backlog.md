@@ -18,7 +18,7 @@ The roadmap to release 1.0: what is done and what comes next, in order. These ph
 
 Done when the user can pick a visible spot a few kilometres away, reach it using only height, land there, and enjoy doing it.
 
-## Phase 2: first playable (now)
+## Phase 2: first playable
 
 - [x] **First landmarks.** 18 kinds: two for each large biome, and for mountains, rivers and lakes. Rarity chosen by the user: common about every 1.5 km, rare every 3 km, legendary every 10 km; more levels can follow. Bridges and moored boats come on top. No names and no extra visibility in haze, also the user's choice. All are solid; the table rock is flat enough to land on. Each world begins with a tall one in view. The land of existing worlds stays as it was. Sizes follow `src/data/scale.ts`; for that the animals shrank to two thirds. New kinds: use the `create-landmark` skill. The user flew it: fine for now.
 - [x] **10. Sound:** burner and wind, and at the user's wish a hiss while venting and occasional gusts. All are made in code, without audio files. The burner follows its power and the distance to the eye, the wind its real speed; the gusts are only sound. M turns the sound off. The user's music can join here if the tracks are ready.
@@ -26,8 +26,8 @@ Done when the user can pick a visible spot a few kilometres away, reach it using
 - [x] **First-flight hints and UI review.** Three short hints replace the long help text at the start, above all that height is how you steer. Each waits until the player has tried it, and they are told once per browser. Controls and flying hints can be read again in the settings. At the user's wish the burner is a round knob, the wind panel also shows the wind at the balloon, and the label "Above ground" is gone. The distance flown moved to the settings; a short message tells it at 1, 5, 10, 25 and 50 km, then every 50 km. The user approved it. Wording from [wind-and-weather.md](wind-and-weather.md).
 - [x] **Flying higher,** at the user's wish. The fixed limit of 290 m is gone: above 200 m cold, thin air weakens the burner, and the seven wind layers lie farther apart the higher they are. The target height is 400 m, where the top layer lies. The burner gives out only near 450 m; those 50 m are margin for rising air, and later for turbulence in storms. The user approved it.
 - [x] **Compass,** at the user's wish. The panels name directions, such as "60 km/h north-east", but nothing on screen showed where north is. A small dial next to the burner knob turns with the view, and its arrow shows where the balloon drifts. The user approved it.
-- [ ] **Touch controls,** at the user's wish, so that the game also plays on phones: a burner slider with the level mark, buttons for full burner, vent and anchor, zoom with two fingers, and a narrow wind panel that a button opens. Built; the user still has to try it on a phone.
-- [ ] **Test with a new player,** with the frame rate on a real graphics card and a long flight.
+- [x] **Touch controls,** at the user's wish, so that the game also plays on phones: a burner slider with the level mark, buttons for full burner, vent and anchor, zoom with two fingers, and a narrow wind panel that a button opens. The user tested it.
+- [x] **Test with a new player.** First tests with other players are done; the final test is in phase 7.
 
 Done when someone new can open the link, fly to a landmark and land there without help.
 
@@ -57,15 +57,16 @@ At the user's wish, instead of one round each for plants, landmarks and animals.
 
 Done when every biome feels distinct, has its own animals, and something interesting is usually in sight. Changes to what a seed generates belong in phases 2 and 3, so that worlds stay stable afterwards; the villages, now after 1.0, are an exception.
 
-## Phase 4: looking glass and ambient sounds
+## Phase 4: looking glass and ambient sounds (now)
 
 - [x] **Looking glass,** at the user's wish: a close look at distant animals and landmarks from the basket. The photo mode of phase 5 can build on its aim and zoom. Built: a round picture that magnifies 2 to 8 times, shows land and plants as detailed as if the balloon were that much closer, stays on a place while the balloon drifts, and follows animals; it replaces the view of the nearest animal. The user compared both and chose the lens over a camera that moves closer. Herds are now met from 600 m on instead of 300 m; beyond 420 m they show only in the glass.
-- [ ] **Ambience by biome.** Sounds rise from below as the balloon descends, such as sheep, surf, and wind in the trees. Village bells join with the villages after 1.0. Built: frogs over the Marshes. High up it is almost silent, so height also changes what the player hears.
+- [ ] **Ambience by biome.** Sounds rise from below as the balloon descends. First, at the user's wish, the animals that are already there: now and then one calls when the balloon is close by. Surf and wind in the trees can follow, and village bells join with the villages after 1.0. Built: frogs over the Marshes. High up only the wind is heard, which the user finds fine, so height also changes what the player hears.
 
 Done when the player can look closely at something far away, and each biome can be told by its sound.
 
-## Phase 5: photos and journal
+## Phase 5: landing screen, photos and journal
 
+- [ ] **Landing screen,** at the user's wish, basic at first: opens once the balloon has landed, lets the player skip time, and tells a little about the surroundings, such as the biome, and animals and landmarks nearby. What it tells is still to be chosen with the user. Until then time controls are debug only.
 - [ ] **Photo mode** from the basket, with aim, zoom and shutter.
 - [ ] **Recognising** the animals and landmarks in a photo.
 - [ ] **Journal** with the best photo of each discovery, and dark silhouettes for animals still missing. Animals carry over between worlds; landmarks belong to each world.
@@ -114,7 +115,6 @@ Done when animals behave in their own ways and a rare sighting feels special.
 - New weather: snowing as a weather of its own (today it is only what rain turns into where it is cold), hail and the like.
 - **One combined post-processing pass,** only if the weather still lacks something without it: colours by weather, subtle raindrops on the lens, sunbeams through gaps if they cannot be done more cheaply. All in one shader, because the pass itself is the main cost; measure it on a 4K screen, and give it a setting. No bloom, ambient occlusion, depth of field, motion blur or film grain: they cost much or work against the crisp, wide view.
 - Cities, at the user's wish, as a late step after the villages. They change what a seed generates, so existing worlds need a thought then.
-- Skipping time while landed. Until then time controls are debug only.
 - **Events in the world,** at the user's wish: larger scenes the player happens to drift over, such as a ship that arrives, loads and leaves, hunters who bring a deer to the village, or, rarely, orcs at a village. They are ambience: no tasks, markers or rewards, and no combat for the player. Needs the villages and the living animals above.
   - Each event is looked up from a timetable, not played out: who is where follows from the seed, the place and `sim.time`. So the player can arrive at any moment of it, and saves and skipped time need nothing extra.
   - First the ship, as a test: it shuttles between two jetties on one lake, so it never has to appear or vanish in view. A lake without a good route gets no ship. Then the hunters, and the orcs last.
