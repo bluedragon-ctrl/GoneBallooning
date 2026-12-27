@@ -1,21 +1,23 @@
 import * as THREE from 'three';
 import { CFG } from '../config';
-import { fade, mix, smooth, TAU } from '../sim/math';
+import { fade, mix, TAU } from '../sim/math';
 import { fixedChance as chance } from '../sim/random';
 import { Rivers, type River, type RiverPoint } from '../sim/rivers';
 import type { Simulation } from '../sim/simulation';
-import { airOpacity, Refresh, type Frame } from './frame';
-import type { Sky } from './sky';
+import { LIT, SHADED } from './airPaths';
+import { Refresh, type Frame } from './frame';
 
 const MAX = 1300;
-/** Metres between two points of a course, and between two wisps along it. */
-const STEP = 40, GAP = 22, PIECES = 9;
+/** Metres between two points of a course. */
+const STEP = 40;
+/** Ribbons end where they come this close to the eye or the balloon, metres, and get thinner from `thin` on, or they would cover the view from inside. */
+const CLOSE = { thin: 320, eye: [18, 65], balloon: [12, 34] } as const;
 const key = (r: River) => r.family + ',' + r.line;
 
 /** The stretch of a river in view, as points STEP apart. It grows ahead and is dropped behind. */
 class Course {
   private readonly points: RiverPoint[];
-  /** Number of the first point. Numbers never change, so wisps keep their places. */
+  /** Number of the first point. Numbers never change, so ribbons keep their places. */
   private first = 0;
 
   constructor(readonly river: River, start: RiverPoint, private readonly rivers: Rivers) {
@@ -36,6 +38,11 @@ class Course {
     }
   }
 
+  /** After a jump in the debug panel no point may be left nearby, and then it cannot grow back. */
+  lost(x: number, z: number, reach: number): boolean {
+    return this.points.every((p) => Math.hypot(p.x - x, p.z - z) > reach + 3 * STEP);
+  }
+
   get from(): number {
     return this.first * STEP;
   }
@@ -45,59 +52,107 @@ class Course {
   }
 
   at(metres: number, out: RiverPoint): RiverPoint {
-    const s = metres / STEP - this.first, i = Math.min(this.points.length - 2, Math.floor(s)), k = s - i, a = this.points[i], b = this.points[i + 1];
+    const s = metres / STEP - this.first, i = Math.max(0, Math.min(this.points.length - 2, Math.floor(s))), k = s - i, a = this.points[i], b = this.points[i + 1];
     for (const n of ['x', 'y', 'z', 'dx', 'dz', 'slope'] as const) out[n] = mix(a[n], b[n], k);
     return out;
   }
 }
 
-/** A waving ribbon, folded along its middle: 1 long, 2 wide at its thickest, wider towards the head at +x. */
-function wisp(): THREE.BufferGeometry {
-  const at = Array.from({ length: PIECES + 1 }, (_, i) => {
-    const t = i / PIECES, half = Math.sin(Math.PI * t ** 1.5) ** 0.8, y = 0.9 * Math.sin(t * 5.2), z = 1.3 * Math.sin(t * 4.1 + 1);
-    return [[t - 0.7, y - 0.3 * half, z - half], [t - 0.7, y + 0.3 * half, z], [t - 0.7, y - 0.3 * half, z + half]];
-  });
-  const out: number[] = [];
-  for (let i = 0; i < PIECES; i++) for (const j of [0, 1]) {
-    const a = at[i][j], b = at[i][j + 1], c = at[i + 1][j], d = at[i + 1][j + 1];
-    out.push(...a, ...b, ...c, ...b, ...d, ...c);
+/** Pieces along a ribbon, and numbers per ribbon: tail, middle, head, half width and strength. */
+const LONG = 16, NUMBERS = 11;
+
+/**
+ * Ribbons that look like those of `airPaths`: pale, with a lit and a shaded half, always turned to the eye. Each is a curve through
+ * three points, and the graphics card does the rest, so that there can be many, seen from far away.
+ */
+class RiverRibbons {
+  private readonly data = new THREE.InstancedInterleavedBuffer(new Float32Array(MAX * NUMBERS), NUMBERS).setUsage(THREE.DynamicDrawUsage);
+  private readonly shape = new THREE.InstancedBufferGeometry();
+  private readonly look = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide });
+  private readonly balloon = { value: new THREE.Vector3() };
+  readonly mesh = new THREE.Mesh(this.shape, this.look);
+  count = 0;
+
+  constructor() {
+    // position: how far along from tail to head, and how far across from edge (-1) to edge (1)
+    const at: number[] = [], color: number[] = [];
+    for (let i = 0; i < LONG; i++) for (const [from, to, tone] of [[1, 0, LIT], [0, -1, SHADED]] as const) {
+      const a = i / LONG, b = (i + 1) / LONG;
+      at.push(a, from, 0, a, to, 0, b, from, 0, b, from, 0, a, to, 0, b, to, 0);
+      for (let v = 0; v < 6; v++) color.push(...tone);
+    }
+    this.shape.setAttribute('position', new THREE.Float32BufferAttribute(at, 3));
+    this.shape.setAttribute('color', new THREE.Float32BufferAttribute(color, 3));
+    ['tail', 'middle', 'head'].forEach((name, i) => this.shape.setAttribute(name, new THREE.InterleavedBufferAttribute(this.data, 3, i * 3)));
+    this.shape.setAttribute('size', new THREE.InterleavedBufferAttribute(this.data, 2, 9));
+    this.mesh.frustumCulled = false;
+    this.look.onBeforeCompile = (shader) => {
+      shader.uniforms.balloon = this.balloon;
+      shader.vertexShader = shader.vertexShader
+        .replace('#include <common>', `#include <common>
+          attribute vec3 tail, middle, head;
+          attribute vec2 size;
+          uniform vec3 balloon;
+          varying float solid;`)
+        .replace('#include <begin_vertex>', `float u = position.x;
+          vec3 transformed = tail * (1. - u) * (1. - 2. * u) + middle * 4. * u * (1. - u) + head * u * (2. * u - 1.);
+          vec3 onward = tail * (4. * u - 3.) + middle * (4. - 8. * u) + head * (4. * u - 1.);
+          vec3 sight = transformed - cameraPosition;
+          // across the wind and the line of sight; the lit half is the upper one
+          vec3 across = cross(onward, sight);
+          across *= (across.y < 0. ? -1. : 1.) / max(length(across), .001);
+          solid = size.y * min(1., u * 1.6) * smoothstep(${CLOSE.eye[0]}., ${CLOSE.eye[1]}., length(sight)) * smoothstep(${CLOSE.balloon[0]}., ${CLOSE.balloon[1]}., distance(transformed, balloon));
+          transformed += across * position.y * size.x * clamp(length(sight) / ${CLOSE.thin}., .12, 1.) * pow(max(0., sin(PI * pow(u, 1.6))), .7);`);
+      shader.fragmentShader = shader.fragmentShader
+        .replace('#include <common>', '#include <common>\nvarying float solid;')
+        .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.a *= solid;');
+    };
   }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(out, 3));
-  g.computeVertexNormals();
-  return g;
+
+  add(tail: THREE.Vector3, middle: THREE.Vector3, head: THREE.Vector3, wide: number, strength: number): void {
+    if (this.count >= MAX) return;
+    const to = this.data.array as Float32Array, at = this.count++ * NUMBERS;
+    tail.toArray(to, at);
+    middle.toArray(to, at + 3);
+    head.toArray(to, at + 6);
+    to[at + 9] = wide;
+    to[at + 10] = strength;
+  }
+
+  finish(f: Frame): void {
+    const { solid } = CFG.rivers.ribbons;
+    this.shape.instanceCount = this.count;
+    this.mesh.visible = this.count > 0;
+    this.data.needsUpdate = true;
+    this.balloon.value.set(f.x - f.origin.x, f.y + 6, f.z - f.origin.z);
+    this.look.color.set('#ffffff').multiplyScalar(mix(0.6, 1, f.daylight));
+    this.look.opacity = mix(solid[0], solid[1], f.daylight);
+  }
 }
 
-/** Wind rivers: ribbons of bright air that race along the edge of the stream and leave its middle open, like a tunnel without walls. */
+/** Wind rivers: long, thick ribbons that race along the edge of the stream and leave its middle open, like a tunnel without walls. */
 export class RiverView {
+  private readonly ribbons = new RiverRibbons();
   private readonly courses = new Map<string, Course>();
-  private readonly look = new THREE.MeshLambertMaterial({ color: '#d6fbf6', side: THREE.DoubleSide, transparent: true, depthWrite: false });
-  private readonly mesh = new THREE.InstancedMesh(wisp(), this.look, MAX);
   private readonly p: RiverPoint = { x: 0, y: 0, z: 0, dx: 0, dz: 0, slope: 0 };
-  private readonly place = new THREE.Matrix4();
-  private readonly ahead = new THREE.Vector3();
-  private readonly up = new THREE.Vector3();
-  private readonly side = new THREE.Vector3();
-  private readonly tint = new THREE.Color('#5fd6d2');
-  /** How far the wisps have travelled. */
+  private readonly tail = new THREE.Vector3();
+  private readonly middle = new THREE.Vector3();
+  private readonly head = new THREE.Vector3();
+  /** How far the ribbons have travelled. */
   private flown = 0;
   private readonly again = new Refresh(1, 60);
 
   constructor(scene: THREE.Scene, private readonly sim: Simulation) {
-    this.mesh.frustumCulled = false;
-    this.mesh.count = 0;
-    scene.add(this.mesh);
+    scene.add(this.ribbons.mesh);
   }
 
-  update(f: Frame, eye: THREE.Vector3, sky: Sky): void {
-    const { sim, courses, mesh } = this;
+  update(f: Frame, eye: THREE.Vector3): void {
+    const { sim, courses } = this;
     if (this.again.due(f)) this.survey(f);
-    this.look.opacity = airOpacity(f.daylight);
-    this.look.emissive.copy(sky.tone.horizon).lerp(this.tint, 0.5).multiplyScalar(mix(0.45, 0.42, f.daylight));
     this.flown += Rivers.speed(sim.weather.wind) * f.gameDt;
-    mesh.count = 0;
+    this.ribbons.count = 0;
     for (const c of courses.values()) this.draw(c, f, eye);
-    mesh.instanceMatrix.needsUpdate = true;
+    this.ribbons.finish(f);
   }
 
   private survey(f: Frame): void {
@@ -105,31 +160,28 @@ export class RiverView {
     for (const k of courses.keys()) if (!keep.has(k)) courses.delete(k);
     for (const n of near) {
       let c = courses.get(key(n.river));
-      if (!c) courses.set(key(n.river), (c = new Course(n.river, n, rivers)));
+      if (!c || c.lost(f.x, f.z, f.reach)) courses.set(key(n.river), (c = new Course(n.river, n, rivers)));
       c.follow(f.x, f.z, f.reach);
     }
   }
 
   private draw(c: Course, f: Frame, eye: THREE.Vector3): void {
-    const { p, place, ahead, up, side, mesh, flown } = this, { halfWidth: W, halfHeight: H } = CFG.rivers;
-    for (let j = Math.ceil((c.from - flown) / GAP); mesh.count < MAX; j++) {
-      const s = j * GAP + flown;
+    const { flown, tail, middle, head } = this, { gap, long, wide, grows } = CFG.rivers.ribbons;
+    for (let j = Math.ceil((c.from - flown) / gap); ; j++) {
+      const s = j * gap + flown;
       if (s >= c.to) break;
-      c.at(s, p);
-      // slowly winding around the middle, never through it
-      const a = chance(j, 1) * TAU + s * 0.002, r = 0.62 + 0.36 * chance(j, 2);
-      const across = Math.cos(a) * r * W, x = p.x - p.dz * across, y = p.y + Math.sin(a) * r * H, z = p.z + p.dx * across;
-      const far = Math.hypot(x - eye.x, y - eye.y, z - eye.z);
-      const shown = fade(Math.hypot(x - f.x, z - f.z), f.reach) * smooth(12, 34, Math.hypot(x - f.x, y - f.y - 6, z - f.z)) * smooth(10, 30, far);
+      this.edge(c, s, j, f, middle);
+      const shown = fade(Math.hypot(middle.x + f.origin.x - f.x, middle.z + f.origin.z - f.z), f.reach);
       if (shown < 0.02) continue;
-      const wide = mix(0.8, 1.9, chance(j, 3)) * (1 + far / 700) * shown, long = mix(45, 110, chance(j, 4)) * shown;
-      ahead.set(p.dx, p.slope, p.dz).normalize();
-      // the flat of the ribbon faces the middle of the stream
-      up.set((-p.dz * Math.cos(a)) / W, Math.sin(a) / H, (p.dx * Math.cos(a)) / W);
-      side.crossVectors(ahead, up).normalize();
-      up.crossVectors(side, ahead);
-      place.makeBasis(ahead.multiplyScalar(long), up.multiplyScalar(wide), side.multiplyScalar(wide)).setPosition(x - f.origin.x, y, z - f.origin.z);
-      mesh.setMatrixAt(mesh.count++, place);
+      const half = mix(long[0], long[1], chance(j, 4)) / 2, far = Math.hypot(middle.x + f.origin.x - eye.x, middle.y - eye.y, middle.z + f.origin.z - eye.z);
+      this.ribbons.add(this.edge(c, s - half, j, f, tail), middle, this.edge(c, s + half, j, f, head), mix(wide[0], wide[1], chance(j, 3)) * (1 + far / grows), shown);
     }
+  }
+
+  /** Where ribbon j passes at this point of the course, as drawn. It winds slowly around the middle, never through it. */
+  private edge(c: Course, s: number, j: number, f: Frame, out: THREE.Vector3): THREE.Vector3 {
+    const { x, y, z, dx, dz } = c.at(s, this.p), a = chance(j, 1) * TAU + s * 0.002, r = 0.62 + 0.36 * chance(j, 2);
+    const across = Math.cos(a) * r * CFG.rivers.halfWidth;
+    return out.set(x - dz * across - f.origin.x, y + Math.sin(a) * r * CFG.rivers.halfHeight, z + dx * across - f.origin.z);
   }
 }

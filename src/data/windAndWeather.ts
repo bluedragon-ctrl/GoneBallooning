@@ -116,6 +116,11 @@ export const AIR = {
   /** Wind rivers: narrow, fast streams at a certain height. Lengths in metres. */
   rivers: {
     speed: 25,
+    /**
+     * Their ribbons: metres from one to the next along the stream, length, half the width at the thickest place, and how solid
+     * they look by night and by day. Those far away are drawn wider: twice as wide at `grows` metres.
+     */
+    ribbons: { gap: 30, long: [130, 270], wide: [2, 4.2], grows: 700, solid: [0.3, 0.5] },
     /** Part of the weather's wind factor that rivers follow. */
     weather: 0.4,
     /** From the middle to the edge, sideways and up or down. Inside core (a share of that) they blow fully. */
