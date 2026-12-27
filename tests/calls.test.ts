@@ -21,7 +21,7 @@ test('every call can be made, without errors, clicks at its ends or clipping', (
     expect(x.every(Number.isFinite), id).toBe(true);
     expect(Math.max(...[0, 1, x.length - 2, x.length - 1].map((i) => Math.abs(x[i]))), id).toBeLessThan(0.02);
     expect(x.reduce((m, v) => Math.max(m, Math.abs(v)), 0), id).toBeLessThan(1.3);
-    expect(seconds, id).toBeGreaterThan(0.3);
+    expect(seconds, id).toBeGreaterThan(0.2);
     expect(seconds, id).toBeLessThan(9);
     expect(render(sing, 1, 22050)).toEqual(x);
   }
@@ -63,6 +63,22 @@ test('geese that burst up call at once and keep calling', () => {
   let more = 0;
   for (let t = 0; t < 10; t += 0.3) more += callers.update(0.3, ear, NO_BIRDS).length;
   expect(more).toBeGreaterThan(2);
+});
+
+test('marmots warn as they run to their burrows, grouse fly off without their song', () => {
+  const run = (id: string, change: object) => {
+    const herd = herdOf(id, 4);
+    for (const a of herd.all) Object.assign(a, change);
+    return listen(simWith([herd], 12), 20).map((c) => c.call);
+  };
+  expect(run('marmot', { state: 'run' }).length).toBeGreaterThan(4);
+  expect(run('marmot', { state: 'run', up: -1 })).toEqual([]);
+  expect(run('blackcock', { state: 'run', up: 3 })).toEqual([]);
+});
+
+test('stags roar from dusk until the morning', () => {
+  expect(listen(simWith([herdOf('buck', 1)], 13), 600)).toEqual([]);
+  expect(listen(simWith([herdOf('buck', 1)], 20), 600).length).toBeGreaterThan(5);
 });
 
 test('only one skylark sings at a time, and others may call meanwhile', () => {

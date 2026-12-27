@@ -80,7 +80,7 @@ export class WorldView {
 
   /** Birds that are only drawn and may call. */
   get singers(): readonly Bird[] {
-    return [...this.birds.singers, ...this.woodBirds.singers];
+    return [...this.birds.singers, ...this.woodBirds.singers, ...this.soarers.singers, ...this.shores.singers];
   }
 
   constructor(private readonly stage: Stage, private readonly sim: Simulation, calm: boolean, reach: number = CFG.world.view, shadows: Shadows = 'medium') {
