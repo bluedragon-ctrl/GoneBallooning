@@ -87,7 +87,7 @@ function anchorHint({ balloon }: Simulation, messages: Messages, layout: TouchLa
   return () => {
     if (told || !balloon.landed) return;
     told = true;
-    messages.flash(layout.on ? 'You are on the ground. The arrow down lets out heat and settles the balloon, the anchor holds it.' : 'You are on the ground. Shift lets out heat and settles the balloon, E drops the anchor.', 8);
+    messages.flash(layout.on ? 'You are on the ground. The arrow down lets out heat and settles the balloon, the anchor holds it and shows what is around.' : 'You are on the ground. Shift lets out heat and settles the balloon, E drops the anchor and shows what is around.', 8);
   };
 }
 

@@ -9,8 +9,6 @@ export const SKIP_TO = [
 ] as const;
 
 export const LANDING = {
-  /** Seconds the basket must stand still before the screen opens. */
-  opens: 1.5,
   /** Real seconds a skip takes: at least so many, and so many more for each hour. */
   skip: { least: 2, perHour: 0.3 },
   /** An hour that is this close, or has only just passed, cannot be skipped to. */

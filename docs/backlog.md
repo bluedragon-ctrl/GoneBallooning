@@ -66,7 +66,7 @@ Done when the player can look closely at something far away, and each biome can 
 
 ## Phase 5: landing screen, photos and journal
 
-- [x] **Landing screen,** at the user's wish, basic at first. Built: it opens once the balloon has come to rest, tells the place, day, hour, weather and height, and the nearest landmarks and animals within 1 km with their way and distance. Rare ones farther than 250 m are only hinted at, rare animals without a direction. The player can rest until morning, noon, evening or night; the sky then runs there within a few seconds while the balloon stands still. The player can close it and open it again with a button or `L`. To judge in play: whether it should open by itself.
+- [x] **Landing screen,** at the user's wish, basic at first. Built: it opens when the anchor drops, as the user chose, or by a button while the balloon stands on the ground, and tells the place, day, hour, weather and height, and the nearest landmarks and animals within 1 km with their way and distance. Rare ones farther than 250 m are only hinted at, rare animals without a direction. The player can rest until morning, noon, evening or night; the sky then runs there within a few seconds while the balloon stands still. It closes with the anchor, a full burner blast or its cross; `L` is its key.
 - [ ] **Photo mode** from the basket, with aim, zoom and shutter.
 - [ ] **Recognising** the animals and landmarks in a photo.
 - [ ] **Journal** with the best photo of each discovery, and dark silhouettes for animals still missing. Animals carry over between worlds; landmarks belong to each world.

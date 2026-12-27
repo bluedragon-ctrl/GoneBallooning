@@ -40,16 +40,16 @@ export class Skip {
   }
 }
 
-/** Opens by itself when the balloon has come to rest on the ground. It tells what is around and lets the player skip time. */
+/** Opens when the anchor drops and closes when it comes up. While the balloon stands on the ground, a button opens it too. It tells what is around and lets the player skip time. */
 export class LandingScreen {
   readonly skip = new Skip();
   private open = false;
-  /** Closed by the player, until the balloon has flown again. */
-  private closed = false;
-  private still = 0;
+  private anchored: boolean;
+  private still = false;
   private wait = 0;
 
   constructor(private readonly sim: Simulation, calm: boolean) {
+    this.anchored = sim.balloon.anchored; // a journey that goes on at anchor starts with a free view
     for (const { name, hour } of SKIP_TO) {
       const button = document.createElement('button');
       button.type = 'button';
@@ -74,34 +74,34 @@ export class LandingScreen {
   /** Only on the ground, and only once the balloon stands still. */
   toggle(): void {
     if (this.open) this.close();
-    else if (this.still > 0) this.closed = !(this.open = true);
+    else this.open = this.still;
     this.show();
   }
 
   private close(): void {
     this.skip.stop();
     this.open = false;
-    this.closed = true;
     this.show();
   }
 
   private show(): void {
     this.wait = 0;
     $('landing').hidden = !this.open;
-    $('landing-button').hidden = !(this.still > 0);
+    $('landing-button').hidden = !this.still;
     $('landing-button').ariaPressed = String(this.open);
   }
 
   /** Call every frame. */
   update(dt: number): void {
     const { sim, still } = this, { balloon: b } = sim;
-    this.still = b.landed && b.power < 1 && Math.hypot(b.vx, b.vz) < 0.3 ? still + dt : 0;
-    if (!b.landed && !b.floating) this.closed = false;
-    if (this.open && (!b.landed || b.power === 1)) this.close();
-    else if (!this.open && !this.closed && this.still > LANDING.opens) {
-      this.open = true;
+    this.still = b.anchored || (b.landed && Math.hypot(b.vx, b.vz) < 0.3);
+    if (b.anchored !== this.anchored) {
+      this.anchored = b.anchored;
+      if (b.anchored) this.open = true;
+      else this.close();
       this.show();
-    } else if (still > 0 !== this.still > 0) this.show();
+    } else if (this.open && (!b.landed || b.power === 1)) this.close();
+    else if (still !== this.still) this.show();
     if (!this.open || (this.wait -= dt) > 0) return;
     this.wait = this.skip.on ? 0.15 : 1;
     this.write();
