@@ -5,7 +5,7 @@
  * Where the formulas and the drawing are:
  *   sim/nightSky.ts          which sights a world has, where they stand, comets, phases of the moon, shooting stars
  *   sim/sun.ts               the way of the moon
- *   render/nightSky/         view.ts draws it all; paint.ts stars and facets; sights.ts nebulas, galaxies, figures, comet, river; globes.ts planets and moon
+ *   render/nightSky/         view.ts draws it all; paint.ts stars and facets; sights.ts nebulas, black hole, galaxies, figures, comet, river; globes.ts planets and moon
  *   render/glass.ts          takes hold of the moon, planets and comets, and follows the turning sky
  * Angles are in degrees.
  */
@@ -58,7 +58,7 @@ export interface Sight {
 export const SIGHT_ODDS = 0.6;
 export const SIGHTS = {
   rose: { name: 'Rose nebula', kind: 'nebula', wide: 6, lean: 180, zoom: 4 },
-  pines: { name: 'Dark pines', kind: 'nebula', wide: 8, lean: 6, zoom: 4 },
+  hole: { name: 'Black hole', kind: 'nebula', wide: 8, lean: 28, zoom: 4 }, // counts as a nebula when a world picks its sights
   eye: { name: 'The eye', kind: 'nebula', wide: 4, lean: 180, zoom: 7 },
   pinwheel: { name: 'Pinwheel galaxy', kind: 'galaxy', wide: 4, lean: 180, zoom: 6 },
   spindle: { name: 'Spindle galaxy', kind: 'galaxy', wide: 4, lean: 180, zoom: 7 },
