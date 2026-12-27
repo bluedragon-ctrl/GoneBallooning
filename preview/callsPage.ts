@@ -112,7 +112,7 @@ for (const call of CALLS) {
     const first = !sound;
     if (turn > 1 || !sound) sound = render(call.sing, turn, RATE);
     const shown = sound;
-    const buffer = rig.ctx.createBuffer(1, sound.length, RATE), source = new AudioBufferSourceNode(rig.ctx, { buffer }), level = new GainNode(rig.ctx, { gain: 1 });
+    const buffer = rig.ctx.createBuffer(1, sound.length, RATE), source = new AudioBufferSourceNode(rig.ctx, { buffer }), level = new GainNode(rig.ctx, { gain: call.loud ?? 1 });
     buffer.copyToChannel(sound, 0);
     source.connect(level).connect(rig.in);
     source.start(rig.ctx.currentTime + 0.03);
