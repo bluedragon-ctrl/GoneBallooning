@@ -1,8 +1,8 @@
 import * as THREE from 'three';
-import { NIGHT_SKY, PLANET_SHOWS, PLANETS } from '../../data/nightSky';
+import { NIGHT_SKY, PLANET_SHOWS, PLANETS, SIGHTS } from '../../data/nightSky';
 import { nightAt } from '../../sim/aurora';
 import { clamp, mix, smooth, TAU } from '../../sim/math';
-import type { Star } from '../../sim/nightSky';
+import { PHASE_TURN, type Star } from '../../sim/nightSky';
 import { mulberry } from '../../sim/random';
 import type { Simulation } from '../../sim/simulation';
 import { closerIn, type Frame } from '../frame';
@@ -15,7 +15,7 @@ import { comet, HOLE, PAINTERS, river } from './sights';
 const N = NIGHT_SKY, SHOWS = PLANET_SHOWS, GLOBES = SKY_RADIUS * 0.95;
 const starWay = ({ away, along }: Star, out = new THREE.Vector3()) => out.set(Math.sin(away) * Math.sin(along), Math.cos(away), -Math.sin(away) * Math.cos(along));
 
-type Uniforms = Record<'power' | 'time' | 'closer' | 'pixels', { value: number }>;
+type Uniforms = Record<'power' | 'dark' | 'time' | 'closer' | 'pixels', { value: number }>;
 
 /** Colours are light that is added; the fourth number says how much of the sky behind is hidden. */
 const overSky = { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor } as const;
@@ -23,10 +23,10 @@ const overSky = { transparent: true, depthWrite: false, blending: THREE.CustomBl
 const facetMaterial = (uniforms: Uniforms) => new THREE.ShaderMaterial({
   uniforms, side: THREE.DoubleSide, ...overSky,
   // look: phase of a shimmer; -1 is steady, and -2 shines fainter to the bare eye
-  vertexShader: `attribute vec4 color; attribute float look; uniform float power, time, closer; varying vec4 c;
+  vertexShader: `attribute vec4 color; attribute float look; uniform float power, dark, time, closer; varying vec4 c;
     void main() {
       float flow = look < -1.5 ? mix(.6, 1., smoothstep(1., 2.6, closer)) : look < 0. ? 1. : .82 + .3 * sin(look - time * 1.3);
-      c = color * power * flow * smoothstep(0., .12, normalize(mat3(modelMatrix) * position).y);
+      c = color * power * pow(dark, ${N.waits.clouds.toFixed(2)}) * flow * smoothstep(0., .12, normalize(mat3(modelMatrix) * position).y);
       gl_Position = projectionMatrix * modelViewMatrix * vec4(position * ${(SKY_RADIUS * 0.97).toFixed(1)}, 1.);
     }`,
   fragmentShader: 'varying vec4 c; void main() { gl_FragColor = c; }',
@@ -35,13 +35,13 @@ const facetMaterial = (uniforms: Uniforms) => new THREE.ShaderMaterial({
 const starMaterial = (uniforms: Uniforms) => new THREE.ShaderMaterial({
   uniforms, ...overSky, // a star covers the blue behind it, which would wash out its colour
   // look: size, how many times closer it must be seen to show (below 0 it is a planet, a steady point until the glass shows a disc), phase of the twinkling
-  vertexShader: `attribute vec3 color, look; uniform float power, time, closer, pixels; varying vec3 c; varying float big, round, cover;
+  vertexShader: `attribute vec3 color, look; uniform float power, dark, time, closer, pixels; varying vec3 c; varying float big, round, cover;
     void main() {
       float on = look.y > 0. ? smoothstep(look.y * .6, look.y, closer) : look.y < 0. ? 1. - smoothstep(${SHOWS.disc[0].toFixed(2)}, ${SHOWS.disc[1].toFixed(2)}, closer) : 1.;
       float low = normalize(mat3(modelMatrix) * position).y;
       round = look.y < 0. ? 1. : 0.;
       float twinkle = look.y < 0. ? 1. : 1. - (.12 + .3 * smoothstep(.5, .05, low)) * (.5 + .5 * sin(time * (1.5 + look.z * .5) + look.z * 9.));
-      cover = power * on * twinkle * smoothstep(0., .1, low);
+      cover = power * (look.x > 6. ? 1. : pow(dark, ${N.waits.small.toFixed(2)})) * on * twinkle * smoothstep(0., .1, low);
       c = color * cover;
       big = look.x;
       gl_PointSize = look.x * pixels * (1. + .28 * log2(closer)) * (look.x > 6. ? .85 + .15 * twinkle : 1.) * 1.25;
@@ -77,7 +77,7 @@ export class NightSkyView {
   private readonly stars = new THREE.Group();
   /** Around the camera, with the axes of the world. */
   private readonly around = new THREE.Group();
-  private readonly uniforms: Uniforms = { power: { value: 0 }, time: { value: 0 }, closer: { value: 1 }, pixels: { value: 1 } };
+  private readonly uniforms: Uniforms = { power: { value: 0 }, dark: { value: 1 }, time: { value: 0 }, closer: { value: 1 }, pixels: { value: 1 } };
   private readonly points: THREE.Points;
   private readonly planets: Globe[];
   private readonly moon: Globe;
@@ -95,7 +95,7 @@ export class NightSkyView {
     const hole = sky.sights.find((s) => s.id === 'hole');
     if (hole) stars.empty = { mid: starWay(hole), edge: Math.cos(HOLE * 1.05 * RAD) };
     river(facets, stars, sky.rng(0), starWay(sky.river), Math.floor(sky.rng(1)() * 500));
-    const random = sky.rng(2), quiet = sky.sights.filter((s) => s.id === 'balloon' || s.id === 'stag' || s.id === 'fish').map((s) => starWay(s)), { bare, faint } = N.stars;
+    const random = sky.rng(2), quiet = sky.sights.filter((s) => SIGHTS[s.id].kind === 'figure').map((s) => starWay(s)), { bare, faint } = N.stars;
     for (let i = 0; i < bare + faint; i++) { // evenly over the sky, few bright ones
       const y = random() * 2 - 1, a = random() * TAU, r = Math.sqrt(1 - y * y), need = i < bare ? 0 : 1.4 + random() * 6, dir = new THREE.Vector3(Math.cos(a) * r, y, Math.sin(a) * r), rare = quiet.some((q) => q.angleTo(dir) < N.quiet * RAD) ? 1 : random();
       stars.add(dir, need ? 1.8 + random() : rare < 0.014 ? 15 + random() * 9 : rare < 0.075 ? 7.5 + random() * 4 : rare < 0.3 ? 3.4 + random() * 1.4 : 1.9 + random() * 1.3, tint(random), need, need ? 0.9 : rare < 0.3 ? 1 : 0.35 + 0.6 * random());
@@ -113,7 +113,7 @@ export class NightSkyView {
       return g;
     });
     this.moon = makeMoon(mulberry(79));
-    const own: Uniforms = { ...uniforms, power: this.cometPower };
+    const own: Uniforms = { ...uniforms, power: this.cometPower, dark: { value: 1 } }; // it shows as early as bright stars
     this.cometLook = [facetMaterial(own), starMaterial(own)];
     // one long facet, bright at its head
     this.streak = behind(new THREE.Mesh(geometry({ position: [new Float32Array(9), 3], color: [[1, 1, 0.95, 0, 1, 1, 0.95, 0, 0.1, 0.15, 0.3, 0], 4], look: [[-1, -1, -1], 1] }), facetLook), -7.8);
@@ -131,6 +131,7 @@ export class NightSkyView {
     around.position.copy(camera.position);
     stars.rotation.y = -nightSky.turnAt(time);
     uniforms.power.value = power;
+    uniforms.dark.value = 1 - sky.daylight;
     uniforms.closer.value = closer;
     uniforms.pixels.value = tall / 900;
     if (!f.calm) uniforms.time.value = f.t;
@@ -144,7 +145,7 @@ export class NightSkyView {
     const { moon: { holder, uniforms, light }, moon, sim } = this, { sunDir } = sky;
     holder.visible = sky.moonlight > 0;
     if (!holder.visible) return;
-    const lit = sim.nightSky.phaseOf(nightAt(sim.time)) * 2.35; // how far round its light comes from
+    const lit = sim.nightSky.phaseOf(nightAt(sim.time)) * PHASE_TURN; // how far round its light comes from
     light.set(-Math.sin(lit), 0.22, Math.cos(lit)).normalize();
     moon.place(sunDir, GLOBES * 0.995, Math.tan((N.moon.wide / 2) * RAD) * GLOBES, sim.time);
     uniforms.power.value = sky.moonlight;

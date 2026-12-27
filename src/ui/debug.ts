@@ -48,7 +48,7 @@ export function createDebug(sim: Simulation, view: WorldView, stage: Stage, stat
     <label>Go to<select id="d-place"><option value="">…</option>${options([...BIOMES, ...SITES].map((b) => b.name).concat('Lake', 'River', 'Stream', BESIDE, INSIDE, SUNNY, LIGHTS, FALL, HIGH_FALL, TARN, SEA, RINGS, GLOWING, PLUMES, CAP, GREEN))}</select></label>
     <label>Landmark<select id="d-landmark"><option value="">…</option>${Object.entries(LANDMARKS).map(([id, k]) => `<option value="${id}">${k.name} (${k.rarity})</option>`).join('')}</select></label>
     <label>Animals<select id="d-animals"><option value="">…</option>${options([...GIANTS.map((g) => SPECIES[g.id].name), ...Object.values(HERDS).flat().map((h) => h.name), ...SHORE_HERDS.map((k) => k.name)].filter((n, i, all) => all.indexOf(n) === i).concat(LODGES.beavers.name, EAGLE, SCHOOLS.map((k) => k.name)))}</select></label>
-    <label>Night sky<select id="d-sky"><option value="">…</option>${options(['Moon', 'Comet', 'Great comet', ...sim.nightSky.planets.map((p) => PLANETS[p.id].name), ...sim.nightSky.sights.map((s) => SIGHTS[s.id].name)])}</select></label>
+    <label>Night sky<select id="d-sky"><option value="">…</option>${options(['Moon', 'Comet', 'Great comet', 'Many shooting stars', ...sim.nightSky.planets.map((p) => PLANETS[p.id].name), ...sim.nightSky.sights.map((s) => SIGHTS[s.id].name)])}</select></label>
     <label>Weather<select id="d-weather"><option value="">by seed</option>${options(Object.keys(WEATHER))}</select></label>
     <label>Hour<input id="d-hour" type="range" min="0" max="23.75" step="0.25"></label>
     <label class="check"><input id="d-layers" type="checkbox">Show wind layers</label>
@@ -304,6 +304,10 @@ export function createDebug(sim: Simulation, view: WorldView, stage: Stage, stat
       if (name === 'Moon') return skyWay(sim.hour, at);
       if (planet) return nightSky.wayTo(nightSky.planetAt(planet, sim.time), sim.time, at);
       if (sight) return nightSky.wayTo(sight, sim.time, at);
+      if (name === 'Many shooting stars') {
+        const middle = nightSky.showerOf(nightAt(sim.time));
+        return middle ? nightSky.wayTo(middle, sim.time, at) : undefined;
+      }
       const c = nightSky.cometOf(nightAt(sim.time));
       if (!c || c.strength < 1 || (name === 'Great comet' && !c.great)) return;
       const a = nightSky.cometCompass(c, sim.time), h = c.height + 0.12;
@@ -314,6 +318,11 @@ export function createDebug(sim: Simulation, view: WorldView, stage: Stage, stat
     let p = look();
     for (let i = 0; i < 1000 && (!p || p.y < 0.25 || p.y > 0.8); i++, p = look()) sim.time += DAY_SECONDS;
     if (!p) return;
+    if (name === 'Many shooting stars') { // these need a wide view
+      view.rig.setView('basket');
+      view.rig.turn(Math.atan2(-p.x, -p.z) - view.rig.yaw, -Math.asin(p.y) - view.rig.pitch);
+      return;
+    }
     view.rig.setView('glass');
     view.rig.glass.zoom = sight ? SIGHTS[sight.id].zoom : planet || name === 'Moon' ? CFG.glass.zoom.most : 2;
     view.rig.glass.aim(Math.atan2(-p.x, -p.z), -Math.asin(p.y));

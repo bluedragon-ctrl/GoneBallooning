@@ -65,6 +65,9 @@ export const CLOUDS_TAKE = { colour: 0.85, sun: 0.85, soft: 0.22, stars: 0.95 };
 /** Glow in the sky and the haze around the sun, and around the moon. */
 export const SKY_GLOW = { sun: 0.9, moon: 0.16 };
 
+/** Light of a thin and of a full moon, as shares of the light of the night in SKY: on the land and around the moon, and the soft light from the whole sky. */
+export const MOONLIGHT = { direct: [0.2, 1.7], soft: [0.78, 1.18] } as const;
+
 /** Pink and orange light on high ground around sunrise and sunset. */
 export const PEAK_GLOW = {
   /** Red, green and blue added at most, as shares of the ground's own colour. */

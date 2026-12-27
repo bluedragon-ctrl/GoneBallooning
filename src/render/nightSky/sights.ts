@@ -12,9 +12,12 @@ export function river(facets: Facets, stars: Stars, random: Rng, pole: THREE.Vec
   const ahead = new THREE.Vector3(0, 1, 0).cross(pole).normalize(), side = pole.clone().cross(ahead), warmest = random() * TAU;
   const inRiver = (along: number, off: number) => ahead.clone().multiplyScalar(Math.cos(along) * Math.cos(off)).addScaledVector(side, Math.sin(along) * Math.cos(off)).addScaledVector(pole, Math.sin(off));
   const cell = 1.15 * RAD, half = 17 * RAD, n = Math.round(TAU / cell), m = Math.round((2 * half) / cell / 0.87), cold = ramp('#1c3a8c', '#2f62c8', '#5a86ec', '#9db4ff', '#e0e4ff'), warm = ramp('#3a2c98', '#6d48c8', '#b45cc8', '#f07cae', '#ffc0a8');
-  const strength = (a: number, o: number) => {
+  /** least: weaker places need not be worked out, which saves most of the time. */
+  const strength = (a: number, o: number, least = 0) => {
     const wide = mix(0.45, 1, 0.5 + 0.5 * Math.cos(a - warmest)) * (0.75 + 0.5 * noise(Math.cos(a) * 3 + 9, Math.sin(a) * 3 + 9, kind + 3)) * 11 * RAD, mid = (noise(Math.cos(a) * 2 + 5, Math.sin(a) * 2 + 5, kind + 8) - 0.5) * 9 * RAD, u = (o - mid) / wide;
-    const body = Math.exp(-u * u * 1.6), x = Math.cos(a) * 9 + 20, y = Math.sin(a) * 9 + 20 + o * 9, dark = smooth(0.42, 0.66, cloud(x * 1.1, y * 1.1 + u, kind + 21)) * Math.exp(-((u - 0.12) ** 2) * 5);
+    const body = Math.exp(-u * u * 1.6);
+    if (body * 1.35 < least) return { light: 0, heat: 0 };
+    const x = Math.cos(a) * 9 + 20, y = Math.sin(a) * 9 + 20 + o * 9, dark = smooth(0.42, 0.66, cloud(x * 1.1, y * 1.1 + u, kind + 21)) * Math.exp(-((u - 0.12) ** 2) * 5);
     return { light: body * (0.45 + 0.9 * cloud(x * 1.6, y * 1.6, kind + 11)) * (1 - 0.82 * dark) * smooth(half, half * 0.75, Math.abs(o)), heat: 0.5 + 0.5 * Math.cos(a - warmest) };
   };
   const pts = Array.from({ length: m + 1 }, (_, j) => Array.from({ length: n }, (_, i) => {
@@ -30,8 +33,8 @@ export function river(facets: Facets, stars: Stars, random: Rng, pole: THREE.Vec
     if (j % 2) { put(a, b, d); put(a, d, c); } else { put(a, b, c); put(b, d, c); }
   }
   for (let i = 0; i < NIGHT_SKY.stars.river; i++) {
-    const a = random() * TAU, o = (random() + random() + random() - 1.5) * half * 1.1, s = strength(a, o).light, need = random() ** 0.6 * 7.5;
-    if (random() < s * 1.1) stars.add(inRiver(a, o), 1.7 + random() * 1.3, blend(tint(random), [1, 1, 1], 0.2), need < 2.8 ? 0 : need, need < 2.8 ? 0.35 + random() * 0.5 : 0.85);
+    const a = random() * TAU, o = (random() + random() + random() - 1.5) * half * 1.1, need = random() ** 0.6 * 7.5, chance = random() / 1.1;
+    if (chance < strength(a, o, chance).light) stars.add(inRiver(a, o), 1.7 + random() * 1.3, blend(tint(random), [1, 1, 1], 0.2), need < 2.8 ? 0 : need, need < 2.8 ? 0.35 + random() * 0.5 : 0.85);
   }
 }
 
@@ -88,15 +91,17 @@ const eye: Painter = (f, s, random, p) => {
   sprinkle(s, p, 26, random, around(random, 3.4), () => rgb('#c8f4ff'), [3, 7.5]);
 };
 
-function spiral(f: Facets, s: Stars, random: Rng, p: Patch, size: number, flat: number, spin: number, cool: string, cell: number, knots = 420): void {
+/** Galaxies hide this much of the blue behind them, which would turn their gold to white. */
+const GOLD = 0.8;
+function spiral(f: Facets, s: Stars, random: Rng, p: Patch, size: number, flat: number, spin: number, cool: string, cell: number, knots = 560): void {
   const hue = ramp('#fff3cc', '#ffd49a', '#e79ac8', cool, '#3347a8'), arms = (x: number, y: number) => { const r = Math.hypot(x, y / flat) / size, a = Math.atan2(y / flat, x); return { r, arm: 0.5 + 0.5 * Math.cos(2 * (a - spin * Math.log(r + 0.09) * 2.3)) }; };
   f.field(p, size * 2.5, size * 2.5 * flat, cell, random, (x, y) => {
     const { r, arm } = arms(x, y), dust = 0.75 + 0.5 * cloud(x * 4 / size + 20, y * 4 / size + 20, 71);
     return [hue(r * 1.05), (0.95 * Math.exp(-r * r * 26) + (0.1 + 0.62 * arm ** 1.6) * smooth(1.1, 0.35, r) * dust * smooth(0, 0.2, r) * 0.95) * 0.85];
-  }, 0.14);
+  }, 0.14, GOLD);
   for (let i = 0; i < knots; i++) {
     const [x, y] = around(random, size, size * flat)(), { r, arm } = arms(x, y);
-    if (random() < arm ** 3) s.add(p.to(x, y), 1.8 + random() * 1.6, rgb(random() < 0.25 ? '#ff9ccc' : r < 0.35 ? '#ffe6b8' : '#c6d8ff'), 2.5 + random() * 5);
+    if (random() < arm ** 3 * smooth(1, 0.5, r)) s.add(p.to(x, y), 1.8 + random() * 1.6, rgb(random() < 0.25 ? '#ff9ccc' : r < 0.35 ? '#ffe6b8' : '#c6d8ff'), 2.5 + random() * 5);
   }
   s.add(p.to(0, 0), 5, rgb('#fff6dc'));
 }
@@ -106,13 +111,13 @@ const spindle: Painter = (f, s, random, p) => {
   f.field(p, 9, 3.6, 0.15, random, (x, y) => {
     const u = Math.abs(x) / 3.9, disc = Math.exp(-((y / (0.3 * (1 - u * 0.7) + 0.05)) ** 2)) * smooth(1, 0.15, u), bulge = Math.exp(-(x * x) / 0.7 - (y * y) / 0.36), lane = Math.exp(-(((y + 0.07 + 0.05 * Math.sin(x * 3)) / 0.09) ** 2)) * smooth(1, 0.5, u);
     return [hue(u * 1.1 + Math.abs(y) * 0.3), Math.max(0, disc * 0.8 + bulge * 0.95) * (1 - 0.88 * lane)];
-  }, 0.13);
+  }, 0.13, GOLD);
   sprinkle(s, p, 60, random, () => [(random() + random() - 1) * 3.8, (random() - 0.5) * 0.5], () => rgb('#dfe4ff'), [3, 7.5], [1.8, 2.6]);
 };
 
 const dancers: Painter = (f, s, random, p) => {
-  spiral(f, s, random, new Patch(p.to(-1.1, 0.5), p.turn + 0.5), 1.25, 0.72, 1, '#58b8e8', 0.12, 150);
-  spiral(f, s, random, new Patch(p.to(1.3, -0.7), p.turn - 0.6), 0.85, 0.6, -1, '#e070b0', 0.1, 100);
+  spiral(f, s, random, new Patch(p.to(-1.1, 0.5), p.turn + 0.5), 1.25, 0.72, 1, '#58b8e8', 0.12, 200);
+  spiral(f, s, random, new Patch(p.to(1.3, -0.7), p.turn - 0.6), 0.85, 0.6, -1, '#e070b0', 0.1, 135);
   const hue = ramp('#8fb8ff', '#e8a0d8');
   f.field(p, 7, 5, 0.15, random, (x, y) => { // the veil that joins them, and a long trail
     const k = (x + 3.2) / 6.4, line = 0.35 + 1.0 * Math.sin(k * 5.2 + 0.5) * (0.4 + Math.abs(k - 0.5)), d = Math.abs(y - line) / 0.22;
@@ -129,19 +134,19 @@ const GASES = [
 /** Head and two tails: a straight one of gas, and a broad bent one of golden dust. */
 export function comet(f: Facets, s: Stars, random: Rng, p: Patch, { size, hue }: { size: number; hue: number }): void {
   const long = 21, [gas, coat] = GASES[Math.floor(hue * GASES.length)];
-  const tail = (length: number, wide: number, bend: number, hue: (v: number) => RGB, strips: number, power: number) => {
+  const tail = (length: number, wide: number, bend: number, hue: (v: number) => RGB, strips: number, power: number, cover = 0) => {
     for (let i = 0; i < strips; i++) {
       const u0 = (i / strips) * 2 - 1, u1 = ((i + 1) / strips) * 2 - 1, reach = length * mix(0.62, 1, random()) * (1 - 0.35 * Math.abs(u0)), bright = power * mix(0.72, 1, random()) * (1 - 0.55 * Math.abs(u0)), steps = 16;
       const point = (u: number, k: number) => p.to((u * (0.32 + wide * ((k * reach) / length) ** 0.85) + bend * ((k * reach) / length) ** 2 * (length / long)) * size, (k * reach - 0.1) * size);
       const light = (k: number) => bright * (1 - k) ** 1.15 * smooth(-0.02, 0.03, k), flow = (k: number) => k * 26 + i * 0.5;
       for (let j = 0; j < steps; j++) {
         const a = (j / steps) ** 1.4, b = ((j + 1) / steps) ** 1.4, ca = hue(a), cb = hue(b), pa = [point(u0, a), point(u1, a)], pb = [point(u0, b), point(u1, b)];
-        f.tri([pa[0], pa[1], pb[0]], [ca, ca, cb], [light(a), light(a), light(b)], 0, [flow(a), flow(a), flow(b)]);
-        f.tri([pa[1], pb[1], pb[0]], [ca, cb, cb], [light(a), light(b), light(b)], 0, [flow(a), flow(b), flow(b)]);
+        f.tri([pa[0], pa[1], pb[0]], [ca, ca, cb], [light(a), light(a), light(b)], cover, [flow(a), flow(a), flow(b)]);
+        f.tri([pa[1], pb[1], pb[0]], [ca, cb, cb], [light(a), light(b), light(b)], cover, [flow(a), flow(b), flow(b)]);
       }
     }
   };
-  tail(21, 4.2, 6.5, ramp('#fff3d0', '#ffd79a', '#f09a78', '#a05ab0'), 17, 0.62);
+  tail(21, 4.2, 6.5, ramp('#ffe9b0', '#ffc060', '#ff8a48', '#d0508c'), 17, 0.85, 0.7); // it hides the blue behind it, which would turn gold to grey
   tail(26, 1.1, -0.8, ramp(...gas), 7, 0.62);
   const ring = (r0: number, r1: number, c: RGB, l0: number, l1: number, n = 14) => { for (let i = 0; i < n; i++) { const a = (i / n) * TAU, b = ((i + 1) / n) * TAU, v = 0.85 + random() * 0.3, q = (r: number, t: number) => p.to(Math.cos(t) * r, Math.sin(t) * r * 1.1); f.tri([q(r0, a), q(r1, a), q(r1, b)], [c, c, c], [l0 * v, l1 * v, l1 * v]); if (r0) f.tri([q(r0, a), q(r1, b), q(r0, b)], [c, c, c], [l0 * v, l1 * v, l0 * v]); } };
   ring(0, 0.34, rgb('#dffcff'), 0.9, 0.5); ring(0.34, 0.75, rgb(coat[0]), 0.45, 0.14); ring(0.75, 1.5, rgb(coat[1]), 0.14, 0);

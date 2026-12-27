@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { CFG } from '../config';
 import type { Shadows } from '../data/shadows';
+import { nightAt } from '../sim/aurora';
 import { mix } from '../sim/math';
 import { Stream } from '../sim/random';
 import type { Simulation } from '../sim/simulation';
@@ -174,7 +175,7 @@ export class WorldView {
     if (this.count++ % 4 === 0 || opening || f.glass) this.chunks.grow(x, z, CFG.world.buildMs, f.reach, f.glass);
     if (opening) this.seen = Math.max(this.seen, this.chunks.ready);
 
-    sky.update(sim.hour, sim.weather, this.seen);
+    sky.update(sim.hour, sim.weather, this.seen, sim.nightSky.moonLit(nightAt(sim.time)));
     f.daylight = sky.daylight;
     this.chunks.water.material.color.copy(this.waterBase).lerp(sky.tone.horizon, 0.22);
     this.chunks.water.shade(f, sim.land);
