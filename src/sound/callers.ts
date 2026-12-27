@@ -27,6 +27,8 @@ export class Callers {
   /** When each herd or bird calls next. */
   private readonly due = new WeakMap<object, number>();
   private readonly alarmed = new WeakSet<object>();
+  /** Herds in the air whose wings were heard. */
+  private readonly burst = new WeakSet<object>();
 
   constructor(private readonly sim: Simulation, private readonly r: Rng = Math.random) {}
 
@@ -37,6 +39,13 @@ export class Callers {
     const out: Called[] = [], { sim, r } = this, far = (p: Place) => Math.hypot(p.x - ear.x, p.y - ear.y, p.z - ear.z);
     const place = (a: Animal): Place => ({ x: a.x, y: sim.land.surface(a.x, a.z) + a.up, z: a.z });
     for (const herd of sim.wildlife.herds) {
+      const flier = herd.all.find((a) => flees(a) && HABITS.get(a.species)?.bursts);
+      if (!flier) this.burst.delete(herd);
+      else if (!this.burst.has(herd)) {
+        const call = HABITS.get(flier.species)!.bursts!;
+        this.burst.add(herd);
+        if (far(place(flier)) < CALLS[call].reach) out.push({ call, from: () => place(flier) });
+      }
       const able = herd.all.filter((a) => a.up >= 0 && HABITS.has(a.species) && (HABITS.get(a.species)!.warns || !flees(a)));
       if (!able.length) continue;
       const one = able[Math.floor(r() * able.length)], habit = HABITS.get(one.species)!, alarm = able.some(flees);

@@ -65,7 +65,7 @@ test('geese that burst up call at once and keep calling', () => {
   expect(more).toBeGreaterThan(2);
 });
 
-test('marmots warn as they run to their burrows, grouse fly off without their song', () => {
+test('marmots warn as they run to their burrows, grouse burst up with their wings, once, and without their song', () => {
   const run = (id: string, change: object) => {
     const herd = herdOf(id, 4);
     for (const a of herd.all) Object.assign(a, change);
@@ -73,7 +73,9 @@ test('marmots warn as they run to their burrows, grouse fly off without their so
   };
   expect(run('marmot', { state: 'run' }).length).toBeGreaterThan(4);
   expect(run('marmot', { state: 'run', up: -1 })).toEqual([]);
-  expect(run('blackcock', { state: 'run', up: 3 })).toEqual([]);
+  expect(run('blackcock', { state: 'run', up: 3 })).toEqual(['wings']);
+  expect(run('capercaillie', { state: 'run', up: 3 })).toEqual(['heavyWings']);
+  expect(run('capercaillie', {})).toEqual([]);
 });
 
 test('stags roar from dusk until the morning', () => {

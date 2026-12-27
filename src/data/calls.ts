@@ -6,7 +6,7 @@ import type { Hours } from './animals';
  */
 
 export type CallId = 'sheep' | 'lamb' | 'cow' | 'whinny' | 'snort' | 'wolf' | 'pack' | 'eagleOwl' | 'tawnyOwl' | 'raven' | 'duck' | 'goose' | 'crane' | 'skylark'
-  | 'stag' | 'bark' | 'mooseCow' | 'boar' | 'piglet' | 'marmot' | 'grouse' | 'hiss' | 'jay' | 'fishingEagle' | 'goldenEagle' | 'swan' | 'seal' | 'stork';
+  | 'stag' | 'bark' | 'mooseCow' | 'boar' | 'piglet' | 'marmot' | 'grouse' | 'hiss' | 'jay' | 'fishingEagle' | 'goldenEagle' | 'swan' | 'seal' | 'stork' | 'mooseBull' | 'mooseBullNasal' | 'wings' | 'heavyWings';
 
 /** Metres from the ear beyond which a call is not heard, in height too, and its loudness close by. */
 export const CALLS: Readonly<Record<CallId, { reach: number; loud: number }>> = {
@@ -38,6 +38,10 @@ export const CALLS: Readonly<Record<CallId, { reach: number; loud: number }>> = 
   swan: { reach: 250, loud: 0.85 },
   seal: { reach: 220, loud: 0.8 },
   stork: { reach: 160, loud: 0.65 },
+  mooseBull: { reach: 200, loud: 0.85 },
+  mooseBullNasal: { reach: 200, loud: 0.85 },
+  wings: { reach: 110, loud: 0.6 },
+  heavyWings: { reach: 130, loud: 0.75 },
 };
 
 export interface CallHabit {
@@ -48,8 +52,10 @@ export interface CallHabit {
   hours?: Hours;
   /** Goes on without a pause, so it does not keep others silent, and only the nearest one sings. */
   song?: boolean;
-  /** Calls as it flees into the air or its burrow. All others flee in silence. */
+  /** Calls as it flees into the air or its burrow. All others flee without a call. */
   warns?: boolean;
+  /** Its wings, heard once as the herd bursts up. */
+  bursts?: CallId;
 }
 
 const HERD = [15, 40] as const, DAY: Hours = [5, 21.5];
@@ -77,7 +83,10 @@ export const HERD_CALLS: Readonly<Record<string, CallHabit>> = {
   mooseCow: { calls: [['mooseCow', 1]], every: [25, 60] },
   boar: { calls: [['boar', 1]], every: HERD }, piglet: { calls: [['piglet', 1]], every: HERD },
   marmot: { calls: [['marmot', 1]], every: [20, 50], warns: true },
-  blackcock: { calls: [['grouse', 3], ['hiss', 1]], every: HERD },
+  mooseBull: { calls: [['mooseBull', 1], ['mooseBullNasal', 1]], every: [25, 60] },
+  blackcock: { calls: [['grouse', 3], ['hiss', 1]], every: HERD, bursts: 'wings' },
+  greyhen: { calls: [], every: HERD, bursts: 'wings' }, snowGrouse: { calls: [], every: HERD, bursts: 'wings' },
+  capercaillie: { calls: [], every: HERD, bursts: 'heavyWings' },
   swan, cob: swan,
   seal: { calls: [['seal', 1]], every: [20, 50] },
   stork: { calls: [['stork', 1]], every: [20, 50], hours: DAY },
