@@ -1,6 +1,6 @@
 import { CFG } from '../config';
 import type { GroundAir } from '../data/biomes';
-import { dailyShare, type DailyWind } from './dailyWind';
+import { dailyShare, flatSpeed, type DailyWind } from './dailyWind';
 import type { Land } from './land';
 import { clamp, mix, smooth, TAU } from './math';
 import { Recent } from './recent';
@@ -52,13 +52,20 @@ export class Relief {
     return air;
   }
 
-  /** How far the night and day wind takes the place of the wind at a place, 0 to 1. The place has to lie in a valley with one end lower than the other. */
+  /** How far the night and day wind takes the place of the wind at a place at this hour, 0 to 1: less while it begins and fades, nothing between the two. The place has to lie in a valley with one end lower than the other. */
   daily(x: number, z: number, y: number, now: DailyWind, strength: number): number {
     const at = this.at(x, z), { reaches, higher, ends } = CFG.dailyWind.valleys, top = Math.max(reaches, at[5]) * mix(1, higher, now.day);
-    return Math.min(1, Math.hypot(at[10], at[11])) * (1 - smooth(top, ends * top, y - at[0])) * dailyShare(strength);
+    return Math.min(1, Math.hypot(at[10], at[11])) * (1 - smooth(top, ends * top, y - at[0])) * dailyShare(strength) * Math.abs(now.valley);
   }
 
-  /** Adds the night or day wind to what shape() made. In valleys it replaces the level wind, also in the still hours between the two; on open slopes it comes on top. Rising and sinking air stays as it is. */
+  /** How many times as fast the hour makes the level wind outside valleys. Tops keep a wind of their own. gust = -1 to 1. */
+  overHour(x: number, z: number, y: number, now: DailyWind, strength: number, gust = 0): number {
+    if (!now.valley) return 1;
+    const above = Math.max(0, y - this.at(x, z)[0]);
+    return mix(1, flatSpeed(above, now, gust), dailyShare(strength) * (1 - this.overTop(x, z, y)));
+  }
+
+  /** Adds the night or day wind to what shape() made. In valleys it replaces the level wind, which comes back in the hours between the two, so that the clock never takes the wind away; on open slopes it comes on top. Rising and sinking air stays as it is. */
   addDaily(air: Air, x: number, z: number, y: number, now: DailyWind, strength: number): Air {
     const at = this.at(x, z), { valleys: V, slopes: S } = CFG.dailyWind, k = this.daily(x, z, y, now, strength);
     const slope = Math.hypot(at[1], at[2]);
@@ -68,7 +75,7 @@ export class Relief {
       air.z -= at[2] * v;
     }
     if (k > 0.001) {
-      const v = (now.valley * (now.valley < 0 ? V.day : 1) * mix(V.speed[0], V.speed[1], smooth(V.depth[0], V.depth[1], at[5])) * (1 + CFG.relief.pass * at[6])) / Math.hypot(at[10], at[11]);
+      const v = ((now.valley < 0 ? -V.day : 1) * mix(V.speed[0], V.speed[1], smooth(V.depth[0], V.depth[1], at[5])) * (1 + CFG.relief.pass * at[6])) / Math.hypot(at[10], at[11]);
       air.x = mix(air.x, at[10] * v, k);
       air.z = mix(air.z, at[11] * v, k);
     }

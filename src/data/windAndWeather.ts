@@ -4,9 +4,11 @@
  * The rules in words are in docs/wind-bible.md for all wind and docs/weather.md for the rest; change both in the same commit. The formulas are in src/sim/:
  *   wind.ts        the layers of the free wind
  *   relief.ts      what the land does to it: valleys, passes, slope lift, and sun lift with sun.ts
- *   dailyWind.ts   the hours of the night and day wind; relief.ts knows where they blow
+ *   dailyWind.ts   the hours of the night and day wind, and how they change the speed of the wind over flat land; relief.ts knows where they blow
+ *   lakeBreeze.ts  the wind at the shores of large lakes
  *   groundAir.ts   what kind of ground lies below: how far the sun warms it, and how it slows the low wind. Each biome's own is `air` in biomes.ts
  *   waves.ts       mountain waves, high above the highest tops
+ *   gustFront.ts   the band of strong wind that announces a storm
  *   roughAir.ts    storm updrafts, bumps in storms, behind tops and in passes, and sinking gusts behind steep slopes
  *   rivers.ts      wind rivers
  *   simulation.ts  windAt() puts all of these together, and groundCalm()
@@ -64,7 +66,7 @@ export const AIR = {
     liftFull: 25,
     liftNone: 170,
   },
-  /** Night wind down slopes and valleys, day wind up them. Level wind only. */
+  /** What the hour does: night wind down slopes and valleys, day wind up them, the breeze at lakes, and the speed over flat land. Level wind only. */
   dailyWind: {
     /** Hours: it begins, is full, begins to fade, and is over. */
     night: { begins: 20, full: 23, fading: 6, over: 9 },
@@ -90,6 +92,31 @@ export const AIR = {
     },
     /** On open slopes it is added to the wind: m/s, slopes from which it begins and is full, heights above the ground up to which it is full and where it ends, and hours by which slopes turn before valleys. */
     slopes: { speed: 2, steep: [0.06, 0.25] as const, reaches: [30, 90] as const, earlier: 0.75 },
+    /**
+     * Everywhere outside valleys the hour changes how fast the level wind blows, never where to. Factors, and metres above the ground.
+     * day: faster from the first two heights of `high` on, so that landing stays gentle, up to the last two; soft gusts make it up to `gusts` faster or slower,
+     * size metres across, changing over seconds. night: slow up to the first height of `high`, fast between the two in the middle, as usual above the last.
+     */
+    flat: {
+      day: { fast: 1.2, high: [15, 35, 90, 160] as const, gusts: 0.2, size: 160, seconds: 25 },
+      night: { slow: 0.8, fast: 1.25, high: [40, 110, 190, 260] as const },
+    },
+    /** The breeze at the shores of large lakes takes the place of the wind there: onto the land by day, out over the water at night. */
+    lakes: {
+      /** m/s */
+      speed: { day: 3, night: 2.5 },
+      /** Full up to this many metres above the ground or water, and where it ends. */
+      reaches: [60, 110] as const,
+      /** Distance between map points, and how far around each one it looks for water, metres. The breeze fades out a little before that. */
+      cell: 125,
+      far: 625,
+      /** Only one side with water makes a shore: 1 is a straight one, 0 the middle of a lake or far inland. From where on there is a breeze, and it is full. */
+      sure: [0.2, 0.7] as const,
+      /** Square metres of lake within this distance: none up to the first, full from the second on. Ponds and small lakes have less, large ones more. */
+      large: { within: 1500, area: [0.7e6, 1.4e6] as const },
+      /** `lake` of the land at which water begins, and from which it counts fully. */
+      shore: [0.3, 0.7] as const,
+    },
   },
   /** Close to the ground the wind is calmer: share of it left at the ground, and the height from which it blows fully. */
   groundCalm: { left: 0.35, top: 15 },
@@ -198,6 +225,21 @@ export const AIR = {
       /** Of the noise: the higher the first, the rarer. */
       edge: [0.02, 0.3] as const,
     },
+  },
+  /** A band of strong wind that crosses the land before each storm. It takes the place of the level wind there. Lengths in metres. */
+  gustFront: {
+    /** It reaches the balloon this many seconds before the storm begins, and is on its way for so long before that. */
+    before: 60,
+    seen: 55,
+    /** How fast the band moves over the land, and the air in it, m/s. The band is faster, so it passes also a balloon that it carries along. */
+    speed: 25,
+    wind: 14,
+    /** Behind its front edge: full from here on, up to here, and its end. */
+    long: [50, 200, 360] as const,
+    /** Full up to this many metres above the ground, and where it ends. */
+    reaches: [70, 130] as const,
+    /** It dies down over the last seconds before the storm, far away by then. */
+    fades: 12,
   },
   /** Wind rivers: narrow, fast streams at a certain height. Lengths in metres. */
   rivers: {
@@ -332,6 +374,10 @@ export const WIND_EFFECTS = {
   free: 'Free wind',
   nightWind: 'Night wind',
   dayWind: 'Day wind',
+  lakeBreeze: 'Lake breeze',
+  dayAir: 'Lively day air',
+  slowNight: 'Slow night air',
+  fastNight: 'Fast night air',
   valley: 'Along the valley',
   pass: 'Narrow pass',
   sheltered: 'Sheltered valley',
@@ -343,6 +389,7 @@ export const WIND_EFFECTS = {
   downdraft: 'Storm downdraft',
   rough: 'Rough air',
   gust: 'Sinking gust',
+  gustFront: 'Gust front',
   forest: 'Slowed by trees',
   open: 'Open land',
   top: 'Windy top',

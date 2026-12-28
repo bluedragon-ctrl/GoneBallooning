@@ -17,12 +17,12 @@ import { SOUTH, skyPath, skyWay } from '../sim/sun';
 import { nightAt } from '../sim/aurora';
 import { along } from '../sim/fish';
 import { SIGHTS, PLANETS } from '../data/nightSky';
-import { DAY_SECONDS, nextTimeAt } from '../sim/time';
+import { DAY_SECONDS, hourAt, nextTimeAt } from '../sim/time';
 import type { Simulation } from '../sim/simulation';
 import { weatherStateOf } from '../sim/weather';
 import { Pointer } from './pointer';
 
-const BESIDE = 'Beside a wind river', INSIDE = 'In a wind river', SUNNY = 'Sunny slope, 14:00', NIGHT_WIND = 'Night wind, 23:00', DAY_WIND = 'Day wind, 13:00', LIGHTS = 'Northern lights', FALL = 'Waterfall', HIGH_FALL = 'Very high waterfall', PLUMES = 'Snow plumes', SEA = 'Sea of mist', GLOWING = 'Glowing peaks', CAP = 'Cloud cap', WAVE = 'Mountain wave', UPDRAFT = 'Storm updraft', ROUGH = 'Rough air', PASS = 'Rough narrow pass', GUST = 'Sinking gust', RINGS = 'Shadow on the mist', TARN = 'Mountain lake', GREEN = 'Green mist', EAGLE = 'Fishing eagle';
+const BESIDE = 'Beside a wind river', INSIDE = 'In a wind river', SUNNY = 'Sunny slope, 14:00', NIGHT_WIND = 'Night wind, 23:00', DAY_WIND = 'Day wind, 13:00', BREEZE = 'Lake breeze, 14:00', FRONT = 'Gust front, before a storm', LIGHTS = 'Northern lights', FALL = 'Waterfall', HIGH_FALL = 'Very high waterfall', PLUMES = 'Snow plumes', SEA = 'Sea of mist', GLOWING = 'Glowing peaks', CAP = 'Cloud cap', WAVE = 'Mountain wave', UPDRAFT = 'Storm updraft', ROUGH = 'Rough air', PASS = 'Rough narrow pass', GUST = 'Sinking gust', RINGS = 'Shadow on the mist', TARN = 'Mountain lake', GREEN = 'Green mist', EAGLE = 'Fishing eagle';
 
 const MOUNTAINS = BIOMES.findIndex((b) => b.name === 'Mountains');
 
@@ -46,7 +46,7 @@ export function createDebug(sim: Simulation, view: WorldView, stage: Stage, stat
   box.className = 'hud card';
   const options = (names: string[]) => names.map((n) => `<option>${n}</option>`).join('');
   box.innerHTML = `<h2>Debug</h2>
-    <label>Go to<select id="d-place"><option value="">…</option>${options([...BIOMES, ...SITES].map((b) => b.name).concat('Lake', 'River', 'Stream', BESIDE, INSIDE, SUNNY, NIGHT_WIND, DAY_WIND, LIGHTS, FALL, HIGH_FALL, TARN, SEA, RINGS, GLOWING, PLUMES, CAP, WAVE, ROUGH, PASS, GUST, UPDRAFT, GREEN))}</select></label>
+    <label>Go to<select id="d-place"><option value="">…</option>${options([...BIOMES, ...SITES].map((b) => b.name).concat('Lake', 'River', 'Stream', BESIDE, INSIDE, SUNNY, NIGHT_WIND, DAY_WIND, BREEZE, FRONT, LIGHTS, FALL, HIGH_FALL, TARN, SEA, RINGS, GLOWING, PLUMES, CAP, WAVE, ROUGH, PASS, GUST, UPDRAFT, GREEN))}</select></label>
     <label>Landmark<select id="d-landmark"><option value="">…</option>${Object.entries(LANDMARKS).map(([id, k]) => `<option value="${id}">${k.name} (${k.rarity})</option>`).join('')}</select></label>
     <label>Animals<select id="d-animals"><option value="">…</option>${options([...GIANTS.map((g) => SPECIES[g.id].name), ...Object.values(HERDS).flat().map((h) => h.name), ...SHORE_HERDS.map((k) => k.name)].filter((n, i, all) => all.indexOf(n) === i).concat(LODGES.beavers.name, EAGLE, SCHOOLS.map((k) => k.name)))}</select></label>
     <label>Night sky<select id="d-sky"><option value="">…</option>${options(['Moon', 'Comet', 'Great comet', 'Many shooting stars', ...sim.nightSky.planets.map((p) => PLANETS[p.id].name), ...sim.nightSky.sights.map((s) => SIGHTS[s.id].name)])}</select></label>
@@ -144,6 +144,34 @@ export function createDebug(sim: Simulation, view: WorldView, stage: Stage, stat
         z += (w.z / v) * 100;
       }
       return true;
+    });
+    if (!p) return;
+    sim.teleport(p.x, p.z, high);
+    sim.windAt(p.x, p.z, sim.balloon.y, w);
+    view.rig.showBalloon(Math.atan2(-w.x, -w.z));
+    view.settle();
+  };
+  /** Low at the shore of a large lake with a full breeze, looking the way it blows. */
+  /** To the time shortly before the next storm by day, low over this place. The gust front then arrives within a minute. */
+  const goToFront = () => {
+    const { before, seen } = CFG.gustFront, { x, z } = sim.balloon;
+    setWeather('');
+    for (let t = sim.time + before + seen; t < sim.time + 1e6; t += 60) {
+      const storm = sim.nextStorm(t);
+      if (!storm || storm < t || Math.abs(hourAt(storm) - 13) > 4) continue;
+      sim.time = storm - before - seen;
+      Object.assign(sim.weather, weatherStateOf('rain'));
+      return arrive(x, z, 45);
+    }
+  };
+  const goToBreeze = () => {
+    setWeather('clear');
+    Object.assign(sim.weather, weatherStateOf('clear'));
+    sim.time = nextTimeAt(sim.time, 14);
+    const w = { x: 0, y: 0, z: 0 }, high = 30;
+    const p = spiral(1, 40000, 90, (x, z) => {
+      const y = sim.land.surface(x, z) + high;
+      return Math.abs(sim.land.at(x, z).h) < 2 && sim.breeze(x, z, y) > 0.95 && !sim.rivers.at(x, z, y);
     });
     if (!p) return;
     sim.teleport(p.x, p.z, high);
@@ -273,6 +301,8 @@ export function createDebug(sim: Simulation, view: WorldView, stage: Stage, stat
     if (name === BESIDE || name === INSIDE) return goToRiver(name === INSIDE);
     if (name === SUNNY) return goToSun();
     if (name === NIGHT_WIND || name === DAY_WIND) return goToDaily(name === NIGHT_WIND);
+    if (name === BREEZE) return goToBreeze();
+    if (name === FRONT) return goToFront();
     if (name === LIGHTS) return goToLights();
     if (name === FALL || name === HIGH_FALL) return goToFall(name === HIGH_FALL ? 60 : 10);
     if (name === TARN) return goToTarn();

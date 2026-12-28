@@ -8,9 +8,10 @@ import { Land } from './land';
 import { Landmarks } from './landmarks';
 import { Fishes } from './fish';
 import { groundAirAt } from './groundAir';
+import { GustFront } from './gustFront';
 import { GiantLilies } from './lilies';
 import { mix, smooth } from './math';
-import { createNoise } from './noise';
+import { createNoise, type Noise } from './noise';
 import { Obstacles, stopAtFall } from './obstacles';
 import { MarshAir } from './marshAir';
 import { MountainAir } from './mountainAir';
@@ -27,6 +28,7 @@ import { snowShare } from './snow';
 import { findStart, type Start } from './start';
 import { sunAt, type Sun } from './sun';
 import { dailyWindAt, type DailyWind } from './dailyWind';
+import { LakeBreeze } from './lakeBreeze';
 import { hourAt } from './time';
 import { endTrip, newTrip, stepTrip, type Trip } from './trip';
 import { blendWeather, WeatherPlan, weatherStateOf } from './weather';
@@ -48,6 +50,7 @@ export class Simulation {
   /** The free wind, before the land bends it. Use windAt() for what really blows. */
   readonly wind: Wind;
   readonly relief: Relief;
+  private readonly lakeBreeze: LakeBreeze;
   readonly rivers: Rivers;
   readonly plants: Plants;
   readonly wildlife: Wildlife;
@@ -60,6 +63,7 @@ export class Simulation {
   readonly peaks: Peaks;
   readonly waves: Waves;
   readonly roughAir: RoughAir;
+  readonly gustFront: GustFront;
   readonly mountainAir: MountainAir;
   readonly marshAir: MarshAir;
   readonly balloon: Balloon;
@@ -80,6 +84,7 @@ export class Simulation {
   private steps = 0;
   private readonly bump: Air = { x: 0, y: 0, z: 0 };
   private readonly sunNow: Sun = { x: 0, z: 0, power: 0 };
+  private readonly gusts: Noise;
   private readonly dailyNow: DailyWind = { valley: 0, slope: 0, day: 0 };
   private dailyTime = NaN;
   private sunTime = NaN;
@@ -94,6 +99,8 @@ export class Simulation {
     this.land = landOf(this.seed);
     this.wind = new Wind(createNoise(stream('wind').rng()), windTurn(stream('wind compass')));
     this.relief = new Relief(this.land, (x, z) => groundAirAt(this.land, x, z));
+    this.lakeBreeze = new LakeBreeze(this.land.bare);
+    this.gusts = createNoise(stream('day gusts').rng());
     this.rivers = new Rivers(this.land, stream('wind rivers'));
     const start = this.start = findStart(this.land);
     this.landmarks = new Landmarks(this.land, this.rivers, stream('landmarks'), start);
@@ -109,6 +116,7 @@ export class Simulation {
     this.peaks = new Peaks(this.land, stream('peaks'));
     this.waves = new Waves(this.peaks, this.wind);
     this.roughAir = new RoughAir(createNoise(stream('rough air').rng()), this.waves, this.relief);
+    this.gustFront = new GustFront(stream('gust fronts'));
     this.mountainAir = new MountainAir(stream('mountain air'));
     this.marshAir = new MarshAir(stream('marsh air'));
 
@@ -138,6 +146,11 @@ export class Simulation {
 
   get weatherId(): WeatherId {
     return this.weatherOverride ?? this.plan.at(this.time);
+  }
+
+  /** When the next storm begins, if it is the next weather to come. None while the debug panel holds the weather. */
+  nextStorm(time = this.time): number | undefined {
+    return this.weatherOverride ? undefined : this.plan.nextStorm(time);
   }
 
   /** The sun as the ground feels it now. One reused object. */
@@ -197,8 +210,23 @@ export class Simulation {
     return this.relief.shape(out, x, z, y, this.sun);
   }
 
-  /** Changes a wind that the land has shaped by the night or day wind. */
+  /** How many times as fast the level wind blows because of the hour, outside valleys: livelier by day, at night slower low down and faster above. */
+  hourSpeed(x: number, z: number, y: number): number {
+    const { size, seconds } = CFG.dailyWind.flat.day, { daily } = this;
+    return this.relief.overHour(x, z, y, daily, this.weather.wind, daily.valley < 0 ? this.gusts(x / size, z / size + this.time / seconds) : 0);
+  }
+
+  /** How far the breeze of a large lake takes the place of the wind at a place right now, 0 to 1. Night and day wind of a valley go before it. */
+  breeze(x: number, z: number, y: number): number {
+    return this.lakeBreeze.share(x, z, y - this.relief.ground(x, z), this.daily, this.weather.wind) * (1 - this.relief.daily(x, z, y, this.daily, this.weather.wind));
+  }
+
+  /** Changes a wind that the land has shaped by the hour: its speed, then the breeze at lakes, and in valleys and on slopes the night or day wind, which this speed does not touch. */
   addDaily(wind: Air, x: number, z: number, y: number): Air {
+    const speed = this.hourSpeed(x, z, y);
+    wind.x *= speed;
+    wind.z *= speed;
+    this.lakeBreeze.add(wind, x, z, y - this.relief.ground(x, z), this.daily, this.weather.wind);
     return this.relief.addDaily(wind, x, z, y, this.daily, this.weather.wind);
   }
 
@@ -217,6 +245,7 @@ export class Simulation {
     const gust = high ? this.roughAir.gust(x, z, y, out, out.y * all, this.time) : 0;
     this.addDaily(out, x, z, y);
     const rough = high ? this.roughness(x, z, y, out) : 0;
+    if (this.gustFront.on) this.gustFront.add(out, x, z, y - relief.ground(x, z));
     out.x *= level;
     out.y *= all;
     out.z *= level;
@@ -257,6 +286,7 @@ export class Simulation {
     const dt = CFG.step, b = this.balloon;
     this.time += dt;
     blendWeather(this.weather, this.weatherId, dt);
+    this.gustFront.update(this.time, this.nextStorm(), b);
     stepFlight(b, input, this.windAt(b.x, b.z, b.y, this.windHere), this.ground, dt);
     stepTrip(this.trip, b, this.rivers.at(b.x, b.z, b.y) > IN_RIVER, dt);
     if (this.steps++ % 15 === 0) this.wildlife.populate(b, this.moment);
@@ -269,6 +299,7 @@ export class Simulation {
     this.time = until;
     blendWeather(this.weather, this.weatherId, dt);
     Object.assign(b, { vx: 0, vy: 0, vz: 0, power: 0, venting: false });
+    this.gustFront.update(until, this.nextStorm(), b);
     endTrip(this.trip);
     this.windAt(b.x, b.z, b.y, this.windHere);
     if (this.steps++ % 15 === 0) {
@@ -282,6 +313,7 @@ export class Simulation {
   teleport(x: number, z: number, above: number): void {
     const b = this.balloon;
     Object.assign(b, { x, z, y: this.land.surface(x, z) + above, vx: 0, vy: 0, vz: 0, anchored: false });
+    this.gustFront.forget();
     this.trip = newTrip(true);
     this.levelLever();
     this.wildlife.populate(b, this.moment);

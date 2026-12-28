@@ -42,14 +42,21 @@ export const uniforms = {
   swayGone: { get value() { return CFG.world.near * closer; } },
   swayThere: { value: new THREE.Vector2() },
   swayTime: { value: 0 },
+  /** The gust front before a storm: where it blows to, how far its front edge is from the drawing origin along that way, and its strength. */
+  frontLine: { value: new THREE.Vector4() },
   swayPlay: { value: 1 },
 };
 
 export const HEAD = `
 uniform sampler2D swayMap;
 uniform vec2 swayOrigin, swayFrom, swayThere, swayGust[${LAYERS}];
+uniform vec4 frontLine;
 uniform float swayTime, swayPlay, swayFlex, swayEnd, swayGone;
 float layerAt(float y) { return ${LAYER_AT}; }
+float frontAt(vec2 p) { // 0 to 1, with a sharp front edge
+  float behind = frontLine.z - dot(p, frontLine.xy) + 14. * sin(dot(p, vec2(-frontLine.y, frontLine.x)) / 37.);
+  return frontLine.w * smoothstep(0., 25., behind) * (1. - smoothstep(${CFG.gustFront.long[1].toFixed(1)}, ${CFG.gustFront.long[2].toFixed(1)}, behind));
+}
 float gustAt(vec2 p) { // whole numbers of waves, so the pattern repeats without a seam
   p *= ${(TAU / REPEAT).toFixed(8)};
   return 0.5 * sin(5. * p.x + 3. * p.y + 1.3 * sin(2. * p.y - p.x)) + 0.5 * sin(7. * p.y - 4. * p.x + sin(3. * p.x));
@@ -87,7 +94,7 @@ function bend<M extends THREE.Material>(material: M, flex: number, lighten: bool
   material.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, uniforms, { swayFlex: { value: flex } });
     shader.vertexShader = HEAD + shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>'
-      + BEND.replace('LIGHTEN', lighten ? 'vColor.rgb *= 1. + .2 * near * gust * min(1., speed / 7.);' : ''));
+      + BEND.replace('LIGHTEN', lighten ? 'vColor.rgb *= 1. + .2 * near * gust * min(1., speed / 7.) + .45 * near * frontAt(foot.xz);' : ''));
   };
   return material;
 }
@@ -97,7 +104,7 @@ export interface SwayMaterial {
   shadow: THREE.Material;
 }
 
-/** Plants of this material lean with the wind at their own height, and gusts run over them as lighter waves. Those that shrink are gone some way off. */
+/** Plants of this material lean with the wind at their own height, and gusts run over them as lighter waves, and a gust front as a pale line, because leaves show their undersides. Those that shrink are gone some way off. */
 export const swaying = (flex: number, shrinks: boolean): SwayMaterial => ({
   look: bend(Object.assign(new THREE.MeshLambertMaterial({ vertexColors: true }), shrinks ? { defines: { SHRINKS: '' } } : {}), flex, true),
   shadow: bend(new THREE.MeshDepthMaterial(), flex, false),
@@ -116,6 +123,7 @@ export class Sway {
     uniforms.swayTime.value = f.t;
     uniforms.swayOrigin.value.set(mod(f.origin.x, SPAN), mod(f.origin.z, SPAN));
     uniforms.swayFrom.value.set(f.x - f.origin.x, f.z - f.origin.z);
+    uniforms.frontLine.value.set(...this.sim.gustFront.from(f.origin.x, f.origin.z));
     this.refresh(f);
     closer = closerIn(f);
     if (f.glass) {
