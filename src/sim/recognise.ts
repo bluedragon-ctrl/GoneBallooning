@@ -1,0 +1,213 @@
+import { CFG } from '../config';
+import { SPECIES } from '../data/animals';
+import { landmarkKind, type LandmarkId } from '../data/landmarks';
+import { RARE_ANIMALS } from '../data/landing';
+import { SIGHTS } from '../data/nightSky';
+import { BODIES, DISGUISED, RATING, YOUNG, type SkyId, type Subject } from '../data/photos';
+import { BUTTERFLIES } from '../data/smallLife';
+import type { Animal, Herd } from './animals';
+import { nightAt } from './aurora';
+import { dayLife, daylightAt } from './daylight';
+import { heightOf, toWorld, type Landmark } from './landmarks';
+import { clamp, mix } from './math';
+import { direction } from './nightSky';
+import { toFirst, type Point } from './sight';
+import type { Simulation } from './simulation';
+import { skyWay } from './sun';
+
+/** How a photo is taken. */
+export interface Shot {
+  eye: Point;
+  /** The way it looks, radians; down is above 0. */
+  yaw: number;
+  pitch: number;
+  zoom: number;
+  /** Half its field of view from top to bottom, as a slope. */
+  half: number;
+  /** Where the haze begins and where it hides everything, metres. */
+  fog: { near: number; far: number };
+  /** How clearly the stars and the moon show, 0 to 1. */
+  stars: number;
+  moon: number;
+  /** Strength of the northern lights as drawn. */
+  lights: number;
+}
+
+const WIDE = CFG.camera.width / CFG.camera.height;
+/** Giant fish show through the water only from above: the least slope to look down on them, and how far away they are drawn. */
+const FISH = { slope: 0.3, far: 480 };
+
+interface Seen { subject: Subject; fills: number; score: number }
+/** Parts of something, each a place and how much of it that stands for. */
+type Parts = (Point & { share: number })[];
+
+/** A place in the picture, -1 to 1 from left to right and from bottom to top, or null behind the camera. */
+type Eye = (way: Point) => { x: number; y: number } | null;
+
+function lens({ yaw, pitch, half }: Shot): Eye {
+  const cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
+  return ({ x, y, z }) => {
+    const ahead = -sy * cp * x - sp * y - cy * cp * z, right = cy * x - sy * z, up = -sy * sp * x + cp * y - cy * sp * z;
+    return ahead <= 0.01 ? null : { x: right / ahead / half / WIDE, y: up / ahead / half };
+  };
+}
+
+/** What is in a photo, the most striking first. Works from the simulation alone, at the moment the shutter is pressed. */
+export function recognise(sim: Simulation, shot: Shot): Subject[] {
+  const eye = lens(shot), best = new Map<string, Seen>();
+  for (const s of [...animals(sim, shot, eye), ...landmarks(sim, shot, eye), ...sky(sim, shot, eye)]) {
+    const key = `${s.subject.kind} ${s.subject.id} ${s.subject.place ?? ''}`, old = best.get(key), { stars = 0 } = s.subject, was = old?.subject.stars ?? 0;
+    if (!old || stars > was || (stars === was && s.score > old.score)) best.set(key, s);
+  }
+  return [...best.values()].sort((a, b) => b.score - a.score).slice(0, RATING.most).map((s) => s.subject);
+}
+
+const hazy = ({ fog }: Shot, d: number) => clamp((d - fog.near) / (fog.far - fog.near), 0, 1) > RATING.haze;
+/** How much of the picture something this long and high fills. */
+const filled = ({ half }: Shot, long: number, high: number, d: number) => Math.max(high, long / WIDE) / (2 * half * d);
+
+/** The share of it that is in the picture and in full view, and how far that is from the middle, 0 to 1. */
+function look(sim: Simulation, { eye: from }: Shot, eye: Eye, parts: Parts, room: number, but?: string): { seen: number; off: number } {
+  let seen = 0, x = 0, y = 0, all = 0;
+  for (const p of parts) {
+    all += p.share;
+    const way = { x: p.x - from.x, y: p.y - from.y, z: p.z - from.z }, at = eye(way);
+    if (!at || Math.abs(at.x) > 1 || Math.abs(at.y) > 1) continue;
+    const d = Math.hypot(way.x, way.y, way.z), first = toFirst(sim, from, { x: way.x / d, y: way.y / d, z: way.z / d }, d, but);
+    if (first !== null && first < d - room) continue;
+    seen += p.share;
+    x += at.x * p.share;
+    y += at.y * p.share;
+  }
+  return seen ? { seen: seen / all, off: Math.min(1, Math.hypot(x, y) / seen) } : { seen: 0, off: 1 };
+}
+
+const isSeen = (seen: number, fills: number) => seen > 0 && (seen >= RATING.least || seen * fills >= RATING.fillsStill);
+
+function starsOf(fills: number, seen: number, special: boolean, far: boolean): number {
+  const [, two, three] = RATING.fills, size = fills >= three ? 3 : fills >= two ? 2 : 1;
+  return clamp(size - (seen < RATING.whole ? 1 : 0) + (special ? 1 : 0), 1, far ? 2 : 3);
+}
+const scoreOf = (stars: number, off: number, rare: boolean, animal: boolean) =>
+  stars + (1 - off) * RATING.striking.middle + (rare ? RATING.striking.rare : 0) + (animal ? RATING.striking.animal : 0);
+
+/** The body of an animal in a few places. */
+function bodyOf({ land }: Simulation, a: Animal, long: number, high: number): Parts {
+  const { swims, deep, dives } = a.species;
+  if (a.trail) return a.trail.filter((_, i) => i % 14 === 4).map((p) => ({ x: p.x, y: p.y + high * 0.4, z: p.z, share: 1 }));
+  const foot = (swims || dives ? land.surface(a.x, a.z) : land.ground(a.x, a.z)) + Math.max(0, a.up);
+  return [-0.35, 0, 0.35].flatMap((k) => (deep ? [0.1] : [0.35 * high, 0.8 * high]).map((up) => ({ x: a.x + Math.cos(a.dir) * k * long, y: foot + up, z: a.z - Math.sin(a.dir) * k * long, share: 1 })));
+}
+
+/** Running, flying up, or diving. */
+function moment({ up, state, speed, species, dived }: Animal, giant: boolean): boolean {
+  const M = RATING.moment;
+  return up > M.up || (!giant && state === 'run' && speed > M.runs * species.run) || (dived !== undefined && dived < M.dived);
+}
+
+function* animals(sim: Simulation, shot: Shot, eye: Eye): Generator<Seen> {
+  const { giants, vanish, shows } = CFG.animals, b = sim.balloon;
+  for (const h of sim.wildlife.herds) {
+    const [first] = h.all, ends = h.giant ? giants.vanish : Math.min(vanish, shows * shot.zoom);
+    if (Math.hypot(first.x - b.x, first.z - b.z) > 0.95 * ends) continue;
+    const met = h.all.flatMap((a) => meet(sim, shot, eye, h, a));
+    for (const { a, fills, seen, off } of met) {
+      const family = met.some((o) => YOUNG.includes(o.a.id) !== YOUNG.includes(a.id) && Math.hypot(o.a.x - a.x, o.a.z - a.z) < RATING.moment.young);
+      const stars = starsOf(fills, seen, family || moment(a, !!h.giant), !!h.giant && Math.hypot(a.x - shot.eye.x, a.z - shot.eye.z) > RATING.close);
+      yield { subject: { kind: 'animal', id: a.id, stars }, fills, score: scoreOf(stars, off, !!h.giant || RARE_ANIMALS.includes(a.id), true) };
+    }
+  }
+}
+
+/** One animal, if it can be recognised. */
+function meet(sim: Simulation, shot: Shot, eye: Eye, { giant }: Herd, a: Animal): { a: Animal; fills: number; seen: number; off: number }[] {
+  const { eye: from } = shot, { species: s } = a, d = Math.hypot(a.x - from.x, a.z - from.z), high = sim.land.surface(a.x, a.z) + Math.max(0, a.up) - from.y, all = Math.max(1, Math.hypot(d, high));
+  if (a.up < -0.25 || hazy(shot, all) || (giant && a.state === 'graze' && DISGUISED.includes(s.body))) return [];
+  if (s.deep && (d > FISH.far || -high < FISH.slope * d)) return [];
+  const [long, tall] = BODIES[s.body], fills = filled(shot, long * SPECIES[a.id].size, tall * SPECIES[a.id].size, all);
+  if (fills < RATING.fills[0]) return [];
+  const { seen, off } = look(sim, shot, eye, bodyOf(sim, a, long * a.size, tall * a.size), 1);
+  return isSeen(seen, fills) ? [{ a, fills, seen, off }] : [];
+}
+
+interface Shape { long: number; high: number; parts: readonly (readonly [x: number, y: number, z: number, share: number])[] }
+const shapes = new Map<LandmarkId, Shape>();
+
+/** Size of a landmark above its foot, and the places that stand for its largest parts. */
+export function shapeOf(id: LandmarkId): Shape {
+  const old = shapes.get(id);
+  if (old) return old;
+  const { blocks, crowns = [], sails, flags = [], chalk, butterflies, radius } = landmarkKind(id);
+  const big = [
+    ...blocks.filter((b) => !b.thin && b.top > 0.2).map((b) => ({ ...b, y: Math.max(0, b.y), wide: Math.max(...b.half), turned: b.turn ?? 0, alongX: b.half[0] >= b.half[1] })),
+    ...crowns.map((c) => ({ x: c.x, z: c.z, y: Math.max(0, c.y - c.tall), top: c.y + c.tall, wide: c.wide, turned: 0, alongX: true, lean: undefined })),
+  ].map((b) => ({ ...b, area: 2 * b.wide * (b.top - b.y) })).sort((p, q) => q.area - p.area);
+  const parts: [number, number, number, number][] = big.slice(0, 8).flatMap((b) => [-0.6, 0, 0.6].map((k): [number, number, number, number] => {
+    const u = b.alongX ? k * b.wide : 0, v = b.alongX ? 0 : k * b.wide, c = Math.cos(b.turned), s = Math.sin(b.turned), up = 0.5 + 0.55 * k;
+    return [b.x + u * c + v * s + (b.lean?.[0] ?? 0) * up, mix(b.y, b.top, up), b.z - u * s + v * c + (b.lean?.[1] ?? 0) * up, b.area];
+  }));
+  const reach = [...big.map((b) => Math.hypot(b.x, b.z) + b.wide), ...flags.map((f) => Math.hypot(f.x, f.z))];
+  let long = 2 * Math.max(0, ...reach), high = Math.max(heightOf(id), sails ? sails.y + sails.length : 0, ...flags.map((f) => f.from));
+  if (chalk) { // lies on a slope, x across and z down
+    const all = chalk.flat();
+    long = Math.max(...all.map((p) => p[0])) - Math.min(...all.map((p) => p[0]));
+    high = 0.4 * (Math.max(...all.map((p) => p[1])) - Math.min(...all.map((p) => p[1])));
+    parts.push(...all.filter((_, i) => i % 4 === 0).map(([x, up]): [number, number, number, number] => [x, 0, -up, 1]));
+  } else if (butterflies) {
+    long = 2 * BUTTERFLIES.spread;
+    high = 6;
+    parts.push(...[[1, 0], [0, 1], [-1, 0], [0, -1], [0, 0]].map(([x, z]): [number, number, number, number] => [x * 0.6 * BUTTERFLIES.spread, 3, z * 0.6 * BUTTERFLIES.spread, 1]));
+  }
+  const shape = { long: Math.min(long, 2 * radius + 20), high, parts };
+  shapes.set(id, shape);
+  return shape;
+}
+
+function* landmarks(sim: Simulation, shot: Shot, eye: Eye): Generator<Seen> {
+  const { eye: from } = shot;
+  for (const l of sim.landmarks.around(from.x, from.z, Math.min(shot.fog.far, CFG.world.view))) {
+    const kind = landmarkKind(l.kind), { long, high } = shapeOf(l.kind), flat = Math.hypot(l.x - from.x, l.z - from.z), d = Math.max(1, Math.hypot(flat, l.y + high / 2 - from.y)), fills = filled(shot, long * l.stretch, high, d);
+    if (fills < RATING.fills[0] || hazy(shot, d)) continue;
+    if (kind.butterflies && (flat > 0.7 * BUTTERFLIES.far * shot.zoom || dayLife(daylightAt(sim.hour), sim.weather.wet) < 0.3)) continue;
+    const { seen, off } = look(sim, shot, eye, partsOf(sim, l), 2, l.id);
+    if (!isSeen(seen, fills)) continue;
+    const stars = starsOf(fills, seen, false, flat - (long * l.stretch) / 2 > RATING.close);
+    yield { subject: { kind: 'landmark', id: l.kind, stars, place: l.id }, fills, score: scoreOf(stars, off, kind.rarity !== 'common', false) };
+  }
+}
+
+/** Never under the ground or the water. */
+const partsOf = ({ land }: Simulation, l: Landmark): Parts => shapeOf(l.kind).parts.map(([px, py, pz, share]) => {
+  const [x, z] = toWorld(l, px, pz);
+  return { x, y: Math.max(l.y + py, land.surface(x, z) + 0.6), z, share };
+});
+
+/** Sights of the night sky have a name, but no stars. */
+function* sky(sim: Simulation, shot: Shot, eye: Eye): Generator<Seen> {
+  const { nightSky: night, time, hour } = sim, S = RATING.sky, { sky: W } = RATING.striking, at: Point = { x: 0, y: 0, z: 0 };
+  function* sight(id: SkyId, way: Point, weight: number): Generator<Seen> {
+    const p = eye(way);
+    if (way.y < 0.03 || !p || Math.abs(p.x) > 0.95 || Math.abs(p.y) > 0.95 || toFirst(sim, shot.eye, way, CFG.world.view) !== null) return;
+    yield { subject: { kind: 'sky', id }, fills: 0, score: weight + 0.5 * (1 - Math.min(1, Math.hypot(p.x, p.y))) };
+  }
+  /** Nobody could tell a constellation from a few of its stars. */
+  const whole = ({ x, y, z }: Point, wide: number) => {
+    const reach = Math.tan((S.figure * wide * Math.PI) / 180), flat = Math.hypot(x, z);
+    return [[1, 0], [-1, 0], [0, 1], [0, -1]].every(([side, up]) => { // to its right, its left, above and below
+      const p = eye({ x: x + reach * ((-z / flat) * side - (x / flat) * y * up), y: y + reach * flat * up, z: z + reach * ((x / flat) * side - (z / flat) * y * up) });
+      return p && Math.abs(p.x) <= 1 && Math.abs(p.y) <= 1;
+    });
+  };
+  if (shot.moon > S.clear) yield* sight('moon', skyWay(hour, at), W.moon);
+  if (shot.stars < S.clear) return;
+  const comet = night.cometOf(nightAt(time)), streak = night.shootingAt(time);
+  if (comet && comet.strength >= S.comet) yield* sight('comet', direction(night.cometCompass(comet, time), comet.height, at), W.comet);
+  if (streak) {
+    const { from, to, done } = streak, x = mix(from.x, to.x, done), y = mix(from.y, to.y, done), z = mix(from.z, to.z, done), l = Math.hypot(x, y, z);
+    yield* sight('shooting', { x: x / l, y: y / l, z: z / l }, W.shooting);
+  }
+  if (shot.zoom >= S.planet) for (const p of night.planets) yield* sight(p.id, night.wayTo(night.planetAt(p, time), time, at), W.planet);
+  for (const s of night.sights) if (shot.zoom >= S.sight * SIGHTS[s.id].zoom && (SIGHTS[s.id].kind !== 'figure' || whole(night.wayTo(s, time, at), SIGHTS[s.id].wide))) yield* sight(s.id, night.wayTo(s, time, at), W.sight);
+  // they hang in the north; any part of them in the picture will do
+  if (shot.lights > S.aurora) for (const [compass, up] of [[-0.9, 0.2], [-0.45, 0.25], [0, 0.2], [0.45, 0.25], [0.9, 0.2], [-0.4, 0.5], [0.4, 0.5]]) yield* sight('aurora', direction(compass, up, at), W.aurora);
+}

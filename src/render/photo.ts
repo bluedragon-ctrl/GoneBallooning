@@ -11,7 +11,7 @@ export const SCREEN_TALL = HEIGHT / FRAME.tall;
 export const frameShare = (aspect: number) => Math.min(FRAME.tall, (FRAME.wide * aspect * HEIGHT) / WIDTH);
 
 /** Half the field of view of a photo from top to bottom, as a slope. The same on every screen; on a wide one, zoom means the same as in the looking glass. */
-const slopeAt = (zoom: number) => (HALF * FRAME.tall) / zoom;
+export const slopeAt = (zoom: number) => (HALF * FRAME.tall) / zoom;
 const degrees = (slope: number) => (Math.atan(slope) * 360) / Math.PI;
 
 /** The field of view of the whole screen that puts just the photo into the frame. */

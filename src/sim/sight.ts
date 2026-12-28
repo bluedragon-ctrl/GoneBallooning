@@ -34,19 +34,20 @@ export function toLand({ land }: Pick<Seen, 'land'>, from: Point, dir: Point, re
   return null;
 }
 
-/** Metres along a ray to the first ground, water, tree, rock or landmark, or null if it meets none within reach. */
-export function toFirst(seen: Seen, from: Point, dir: Point, reach: number): number | null {
+/** Metres along a ray to the first ground, water, tree, rock or landmark, or null if it meets none within reach. It goes through the landmark named in `but`. */
+export function toFirst(seen: Seen, from: Point, dir: Point, reach: number, but?: string): number | null {
   const ground = toLand(seen, from, dir, reach);
   let first = ground ?? reach;
-  first = Math.min(first, toLandmark(seen, from, dir, first));
+  first = Math.min(first, toLandmark(seen, from, dir, first, but));
   first = Math.min(first, toPlant(seen, from, dir, first));
   return ground === null && first === reach ? null : first;
 }
 
-function toLandmark({ landmarks }: Seen, from: Point, dir: Point, reach: number): number {
+function toLandmark({ landmarks }: Seen, from: Point, dir: Point, reach: number, but?: string): number {
   const gap: Gap = { distance: 0, nx: 0, nz: 0 }, flat = Math.hypot(dir.x, dir.z);
   let first = Infinity;
   for (const l of landmarks.around(from.x, from.z, reach * flat + WIDEST)) {
+    if (l.id === but) continue;
     const middle = flat > 0.01 ? ((l.x - from.x) * dir.x + (l.z - from.z) * dir.z) / flat ** 2 : 0, half = flat > 0.01 ? WIDEST / flat : reach;
     if (Math.hypot(from.x + dir.x * middle - l.x, from.z + dir.z * middle - l.z) > WIDEST) continue;
     const { blocks } = landmarkKind(l.kind);

@@ -1,4 +1,5 @@
 import { CFG } from '../config';
+import type { Subject } from '../data/photos';
 
 /** What the album knows about a photo. The picture itself lies apart, so that a list of photos needs little memory. */
 export interface Photo {
@@ -19,6 +20,8 @@ export interface Photo {
   yaw: number;
   pitch: number;
   zoom: number;
+  /** What the game recognised in it, the most striking first. Photos taken before it could do so have none. */
+  subjects?: readonly Subject[];
   favourite: boolean;
   thumb: Blob;
 }
