@@ -6,6 +6,7 @@ import { nightLife } from '../sim/daylight';
 import { fade, smooth, TAU } from '../sim/math';
 import type { PlacedSite } from '../sim/land';
 import type { Simulation } from '../sim/simulation';
+import { addEmpty } from './crowd';
 import { Refresh, type Frame } from './frame';
 import { glowShells } from './geometry';
 import { airLight } from './stage';
@@ -24,11 +25,7 @@ export class Wisps {
   private pools: readonly PlacedSite[] = [];
 
   constructor(scene: THREE.Scene, private readonly sim: Simulation) {
-    for (const m of [this.cores, this.halos]) {
-      m.frustumCulled = false;
-      m.count = 0;
-      scene.add(m);
-    }
+    addEmpty(scene, this.cores, this.halos);
   }
 
   update(f: Frame): void {

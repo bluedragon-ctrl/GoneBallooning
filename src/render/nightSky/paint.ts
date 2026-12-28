@@ -11,12 +11,19 @@ export const blend = (a: RGB, b: RGB, k: number): RGB => [mix(a[0], b[0], k), mi
 /** Colour by a number from 0 to 1. */
 export const ramp = (...hex: string[]) => { const c = hex.map(rgb); return (v: number): RGB => { const p = Math.min(0.9999, Math.max(0, v)) * (c.length - 1), i = Math.floor(p); return blend(c[i], c[i + 1], p - i); }; };
 
-export const spot = (x: number, y: number, n: number) => { const s = Math.sin(x * 127.1 + y * 311.7 + n * 74.7) * 43758.5453; return s - Math.floor(s); };
+const spot = (x: number, y: number, n: number) => { const s = Math.sin(x * 127.1 + y * 311.7 + n * 74.7) * 43758.5453; return s - Math.floor(s); };
 export function noise(x: number, y: number, n: number): number {
   const i = Math.floor(x), j = Math.floor(y), u = smooth(0, 1, x - i), v = smooth(0, 1, y - j);
   return mix(mix(spot(i, j, n), spot(i + 1, j, n), u), mix(spot(i, j + 1, n), spot(i + 1, j + 1, n), u), v);
 }
 export const cloud = (x: number, y: number, n: number) => noise(x, y, n) * 0.55 + noise(x * 2.1, y * 2.1, n + 1) * 0.3 + noise(x * 4.3, y * 4.3, n + 2) * 0.15;
+
+/** One colour for a facet with these three corners. */
+export const blend3 = ([a, b, c]: readonly { c: RGB }[]): RGB => blend(blend(a.c, b.c, 0.5), c.c, 0.33);
+/** The two triangles between points a and b of row j and c and d of the next, where every second row is shifted by half a step. */
+export function halves<P>(j: number, a: P, b: P, c: P, d: P, put: (...v: P[]) => void): void {
+  if (j % 2) { put(a, b, d); put(a, d, c); } else { put(a, b, c); put(b, d, c); }
+}
 
 /** A flat drawing on the sky around one place. x runs to the right and y up, in degrees. */
 export class Patch {
@@ -70,12 +77,11 @@ export class Facets {
     }));
     const put = (...v: { p: THREE.Vector3; c: RGB; l: number }[]) => {
       if (Math.max(...v.map((q) => q.l)) < 0.012) return;
-      const f = 1 + (random() - 0.5) * 2 * uneven, c = blend(blend(v[0].c, v[1].c, 0.5), v[2].c, 0.33); // one colour per facet, soft only at its strength
+      const f = 1 + (random() - 0.5) * 2 * uneven, c = blend3(v); // one colour per facet, soft only at its strength
       this.tri(v.map((q) => q.p), [c, c, c], v.map((q) => Math.max(0, mix(q.l, (v[0].l + v[1].l + v[2].l) / 3, 0.55) * f) * (q.l < 0.004 ? 0.25 : 1)), cover, [-2, -2, -2]);
     };
     for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
-      const a = pts[j][i], b = pts[j][i + 1], c = pts[j + 1][i], d = pts[j + 1][i + 1];
-      if (j % 2) { put(a, b, d); put(a, d, c); } else { put(a, b, c); put(b, d, c); }
+      halves(j, pts[j][i], pts[j][i + 1], pts[j + 1][i], pts[j + 1][i + 1], put);
     }
   }
 }

@@ -39,13 +39,17 @@ export interface Shape {
   moves?: Moves;
 }
 
+/** Triangles given corner by corner, nine numbers each. */
+function facets(corners: number[], color: string): Part {
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(corners), 3));
+  return part(g, color);
+}
 /** A flat fin through corners, seen from both sides. */
 export function fin(corners: readonly Triple[], color: string): Part {
   const t: number[] = [];
   for (let i = 1; i < corners.length - 1; i++) for (const f of [[0, i, i + 1], [0, i + 1, i]]) for (const k of f) t.push(...corners[k]);
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(t), 3));
-  return part(g, color);
+  return facets(t, color);
 }
 export const ball = (r: number, c: string, at: Triple, scale?: Triple, detail = 0, jitter = 0) => part(new THREE.IcosahedronGeometry(r, detail), c, { at, scale, jitter, id: at[0] * 7 });
 /** The same parts for the left and the right side. */
@@ -75,7 +79,5 @@ export function wing(s: number, chords: readonly (readonly [number, number, numb
     const [z0, f0, b0, y0] = chords[i - 1], [z1, f1, b1, y1] = chords[i];
     quad([f0, y0, s * z0], [f1, y1, s * z1], [b1, y1, s * z1], [b0, y0, s * z0]);
   }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(t), 3));
-  return part(g, color);
+  return facets(t, color);
 }

@@ -1,7 +1,8 @@
-import * as THREE from 'three';
+import type * as THREE from 'three';
 import type { FlagLine } from '../data/landmarks';
 import { round } from '../data/blocks';
 import { blocksGeometry } from './landmarkModels';
+import { Streamers, type Blow } from './streamers';
 
 /** Blue, white, red, green, yellow, always in this order: sky, air, fire, water, earth. */
 const COLORS = ['#2f6fb5', '#f4f1e8', '#cf3f35', '#3f9a5a', '#efbd3a'], CORD = '#5a4a40';
@@ -11,45 +12,26 @@ const EACH = 1.42, SIZE = 1.18, THICK = 0.045, TIED = 1.75;
 const LIFTS = 1.6, SWAY = 0.6;
 const POINTS = 24; // of one flag: two halves of cloth, then two pieces of the cord
 
-const look = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
-
 /** Lines of small flags around a pole. They flutter with the wind there and hang down when it is calm. */
-export class PrayerFlags {
-  readonly mesh: THREE.Mesh<THREE.BufferGeometry, THREE.MeshLambertMaterial>;
+export class PrayerFlags extends Streamers {
   /** Heaps of stones that hold the lower ends. */
   readonly heaps: THREE.BufferGeometry;
-  private readonly at: THREE.BufferAttribute;
   private readonly lines: { line: FlagLine; end: number; n: number }[];
-  private wx = 0;
-  private wz = 0;
-  private fresh = true;
 
   /** ground gives the height of the ground at a place as the landmark sees it, above its foot. */
-  constructor(lines: readonly FlagLine[], ground: (x: number, z: number) => number) {
-    this.lines = lines.map((line) => { const end = ground(line.x, line.z) + TIED; return { line, end, n: Math.max(4, Math.round(Math.hypot(line.x, line.z, line.from - end) / EACH)) }; });
-    const count = this.lines.reduce((sum, l) => sum + l.n, 0) * POINTS, colors = new Float32Array(count * 3), c = new THREE.Color(), g = new THREE.BufferGeometry();
-    let v = 0;
-    for (const { n } of this.lines) for (let i = 0; i < n; i++) for (let j = 0; j < POINTS; j++) c.set(j < 12 ? COLORS[i % 5] : CORD).toArray(colors, v++ * 3);
-    this.at = new THREE.BufferAttribute(new Float32Array(count * 3), 3).setUsage(THREE.DynamicDrawUsage);
-    g.setAttribute('position', this.at);
-    g.setAttribute('color', new THREE.BufferAttribute(colors, 3));
-    const low = Math.min(...this.lines.map((l) => l.end)) - 3, high = Math.max(...lines.map((l) => l.from));
-    g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, (low + high) / 2, 0), Math.hypot((high - low) / 2, Math.max(...lines.map((l) => Math.hypot(l.x, l.z)))) + 2);
-    this.mesh = new THREE.Mesh(g, look);
-    this.mesh.castShadow = true;
+  constructor(all: readonly FlagLine[], ground: (x: number, z: number) => number) {
+    const lines = all.map((line) => { const end = ground(line.x, line.z) + TIED; return { line, end, n: Math.max(4, Math.round(Math.hypot(line.x, line.z, line.from - end) / EACH)) }; });
+    const colors = lines.flatMap(({ n }) => Array.from({ length: n }, (_, i) => COLORS[i % 5])), low = Math.min(...lines.map((l) => l.end)) - 3, high = Math.max(...all.map((l) => l.from));
+    super(colors.length * POINTS, (v) => (v % POINTS < 12 ? colors[Math.floor(v / POINTS)] : CORD), LIFTS, low, high, Math.hypot((high - low) / 2, Math.max(...all.map((l) => Math.hypot(l.x, l.z)))) + 2);
+    this.lines = lines;
     this.heaps = blocksGeometry(this.lines.flatMap(({ line: { x, z }, end }, i) => {
       const y = end - TIED, r = 0.85;
       return [round(x, z, y - 3, y + r * 0.55, r * 1.25, r, 7, ['#8f8a82', '#817c76', '#9b948a'][i % 3], { rough: 0.1, turn: i }), round(x + 0.1, z, y + r * 0.5, y + r * 1.15, r * 0.85, r * 0.45, 6, '#87817a', { rough: 0.12, turn: i * 2 }), round(x, z, y, end + 0.15, 0.1, 0.09, 5, '#5e4334')];
     }));
   }
 
-  /** wx and wz are the wind as the landmark sees it, t the time in seconds, dt the time since the last picture. */
-  update(wx: number, wz: number, t: number, dt: number, calm = false): void {
-    const k = this.fresh ? 1 : 1 - Math.exp(-dt / 1.5);
-    this.fresh = false;
-    this.wx += (wx - this.wx) * k;
-    this.wz += (wz - this.wz) * k;
-    const speed = Math.hypot(this.wx, this.wz), out = speed / Math.hypot(speed, LIFTS), dx = speed > 0.01 ? this.wx / speed : 1, dz = speed > 0.01 ? this.wz / speed : 0, { at } = this;
+  protected pose({ speed, out, dx, dz }: Blow, t: number, calm: boolean): void {
+    const { at } = this;
     let v = 0;
     const a = [0, 0, 0], b = [0, 0, 0], p = [0, 0, 0], q = [0, 0, 0];
     const quad = (ax: number, ay: number, az: number, bx: number, by: number, bz: number, cx: number, cy: number, cz: number, ex: number, ey: number, ez: number) => {
@@ -72,12 +54,10 @@ export class PrayerFlags {
         for (const [from, to] of [[0, 0.5], [0.5, 1]]) { point((i + from) / n, a); point((i + to) / n, b); quad(a[0], a[1] + THICK, a[2], a[0], a[1] - THICK, a[2], b[0], b[1] + THICK, b[2], b[0], b[1] - THICK, b[2]); }
       }
     });
-    at.needsUpdate = true;
-    this.mesh.geometry.computeVertexNormals();
   }
 
-  dispose(): void {
-    this.mesh.geometry.dispose();
+  override dispose(): void {
+    super.dispose();
     this.heaps.dispose();
   }
 }

@@ -55,7 +55,7 @@ function corner(p: number, dp: number): number {
 
 const SWELL: Curve = [[0, 0], [0.12, 1], [0.7, 0.85], [1, 0]];
 
-export function speak(v: Voice, rate: number, r: Rng): Float32Array<ArrayBuffer> {
+function speak(v: Voice, rate: number, r: Rng): Float32Array<ArrayBuffer> {
   const n = Math.floor(v.long * rate), out = new Float32Array(n), throat = v.throat ?? [], a = new Float64Array(throat.length), b = new Float64Array(throat.length);
   const soft = v.soft ?? 2500, wander = 2 + 2 * r(), from = 6 * r(), shaken = 6 * r();
   let phase = 0, other = 0, odd = false, pitchOff = 1, loudOff = 1, low = 0, last = 0, shakePhase = shaken, peak = 1e-6;

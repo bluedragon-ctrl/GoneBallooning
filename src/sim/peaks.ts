@@ -23,8 +23,7 @@ export class Peaks {
 
   /** The top in a cell of CFG.peaks.cell metres, if it has one. */
   in(i: number, j: number): Peak | null {
-    const key = `${i},${j}`, known = this.known.get(key);
-    return known === undefined ? this.known.set(key, this.find(i, j)) : known;
+    return this.known.of(`${i},${j}`, () => this.find(i, j));
   }
 
   private find(i: number, j: number): Peak | null {

@@ -4,7 +4,7 @@ import { landmarkKind } from '../data/landmarks';
 import { strongest, type Land } from './land';
 import type { Landmark, Landmarks } from './landmarks';
 import { cellsWithin, mix, TAU } from './math';
-import type { Rng, Stream } from './random';
+import { pickBy, type Rng, type Stream } from './random';
 import { Recent } from './recent';
 
 /** The places with fish by name, see Land.nameAt. Marshes, salt lakes, hot springs and the dark pools of the woods show none. */
@@ -50,14 +50,9 @@ export class Fishes {
   within(x: number, z: number, reach: number): School[] {
     const near = (s: School | null) => (s && Math.hypot(s.x - x, s.z - z) < reach + s.a ? [s] : []);
     return [
-      ...cellsWithin(x, z, reach, FISH.cell).flatMap(([i, j]) => near(this.known(i + ',' + j, () => this.inCell(i, j)))),
-      ...this.landmarks.around(x, z, reach).filter((l) => ['water', 'across', 'bank', 'shore', 'shoal'].includes(landmarkKind(l.kind).place)).flatMap((l) => near(this.known('at ' + l.id, () => this.atLandmark(l)))),
+      ...cellsWithin(x, z, reach, FISH.cell).flatMap(([i, j]) => near(this.cells.of(i + ',' + j, () => this.inCell(i, j)))),
+      ...this.landmarks.around(x, z, reach).filter((l) => ['water', 'across', 'bank', 'shore', 'shoal'].includes(landmarkKind(l.kind).place)).flatMap((l) => near(this.cells.of('at ' + l.id, () => this.atLandmark(l)))),
     ];
-  }
-
-  private known(key: string, find: () => School | null): School | null {
-    const s = this.cells.get(key);
-    return s === undefined ? this.cells.set(key, find()) : s;
   }
 
   private inCell(i: number, j: number): School | null {
@@ -92,8 +87,7 @@ export class Fishes {
     if (!where) return null;
     const l = this.land.at(x, z), water = l.water, cold = FISH.cold.includes(BIOMES[strongest(l.biome)].name);
     const odds = SCHOOLS.map((k) => (k.share[where] ?? 0) * (cold ? k.cold ?? 1 : 1)), solid = near.filter((n) => landmarkKind(n.kind).place !== 'across' && !landmarkKind(n.kind).afloat);
-    let q = r() * odds.reduce((sum, v) => sum + v, 0);
-    const kind = SCHOOLS[Math.max(0, odds.findIndex((v) => v > 0 && (q -= v) <= 0))], many = r(), way = r() < 0.5 ? 1 : -1, own = r() * 1000, lies = r() * Math.PI, wide = kind.spread[1] + 0.5 * kind.long;
+    const kind = SCHOOLS[Math.max(0, pickBy(odds, r))], many = r(), way = r() < 0.5 ? 1 : -1, own = r() * 1000, lies = r() * Math.PI, wide = kind.spread[1] + 0.5 * kind.long;
     for (const a of FISH.loops) for (const slim of FISH.slim) for (let k = 0; k < 4; k++) {
       const turn = lies + (k * Math.PI) / 4, b = a * slim, deep = this.depth(x, z, a, b, turn, wide, kind.deep, water, solid);
       if (!deep) continue;

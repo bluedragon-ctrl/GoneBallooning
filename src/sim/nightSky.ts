@@ -43,7 +43,7 @@ export interface Hold {
 }
 
 /** A direction from radians clockwise from north and radians above the horizon. x points east, z south. */
-const direction = (compass: number, height: number, out: Point): Point =>
+export const direction = (compass: number, height: number, out: Point): Point =>
   Object.assign(out, { x: Math.sin(compass) * Math.cos(height), y: Math.sin(height), z: -Math.cos(compass) * Math.cos(height) });
 
 /** The night sky of a world. Only a sight; everything follows from the seed and the time, so nothing of it is saved. */
@@ -138,11 +138,18 @@ export class NightSky {
     return middle ? this.oneOfMany(middle, time) : this.lonely(time);
   }
 
-  private oneOfMany(middle: Star, time: number): ShootingStar | null {
-    const { slot, odds, seconds, length, from } = N.shower, i = Math.floor(time / slot), c = (k: number) => this.random.cell(12, i, k);
+  /** At most one shooting star flies in each slot of time: how far it has come, and its own numbers from 0 to 1, of which the first three are used up. */
+  private streak(kind: number, { slot, odds, seconds }: { slot: number; odds: number; seconds: readonly [number, number] }, time: number): { c: (k: number) => number; done: number } | null {
+    const i = Math.floor(time / slot), c = (k: number) => this.random.cell(kind, i, k);
     if (c(0) >= odds) return null;
     const lasts = mix(seconds[0], seconds[1], c(1)), done = (time - i * slot - c(2) * (slot - lasts)) / lasts;
-    if (done < 0 || done > 1) return null;
+    return done < 0 || done > 1 ? null : { c, done };
+  }
+
+  private oneOfMany(middle: Star, time: number): ShootingStar | null {
+    const { length, from } = N.shower, now = this.streak(12, N.shower, time);
+    if (!now) return null;
+    const { c, done } = now;
     const m = this.wayTo(middle, time, { x: 0, y: 0, z: 0 }), level = Math.hypot(m.x, m.z), a = c(3) * TAU, right = Math.cos(a), up = Math.sin(a);
     // straight away from the middle: to its right and above it
     const out = { x: (-m.z / level) * right - (m.x / level) * m.y * up, y: level * up, z: (m.x / level) * right - (m.z / level) * m.y * up };
@@ -152,10 +159,9 @@ export class NightSky {
   }
 
   private lonely(time: number): ShootingStar | null {
-    const { slot, odds, seconds, length } = N.shooting, i = Math.floor(time / slot), c = (k: number) => this.random.cell(9, i, k);
-    if (c(0) >= odds) return null;
-    const lasts = mix(seconds[0], seconds[1], c(1)), done = (time - i * slot - c(2) * (slot - lasts)) / lasts;
-    if (done < 0 || done > 1) return null;
+    const { length } = N.shooting, now = this.streak(9, N.shooting, time);
+    if (!now) return null;
+    const { c, done } = now;
     const compass = c(3) * TAU, height = mix(28, 60, c(4)) * RAD, far = mix(length[0], length[1], c(5)) * RAD, slope = mix(0.15, 1.1, c(6)), side = c(7) < 0.5 ? -1 : 1, zero = { x: 0, y: 0, z: 0 };
     return { from: direction(compass, height, { ...zero }), to: direction(compass + (side * far * Math.cos(slope)) / Math.cos(height), height - far * Math.sin(slope), { ...zero }), done };
   }

@@ -7,6 +7,7 @@ import { strongest } from '../sim/land';
 import { fade, mix, TAU } from '../sim/math';
 import type { Simulation } from '../sim/simulation';
 import type { Bird } from '../sound/callers';
+import { addEmpty } from './crowd';
 import type { Frame } from './frame';
 import { birdOfPrey, eagle } from './animals/birds';
 import { merge } from './geometry';
@@ -32,11 +33,7 @@ export class Soarers {
 
   constructor(scene: THREE.Scene, private readonly sim: Simulation) {
     this.dummy.rotation.order = 'YXZ';
-    for (const m of [this.mesh, this.eagles]) {
-      m.frustumCulled = false;
-      m.count = 0;
-      scene.add(m);
-    }
+    addEmpty(scene, this.mesh, this.eagles);
   }
 
   update(f: Frame): void {

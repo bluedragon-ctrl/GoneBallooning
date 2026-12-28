@@ -7,14 +7,14 @@ import type { Balloon } from './flight';
 import { strongest, type Land } from './land';
 import { landmarkKind } from '../data/landmarks';
 import type { Landmarks } from './landmarks';
-import { cellsWithin, clamp, smooth, TAU, turn } from './math';
+import { cellsWithin, circleOf, clamp, smooth, TAU, turn } from './math';
 import { patchAt } from './patches';
 import type { Plants } from './plants';
-import { fixedChance, type Rng, type Stream } from './random';
+import { fixedChance, pickBy, type Rng, type Stream } from './random';
 import { members, type Lodge, type Shores } from './shores';
 import { snowLineIn } from './snow';
 
-export type AnimalState = 'graze' | 'look' | 'walk' | 'run';
+type AnimalState = 'graze' | 'look' | 'walk' | 'run';
 
 export interface Animal {
   id: string;
@@ -83,9 +83,7 @@ export interface Moment {
 /** Picks a herd by chance among those that are about at this hour, in this patch of their biome, and in land this warm. */
 export function pickHerd(kinds: readonly HerdKind[], hour: number, r: Rng, patch?: number, warm?: number): string[] {
   const about = kinds.filter((k) => (!k.hours || within(k.hours, hour)) && (!k.patches || patch === undefined || k.patches.includes(patch)) && (!k.warm || warm === undefined || (warm >= k.warm[0] && warm < k.warm[1])));
-  let q = r() * about.reduce((sum, k) => sum + k.share, 0);
-  const kind = about.find((k) => (q -= k.share) <= 0) ?? about[about.length - 1];
-  return members(kind, r);
+  return members(about[pickBy(about.map((k) => k.share), r)] ?? about[about.length - 1], r);
 }
 
 /** What tells an animal from others of its species. It comes from where it is first met, so the draws that make up a herd stay the same. */
@@ -304,7 +302,7 @@ export class Wildlife {
       if (this.land.bare.nameAt(x, z) !== kind.home || this.landmarks.covers(x, z, undefined, room + 6 + long)) continue;
       // room for all of a long body, whichever way it lies
       if (long && Array.from({ length: 24 }, (_, k) => this.land.bare.ground(x + Math.cos(k * 0.785) * long * (0.3 + 0.25 * (k % 3)), z + Math.sin(k * 0.785) * long * (0.3 + 0.25 * (k % 3)))).some((h) => h < lowest)) continue;
-      const around = Array.from({ length: 6 }, (_, k) => this.land.bare.ground(x + Math.cos((k / 6) * TAU) * (room + 1), z + Math.sin((k / 6) * TAU) * (room + 1)));
+      const around = circleOf(x, z, room + 1, 6).map(([px, pz]) => this.land.bare.ground(px, pz));
       if (swims ? Math.max(...around) > lowest : Math.min(...around) < lowest + 1 || Math.max(...around) > (kind.ledge ? 200 : 45) || Math.max(...around) - Math.min(...around) > 2.5) continue;
       if (kind.ledge && !this.onLedge(x, z)) continue;
       if (!this.land.untouched(x, z, room + 4 + long) || !this.free(x, z, room + 1)) continue;
@@ -317,7 +315,7 @@ export class Wildlife {
   private onLedge(x: number, z: number): boolean {
     const { h, warm, biome } = this.land.bare.at(x, z);
     if (biome[MOUNTAINS] < 0.6 || h < LEDGE.least || h > snowLineIn(warm) + LEDGE.snowy) return false;
-    return [0, 1, 2, 3, 4, 5, 6, 7].some((i) => this.land.bare.ground(x + LEDGE.away * Math.cos((i / 8) * TAU), z + LEDGE.away * Math.sin((i / 8) * TAU)) < h - LEDGE.drop);
+    return circleOf(x, z, LEDGE.away).some(([px, pz]) => this.land.bare.ground(px, pz) < h - LEDGE.drop);
   }
 
   step(b: Balloon, dt: number): void {
@@ -488,11 +486,15 @@ export class Wildlife {
     return true;
   }
 
+  /** Whether the balloon is too close and too low for it. One that hides waits until it is a little farther away. */
+  private scared(a: Animal, b: Balloon, { shy, below }: { shy: number; below: number }): boolean {
+    return Math.hypot(a.x - b.x, a.z - b.z) < (a.up < 0 ? shy * 1.4 : shy) && b.y - this.land.surface(a.x, a.z) < below;
+  }
+
   /** Runs home and dives into its burrow, and comes out once the balloon has gone. False while it has no need to. */
   private stepBurrow(a: Animal, b: Balloon, dt: number): boolean {
-    const { shy, below } = a.species.digs!, dx = a.homeX - a.x, dz = a.homeZ - a.z, d = Math.hypot(dx, dz);
-    const near = Math.hypot(a.x - b.x, a.z - b.z) < (a.up < 0 ? shy * 1.4 : shy) && b.y - this.land.surface(a.x, a.z) < below;
-    if (near) {
+    const dx = a.homeX - a.x, dz = a.homeZ - a.z, d = Math.hypot(dx, dz);
+    if (this.scared(a, b, a.species.digs!)) {
       if (a.state !== 'run') a.stride = 0;
       a.state = 'run';
       a.left = 3 + this.motion() * 5;
@@ -526,9 +528,9 @@ export class Wildlife {
 
   /** Slips into the water and under, comes up once the balloon has gone, and swims back to its place. False while it has no need to. */
   private stepDive(a: Animal, b: Balloon, dt: number): boolean {
-    const { shy, below } = a.species.dives!, { motion } = this, { x: hx, z: hz } = a.hole ?? a, d = Math.hypot(hx - a.x, hz - a.z);
+    const { motion } = this, { x: hx, z: hz } = a.hole ?? a, d = Math.hypot(hx - a.x, hz - a.z);
     if (a.dived !== undefined) a.dived += dt;
-    if (Math.hypot(a.x - b.x, a.z - b.z) < (a.up < 0 ? shy * 1.4 : shy) && b.y - this.land.surface(a.x, a.z) < below) {
+    if (this.scared(a, b, a.species.dives!)) {
       if (a.state !== 'run') Object.assign(a, { state: 'run', left: 4 + motion() * 6, back: false });
       a.left = Math.max(a.left, 3);
     }

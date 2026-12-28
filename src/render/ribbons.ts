@@ -1,6 +1,6 @@
-import * as THREE from 'three';
 import type { Ribbon } from '../data/landmarks';
 import { TAU } from '../sim/math';
+import { Streamers, type Blow } from './streamers';
 
 const COLORS = ['#3f9be6', '#62bdf2', '#3f9be6', '#fff6e0', '#4fabea'];
 /** Pieces along a ribbon, and half its width in metres. */
@@ -9,39 +9,16 @@ const PIECES = 8, HALF = 0.2;
 const LIFTS = 0.44;
 const POINTS = PIECES * 6;
 
-const look = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
-
 /** Ribbons tied to a landmark. They stream with the wind there and hang down when it is calm. */
-export class Ribbons {
-  readonly mesh: THREE.Mesh<THREE.BufferGeometry, THREE.MeshLambertMaterial>;
-  private readonly at: THREE.BufferAttribute;
+export class Ribbons extends Streamers {
   private readonly row = new Float32Array((PIECES + 1) * 3);
-  /** The wind they follow, a little late. */
-  private wx = 0;
-  private wz = 0;
-  private fresh = true;
-  private readonly lifts: number;
 
   constructor(private readonly ties: readonly Ribbon[]) {
-    this.lifts = LIFTS * Math.max(...ties.map((r) => r.long));
-    const g = new THREE.BufferGeometry(), n = ties.length * POINTS, colors = new Float32Array(n * 3), c = new THREE.Color();
-    for (let i = 0; i < n; i++) c.set(ties[Math.floor(i / POINTS)].color ?? COLORS[Math.floor(i / POINTS) % COLORS.length]).toArray(colors, i * 3);
-    this.at = new THREE.BufferAttribute(new Float32Array(n * 3), 3).setUsage(THREE.DynamicDrawUsage);
-    g.setAttribute('position', this.at);
-    g.setAttribute('color', new THREE.BufferAttribute(colors, 3));
     const reach = Math.max(...ties.map((r) => r.long + Math.hypot(r.x, r.z))) + 2, low = Math.min(...ties.map((r) => r.y)), high = Math.max(...ties.map((r) => r.y));
-    g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, (low + high) / 2, 0), (high - low) / 2 + reach);
-    this.mesh = new THREE.Mesh(g, look);
-    this.mesh.castShadow = true;
+    super(ties.length * POINTS, (i) => { const n = Math.floor(i / POINTS); return ties[n].color ?? COLORS[n % COLORS.length]; }, LIFTS * Math.max(...ties.map((r) => r.long)), low, high, (high - low) / 2 + reach);
   }
 
-  /** wx and wz are the wind as the landmark sees it, t the time in seconds, dt the time since the last picture. */
-  update(wx: number, wz: number, t: number, dt: number, calm = false): void {
-    const k = this.fresh ? 1 : 1 - Math.exp(-dt / 1.5);
-    this.fresh = false;
-    this.wx += (wx - this.wx) * k;
-    this.wz += (wz - this.wz) * k;
-    const speed = Math.hypot(this.wx, this.wz), out = speed / Math.hypot(speed, this.lifts), dx = speed > 0.01 ? this.wx / speed : 1, dz = speed > 0.01 ? this.wz / speed : 0;
+  protected pose({ speed, out, dx, dz }: Blow, t: number, calm: boolean): void {
     const { at, row } = this, wave = calm ? 0 : out;
     let v = 0;
     const put = (i: number, up: number) => at.setXYZ(v++, row[i * 3] - dx * up * (1 - out), row[i * 3 + 1] + up * out, row[i * 3 + 2] - dz * up * (1 - out));
@@ -62,11 +39,5 @@ export class Ribbons {
         put(i + 1, HALF); put(i, -HALF); put(i + 1, -HALF);
       }
     });
-    at.needsUpdate = true;
-    this.mesh.geometry.computeVertexNormals();
-  }
-
-  dispose(): void {
-    this.mesh.geometry.dispose();
   }
 }

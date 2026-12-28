@@ -2,7 +2,7 @@ import { CFG } from '../config';
 import { BIOMES, SITES } from '../data/biomes';
 import { BANK, landmarkKind, LANDMARKS, type Block, type LandmarkId, type LandmarkKind, type Rarity } from '../data/landmarks';
 import { inSite, type Land } from './land';
-import { cellsWithin, clamp, mix, TAU } from './math';
+import { cellsWithin, circleOf, clamp, mix, TAU } from './math';
 import type { Rng, Stream } from './random';
 import { Recent } from './recent';
 import type { Rivers } from './rivers';
@@ -124,10 +124,6 @@ export class Landmarks {
     this.first = look(400, 0.2, 0.56, r) ?? look(1200, 0, 0.63, r) ?? look(1200, 0, 0.63, r, having('common', false)) ?? look(1200, 0, 0.63, r, having('common', true));
   }
 
-  get cached(): number {
-    return this.cells.size;
-  }
-
   /** All landmarks whose middle lies up to this far from a place. */
   around(x: number, z: number, reach: number): Landmark[] {
     const out: Landmark[] = [], add = (l: Landmark | null) => { if (l && Math.hypot(l.x - x, l.z - z) <= reach) out.push(l); };
@@ -161,8 +157,10 @@ export class Landmarks {
   }
 
   private inCell(n: number, i: number, j: number): Landmark | null {
-    const key = n + ',' + i + ',' + j, known = this.cells.get(key);
-    if (known !== undefined) return known;
+    return this.cells.of(n + ',' + i + ',' + j, () => this.findIn(n, i, j));
+  }
+
+  private findIn(n: number, i: number, j: number): Landmark | null {
     const { name, rarity, kinds } = LAYERS[n], S = CFG.landmarks.cell[rarity], { apart, apartWater, tries, waterTries } = CFG.landmarks, r = this.stream.rngAt(i, j, n);
     const at = (r: Rng) => 0.1 + 0.8 * r(); // neighbours keep some distance
     const gap = name === 'water' ? apartWater : apart;
@@ -177,8 +175,7 @@ export class Landmarks {
     });
     // in large cells one kind is picked first, or those of the largest biomes would win nearly always, and boats over bridges
     const own = kinds[Math.floor(r() * kinds.length)], more = rarity !== 'common' && ['Lake', 'River'].includes(landmarkKind(own).home[0]) ? waterTries[rarity] : 1;
-    const found = ((rarity !== 'common' || name === 'water') && look([own], tries * more)) || look(kinds, tries);
-    return this.cells.set(key, found);
+    return ((rarity !== 'common' || name === 'water') && look([own], tries * more)) || look(kinds, tries);
   }
 
   private find(id: string, kinds: readonly LandmarkId[], r: Rng, tries: number, pick: (r: Rng, t: number) => [number, number], free: (l: Landmark) => boolean): Landmark | null {
@@ -217,8 +214,7 @@ export class Landmarks {
       return null;
     }
     if (k.place === 'water') {
-      for (const [r, n] of [[0, 1], [k.radius, 8]]) for (let i = 0; i < n; i++)
-        if (land.ground(x + Math.cos((i / n) * TAU) * r, z + Math.sin((i / n) * TAU) * r) > Math.min(-1.2, k.level)) return null;
+      if ([0, k.radius].some((r) => circleOf(x, z, r).some((p) => land.ground(...p) > Math.min(-1.2, k.level)))) return null;
       return { id, kind, x, y: 0, z, turn, stretch: 1 };
     }
     if (k.place === 'marsh') return this.marsh(id, kind, x, z, turn);
@@ -227,8 +223,8 @@ export class Landmarks {
     if (k.hollow) { // down to the bottom
       for (let step = 0; step < 14; step++) {
         let lowest = land.ground(x, z), nx = x, nz = z;
-        for (let i = 0; i < 8; i++) {
-          const px = x + Math.cos((i / 8) * TAU) * 12, pz = z + Math.sin((i / 8) * TAU) * 12, h = land.ground(px, pz);
+        for (const [px, pz] of circleOf(x, z, 12)) {
+          const h = land.ground(px, pz);
           if (h < lowest) [lowest, nx, nz] = [h, px, pz];
         }
         if (nx === x && nz === z) break;
@@ -237,8 +233,8 @@ export class Landmarks {
       if (!k.home.includes(land.nameAt(x, z))) return null;
     }
     let low = Infinity, high = -Infinity, sum = 0, n = 0;
-    for (const r of [0, k.radius / 2, k.radius]) for (let i = 0; i < (r ? 8 : 1); i++) {
-      const l = land.at(x + Math.cos((i / 8) * TAU) * r, z + Math.sin((i / 8) * TAU) * r);
+    for (const r of [0, k.radius / 2, k.radius]) for (const p of circleOf(x, z, r)) {
+      const l = land.at(...p);
       if (l.h < 2 || inSite(l)) return null;
       low = Math.min(low, l.h);
       high = Math.max(high, l.h);
@@ -247,7 +243,7 @@ export class Landmarks {
     }
     if (high - low > k.level) return null;
     if (k.hollow || k.slope) {
-      const middle = land.ground(x, z), at = (r: number) => Array.from({ length: 8 }, (_, i) => land.ground(x + Math.cos((i / 8) * TAU) * r, z + Math.sin((i / 8) * TAU) * r));
+      const middle = land.ground(x, z), at = (r: number) => circleOf(x, z, r).map((p) => land.ground(...p));
       if (k.hollow) {
         const rim = at(k.radius * 0.8);
         if (Math.min(...rim) < middle || rim.reduce((a, b) => a + b) / 8 < middle + k.hollow) return null;
@@ -274,7 +270,7 @@ export class Landmarks {
     if (y < 2 || y - Math.min(...[-22, 0, 22].flatMap((u) => [ground(u, 8), ground(u, AGAINST.front)])) > AGAINST.drop) return null;
     if (Math.max(ground(-27, 4), ground(27, 4), ...[-22, 0, 22].map((u) => ground(u, AGAINST.front))) > y + AGAINST.sunk + 1) return null;
     if (Math.min(...[-20, 0, 20].map((u) => ground(u, -45))) < y + k.against!) return null;
-    for (let i = 0; i < 8; i++) { const l = land.at(x + Math.cos((i / 8) * TAU) * k.radius, z + Math.sin((i / 8) * TAU) * k.radius); if (l.h < 2 || inSite(l)) return null; }
+    for (const p of circleOf(x, z, k.radius)) { const l = land.at(...p); if (l.h < 2 || inSite(l)) return null; }
     if (!k.home.includes(land.nameAt(x, z))) return null;
     return { id, kind, x, y, z, turn, stretch: 1 };
   }
@@ -314,18 +310,15 @@ export class Landmarks {
     if (!near) return null;
     const middle = land.at(near.x, near.z);
     if (middle.h > -1 || middle.biome[BIOMES.findIndex((b) => b.name === SITES[near.type].home)] < 0.7) return null;
-    for (let i = 0; i < 18; i++) {
-      const a = (i / 18) * TAU, h = land.ground(near.x + Math.cos(a) * radius, near.z + Math.sin(a) * radius);
-      if (h < -1 || h > level) return null;
-    }
+    if (circleOf(near.x, near.z, radius, 18).some((p) => { const h = land.ground(...p); return h < -1 || h > level; })) return null;
     return { id, kind, x: near.x, y: 0, z: near.z, turn, stretch: 1 };
   }
 
   /** The nearest shallow water with enough room. Pools are small, so it looks around a little. */
   private marsh(id: string, kind: LandmarkId, x: number, z: number, turn: number): Landmark | null {
     const { bare: land } = this.land, { radius, level, home } = landmarkKind(kind);
-    const suits = (px: number, pz: number) => [0, radius / 2, radius].every((r) => Array.from({ length: r ? 8 : 1 }).every((_, i) => {
-      const h = land.ground(px + Math.cos((i / 8) * TAU) * r, pz + Math.sin((i / 8) * TAU) * r);
+    const suits = (px: number, pz: number) => [0, radius / 2, radius].every((r) => circleOf(px, pz, r).every((p) => {
+      const h = land.ground(...p);
       return h <= level && h >= SHALLOW;
     }));
     for (const d of [0, 20, 40, 60]) for (let i = 0; i < (d ? 8 : 1); i++) {
@@ -335,12 +328,12 @@ export class Landmarks {
     return null;
   }
 
-  /** Which way the nearest dry ground lies, and how far. */
-  private nearestShore(x: number, z: number): { dir: number; far: number } | null {
+  /** Which way the nearest dry ground lies, and how far, found in steps of so many metres. */
+  private nearestShore(x: number, z: number, from = 4, step = 4, most = SHORE.look): { dir: number; far: number } | null {
     let far = Infinity, dir = 0;
     for (let i = 0; i < 24; i++) {
       const a = (i / 24) * TAU;
-      for (let d = 4; d < Math.min(far, SHORE.look); d += 4) if (this.land.bare.ground(x + Math.sin(a) * d, z + Math.cos(a) * d) > 0) {
+      for (let d = from; d < Math.min(far, most); d += step) if (this.land.bare.ground(x + Math.sin(a) * d, z + Math.cos(a) * d) > 0) {
         far = d;
         dir = a;
         break;
@@ -367,7 +360,7 @@ export class Landmarks {
     for (const on of SHORE.on) {
       const px = x + Math.sin(near.dir) * (near.far + on), pz = z + Math.cos(near.dir) * (near.far + on), l = { id, kind, x: px, y: 0, z: pz, turn: near.dir + 0.25, stretch: 1 };
       if (inSite(land.at(px, pz)) || !this.suited(l)) continue;
-      if (Array.from({ length: 8 }, (_, i) => land.ground(px + Math.cos((i / 8) * TAU) * radius, pz + Math.sin((i / 8) * TAU) * radius)).every((h) => h <= level)) return l;
+      if (circleOf(px, pz, radius).every((p) => land.ground(...p) <= level)) return l;
     }
     return null;
   }
@@ -375,17 +368,9 @@ export class Landmarks {
   /** From a point in a river to the nearest shore, with the water in front. */
   private bank(id: string, kind: LandmarkId, x: number, z: number): Landmark | null {
     const { bare: land } = this.land, k = landmarkKind(kind);
-    let best = Infinity, dir = 0;
-    for (let i = 0; i < 24; i++) {
-      const a = (i / 24) * TAU;
-      for (let d = 2; d < Math.min(best, 160); d += 1) if (land.ground(x + Math.sin(a) * d, z + Math.cos(a) * d) > 0) {
-        best = d;
-        dir = a;
-        break;
-      }
-    }
-    if (best === Infinity) return null;
-    const turn = dir + Math.PI, s = Math.sin(turn), c = Math.cos(turn), px = x - s * (best + BANK.shore), pz = z - c * (best + BANK.shore);
+    const near = this.nearestShore(x, z, 2, 1, 160);
+    if (!near) return null;
+    const turn = near.dir + Math.PI, s = Math.sin(turn), c = Math.cos(turn), px = x - s * (near.far + BANK.shore), pz = z - c * (near.far + BANK.shore);
     /** Ground at a place as the landmark sees it. */
     const at = (u: number, v: number) => land.ground(px + u * c + v * s, pz - u * s + v * c);
     if (inSite(land.at(px, pz)) || land.at(px, pz).mount > 0.2) return null;

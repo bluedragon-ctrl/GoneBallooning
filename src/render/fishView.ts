@@ -12,6 +12,7 @@ import { fixedChance as chance } from '../sim/random';
 import type { Simulation } from '../sim/simulation';
 import { fish, giantKoi, oldCatfish } from './animals/fish';
 import { ball } from './animals/parts';
+import { addEmpty } from './crowd';
 import { Refresh, type Frame } from './frame';
 import { merge, type Part } from './geometry';
 import { airLight, crowdMaterial } from './stage';
@@ -67,9 +68,7 @@ class Bunch {
     this.swim = new THREE.InstancedBufferAttribute(new Float32Array(most * 3), 3);
     g.setAttribute('swim', this.swim);
     m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(most * 3), 3);
-    m.frustumCulled = false;
-    m.count = 0;
-    this.scene.add(m);
+    addEmpty(this.scene, m);
     return m;
   }
 }
@@ -103,11 +102,7 @@ export class FishView {
     this.drops = new THREE.InstancedMesh(merge([ball(1, '#f2f9f9', [0, 0, 0])]), crowdMaterial, 200);
     (this.rings.material as THREE.MeshBasicMaterial).opacity = 0.5;
     this.rings.setColorAt(0, this.color); // or the first frame would be drawn without colours of their own
-    for (const m of [this.rings, this.drops]) {
-      m.frustumCulled = false;
-      m.count = 0;
-      scene.add(m);
-    }
+    addEmpty(scene, this.rings, this.drops);
   }
 
   update(f: Frame): void {

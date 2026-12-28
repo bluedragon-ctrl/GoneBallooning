@@ -1,18 +1,9 @@
 import * as THREE from 'three';
 import { FISH_LOOKS, type Fish } from '../../data/fishLooks';
-import { part, type Part, type Ring, type Triple } from '../geometry';
-import { ball, both, EYE, tube } from './parts';
+import { part, type Part, type Ring } from '../geometry';
+import { ball, both, EYE, fin, tube } from './parts';
 
 /* Fish are 1 m long, face +x and have the middle of their body at 0. fishView.ts makes them swim. */
-
-/** A flat fin through corners, seen from both sides. */
-function fin(corners: readonly Triple[], color: string): Part {
-  const t: number[] = [];
-  for (let i = 1; i < corners.length - 1; i++) for (const f of [[0, i, i + 1], [0, i + 1, i]]) for (const k of f) t.push(...corners[k]);
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(t), 3));
-  return part(g, color);
-}
 
 /** From the root of the tail, 0, to the snout, 1. */
 const at = (k: number) => -0.38 + 0.88 * k;

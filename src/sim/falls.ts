@@ -1,14 +1,14 @@
 import { GENERATOR } from '../data/generator';
 import type { LandSample } from './land';
-import { clamp, mix, smooth, TAU } from './math';
+import { circleOf, clamp, mix, smooth, TAU } from './math';
 import type { CellRandom } from './random';
-import { Recent } from './recent';
+import { CellMap } from './recent';
 import { snowLineIn } from './snow';
 
 const G = GENERATOR.waterfalls, CACHED_CELLS = 20000;
 
 /** A place on the way of a mountain stream. */
-export interface Step {
+interface Step {
   x: number;
   z: number;
   /** Height of the water, and half its width. */
@@ -58,33 +58,21 @@ export const cliffHalf = (f: Fall) => f.half + 5 + 0.1 * (f.top - f.foot);
 /** Mountain streams, their falls and lakes: the only water that does not lie at height 0. */
 export class Falls {
   // nearly all cells are empty, so remembering many takes little room
-  private readonly drafts = new Recent<number, Cascade | null>(CACHED_CELLS);
-  private readonly kept = new Recent<number, Cascade | null>(CACHED_CELLS);
-  private cellI = NaN;
-  private cellJ = NaN;
-  private here: Cascade[] = [];
+  private readonly drafts = new CellMap(G.cell, CACHED_CELLS, (a, b) => this.draft(a, b));
+  private readonly kept = new CellMap(G.cell, CACHED_CELLS, (a, b) => this.keep(a, b));
 
   /** raw is the land without them; crest, much cheaper, says about how far up a mountain a place lies, 0 to 1. */
   constructor(private readonly raw: (x: number, z: number) => Readonly<LandSample>, private readonly crest: (x: number, z: number) => number, private readonly cells: CellRandom) {}
 
   /** Those that may reach this place. Uses the land's reused sample. */
   around(x: number, z: number): readonly Cascade[] {
-    const i = Math.floor(x / G.cell), j = Math.floor(z / G.cell);
-    if (i === this.cellI && j === this.cellJ) return this.here;
-    const here: Cascade[] = [];
-    for (let a = i - 1; a <= i + 1; a++) for (let b = j - 1; b <= j + 1; b++) {
-      const c = this.in(a, b);
-      if (c) here.push(c);
-    }
-    this.cellI = i;
-    this.cellJ = j;
-    return (this.here = here);
+    return this.kept.around(x, z);
   }
 
   within(x: number, z: number, reach: number): Cascade[] {
     const out: Cascade[] = [], n = Math.ceil((reach + G.longest) / G.cell), i = Math.floor(x / G.cell), j = Math.floor(z / G.cell);
     for (let a = i - n; a <= i + n; a++) for (let b = j - n; b <= j + n; b++) {
-      const c = this.in(a, b);
+      const c = this.kept.in(a, b);
       if (c && Math.hypot(c.x - x, c.z - z) < c.r + reach) out.push(c);
     }
     return out;
@@ -98,22 +86,18 @@ export class Falls {
     });
   }
 
-  private in(a: number, b: number): Cascade | null {
-    const key = a * 2 ** 26 + b, known = this.kept.get(key);
-    if (known !== undefined) return known;
-    let c = this.draft(a, b);
-    // where two would meet, one gives way
+  /** Where two would meet, one gives way. */
+  private keep(a: number, b: number): Cascade | null {
+    let c = this.drafts.in(a, b);
     if (c) for (let i = a - 1; i <= a + 1 && c; i++) for (let j = b - 1; j <= b + 1 && c; j++) {
       if (i === a && j === b) continue;
-      const o = this.draft(i, j), mine: number = this.cells.cell(a, b, 9);
+      const o = this.drafts.in(i, j), mine: number = this.cells.cell(a, b, 9);
       if (o && Math.hypot(o.x - c.x, o.z - c.z) < o.r + c.r && this.cells.cell(i, j, 9) > mine) c = null;
     }
-    return this.kept.set(key, c);
+    return c;
   }
 
   private draft(a: number, b: number): Cascade | null {
-    const key = a * 2 ** 26 + b, known = this.drafts.get(key);
-    if (known !== undefined) return known;
     const { cells } = this;
     let best: Cascade | null = null, most = 0, found = 0;
     // a mountain lake where one is wanted and finds a place, else a spring
@@ -124,7 +108,7 @@ export class Falls {
       if (c) found++;
       if (worth > most) [best, most] = [c, worth];
     }
-    return this.drafts.set(key, best);
+    return best;
   }
 
   /** Whether there may be mountains in a cell. Nearly all cells end here, so this has to be quick. */
@@ -139,7 +123,7 @@ export class Falls {
     if (mount < (lake ? 0.1 : 0.25) || h < G.start || h > snowLineIn(warm) + 5) return null;
     let tarn: Tarn | undefined, dx = 0, dz = 0;
     if (lake) {
-      const r = mix(G.lake.radius[0], G.lake.radius[1], luck), ring = Array.from({ length: 16 }, (_, i) => ground(x + r * Math.cos((i / 16) * TAU), z + r * Math.sin((i / 16) * TAU)));
+      const r = mix(G.lake.radius[0], G.lake.radius[1], luck), ring = circleOf(x, z, r, 16).map((p) => ground(...p));
       if (Math.max(...ring) - Math.min(...ring) > G.lake.uneven * r) return null;
       const low = ring.indexOf(Math.min(...ring)), a = (low / 16) * TAU;
       tarn = { x, z, r, shape: luck * 50, y: Math.min(h, ring[low] + 3) };
@@ -269,12 +253,13 @@ const STRIDE = 8, FACE = 3, BACK = 7;
 /** Turns the way down into quiet stretches, rapids and falls, never above the land. */
 function stepped(way: { x: number; z: number; h: number }[], most: number): Step[] {
   const out: Step[] = [], last = way.length - 1, half = (i: number) => mix(G.width[0], G.width[1], i / last);
+  const put = (i: number, x = way[i].x, z = way[i].z) => out.push({ x, z, y, half: half(i) + wide });
   let y = way[0].h, wide = 0;
   for (let i = 0; i <= last; i++) {
     const p = way[i], calm = y - (i ? G.calm * STRIDE : 0);
     if (p.h >= calm - 0.01) {
       y = Math.max(0, calm);
-      out.push({ x: p.x, z: p.z, y, half: half(i) + wide });
+      put(i);
       wide *= 0.45;
       continue;
     }
@@ -284,15 +269,15 @@ function stepped(way: { x: number; z: number; h: number }[], most: number): Step
     const foot = Math.max(way[k].h, y - most), lip = out[out.length - 1];
     if (!lip || y - foot < G.least) { // a rapid
       y = p.h;
-      out.push({ x: p.x, z: p.z, y, half: half(i) + wide });
+      put(i);
       wide *= 0.45;
       continue;
     }
     const dx = (p.x - way[i - 1].x) / STRIDE, dz = (p.z - way[i - 1].z) / STRIDE;
     wide = 3 + 0.1 * (y - foot);
-    out.push({ x: lip.x + dx * FACE, z: lip.z + dz * FACE, y: foot, half: half(i) + wide });
     y = foot;
-    out.push({ x: p.x, z: p.z, y, half: half(i) + wide });
+    put(i, lip.x + dx * FACE, lip.z + dz * FACE);
+    put(i);
   }
   return out;
 }

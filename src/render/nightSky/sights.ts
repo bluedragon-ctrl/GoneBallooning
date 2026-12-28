@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { NIGHT_SKY, type SightId } from '../../data/nightSky';
 import { mix, smooth, TAU } from '../../sim/math';
 import type { Rng } from '../../sim/random';
-import { around, blend, cloud, Facets, noise, Patch, RAD, ramp, rgb, sprinkle, Stars, tint, type RGB } from './paint';
+import { around, blend, blend3, cloud, Facets, halves, noise, Patch, RAD, ramp, rgb, sprinkle, Stars, tint, type RGB } from './paint';
 
 /** How each sight of the night sky is painted. More of it shows in the looking glass. */
 type Painter = (f: Facets, s: Stars, random: Rng, p: Patch) => void;
@@ -25,12 +25,12 @@ export function river(facets: Facets, stars: Stars, random: Rng, pole: THREE.Vec
     return { p: inRiver(a, o), l: s.light, c: blend(cold(s.light), warm(s.light), s.heat) };
   }));
   const put = (...v: { p: THREE.Vector3; l: number; c: RGB }[]) => {
-    const mean = (v[0].l + v[1].l + v[2].l) / 3, f = 0.4 * (0.93 + random() * 0.14), c = blend(blend(v[0].c, v[1].c, 0.5), v[2].c, 0.33);
+    const mean = (v[0].l + v[1].l + v[2].l) / 3, f = 0.4 * (0.93 + random() * 0.14), c = blend3(v);
     if (mean > 0.02) facets.tri(v.map((q) => q.p), [c, c, c], v.map((q) => mix(q.l, mean, 0.5) * f));
   };
   for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) {
-    const k = (i + 1) % n, a = pts[j][i], b = pts[j][k], c = pts[j + 1][i], d = pts[j + 1][k];
-    if (j % 2) { put(a, b, d); put(a, d, c); } else { put(a, b, c); put(b, d, c); }
+    const k = (i + 1) % n;
+    halves(j, pts[j][i], pts[j][k], pts[j + 1][i], pts[j + 1][k], put);
   }
   for (let i = 0; i < NIGHT_SKY.stars.river; i++) {
     const a = random() * TAU, o = (random() + random() + random() - 1.5) * half * 1.1, need = random() ** 0.6 * 7.5, chance = random() / 1.1;
