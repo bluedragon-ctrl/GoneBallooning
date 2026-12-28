@@ -71,11 +71,11 @@ Draws a `Simulation`, reads it and never changes it. `Frame` carries what module
 - Rules of wind and weather: `docs/wind-and-weather.md` is the single source, also for texts shown to the player. Change it in the same commit as the behaviour. It names settings; the numbers are in `src/data/windAndWeather.ts`. The flying hints in `index.html` repeat some of them.
 - 1 unit = 1 m. Water lies at height 0; lakes exist because the land dips below it. Only mountain lakes and streams (`src/sim/falls.ts`) lie higher: `Land.at().water` is the height of the water at a place, and `Land.footing()` says how high dry ground lies or how deep it is under any water. Use these, never compare a height with 0.
 - `Land.at()` returns one reused object. Read what you need before calling it again.
-- Randomness: each system draws from its own `new Stream(seed, 'name')`. A new system gets a new name and never draws from another's. Only decoration may use `Math.random()`.
+- Randomness: each system draws from its own `Stream`, made with `stream('name')` in the constructor of `Simulation`. A new system gets a new name and never draws from another's. Only decoration may use `Math.random()`.
 - Things that lie one to a map cell are remembered in `CellMap` or `Recent.of` (`src/sim/recent.ts`); ground on a circle is read with `circleOf`, a pick by shares made with `pickBy`. Cloth that streams at a landmark extends `Streamers` (`src/render/streamers.ts`), instanced meshes written anew each frame go in with `addEmpty`, and ribbons in the air with `veilMesh`. Use these instead of writing the same again.
 - Everything that depends on time uses `sim.time` (seconds since the world began), never wall clock. Hour and day come from `sim/time.ts`.
 - Changing what a seed generates (noise, streams, land, biomes, sites, plants) breaks existing worlds: raise `GENERATOR_VERSION` in `sim/save.ts` and update the snapshot in `tests/simulation.test.ts`.
-- `tests/poc-parity.test.ts` keeps the wind formulas equal to the POC; land and flight have moved on. When a phase changes a formula on purpose, retire that part of the test.
+- `tests/poc-parity.test.ts` keeps the wind formulas equal to the POC; land and flight have moved on. When a wind formula is changed on purpose, retire the test.
 - Browser storage keys start with `gone-ballooning/`. Go through `SaveStore`, which never throws. When `SaveData` changes, raise `SAVE_FORMAT` and keep reading older saves.
 - Plant, water and animal geometry is shared. On chunk unload dispose only the chunk's terrain geometry and its instanced meshes.
 - World positions are plain numbers; drawn positions are relative to `origin`.
@@ -86,29 +86,24 @@ Draws a `Simulation`, reads it and never changes it. `Frame` carries what module
 
 ## Decided: do not change without asking the user
 
-- No direct steering. The player only heats and vents; sideways movement comes only from the wind.
-- Wind streams by altitude; choosing a height is how you steer.
+- No direct steering. The player only heats, with a lever that stays where it is set, and vents. Sideways movement comes only from the wind, which blows differently at every height: choosing a height is how you steer.
 - Low poly look: flat-shaded facets, models generated in code.
 - Endless world from a seed, in chunks. A flight of 60 minutes or more in one direction must work.
 - One world per seed. A new game gets a random seed, or the player types one. The seed is shown.
 - Trees and animals may despawn behind the player and be generated fresh.
-- The world feels vast and open: large biomes that vary in size, long mountain ranges, large lakes, broad rivers, and rare extremes. What lies where follows natural logic.
-- Large biomes plus small ones inside them, such as ponds and marshes; villages later.
+- The world feels vast and open: large biomes that vary in size, long mountain ranges, large lakes, broad rivers, and rare extremes, with small biomes inside the large ones. What lies where follows natural logic.
 - One endless journey: save at any time, also in mid-air. Landing does not end the game.
 - Pull onward: journal, landmarks, distance and records. No photo requests, and no quests but one kind: optional post deliveries are allowed, without deadlines, markers or penalties.
-- Day and night cycle, and weather.
 - Grounded land with rare wonders.
 - A relaxing travel game. What keeps the player interested is exploration and discovery, not challenging mechanics. That takes plenty of varied content: land from the generator, plants, animals and landmarks come before new mechanics. This is the general rule for all future work.
 - Calm but skilful flight, not a strict simulation. Flight feel wins over other features.
 - Rare animals depend on place, time, weather and chance. No clue trails, no stealth mechanic.
 - PC first: keyboard and mouse. Phones and tablets can play too; not every control needs to be there.
 - Clear-day view range of about 2.5 km. The player can lower it in the settings, not raise it.
-- Tunable burner: the player raises and lowers its strength gradually.
 - Keep the screen free for the view: few texts and panels. Buttons are icons with a tooltip and an `aria-label`; anything not needed while flying goes into a window or the settings.
-- Full wind panel by default; a key or the settings hide it.
+- Full wind panel by default, which a key or the settings hide; with touch controls it is closed at first.
 - Time can only be skipped on the landing screen, while landed. All other time controls are debug only. Rare landmarks far off are only hinted at there, and rare animals without a direction.
-- Performance and visuals are tuned later, when they become an issue.
-- First hosting: GitHub Pages, so static files only and saves in the browser.
+- Hosted on GitHub Pages, so static files only and saves in the browser.
 - Every new animal and landmark is shown to the user as a picture first. It goes into the game only after they approve how it looks.
 - Every new animal call is heard and approved by the user first, on the listening page. No recordings in the game; one may be measured as a model.
 
