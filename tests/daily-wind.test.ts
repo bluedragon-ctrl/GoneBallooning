@@ -2,8 +2,9 @@ import { expect, test } from 'vitest';
 import { WEATHER } from '../src/data/windAndWeather';
 import { CFG } from '../src/config';
 import { dailyShare, dailyWindAt, flatSpeed } from '../src/sim/dailyWind';
-import { windEffects } from '../src/sim/effects';
+import { landEffect, windEffects } from '../src/sim/effects';
 import type { Land } from '../src/sim/land';
+import { LakeBreeze } from '../src/sim/lakeBreeze';
 import { Relief } from '../src/sim/relief';
 import { Simulation } from '../src/sim/simulation';
 import { nextTimeAt } from '../src/sim/time';
@@ -119,7 +120,7 @@ test('in a real world the hour changes only the speed over flat land, softly, an
   for (let i = 0; i < 900; i++) {
     const x = (i % 30) * 311 - 4500, z = Math.floor(i / 30) * 311 - 4500, y = s.land.surface(x, z) + 60;
     s.time = day;
-    if (s.relief.daily(x, z, y, s.daily, 1) > 0 || s.rivers.at(x, z, y) || s.relief.overTop(x, z, y) > 0 || s.relief.overGround(x, z, y) !== 1 && s.relief.overGround(x, z, y) < 0.9) continue;
+    if (s.relief.daily(x, z, y, s.daily, 1) > 0 || s.breeze(x, z, y) > 0 || s.rivers.at(x, z, y) || s.relief.overTop(x, z, y) > 0 || s.relief.overGround(x, z, y) !== 1 && s.relief.overGround(x, z, y) < 0.9) continue;
     places++;
     const speed = s.hourSpeed(x, z, y);
     lively += speed;
@@ -141,4 +142,60 @@ test('in a real world the hour changes only the speed over flat land, softly, an
   expect(lively / places).toBeCloseTo(CFG.dailyWind.flat.day.fast, 1);
   expect(jump).toBeLessThan(0.1);
   for (const name of ['dayAir', 'slowNight', 'fastNight']) expect(named).toContain(name);
+});
+
+/** A breeze over a land where lake() says how much lake is at a place. */
+const lakes = (lake: (x: number, z: number) => number) => new LakeBreeze({ at: (x: number, z: number) => ({ lake: lake(x, z) }) } as unknown as Land);
+const breeze = (b: LakeBreeze, hour: number, x: number, above = 30, strength = 1, free = 0) => {
+  const air = { x: 0, y: 1.5, z: free };
+  b.add(air, x, 0, above, at(hour), strength);
+  return air;
+};
+
+test('at a large lake the wind comes onto the land by day and goes back out at night, near the shore and low down', () => {
+  const b = lakes((x) => (x < 0 ? 1 : 0));
+  for (const x of [-150, 0, 150]) {
+    expect(breeze(b, 14, x, 30, 1, 6)).toMatchObject({ y: 1.5 });
+    expect(breeze(b, 14, x, 30, 1, 6).x).toBeCloseTo(3, 0);
+    expect(breeze(b, 2, x, 30, 1, 6).x).toBeCloseTo(-2.5, 0);
+    expect(Math.abs(breeze(b, 14, x, 30, 1, 6).z)).toBeLessThan(1);
+  }
+  for (const x of [-700, 700]) expect(breeze(b, 14, x)).toMatchObject({ x: 0 });
+  expect(breeze(b, 14, 0, 110)).toMatchObject({ x: 0 });
+  expect(breeze(b, 9.5, 0, 30, 1, 6)).toMatchObject({ x: 0, z: 6 }); // the usual wind between the two
+  expect(breeze(b, 14, 0, 30, WEATHER.cloudy.wind).x).toBeCloseTo(1.5, 0);
+  expect(breeze(b, 14, 0, 30, WEATHER.storm.wind)).toMatchObject({ x: 0 });
+  for (let x = -800; x < 800; x += 10) expect(Math.abs(breeze(b, 14, x + 10).x - breeze(b, 14, x).x)).toBeLessThan(0.4);
+});
+
+test('small lakes, the middle of a lake and narrow arms have no breeze', () => {
+  const pond = lakes((x, z) => (Math.hypot(x, z) < 400 ? 1 : 0)), arm = lakes((x) => (Math.abs(x) < 130 ? 1 : 0)), sea = lakes(() => 1);
+  for (let x = 0; x <= 800; x += 100) expect(Math.abs(breeze(pond, 14, x).x)).toBeLessThan(0.1);
+  expect(Math.abs(breeze(arm, 14, 0).x)).toBeLessThan(0.1);
+  expect(breeze(sea, 14, 0).x).toBe(0);
+});
+
+test('in a real world the breeze is named at the shore, shows as long ribbons, and has the say there', () => {
+  const s = new Simulation(11), w = { x: 0, y: 0, z: 0 };
+  let found = 0, inland = 0, out = 0;
+  const wet = (x: number, z: number) => [150, 300, 450].reduce((n, r) => n + (s.land.bare.at(x + (w.x / Math.hypot(w.x, w.z)) * r, z + (w.z / Math.hypot(w.x, w.z)) * r).lake > 0.5 ? 1 : 0), 0);
+  for (let i = 0; i < 3600; i++) {
+    const x = (i % 60) * 211 - 6300, z = Math.floor(i / 60) * 211 - 6300, y = s.land.surface(x, z) + 30;
+    s.time = nextTimeAt(0, 14);
+    if (s.breeze(x, z, y) < 0.95 || s.rivers.at(x, z, y)) continue;
+    found++;
+    const effects = windEffects(s, x, z, y);
+    expect(effects).toContain('lakeBreeze');
+    expect(effects).not.toContain('dayAir');
+    expect(landEffect(s, x, z, y)).toBeGreaterThan(0.2);
+    s.windAt(x, z, y, w);
+    const ahead = wet(x, z);
+    s.time = nextTimeAt(0, 2);
+    s.windAt(x, z, y, w);
+    if (wet(x, z) > ahead) inland++;
+    else if (wet(x, z) < ahead) out++;
+  }
+  expect(found).toBeGreaterThan(50);
+  expect(inland / found).toBeGreaterThan(0.85);
+  expect(out / found).toBeLessThan(0.05);
 });

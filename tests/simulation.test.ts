@@ -105,7 +105,7 @@ describe('wind', () => {
     }
     gaps.sort((q, r) => q - r);
     expect(gaps[gaps.length / 2]).toBeLessThan(0.8); // about 45 degrees
-    expect(gaps[0.9 * gaps.length]).toBeLessThan(1.3);
+    expect(gaps[0.9 * gaps.length]).toBeLessThan(1.5); // the breeze at lakes takes some of the low directions by day; not all have to be in reach at any time
   });
 });
 

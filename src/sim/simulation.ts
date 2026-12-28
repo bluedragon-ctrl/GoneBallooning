@@ -27,6 +27,7 @@ import { snowShare } from './snow';
 import { findStart, type Start } from './start';
 import { sunAt, type Sun } from './sun';
 import { dailyWindAt, type DailyWind } from './dailyWind';
+import { LakeBreeze } from './lakeBreeze';
 import { hourAt } from './time';
 import { endTrip, newTrip, stepTrip, type Trip } from './trip';
 import { blendWeather, WeatherPlan, weatherStateOf } from './weather';
@@ -48,6 +49,7 @@ export class Simulation {
   /** The free wind, before the land bends it. Use windAt() for what really blows. */
   readonly wind: Wind;
   readonly relief: Relief;
+  private readonly lakeBreeze: LakeBreeze;
   readonly rivers: Rivers;
   readonly plants: Plants;
   readonly wildlife: Wildlife;
@@ -95,6 +97,7 @@ export class Simulation {
     this.land = landOf(this.seed);
     this.wind = new Wind(createNoise(stream('wind').rng()), windTurn(stream('wind compass')));
     this.relief = new Relief(this.land, (x, z) => groundAirAt(this.land, x, z));
+    this.lakeBreeze = new LakeBreeze(this.land.bare);
     this.gusts = createNoise(stream('day gusts').rng());
     this.rivers = new Rivers(this.land, stream('wind rivers'));
     const start = this.start = findStart(this.land);
@@ -205,11 +208,17 @@ export class Simulation {
     return this.relief.overHour(x, z, y, daily, this.weather.wind, daily.valley < 0 ? this.gusts(x / size, z / size + this.time / seconds) : 0);
   }
 
-  /** Changes a wind that the land has shaped by the hour: its speed, and in valleys and on slopes the night or day wind, which this speed does not touch. */
+  /** How far the breeze of a large lake takes the place of the wind at a place right now, 0 to 1. Night and day wind of a valley go before it. */
+  breeze(x: number, z: number, y: number): number {
+    return this.lakeBreeze.share(x, z, y - this.relief.ground(x, z), this.daily, this.weather.wind) * (1 - this.relief.daily(x, z, y, this.daily, this.weather.wind));
+  }
+
+  /** Changes a wind that the land has shaped by the hour: its speed, then the breeze at lakes, and in valleys and on slopes the night or day wind, which this speed does not touch. */
   addDaily(wind: Air, x: number, z: number, y: number): Air {
     const speed = this.hourSpeed(x, z, y);
     wind.x *= speed;
     wind.z *= speed;
+    this.lakeBreeze.add(wind, x, z, y - this.relief.ground(x, z), this.daily, this.weather.wind);
     return this.relief.addDaily(wind, x, z, y, this.daily, this.weather.wind);
   }
 

@@ -5,6 +5,7 @@
  *   wind.ts        the layers of the free wind
  *   relief.ts      what the land does to it: valleys, passes, slope lift, and sun lift with sun.ts
  *   dailyWind.ts   the hours of the night and day wind, and how they change the speed of the wind over flat land; relief.ts knows where they blow
+ *   lakeBreeze.ts  the wind at the shores of large lakes
  *   groundAir.ts   what kind of ground lies below: how far the sun warms it, and how it slows the low wind. Each biome's own is `air` in biomes.ts
  *   waves.ts       mountain waves, high above the highest tops
  *   roughAir.ts    storm updrafts, bumps in storms, behind tops and in passes, and sinking gusts behind steep slopes
@@ -64,7 +65,7 @@ export const AIR = {
     liftFull: 25,
     liftNone: 170,
   },
-  /** Night wind down slopes and valleys, day wind up them. Level wind only. */
+  /** What the hour does: night wind down slopes and valleys, day wind up them, the breeze at lakes, and the speed over flat land. Level wind only. */
   dailyWind: {
     /** Hours: it begins, is full, begins to fade, and is over. */
     night: { begins: 20, full: 23, fading: 6, over: 9 },
@@ -98,6 +99,22 @@ export const AIR = {
     flat: {
       day: { fast: 1.2, high: [15, 35, 90, 160] as const, gusts: 0.2, size: 160, seconds: 25 },
       night: { slow: 0.8, fast: 1.25, high: [40, 110, 190, 260] as const },
+    },
+    /** The breeze at the shores of large lakes takes the place of the wind there: onto the land by day, out over the water at night. */
+    lakes: {
+      /** m/s */
+      speed: { day: 3, night: 2.5 },
+      /** Full up to this many metres above the ground or water, and where it ends. */
+      reaches: [60, 110] as const,
+      /** Distance between map points, and how far around each one it looks for water, metres. The breeze fades out a little before that. */
+      cell: 125,
+      far: 625,
+      /** Only one side with water makes a shore: 1 is a straight one, 0 the middle of a lake or far inland. From where on there is a breeze, and it is full. */
+      sure: [0.2, 0.7] as const,
+      /** Square metres of lake within this distance: none up to the first, full from the second on. Ponds and small lakes have less, large ones more. */
+      large: { within: 1500, area: [0.7e6, 1.4e6] as const },
+      /** `lake` of the land at which water begins, and from which it counts fully. */
+      shore: [0.3, 0.7] as const,
     },
   },
   /** Close to the ground the wind is calmer: share of it left at the ground, and the height from which it blows fully. */
@@ -341,6 +358,7 @@ export const WIND_EFFECTS = {
   free: 'Free wind',
   nightWind: 'Night wind',
   dayWind: 'Day wind',
+  lakeBreeze: 'Lake breeze',
   dayAir: 'Lively day air',
   slowNight: 'Slow night air',
   fastNight: 'Fast night air',
