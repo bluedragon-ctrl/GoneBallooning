@@ -71,7 +71,7 @@
 </div>
 <section class="hud card" id="landing" aria-labelledby="landing-place" hidden>
   <button id="landing-close" type="button" aria-label="Close" title="Close (L)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
-  <h2 id="landing-place"></h2><p id="landing-sky"></p>
+  <h2 id="landing-place"></h2><p id="landing-sky"></p><p id="landing-news" hidden></p>
   <h3>Around you</h3><ul id="sights"></ul>
   <h3>Rest until</h3><div id="skips"></div>
   <button id="take-off" type="button" class="main">Fly on</button>
@@ -100,7 +100,7 @@
     <input id="seed-input" maxlength="40" autocomplete="off" spellcheck="false" placeholder="Leave empty for a random world">
     <div class="buttons"><button value="go" class="main">Open world</button><button value="cancel" formnovalidate>Keep flying</button></div>
     <h3>This journey in a file</h3>
-    <p>Clearing browser data deletes your journeys, photos and journal. A file keeps this journey with all your photos and discoveries, and can be opened on another computer.</p>
+    <p>Clearing browser data deletes your journeys, photos and journal. A file keeps this journey with all your photos, discoveries and records, and can be opened on another computer.</p>
     <div class="buttons"><button id="save-file" type="button">Save to file</button><button id="load-file" type="button">Load from file</button></div>
     <input id="file" type="file" accept=".json,application/json" hidden>
     <p id="file-note" role="status"></p>
@@ -118,9 +118,10 @@
     <div id="journal-all" hidden>
       <h2>Journal</h2>
       <div id="journal-pages"></div>
-      <p id="journal-none">Nothing found here yet. Take the camera out and photograph what you meet.</p>
+      <p id="journal-none"></p>
+      <ul id="journal-records"></ul>
       <div id="journal-list"></div>
-      <p>What you find in any world stays here, with its best photo. A file of your journey, from the Worlds window, holds it too.</p>
+      <p id="journal-about"></p>
     </div>
     <div id="photo-one" hidden>
       <figure class="polaroid"><img id="photo-large" alt="">
@@ -168,7 +169,7 @@
         <dt><kbd>G</kbd></dt><dd>Looking glass: look closer from the basket</dd>
         <dt><kbd>P</kbd></dt><dd>Take the camera out or put it away</dd>
         <dt><kbd>X</kbd></dt><dd>Take a photo with the camera</dd>
-        <dt><kbd>J</kbd></dt><dd>Journal: all you have found, with its best photo</dd>
+        <dt><kbd>J</kbd></dt><dd>Journal: all you have found, with its best photo, and your records</dd>
         <dt><kbd>L</kbd></dt><dd>Surroundings and rest, on the ground</dd>
         <dt><kbd>H</kbd></dt><dd>Wind panel on or off</dd>
         <dt><kbd>M</kbd></dt><dd>Sound on or off</dd>

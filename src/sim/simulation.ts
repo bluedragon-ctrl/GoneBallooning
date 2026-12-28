@@ -18,18 +18,25 @@ import { Peaks } from './peaks';
 import { Plants } from './plants';
 import { mulberry, normalizeSeed, Stream } from './random';
 import { Relief, type Air } from './relief';
-import { Rivers } from './rivers';
+import { IN_RIVER, Rivers } from './rivers';
 import type { SaveData } from './save';
 import { Shores } from './shores';
 import { snowShare } from './snow';
-import { findStart } from './start';
+import { findStart, type Start } from './start';
 import { sunAt, type Sun } from './sun';
 import { hourAt } from './time';
+import { endTrip, newTrip, stepTrip, type Trip } from './trip';
 import { blendWeather, WeatherPlan, weatherStateOf } from './weather';
 import { Wind, windTurn } from './wind';
 
 /** The relief's map can miss the real ground by this much at cliffs, with the calm air on top. */
 const ROUGH = 90;
+
+/** The land of a world, without anything else in it. */
+export function landOf(seed: string): Land {
+  const stream = (name: string) => new Stream(seed, name);
+  return new Land(createNoise(stream('land').rng()), stream('sites'), stream('flower fields'), stream('waterfalls'));
+}
 
 /** The whole game without any drawing. Always advanced by CFG.step. */
 export class Simulation {
@@ -54,7 +61,10 @@ export class Simulation {
   readonly weather: WeatherState;
   /** Wind at the balloon in the last step, also while time is skipped. */
   readonly windHere: Air = { x: 0, y: 0, z: 0 };
-  readonly startYaw: number;
+  /** Where the world began. */
+  readonly start: Start;
+  /** For the records. */
+  trip: Trip = newTrip();
   /** Seconds since the world began. */
   time = 0;
   /** Set by the debug panel; null follows the world's own weather. */
@@ -73,12 +83,11 @@ export class Simulation {
   constructor(seed: string | number, save?: SaveData) {
     this.seed = normalizeSeed(save?.seed ?? seed);
     const stream = (name: string) => new Stream(this.seed, name);
-    this.land = new Land(createNoise(stream('land').rng()), stream('sites'), stream('flower fields'), stream('waterfalls'));
+    this.land = landOf(this.seed);
     this.wind = new Wind(createNoise(stream('wind').rng()), windTurn(stream('wind compass')));
     this.relief = new Relief(this.land, (x, z) => groundAirAt(this.land, x, z));
     this.rivers = new Rivers(this.land, stream('wind rivers'));
-    const start = findStart(this.land);
-    this.startYaw = start.yaw;
+    const start = this.start = findStart(this.land);
     this.landmarks = new Landmarks(this.land, this.rivers, stream('landmarks'), start);
     this.lilies = new GiantLilies(this.land, stream('lilies'), this.landmarks);
     this.fishes = new Fishes(this.land, stream('fish'), this.landmarks);
@@ -100,6 +109,7 @@ export class Simulation {
       this.time = save.time;
       Object.assign(this.weather, save.weather);
       Object.assign(this.balloon, save.balloon);
+      this.trip = { ...save.trip };
     } else {
       // a first herd in view of the starting place
       const s = Math.sin(start.yaw), c = Math.cos(start.yaw);
@@ -195,6 +205,7 @@ export class Simulation {
     this.time += dt;
     blendWeather(this.weather, this.weatherId, dt);
     stepFlight(b, input, this.windAt(b.x, b.z, b.y, this.windHere), this.ground, dt);
+    stepTrip(this.trip, b, this.rivers.at(b.x, b.z, b.y) > IN_RIVER, dt);
     if (this.steps++ % 15 === 0) this.wildlife.populate(b, this.moment);
     this.wildlife.step(b, dt);
   }
@@ -205,6 +216,7 @@ export class Simulation {
     this.time = until;
     blendWeather(this.weather, this.weatherId, dt);
     Object.assign(b, { vx: 0, vy: 0, vz: 0, power: 0, venting: false });
+    endTrip(this.trip);
     this.windAt(b.x, b.z, b.y, this.windHere);
     if (this.steps++ % 15 === 0) {
       this.wildlife.renew(b, this.moment);
@@ -217,6 +229,7 @@ export class Simulation {
   teleport(x: number, z: number, above: number): void {
     const b = this.balloon;
     Object.assign(b, { x, z, y: this.land.surface(x, z) + above, vx: 0, vy: 0, vz: 0, anchored: false });
+    this.trip = newTrip(true);
     this.levelLever();
     this.wildlife.populate(b, this.moment);
   }

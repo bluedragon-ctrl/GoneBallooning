@@ -1,7 +1,9 @@
 import { discoveryName, DISCOVERIES, type Subject } from '../data/photos';
+import type { Records } from '../sim/records';
 import { dayAt } from '../sim/time';
 import { $, download, fileName } from './dom';
 import { entriesOf, type Entry, type NewPhoto, type Photo, type PhotoStore } from './photos';
+import { recordLines } from './recordBook';
 import { rareWord, starRow, subjectWords } from './words';
 
 const caption = (p: Pick<Photo, 'place' | 'time' | 'sky'>) => `${p.place}, day ${dayAt(p.time) + 1}, ${p.sky}`;
@@ -11,8 +13,9 @@ const full = (p: Pick<Photo, 'place' | 'time' | 'sky' | 'subjects'>) => {
   return what ? `${what.name}, ${caption(p)}` : caption(p);
 };
 
+type Page = Subject['kind'] | 'records';
 /** The pages of the journal. */
-const PAGES: readonly (readonly [Subject['kind'], string])[] = [['animal', 'Animals'], ['landmark', 'Landmarks'], ['sky', 'Night sky']];
+const PAGES: readonly (readonly [Page, string])[] = [['animal', 'Animals'], ['landmark', 'Landmarks'], ['sky', 'Night sky'], ['records', 'Records']];
 
 /** A photo from the album, or with `entry` one from the journal, named after that discovery. */
 interface Shown { photo: Photo; entry?: Entry }
@@ -22,14 +25,14 @@ export class Album {
   /** Those the arrows lead through. */
   private photos: Shown[] = [];
   private entries: Entry[] = [];
-  private page: Subject['kind'] = 'animal';
+  private page: Page = 'animal';
   private urls: string[] = [];
   /** The one shown large. */
   private open: (Shown & { picture: Blob | null }) | null = null;
   /** The button to delete has been pressed once. */
   private sure = false;
 
-  constructor(private readonly store: PhotoStore, private readonly onOpen: () => void) {
+  constructor(private readonly store: PhotoStore, private readonly records: Records, private readonly onOpen: () => void) {
     const dialog = $<HTMLDialogElement>('album');
     $('photo-back').onclick = () => (this.open?.entry ? this.journal() : this.list());
     $('photo-newer').onclick = () => void this.step(-1);
@@ -131,7 +134,7 @@ export class Album {
       const b = document.createElement('button');
       b.type = 'button';
       b.ariaPressed = String(kind === this.page);
-      b.textContent = `${title} ${all.filter((e) => e.entry.subject.kind === kind).length} of ${DISCOVERIES[kind]}`;
+      b.textContent = kind === 'records' ? title : `${title} ${all.filter((e) => e.entry.subject.kind === kind).length} of ${DISCOVERIES[kind]}`;
       b.onclick = () => {
         this.page = kind;
         this.journal();
@@ -140,7 +143,18 @@ export class Album {
       return b;
     }));
     const here = all.filter((e) => e.entry.subject.kind === this.page).sort((a, b) => a.name.localeCompare(b.name));
-    $('journal-none').hidden = here.length > 0;
+    const records = this.page === 'records', lines = records ? recordLines(this.records) : [];
+    $('journal-none').hidden = here.length + lines.length > 0;
+    $('journal-none').textContent = records ? 'Nothing here yet. Records come by themselves while you fly.' : 'Nothing found here yet. Take the camera out and photograph what you meet.';
+    $('journal-about').textContent = records ? 'The best of all your worlds. A file of your journey, from the Worlds window, holds them too.' : 'What you find in any world stays here, with its best photo. A file of your journey, from the Worlds window, holds it too.';
+    $('journal-records').hidden = !lines.length;
+    $('journal-records').replaceChildren(...lines.map(({ what, best, about }) => {
+      const line = document.createElement('li'), more = document.createElement('small'), value = document.createElement('b');
+      more.textContent = about;
+      value.textContent = best;
+      line.append(what, value, more);
+      return line;
+    }));
     $('journal-list').hidden = !here.length;
     this.photos = here.map(({ entry }) => ({ entry, photo: { ...entry.photo, id: entry.photo.id ?? 0, favourite: false, subjects: [entry.subject, ...(entry.photo.subjects ?? []).filter((s) => s.id !== entry.subject.id || s.kind !== entry.subject.kind)] } }));
     $('journal-list').replaceChildren(...here.map(({ entry: { photo, subject }, name }, i) => {

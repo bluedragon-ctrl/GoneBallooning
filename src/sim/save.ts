@@ -3,14 +3,15 @@ import { levelLever } from './flight';
 import { clamp } from './math';
 import { normalizeSeed } from './random';
 import type { Simulation } from './simulation';
+import { newTrip, type Trip } from './trip';
 
 /**
  * Raise this whenever a change to noise, streams, land(), biomes, sites or plants
  * makes the same seed give a different world.
  */
 export const GENERATOR_VERSION = 13;
-/** 1: first format. 2: adds the burner lever. 3: adds the anchor. */
-export const SAVE_FORMAT = 3;
+/** 1: first format. 2: adds the burner lever. 3: adds the anchor. 4: adds the flight so far, for the records. */
+export const SAVE_FORMAT = 4;
 
 export interface SaveData {
   format: number;
@@ -19,6 +20,7 @@ export interface SaveData {
   time: number;
   weather: WeatherState;
   balloon: { x: number; y: number; z: number; vx: number; vy: number; vz: number; heat: number; lever: number; distance: number; hovering: boolean; anchored: boolean };
+  trip: Trip;
 }
 
 export function toSave(sim: Simulation): SaveData {
@@ -26,6 +28,7 @@ export function toSave(sim: Simulation): SaveData {
   return {
     format: SAVE_FORMAT, generator: GENERATOR_VERSION, seed: sim.seed, time: sim.time, weather: { ...sim.weather },
     balloon: { x, y, z, vx, vy, vz, heat, lever, distance, hovering, anchored },
+    trip: { ...sim.trip },
   };
 }
 
@@ -42,12 +45,14 @@ export function parseSave(text: string): SaveData | null {
   } catch {
     return null;
   }
-  if (!numbers(d, ['format', 'generator', 'time']) || ![1, 2, SAVE_FORMAT].includes(d.format) || d.time < 0) return null;
+  if (!numbers(d, ['format', 'generator', 'time']) || ![1, 2, 3, SAVE_FORMAT].includes(d.format) || d.time < 0) return null;
   if (typeof d.seed !== 'string' || !(d.seed = normalizeSeed(d.seed))) return null;
   if (!numbers(d.balloon, ['x', 'y', 'z', 'vx', 'vy', 'vz', 'heat', 'distance']) || typeof d.balloon.hovering !== 'boolean') return null;
   if (d.format === 1) d.balloon.lever = levelLever(d.balloon.y);
   if (d.format < 3) d.balloon.anchored = false;
+  if (d.format < 4) d.trip = newTrip();
   d.format = SAVE_FORMAT;
+  if (!numbers(d.trip, ['wait', 'seconds', 'metres', 'ride', 'bestRide', 'oldFlight', 'oldRide']) || typeof d.trip.flying !== 'boolean' || typeof d.trip.moved !== 'boolean') return null;
   if (typeof d.balloon.anchored !== 'boolean') return null;
   if (!numbers(d.balloon, ['lever'])) return null;
   d.balloon.lever = clamp(d.balloon.lever, 0, 1);

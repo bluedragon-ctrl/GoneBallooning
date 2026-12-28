@@ -43,7 +43,7 @@ export class CameraRig {
   private jump = true;
 
   constructor(private readonly camera: THREE.PerspectiveCamera, private readonly sim: Simulation) {
-    this.yaw = sim.startYaw;
+    this.yaw = sim.start.yaw;
     this.glass = new Glass(sim);
   }
 

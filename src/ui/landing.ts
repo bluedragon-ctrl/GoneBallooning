@@ -4,6 +4,7 @@ import { smooth } from '../sim/math';
 import type { Simulation } from '../sim/simulation';
 import { DAY_SECONDS, dayAt, nextTimeAt } from '../sim/time';
 import { $ } from './dom';
+import type { RecordBook } from './recordBook';
 import { surroundings } from './surroundings';
 import { skyWords } from './words';
 
@@ -48,7 +49,7 @@ export class LandingScreen {
   private still = false;
   private wait = 0;
 
-  constructor(private readonly sim: Simulation, calm: boolean) {
+  constructor(private readonly sim: Simulation, private readonly records: Pick<RecordBook, 'news'>, calm: boolean) {
     this.anchored = sim.balloon.anchored; // a journey that goes on at anchor starts with a free view
     for (const { name, hour } of SKIP_TO) {
       const button = document.createElement('button');
@@ -115,6 +116,9 @@ export class LandingScreen {
       const left = (nextTimeAt(sim.time, SKIP_TO[i].hour) - sim.time) / HOUR;
       (button as HTMLButtonElement).disabled = skip.on || left < LANDING.same || left > 24 - LANDING.same;
     });
+    const news = this.records.news().join('\n');
+    $('landing-news').hidden = !news;
+    $('landing-news').textContent = news;
     if (skip.on) return; // the animals are changing
     const sights = surroundings(sim).map(({ what, where }) => {
       const line = document.createElement('li'), name = document.createElement('span');

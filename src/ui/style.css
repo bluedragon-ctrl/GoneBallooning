@@ -72,6 +72,7 @@ button.main{background:var(--red);color:#fff}
 #landing h2{margin:0 36px 0 0;font-size:20px;line-height:1.2}
 #landing h3{margin:10px 0 3px;font-size:14px}
 #landing p{margin:2px 0 0;font-size:13px;font-variant-numeric:tabular-nums}
+#landing #landing-news{white-space:pre-line;margin-top:6px;font-size:14px}
 #sights{list-style:none;margin:0;padding:0;font-size:14px;font-variant-numeric:tabular-nums}
 #sights li{display:flex;justify-content:space-between;gap:10px;padding:1px 0}
 #sights li span+span{white-space:nowrap}
@@ -119,7 +120,12 @@ dialog h3{font-size:16px}
 #journal-list img{display:block;width:100%;aspect-ratio:3/2;margin-bottom:5px}
 #journal-list small{display:block;font-size:12px;color:#3a2230b3;overflow-wrap:anywhere}
 #journal-list .stars{display:block}
-@media(max-height:480px){#journal-all>p:last-child{display:none}#journal-list{max-height:calc(100vh - 215px);margin-bottom:8px}}
+@media(max-height:480px){#journal-all>p:last-child{display:none}:is(#journal-list,#journal-records){max-height:calc(100vh - 215px);margin-bottom:8px}}
+#journal-records{list-style:none;margin:0 0 10px;padding:0;max-height:max(140px,calc(100vh - 330px));overflow-y:auto}
+#journal-records[hidden]{display:none}
+#journal-records li{display:grid;grid-template-columns:1fr auto;gap:0 14px;padding:7px 2px;line-height:1.3;border-bottom:1px solid #3a22301f}
+#journal-records b{font-variant-numeric:tabular-nums;white-space:nowrap}
+#journal-records small{grid-column:1/-1;font-size:13px;color:#3a2230b3;overflow-wrap:anywhere}
 #photo-journal[aria-pressed=true] svg{fill:var(--red)}
 /* A photo stands alone over the land, like an instant photo: a narrow white frame, wide below, with caption and buttons on it. The picture stays 3:2. */
 #album:has(#photo-one:not([hidden])){width:fit-content;max-width:none;max-height:none;padding:0;overflow:visible;background:none;box-shadow:none}

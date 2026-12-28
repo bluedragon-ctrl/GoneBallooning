@@ -26,6 +26,8 @@ export interface NearRiver extends RiverPoint {
   distance: number;
 }
 
+/** A river counts as the wind around the balloon from this hold on. Rivers are so fast that even their soft edge changes the wind a lot. */
+export const IN_RIVER = 0.08;
 /** Rivers are contour lines of a map that rises at most this much per metre. */
 const STEEPEST = 1.8;
 
