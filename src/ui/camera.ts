@@ -10,7 +10,7 @@ import type { Messages } from './messages';
 import type { NewPhoto } from './photos';
 import type { SaveStore } from './saves';
 import type { TouchLayout } from './touch';
-import { skyWords } from './words';
+import { skyWords, starRow, subjectWords } from './words';
 
 const { width: WIDTH, height: HEIGHT, thumb: THUMB, quality } = CFG.camera;
 /** The finished photo shows in the corner for so many seconds. */
@@ -72,7 +72,7 @@ export class CameraScreen {
     const { sim, view, album } = this, { glass, eye } = view.rig, { balloon: b } = sim;
     const about: Omit<NewPhoto, 'thumb'> = {
       seed: sim.seed, generator: GENERATOR_VERSION, time: sim.time, place: sim.land.nameAt(b.x, b.z), sky: skyWords(sim),
-      x: eye.x, y: eye.y, z: eye.z, yaw: glass.yaw, pitch: glass.pitch, zoom: glass.shown,
+      x: eye.x, y: eye.y, z: eye.z, yaw: glass.yaw, pitch: glass.pitch, zoom: glass.shown, subjects: view.subjects(),
     };
     const pixels = view.photo();
     this.sound.shutter();
@@ -80,14 +80,14 @@ export class CameraScreen {
     $('blink').animate([{ opacity: 0 }, { opacity: 0.85, offset: 0.3 }, { opacity: 0 }], 220);
     const { picture, thumb } = await develop(await pixels), photo = await album.add({ ...about, thumb }, picture);
     if (!photo) this.messages.flash('This browser has no room for the photo. Press the small picture to save it as a file.', PRINT_SECONDS * 2);
-    this.print(thumb, about.place, photo ? PRINT_SECONDS : PRINT_SECONDS * 2, photo ? () => void album.show(photo.id) : () => album.toFile(about, picture));
+    this.print(thumb, about, photo ? PRINT_SECONDS : PRINT_SECONDS * 2, photo ? () => void album.show(photo.id) : () => album.toFile(about, picture));
   }
 
-  private print(picture: Blob, place: string, seconds: number, open: () => void): void {
-    const print = $('print'), image = print.querySelector('img')!;
+  private print(picture: Blob, { place, subjects }: Pick<NewPhoto, 'place' | 'subjects'>, seconds: number, open: () => void): void {
+    const print = $('print'), what = subjectWords(subjects), image = print.querySelector('img')!;
     URL.revokeObjectURL(this.url);
     image.src = this.url = URL.createObjectURL(picture);
-    print.querySelector('span')!.textContent = place;
+    print.querySelector('span')!.replaceChildren(...(what ? [what.name, ' ', starRow(what.stars)] : [place]));
     print.onclick = () => {
       print.blur();
       this.left = 0;

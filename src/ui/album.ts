@@ -1,8 +1,14 @@
 import { dayAt } from '../sim/time';
 import { $, download, fileName } from './dom';
 import type { NewPhoto, Photo, PhotoStore } from './photos';
+import { starRow, subjectWords } from './words';
 
 const caption = (p: Pick<Photo, 'place' | 'time' | 'sky'>) => `${p.place}, day ${dayAt(p.time) + 1}, ${p.sky}`;
+/** The same with the name of what is in it in front, as a tooltip or the name of a file. */
+const full = (p: Pick<Photo, 'place' | 'time' | 'sky' | 'subjects'>) => {
+  const what = subjectWords(p.subjects);
+  return what ? `${what.name}, ${caption(p)}` : caption(p);
+};
 
 /** The window with the photos of all worlds: small ones to choose from, or one large. */
 export class Album {
@@ -42,8 +48,8 @@ export class Album {
     return this.store.add(photo, picture);
   }
 
-  toFile(photo: Pick<Photo, 'place' | 'time' | 'sky'>, picture: Blob): void {
-    download(picture, fileName(caption(photo), 'jpg'));
+  toFile(photo: Pick<Photo, 'place' | 'time' | 'sky' | 'subjects'>, picture: Blob): void {
+    download(picture, fileName(full(photo), 'jpg'));
   }
 
   /** Opens the window, with this photo large if one is named. */
@@ -68,11 +74,13 @@ export class Album {
     $('photo-list').replaceChildren(...this.photos.map((photo) => {
       const b = document.createElement('button'), image = document.createElement('img');
       b.type = 'button';
-      b.ariaLabel = b.title = caption(photo);
+      const { stars = 0 } = subjectWords(photo.subjects) ?? {};
+      b.title = full(photo);
+      b.ariaLabel = full(photo) + (stars ? `, ${stars} of 3 stars` : '');
       b.classList.toggle('favourite', photo.favourite);
       image.alt = '';
       image.src = this.url(photo.thumb);
-      b.append(image);
+      b.append(image, starRow(stars));
       b.onclick = () => void this.enlarge(photo);
       return b;
     }));
@@ -85,7 +93,7 @@ export class Album {
     $('photo-all').hidden = true;
     $('photo-one').hidden = false;
     $<HTMLImageElement>('photo-large').src = this.url(photo.thumb); // until the large one is there
-    $<HTMLImageElement>('photo-large').alt = caption(photo);
+    $<HTMLImageElement>('photo-large').alt = full(photo);
     $<HTMLButtonElement>('photo-newer').disabled = at <= 0;
     $<HTMLButtonElement>('photo-older').disabled = at >= this.photos.length - 1;
     $<HTMLButtonElement>('photo-save').disabled = true;
@@ -104,8 +112,11 @@ export class Album {
     heart.ariaLabel = heart.title = favourite ? 'No longer a favourite' : 'Favourite: the album never lets it go';
     bin.ariaLabel = bin.title = sure ? 'Press again to delete this photo' : 'Delete';
     bin.classList.toggle('sure', sure);
-    $('photo-title').textContent = sure ? 'Delete this photo?' : caption(photo);
-    $('photo-world').textContent = sure ? 'Press again to delete it' : `World ${photo.seed}`;
+    const what = sure ? null : subjectWords(photo.subjects), world = `World ${photo.seed}`;
+    $('photo-title').replaceChildren(...(what ? [what.name, ' ', starRow(what.stars)] : [sure ? 'Delete this photo?' : caption(photo)]));
+    $('photo-with').textContent = what?.others ?? '';
+    $('photo-about').textContent = sure ? 'Press again to delete it' : what ? caption(photo) : world;
+    $('photo-world').textContent = what ? `, ${world}` : '';
   }
 
   private async step(by: number): Promise<void> {

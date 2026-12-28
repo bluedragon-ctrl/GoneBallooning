@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import { CFG } from '../config';
 import type { Shadows } from '../data/shadows';
 import { nightAt } from '../sim/aurora';
+import type { Subject } from '../data/photos';
+import { recognise } from '../sim/recognise';
 import { mix } from '../sim/math';
 import { finish, type Pieces } from '../sim/pieces';
 import { Stream } from '../sim/random';
@@ -28,7 +30,7 @@ import { LandmarkView } from './landmarkView';
 import { MarshMist } from './marshMist';
 import { MistShadow } from './mistShadow';
 import { PeakView } from './peakView';
-import { photoCamera, picture, SCREEN_TALL } from './photo';
+import { photoCamera, picture, SCREEN_TALL, slopeAt } from './photo';
 import { Sky } from './sky';
 import { RiverView } from './riverView';
 import { ShoreView } from './shoreView';
@@ -251,6 +253,12 @@ export class WorldView {
     const { stage, rig } = this;
     this.night.tall(SCREEN_TALL); // the next draw() sets it back to the screen
     return picture(stage, photoCamera(stage.camera, rig.glass.shown));
+  }
+
+  /** What the camera has in its frame now, the most striking first. */
+  subjects(): Subject[] {
+    const { sim, rig: { eye, glass }, sky, stage: { fog } } = this;
+    return recognise(sim, { eye, yaw: glass.yaw, pitch: glass.pitch, zoom: glass.shown, half: slopeAt(glass.shown), fog, stars: sky.starlight, moon: sky.moonlight, lights: this.aurora.strength });
   }
 
   private recentre(): void {

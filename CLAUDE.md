@@ -25,6 +25,7 @@ Add content here, not as code branches. The top of the larger files lists where 
 - `biomes.ts`: large and small biomes, their ground, water, banks, air, mist and what grows there. `plants.ts`: all facts about a plant or rock but its model. Change a model and its solid shape together.
 - `animals.ts`: species, `HERDS` and the very rare `GIANTS`; `coats.ts`: their colours; `shores.ts`: herds at the water; `fish.ts`, `fishLooks.ts`: fish; `calls.ts`: which animals call. Coat and size come from where an animal is first met, never from the stream of the herds.
 - `landmarks.ts`: the list of landmarks and all fields they can have; `blocks.ts`: the pieces they are made of; `scale.ts`: sizes. The large ones have a file per land: `wildwood.ts`, `pinewood.ts`, `heathland.ts`, `steppeland.ts`, `snowland.ts`, `mountland.ts`, `marshland.ts`, `lakeland.ts`. Legendary ones share one place per 10 km, all kinds together (decided by the user).
+- `photos.ts`: what a photo recognises, its rules for the stars, and the size of each animal model. A new body needs its size there, a new young animal its place in `YOUNG`.
 - `landing.ts`: the landing screen. A new species needs a name in its list of herds, or a place in `RARE_ANIMALS`.
 
 New plants and animals: skill `create-plant-or-animal`. New landmarks: skill `create-landmark`.
@@ -37,6 +38,7 @@ The whole game without drawing. **Never import three.js or touch the DOM here.**
 - **Land:** `land.ts` works out the large shapes on a 30 m map and adds detail on top. `falls.ts` adds mountain streams with waterfalls and shapes the land around them. Finding falls is slow, so searches over large areas use `land.bare` and check only the place they pick with `land.untouched()`. `Land.at(x, z, true)` is the ground as drawn, a little behind each cliff; the balloon feels the cliff itself (`stopAtFall`).
 - **Flight:** `flight.ts`, with ground, water and the anchor. `obstacles.ts`: trees, rocks and landmarks as the balloon feels them.
 - **Animals:** `animals.ts` for all that can be met, also at shores (places from `shores.ts`). Fish (`fish.ts`), fishing eagles and all sights of the sky follow from the seed and `sim.time` alone and are never saved.
+- **Photos:** `recognise.ts` tells what is in a photo, from the simulation alone, when the shutter is pressed. Decided by the user: 1 to 3 stars by size in the picture, zoom counts; one less if cut off or partly hidden, one more for a special moment; landmarks and giants get the third star only from close by; sights of the night sky have a name but no stars; nothing shows while the player aims.
 - **Sights** that never move the balloon: `aurora.ts`, `marshAir.ts`, `mountainAir.ts`, `nightSky.ts`.
 
 ### Drawing: `src/render/`
@@ -65,7 +67,7 @@ Draws a `Simulation`, reads it and never changes it. `Frame` carries what module
 - `src/ui/`: HTML panels, input, seed dialog, landing screen (opens when the anchor drops, decided by the user), debug panel (loaded in development, from the settings, or with `?debug`).
 - `src/ui/touch.ts`: touch controls do what the keys do, through `Input`. Any text that names a key needs a second wording for touch; `touch-only` and `keys-only` in `index.html` show what belongs to one of them.
 - `src/ui/settings.ts`: the player's choices, the same in every world. `src/ui/saves.ts`: one journey per world in browser storage; the format is in `src/sim/save.ts`.
-- `src/ui/photos.ts`: photos of all worlds in IndexedDB, because the storage of the journeys is too small; `src/ui/album.ts` shows them. Kept are the newest 100 and all favourites (decided by the user). What is known about a photo lies apart from its picture; when that changes, keep reading older ones.
+- `src/ui/photos.ts`: photos of all worlds in IndexedDB, because the storage of the journeys is too small; `src/ui/album.ts` shows them. Kept are the newest 100 and all favourites (decided by the user). What is known about a photo lies apart from its picture; when that changes, keep reading older ones. What was recognised is kept by id (`subjects`), so never give an id of an animal, landmark or sight another meaning.
 - `src/ui/opening.ts`: the starting screen (its look decided by the user). It stands in `index.html` and moves by CSS alone, so it shows before any script runs and stays alive while the page is busy. Behind it `WorldView.opening()` builds land in pieces up to `CFG.world.first`; the haze then opens for the rest. Controls, clock, sound and saving begin only when it leaves.
 - `src/main.ts`: fixed-step loop; drawing blends between the last two steps.
 

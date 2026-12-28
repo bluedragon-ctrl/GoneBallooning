@@ -1,0 +1,184 @@
+import * as THREE from 'three';
+import { describe, expect, test } from 'vitest';
+import { CFG } from '../src/config';
+import { SPECIES } from '../src/data/animals';
+import { LANDMARKS, type LandmarkId } from '../src/data/landmarks';
+import { BODIES, subjectName, YOUNG, type Subject } from '../src/data/photos';
+import { buildAnimal } from '../src/render/animals/models';
+import { photoCamera, slopeAt } from '../src/render/photo';
+import type { Animal } from '../src/sim/animals';
+import { heightOf } from '../src/sim/landmarks';
+import { nightAt } from '../src/sim/aurora';
+import { recognise, shapeOf, type Shot } from '../src/sim/recognise';
+import { Simulation } from '../src/sim/simulation';
+import { skyWay } from '../src/sim/sun';
+import { nextTimeAt } from '../src/sim/time';
+import { subjectWords } from '../src/ui/words';
+
+const sim = new Simulation('photos'), b = sim.balloon, fog = { near: 2000, far: 2400 };
+/** Aimed at a place in the world. */
+const shotAt = (eye: { x: number; y: number; z: number }, to: { x: number; y: number; z: number }, zoom: number, more: Partial<Shot> = {}): Shot => {
+  const x = to.x - eye.x, y = to.y - eye.y, z = to.z - eye.z;
+  return { eye, yaw: Math.atan2(-x, -z), pitch: -Math.asin(y / Math.hypot(x, y, z)), zoom, half: slopeAt(zoom), fog, stars: 0, moon: 0, lights: 0, ...more };
+};
+
+/** One herd alone in the world, seen from this far away and steeply from above, so that nothing stands in the way. */
+function meet(ids: string[], away: number, zoom = 8, change: (all: Animal[]) => void = () => {}, turn = 0): Subject[] {
+  sim.wildlife.herds.clear();
+  for (let i = 0; ; i++) { // where there is dry open ground
+    const x = 100 * i, z = 40, herd = sim.land.footing(x, z) > 2 && sim.plants.solidsOf(Math.floor(x / CFG.world.chunk), Math.floor(z / CFG.world.chunk)).every((s) => Math.hypot(s.x - x, s.z - z) > 25) ? sim.wildlife.add(x, z, ids, () => 0.5) : null;
+    if (herd?.all.length !== ids.length) { if (herd) sim.wildlife.herds.delete(herd); continue; }
+    change(herd.all);
+    const [a] = herd.all, y = sim.land.ground(a.x, a.z) + 0.8, eye = { x: a.x + away * 0.5, y: y + away * 0.866, z: a.z };
+    Object.assign(b, eye);
+    const shot = shotAt(eye, { x: a.x, y, z: a.z }, zoom);
+    return recognise(sim, { ...shot, yaw: shot.yaw + turn }).filter((s) => s.kind === 'animal');
+  }
+}
+const stars = (...a: Parameters<typeof meet>) => meet(...a)[0]?.stars;
+
+test('a tree right in front of an animal hides it', () => {
+  meet(['bay'], 70);
+  const [h] = sim.wildlife.herds, [a] = h.all, S = CFG.world.chunk;
+  sim.time = nextTimeAt(0, 12);
+  const trees = [-1, 0, 1].flatMap((i) => [-1, 0, 1].flatMap((j) => sim.plants.solidsOf(Math.floor(a.x / S) + i, Math.floor(a.z / S) + j))).filter((t) => t.kind === 'oak' || t.kind === 'beech' || t.kind === 'lime' || t.kind === 'pine');
+  expect(trees.length).toBeGreaterThan(0);
+  const [t] = trees, ground = sim.land.ground(t.x, t.z);
+  const from = (side: number) => { // close to its trunk, looked at along the ground
+    Object.assign(a, { x: t.x - side * 2.5, z: t.z, dir: Math.PI / 2 });
+    const eye = { x: t.x + 60, y: ground + 14, z: t.z };
+    Object.assign(b, eye);
+    return recognise(sim, shotAt(eye, { x: a.x, y: ground + 1.5, z: a.z }, 8)).find((s) => s.id === 'bay')?.stars ?? 0;
+  };
+  expect(from(1)).toBeLessThan(from(-3));
+});
+
+describe('stars', () => {
+  test('follow the size in the picture, and zoom counts', () => {
+    expect(meet(['arcticFox'], 70)).toEqual([{ kind: 'animal', id: 'arcticFox', stars: 3 }]);
+    expect(stars(['arcticFox'], 120)).toBe(2);
+    expect(stars(['arcticFox'], 300)).toBe(1);
+    expect(stars(['arcticFox'], 500)).toBeUndefined();
+    expect(stars(['arcticFox'], 70, 4)).toBe(2);
+    expect(stars(['arcticFox'], 70, 1)).toBeUndefined();
+  });
+
+  test('a special moment gives one more, and never more than three', () => {
+    const runs = (all: Animal[]) => all.forEach((a) => Object.assign(a, { state: 'run', speed: a.species.run }));
+    expect(stars(['bay'], 200)).toBe(2);
+    expect(stars(['bay'], 200, 8, runs)).toBe(3);
+    expect(stars(['arcticFox'], 70, 8, runs)).toBe(3);
+    expect(stars(['blackcock'], 150, 8, ([a]) => { a.up = 10; })).toBe(2);
+    expect(stars(['doe', 'doe'], 200)).toBe(2);
+    expect(meet(['doe', 'fawn'], 200).find((s) => s.id === 'doe')?.stars).toBe(3);
+  });
+
+  test('what is cut off by the edge loses one, and what is outside is not in the photo', () => {
+    const half = Math.atan(slopeAt(8) * 1.5) * 2; // looking down this steeply, a turn moves the picture half as far
+    expect(stars(['bay'], 70, 8, ([a]) => { a.dir = Math.PI / 2; }, half)).toBe(2);
+    expect(stars(['bay'], 70, 8, undefined, 2 * half)).toBeUndefined();
+  });
+
+  test('nobody is seen through a hill, in thick haze, or in a burrow', () => {
+    expect(stars(['marmot'], 30, 8, ([a]) => { a.up = -1; })).toBeUndefined();
+    const [h] = (meet(['bay'], 100), sim.wildlife.herds), [a] = h.all, y = sim.land.ground(a.x, a.z);
+    expect(recognise(sim, { ...shotAt({ ...b }, { x: a.x, y: y + 1, z: a.z }, 8), fog: { near: 10, far: 60 } })).toEqual([]);
+    expect(recognise(sim, shotAt({ x: a.x + 60, y: y - 40, z: a.z }, { x: a.x, y: y + 1, z: a.z }, 8)).filter((s) => s.kind === 'animal')).toEqual([]);
+  });
+});
+
+test('places in the picture are those of the camera', () => {
+  // an animal just inside and just outside of the corner that three.js would draw
+  meet(['bay'], 70);
+  const [h] = sim.wildlife.herds, [a] = h.all, at = { x: a.x, y: sim.land.ground(a.x, a.z) + 1.6, z: a.z }, shot = shotAt({ ...b }, at, 4);
+  for (const [yaw, pitch, inside] of [[0.13, 0, true], [0.19, 0, false], [0, 0.085, true], [0, -0.12, false]] as const) {
+    const screen = new THREE.PerspectiveCamera();
+    screen.position.set(b.x, b.y, b.z);
+    screen.rotation.set(-(shot.pitch + pitch), shot.yaw + yaw / Math.cos(shot.pitch), 0, 'YXZ');
+    const camera = photoCamera(screen, 4);
+    camera.updateMatrixWorld();
+    const p = new THREE.Vector3(at.x, at.y, at.z).project(camera);
+    expect(Math.max(Math.abs(p.x), Math.abs(p.y)) < 1).toBe(inside);
+    expect(recognise(sim, { ...shot, yaw: shot.yaw + yaw / Math.cos(shot.pitch), pitch: shot.pitch + pitch }).some((s) => s.id === 'bay')).toBe(inside);
+  }
+});
+
+test('every landmark can be recognised, and gets three stars only from close by', () => {
+  sim.wildlife.herds.clear();
+  const found = new Map<LandmarkId, number[]>();
+  for (let i = -4; i <= 4; i++) for (let j = -4; j <= 4; j++) for (const l of sim.landmarks.around(i * 3000, j * 3000, 2200)) {
+    if (found.has(l.kind) && found.get(l.kind)!.length > 1) continue;
+    const { long, high } = shapeOf(l.kind), big = Math.max(high, long * l.stretch / 1.5);
+    const take = (d: number, fill: number) => { // from the clearest of four sides, high enough to see over trees
+      const zoom = Math.min(8, Math.max(1, (fill * d * 2 * slopeAt(1)) / big));
+      return Math.max(...[0, 1, 2, 3].map((k) => {
+        const x = l.x + Math.cos(k * 1.57) * d * 0.7, z = l.z + Math.sin(k * 1.57) * d * 0.7, eye = { x, y: Math.max(l.y, sim.land.surface(x, z)) + d * 0.7, z };
+        Object.assign(b, eye);
+        sim.time = nextTimeAt(0, 12);
+        return recognise(sim, shotAt(eye, { x: l.x, y: l.y + high / 2, z: l.z }, zoom)).find((s) => s.place === l.id)?.stars ?? 0;
+      }));
+    };
+    found.set(l.kind, [...(found.get(l.kind) ?? []), take(Math.max(180, big * 1.5), 0.5)]);
+    expect(take(900, 0.5), l.kind).toBeLessThan(3);
+  }
+  expect(found.size).toBeGreaterThan(25);
+  for (const [id, best] of found) expect(Math.max(...best), id).toBeGreaterThan(0);
+  expect([...found.values()].filter((all) => Math.max(...all) === 3).length).toBeGreaterThan(found.size * 0.7);
+}, 120000);
+
+test('sights of the night sky have a name but no stars', () => {
+  sim.wildlife.herds.clear();
+  sim.time = nextTimeAt(0, 23);
+  const eye = { x: b.x, y: sim.land.surface(b.x, b.z) + 300, z: b.z }, far = (way: { x: number; y: number; z: number }) => ({ x: eye.x + way.x, y: eye.y + way.y, z: eye.z + way.z }), at = { x: 0, y: 0, z: 0 };
+  const moon = shotAt(eye, far(skyWay(sim.hour, at)), 3, { moon: 1, stars: 1 });
+  expect(recognise(sim, moon)).toContainEqual({ kind: 'sky', id: 'moon' });
+  expect(recognise(sim, { ...moon, moon: 0, stars: 0 })).toEqual([]);
+  const north = shotAt(eye, far({ x: 0, y: 0.3, z: -1 }), 1, { stars: 1 });
+  expect(recognise(sim, { ...north, lights: 0.4 }).some((s) => s.id === 'aurora')).toBe(true);
+  expect(recognise(sim, north).some((s) => s.id === 'aurora')).toBe(false);
+  let planets = 0;
+  for (const p of sim.nightSky.planets) {
+    const way = sim.nightSky.wayTo(sim.nightSky.planetAt(p, sim.time), sim.time, at);
+    if (way.y < 0.2) continue;
+    planets++;
+    expect(recognise(sim, shotAt(eye, far(way), 8, { stars: 1 }))[0]).toEqual({ kind: 'sky', id: p.id });
+    expect(recognise(sim, shotAt(eye, far(way), 1, { stars: 1 })).some((s) => s.id === p.id)).toBe(false);
+  }
+  expect(planets).toBeGreaterThan(0);
+  expect(nightAt(sim.time)).toBe(0);
+});
+
+test('sizes of animals and landmarks are those of the models', () => {
+  for (const [id, s] of Object.entries(SPECIES)) {
+    if (['lanternMaw', 'longNeck', 'serpent'].includes(s.body)) continue; // much of them is under water, or winds
+    const model = buildAnimal(id, s), size = new THREE.Vector3(), [long, high] = BODIES[s.body];
+    model.root.scale.setScalar(1);
+    model.root.updateMatrixWorld(true);
+    new THREE.Box3().setFromObject(model.body).getSize(size);
+    expect(Math.abs(size.x / long - 1), `${id} length`).toBeLessThan(0.17);
+    expect(Math.abs(size.y - high), `${id} height`).toBeLessThan(0.2 * high + 0.05);
+  }
+  for (const id of Object.keys(LANDMARKS) as LandmarkId[]) {
+    const { long, high, parts } = shapeOf(id);
+    expect(parts.length, id).toBeGreaterThan(0);
+    expect(long, id).toBeGreaterThan(1);
+    expect(high, id).toBeGreaterThanOrEqual(heightOf(id));
+  }
+});
+
+describe('names', () => {
+  test('everything has one, also what a later version may not know', () => {
+    for (const id of Object.keys(SPECIES)) expect(subjectName({ kind: 'animal', id })).toBeTruthy();
+    for (const id of YOUNG) expect(SPECIES[id], id).toBeDefined();
+    expect(subjectName({ kind: 'sky', id: 'hole' })).toBe('Black hole');
+    for (const kind of ['animal', 'landmark', 'sky'] as const) expect(subjectName({ kind, id: 'gone' })).toBeNull();
+  });
+
+  test('others of the same family are not told, and older photos have no name', () => {
+    expect(subjectWords(undefined)).toBeNull();
+    expect(subjectWords([{ kind: 'animal', id: 'gone', stars: 3 }])).toBeNull();
+    expect(subjectWords([{ kind: 'animal', id: 'buck', stars: 2 }, { kind: 'animal', id: 'fawn', stars: 2 }, { kind: 'landmark', id: 'igloo', stars: 1 }, { kind: 'sky', id: 'moon' }, { kind: 'sky', id: 'comet' }]))
+      .toEqual({ name: 'Buck', stars: 2, others: 'with Igloo and Moon' });
+    expect(subjectWords([{ kind: 'sky', id: 'moon' }])).toEqual({ name: 'Moon', stars: 0, others: '' });
+  });
+});

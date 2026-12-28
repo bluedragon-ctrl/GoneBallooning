@@ -84,6 +84,11 @@ export class AuroraView {
     scene.add(this.mesh);
   }
 
+  /** How strong they are drawn now. */
+  get strength(): number {
+    return this.mesh.visible ? this.uniforms.power.value : 0;
+  }
+
   /** After the sky, which it lights up. */
   update(f: Frame, camera: THREE.Camera, sky: Sky): void {
     const { sim, mesh, uniforms } = this, north = northOf(sim.land.at(f.x, f.z).biome), want = sim.aurora.at(sim.time, north);
