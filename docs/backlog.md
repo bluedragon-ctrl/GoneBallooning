@@ -57,14 +57,14 @@ At the user's wish, instead of one round each for plants, landmarks and animals.
 
 Done when every biome feels distinct, has its own animals, and something interesting is usually in sight. Changes to what a seed generates belong in phases 2 and 3, so that worlds stay stable afterwards; the villages, now after 1.0, are an exception.
 
-## Phase 4: looking glass and ambient sounds (now)
+## Phase 4: looking glass and ambient sounds
 
 - [x] **Looking glass,** at the user's wish: a close look at distant animals and landmarks from the basket. The photo mode of phase 5 can build on its aim and zoom. Built: a round picture that magnifies 2 to 8 times, shows land and plants as detailed as if the balloon were that much closer, stays on a place while the balloon drifts, and follows animals; it replaces the view of the nearest animal. It does not show the balloon and can be raised to almost straight above. Changing the view keeps the same thing in the middle. The user compared both and chose the lens over a camera that moves closer. Herds are now met from 600 m on instead of 300 m; beyond 420 m they show only in the glass.
-- [ ] **Ambience by biome.** Sounds rise from below as the balloon descends. First, at the user's wish, the animals that are already there: now and then one calls when the balloon is close by. Built: sheep, lambs, cattle, horses, wolves at night, ducks, geese, cranes, two kinds of owls, ravens, skylarks, stags from dusk to morning, does, moose, wild boar, marmots (which also warn), black grouse, the wings of grouse and capercaillies as they burst up, jays, both eagles, swans, seals, storks, and of the rare animals the mammoths (their rumble), the griffin, the Northern wolf, the long neck, the lantern beast and the Grovewalker, all made in code and approved by the user by ear, with a loudness of their own in the settings. The other rare animals stay silent, as the user decided. Drafts of a mammoth's trumpet and its calf are in `preview/`, not approved. Surf and wind in the trees can follow, and village bells join with the villages after 1.0. Frogs call over the Marshes. High up only the wind is heard, which the user finds fine, so height also changes what the player hears.
+- [x] **Ambience by biome.** Sounds rise from below as the balloon descends. First, at the user's wish, the animals that are already there: now and then one calls when the balloon is close by. Built: sheep, lambs, cattle, horses, wolves at night, ducks, geese, cranes, two kinds of owls, ravens, skylarks, stags from dusk to morning, does, moose, wild boar, marmots (which also warn), black grouse, the wings of grouse and capercaillies as they burst up, jays, both eagles, swans, seals, storks, and of the rare animals the mammoths (a rumble, trumpets and their calf), the griffin, the Northern wolf, the long neck, the lantern beast and the Grovewalker, all made in code and approved by the user by ear, with a loudness of their own in the settings. The other rare animals stay silent, as the user decided. Surf and wind in the trees are put off, as the user decided, and village bells join with the villages after 1.0. Frogs call over the Marshes. High up only the wind is heard, which the user finds fine, so height also changes what the player hears.
 
 Done when the player can look closely at something far away, and each biome can be told by its sound.
 
-## Phase 5: landing screen, photos and journal
+## Phase 5: landing screen, photos and journal (now)
 
 - [x] **Landing screen,** at the user's wish, basic at first. Built: it opens when the anchor drops, as the user chose, or by a button while the balloon stands on the ground, and tells the place, day, hour, weather and height, and the nearest landmarks and animals within 1 km with their way and distance. Rare ones farther than 250 m are only hinted at, rare animals without a direction. The player can rest until morning, noon, evening or night; the sky then runs there within a few seconds while the balloon stands still. It closes with the anchor, a full burner blast or its cross; `L` is its key.
 - [ ] **Photo mode** from the basket, with aim, zoom and shutter.
@@ -112,6 +112,7 @@ Done when animals behave in their own ways and a rare sighting feels special.
 ### Later
 
 - Star rating of photos, and records.
+- Sounds of surf and of wind in the trees, put off from phase 4.
 - New weather: snowing as a weather of its own (today it is only what rain turns into where it is cold), hail and the like.
 - **One combined post-processing pass,** only if the weather still lacks something without it: colours by weather, subtle raindrops on the lens, sunbeams through gaps if they cannot be done more cheaply. All in one shader, because the pass itself is the main cost; measure it on a 4K screen, and give it a setting. No bloom, ambient occlusion, depth of field, motion blur or film grain: they cost much or work against the crisp, wide view.
 - Cities, at the user's wish, as a late step after the villages. They change what a seed generates, so existing worlds need a thought then.
