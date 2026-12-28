@@ -55,6 +55,7 @@ function keyActions(sim: Simulation, rig: CameraRig, messages: Messages, setting
     KeyG: () => rig.toggleGlass(),
     KeyP: () => camera.toggle(),
     KeyX: () => camera.shoot(),
+    KeyJ: () => camera.journal(),
     KeyL: () => landing.toggle(),
     KeyH: () => change('windPanel', !settings.windPanel),
     KeyE: () => {
@@ -169,7 +170,7 @@ async function start(screen: OpeningScreen): Promise<void> {
     else if (name === 'shadows') view.setShadows(settings.shadows);
     else if (name === 'debug') void showDebug();
   }, () => input.release());
-  const album = new Album(new PhotoStore(browserDatabase()), () => input.release());
+  const photos = new PhotoStore(browserDatabase()), album = new Album(photos, () => input.release());
   const camera = new CameraScreen(sim, view, sound, messages, store, album, layout);
   const press = keyActions(sim, rig, messages, settings, change, layout, landing, camera);
   const input = new Input(canvas, press);
@@ -194,7 +195,7 @@ async function start(screen: OpeningScreen): Promise<void> {
   const autosave = new Autosave(sim, store, !!opening.save, (problem) => {
     if (problem !== 'saved') messages.flash(SAVE_PROBLEM[problem], 12);
   });
-  setUpWorlds(sim, store, autosave, () => input.release());
+  setUpWorlds(sim, store, photos, autosave, () => input.release());
   setUpSaving(autosave, messages);
 
   if (import.meta.env.DEV || settings.debug) await showDebug();

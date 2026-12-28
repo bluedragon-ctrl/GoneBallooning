@@ -194,7 +194,7 @@ describe('names', () => {
     expect(subjectWords(undefined)).toBeNull();
     expect(subjectWords([{ kind: 'animal', id: 'gone', stars: 3 }])).toBeNull();
     expect(subjectWords([{ kind: 'animal', id: 'buck', stars: 2 }, { kind: 'animal', id: 'fawn', stars: 2 }, { kind: 'landmark', id: 'igloo', stars: 1 }, { kind: 'sky', id: 'moon' }, { kind: 'sky', id: 'comet' }]))
-      .toEqual({ name: 'Buck', stars: 2, others: 'with Igloo and Moon' });
-    expect(subjectWords([{ kind: 'sky', id: 'moon' }])).toEqual({ name: 'Moon', stars: 0, others: '' });
+      .toMatchObject({ name: 'Buck', stars: 2, others: 'with Igloo and Moon' });
+    expect(subjectWords([{ kind: 'sky', id: 'moon' }])).toMatchObject({ name: 'Moon', stars: 0, others: '' });
   });
 });

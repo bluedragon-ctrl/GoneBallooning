@@ -85,10 +85,11 @@
   <div id="lever" class="card" role="slider" aria-label="Burner" aria-orientation="vertical" aria-valuemin="0" aria-valuemax="100"><div id="lever-fire"></div><div id="lever-level"></div><div id="lever-thumb"></div></div>
 </div>
 <div class="hud" id="shoot" hidden>
+  <button id="journal-button" type="button" aria-label="Journal" title="Journal (J)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.500C10 5 7 4.500 3.500 5v13.500c3.500-.5 6.500 0 8.500 1.500 2-1.500 5-2 8.500-1.500V5C17 4.500 14 5 12 6.500ZM12 6.500V20"/></svg></button>
   <button id="album-button" type="button" aria-label="Album" title="Album"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3.500h13.500V16H7ZM4 7.500V19.500H17M7 13l4-4 3.500 3.500 2-2 4 3.500"/></svg></button>
   <button id="shutter" type="button" aria-label="Take a photo" title="Take a photo (X)"></button>
 </div>
-<button class="hud" id="print" type="button" title="Open this photo" hidden><img alt=""><span></span></button>
+<button class="hud" id="print" type="button" title="Open this photo" hidden><img alt=""><span></span><small></small></button>
 <div class="hud card gone" id="msg" role="status"></div>
 <dialog id="worlds" class="card">
   <form method="dialog">
@@ -99,31 +100,39 @@
     <input id="seed-input" maxlength="40" autocomplete="off" spellcheck="false" placeholder="Leave empty for a random world">
     <div class="buttons"><button value="go" class="main">Open world</button><button value="cancel" formnovalidate>Keep flying</button></div>
     <h3>This journey in a file</h3>
-    <p>Clearing browser data deletes your journeys. A file is safe, and can be opened on another computer.</p>
+    <p>Clearing browser data deletes your journeys, photos and journal. A file keeps this journey with all your photos and discoveries, and can be opened on another computer.</p>
     <div class="buttons"><button id="save-file" type="button">Save to file</button><button id="load-file" type="button">Load from file</button></div>
     <input id="file" type="file" accept=".json,application/json" hidden>
     <p id="file-note" role="status"></p>
     <button id="replace" type="button" class="main" hidden>Replace my journey</button>
   </form>
 </dialog>
-<dialog id="album" class="card" aria-labelledby="album-title">
+<dialog id="album" class="card" aria-label="Photos">
   <form method="dialog">
     <div id="photo-all" hidden>
-      <h2 id="album-title">Album</h2>
+      <h2>Album</h2>
       <p id="photo-none">No photos yet. Take the camera out and press the shutter.</p>
       <div id="photo-list"></div>
-      <p>The album keeps your newest 100 photos and all favourites. They lie in this browser only, so save the best ones as files.</p>
+      <p>The album keeps your newest 100 photos and all favourites. They lie in this browser only. A file of your journey, from the Worlds window, holds them all.</p>
+    </div>
+    <div id="journal-all" hidden>
+      <h2>Journal</h2>
+      <div id="journal-pages"></div>
+      <p id="journal-none">Nothing found here yet. Take the camera out and photograph what you meet.</p>
+      <div id="journal-list"></div>
+      <p>What you find in any world stays here, with its best photo. A file of your journey, from the Worlds window, holds it too.</p>
     </div>
     <div id="photo-one" hidden>
       <figure class="polaroid"><img id="photo-large" alt="">
         <div id="photo-tools">
           <button id="photo-favourite" type="button" aria-label="Favourite" title="Favourite" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20 4 12.500A4.800 4.800 0 0 1 12 7a4.800 4.800 0 0 1 8 5.500Z"/></svg></button>
+          <button id="photo-journal" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.500C10 5 7 4.500 3.500 5v13.500c3.500-.5 6.500 0 8.500 1.500 2-1.500 5-2 8.500-1.500V5C17 4.500 14 5 12 6.500ZM12 6.500V20"/></svg></button>
           <button id="photo-back" type="button" aria-label="All photos" title="All photos"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v6H4ZM14 4h6v6h-6ZM4 14h6v6H4ZM14 14h6v6h-6Z"/></svg></button>
           <button id="photo-close" type="submit" aria-label="Keep flying" title="Keep flying (Esc)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
         </div>
         <figcaption>
           <div><button id="photo-newer" type="button" aria-label="Newer photo" title="Newer photo (←)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><button id="photo-older" type="button" aria-label="Older photo" title="Older photo (→)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div>
-          <p><b id="photo-title"></b><span id="photo-with"></span><span id="photo-about"></span><span id="photo-world"></span></p>
+          <p><b id="photo-title"></b><span id="photo-with"></span><span id="photo-rare"></span><span id="photo-about"></span><span id="photo-world"></span></p>
           <div><button id="photo-save" type="button" aria-label="Save as file" title="Save as file"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10.500l5 5 5-5M5 20h14"/></svg></button><button id="photo-delete" type="button" aria-label="Delete" title="Delete"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg></button></div>
         </figcaption></figure>
     </div>
@@ -145,7 +154,7 @@
         <dt>Drag</dt><dd>Look around</dd>
         <dt>Two fingers</dt><dd>Zoom, also in the looking glass and the camera</dd>
         <dt>Eye</dt><dd>Change the view: balloon, basket, looking glass</dd>
-        <dt>Camera</dt><dd>Take the camera out or put it away. The round button takes a photo, the one beside it opens the album</dd>
+        <dt>Camera</dt><dd>Take the camera out or put it away. The round button takes a photo, those beside it open the journal and the album</dd>
         <dt>Wind lines</dt><dd>Show or hide the winds by height</dd>
       </dl>
       <dl class="keys-only">
@@ -159,6 +168,7 @@
         <dt><kbd>G</kbd></dt><dd>Looking glass: look closer from the basket</dd>
         <dt><kbd>P</kbd></dt><dd>Take the camera out or put it away</dd>
         <dt><kbd>X</kbd></dt><dd>Take a photo with the camera</dd>
+        <dt><kbd>J</kbd></dt><dd>Journal: all you have found, with its best photo</dd>
         <dt><kbd>L</kbd></dt><dd>Surroundings and rest, on the ground</dd>
         <dt><kbd>H</kbd></dt><dd>Wind panel on or off</dd>
         <dt><kbd>M</kbd></dt><dd>Sound on or off</dd>
