@@ -1,9 +1,8 @@
 import { CFG } from '../config';
 import { SPECIES } from '../data/animals';
 import { landmarkKind, type LandmarkId } from '../data/landmarks';
-import { RARE_ANIMALS } from '../data/landing';
 import { SIGHTS } from '../data/nightSky';
-import { BODIES, DISGUISED, RATING, YOUNG, type SkyId, type Subject } from '../data/photos';
+import { BODIES, DISGUISED, rarityOf, RATING, YOUNG, type SkyId, type Subject } from '../data/photos';
 import { BUTTERFLIES } from '../data/smallLife';
 import type { Animal, Herd } from './animals';
 import { nightAt } from './aurora';
@@ -114,7 +113,7 @@ function* animals(sim: Simulation, shot: Shot, eye: Eye): Generator<Seen> {
     for (const { a, fills, seen, off } of met) {
       const family = met.some((o) => YOUNG.includes(o.a.id) !== YOUNG.includes(a.id) && Math.hypot(o.a.x - a.x, o.a.z - a.z) < RATING.moment.young);
       const stars = starsOf(fills, seen, family || moment(a, !!h.giant), !!h.giant && Math.hypot(a.x - shot.eye.x, a.z - shot.eye.z) > RATING.close);
-      yield { subject: { kind: 'animal', id: a.id, stars }, fills, score: scoreOf(stars, off, !!h.giant || RARE_ANIMALS.includes(a.id), true) };
+      yield { subject: { kind: 'animal', id: a.id, stars }, fills, score: scoreOf(stars, off, rarityOf({ kind: 'animal', id: a.id }) !== 'common', true) };
     }
   }
 }

@@ -11,7 +11,7 @@ import type { Messages } from './messages';
 import type { Entry, NewPhoto } from './photos';
 import type { SaveStore } from './saves';
 import type { TouchLayout } from './touch';
-import { skyWords, starRow, subjectWords } from './words';
+import { rareWord, skyWords, starRow, subjectWords } from './words';
 
 const { width: WIDTH, height: HEIGHT, thumb: THUMB, quality } = CFG.camera;
 /** The finished photo shows in the corner for so many seconds. */
@@ -95,7 +95,8 @@ export class CameraScreen {
     image.src = this.url = URL.createObjectURL(picture);
     const others = fresh.filter((e) => !e.main).map((e) => subjectName(e.subject));
     print.querySelector('span')!.replaceChildren(...(what ? [fresh.some((e) => e.main) ? `New: ${what.name}` : what.name, ' ', starRow(what.stars)] : [place]));
-    print.querySelector('small')!.textContent = others.length ? `New: ${others.join(' and ')}` : '';
+    const rare = rareWord(what?.first), more = others.length ? `New: ${others.join(' and ')}` : '';
+    print.querySelector('small')!.replaceChildren(rare, rare && more ? ' · ' : '', more);
     print.onclick = () => {
       print.blur();
       this.left = 0;

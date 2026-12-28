@@ -61,6 +61,10 @@ export function isBetter(old: Entry, now: Entry): boolean {
   return more !== 0 ? more > 0 : now.main || !old.main;
 }
 
+export interface Collection { album: { photo: Photo; picture: Blob }[]; journal: { entry: Entry; picture: Blob }[] }
+/** No two photos are taken at the same moment, place and aim. */
+const sameAs = (p: NewPhoto) => [p.seed, p.time, p.x, p.y, p.z, p.yaw, p.pitch, p.zoom].join(' ');
+
 /** Which photos have to go: the oldest that are more than the album keeps. Favourites always stay and do not count. */
 export const tooMany = (all: readonly Pick<Photo, 'id' | 'favourite'>[], keeps: number = CFG.camera.keeps): number[] =>
   all.filter((p) => !p.favourite).map((p) => p.id).sort((a, b) => b - a).slice(keeps);
@@ -161,6 +165,54 @@ export class PhotoStore {
       shots.put(picture, entry.key);
       return true;
     })) ?? false;
+  }
+
+  /** All there is, for a file: photos of the album, oldest first, and the journal, each with its picture. */
+  async all(): Promise<Collection> {
+    return (await this.change(async (stores) => {
+      await this.fill(stores);
+      const { about, pictures, journal, shots } = stores, out: Collection = { album: [], journal: [] };
+      for (const photo of await done<Photo[]>(about.getAll())) {
+        const picture = await done<Blob | undefined>(pictures.get(photo.id));
+        if (picture) out.album.push({ photo, picture });
+      }
+      for (const entry of await done<Entry[]>(journal.getAll())) {
+        const picture = await done<Blob | undefined>(shots.get(entry.key));
+        if (picture) out.journal.push({ entry, picture });
+      }
+      return out;
+    })) ?? { album: [], journal: [] };
+  }
+
+  /**
+   * Adds what a file holds, and takes nothing away: photos that are already there are left out, and of two photos of a
+   * discovery the better stays. Returns how many are new, or null if the browser has no room; then nothing is added.
+   */
+  addAll({ album, journal: found }: Collection): Promise<{ photos: number; discoveries: number } | null> {
+    return this.change(async (stores) => {
+      await this.fill(stores);
+      const { about, pictures, journal, shots } = stores, have = new Map((await done<Photo[]>(about.getAll())).map((p) => [sameAs(p), p.id])), ids = new Map<number, number>();
+      let photos = 0, discoveries = 0;
+      for (const { photo: { id, ...photo }, picture } of album) {
+        let mine = have.get(sameAs(photo));
+        if (mine === undefined) {
+          mine = (await done(about.add(photo))) as number;
+          pictures.put(picture, mine);
+          have.set(sameAs(photo), mine);
+          photos++;
+        }
+        ids.set(id, mine);
+      }
+      for (const { entry, picture } of found) {
+        const { id, ...photo } = entry.photo, now: Entry = { ...entry, key: entryKey(entry.subject), photo }, mine = id === undefined ? undefined : ids.get(id), old = await done<Entry | undefined>(journal.get(now.key));
+        if (mine !== undefined) now.photo.id = mine;
+        if (!old) discoveries++;
+        else if (isBetter(now, old) || !isBetter(old, now)) continue;
+        journal.put(now);
+        shots.put(picture, now.key);
+      }
+      return { photos, discoveries };
+    });
   }
 
   private async enter({ journal, shots }: Stores, photo: Entry['photo'], picture: Blob): Promise<Entry[]> {

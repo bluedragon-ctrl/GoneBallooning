@@ -2,6 +2,8 @@ import { normalizeSeed, randomSeed } from '../sim/random';
 import { parseSave, toSave, type SaveData } from '../sim/save';
 import type { Simulation } from '../sim/simulation';
 import { $, download, fileName } from './dom';
+import { readPhotos, writePhotos } from './photoFile';
+import type { PhotoStore } from './photos';
 import { chooseWorld, type Autosave, type Opening, type SaveStore } from './saves';
 
 const addressOf = (seed: string) => {
@@ -26,14 +28,15 @@ function openJourney(save: SaveData): void {
 }
 
 /** The dialog for changing worlds and for journeys in files. */
-export function setUpWorlds(sim: Simulation, store: SaveStore, autosave: Autosave, onOpen: () => void): void {
+export function setUpWorlds(sim: Simulation, store: SaveStore, photos: PhotoStore, autosave: Autosave, onOpen: () => void): void {
   const dialog = $<HTMLDialogElement>('worlds'), input = $<HTMLInputElement>('seed-input'), button = $('world'), list = $('journeys');
   const file = $<HTMLInputElement>('file'), note = $('file-note'), replace = $('replace');
   let waiting: SaveData | null = null;
-  const tell = (text: string, ask: SaveData | null = null) => {
+  const tell = (text: string, ask: SaveData | null = null, button = 'Replace my journey') => {
     note.textContent = text;
     waiting = ask;
     replace.hidden = !ask;
+    replace.textContent = button;
   };
   const go = (seed: string) => location.assign(addressOf(seed)); // leaving the page saves this journey
 
@@ -66,23 +69,33 @@ export function setUpWorlds(sim: Simulation, store: SaveStore, autosave: Autosav
     if (save.seed === sim.seed) autosave.stop(); // or leaving would write the old journey over the new one
     openJourney(save);
   };
-  $('save-file').onclick = () => {
-    const save = toSave(sim);
-    download(new Blob([JSON.stringify(save, null, 2)], { type: 'application/json' }), fileName(save.seed, 'json'));
-    tell('Saved to your downloads.');
+  $('save-file').onclick = async () => {
+    const save = toSave(sim), text = JSON.stringify(save, null, 2);
+    tell('Packing your photos…');
+    const all = await photos.all(), parts = await writePhotos(all).catch(() => null);
+    download(new Blob(parts ? [text.slice(0, text.lastIndexOf('}')), ',\n  "photos": ', ...parts, '\n}\n'] : [text], { type: 'application/json' }), fileName(save.seed, 'json'));
+    tell(parts ? `Saved to your downloads, with ${all.album.length} photos and ${all.journal.length} discoveries.` : 'Saved to your downloads, but without your photos: they could not be read.');
   };
   $('load-file').onclick = () => file.click();
   file.onchange = async () => {
     const chosen = file.files?.[0];
     file.value = '';
     if (!chosen) return;
-    const save = parseSave(await chosen.text().catch(() => ''));
+    tell('Reading the file…');
+    let save: SaveData | null = null, more: ReturnType<typeof readPhotos> = null;
+    try {
+      const { photos: packed, ...journey } = JSON.parse(await chosen.text()); // the journey goes on alone, because it is carried to the next page
+      save = parseSave(JSON.stringify(journey));
+      more = readPhotos(packed);
+    } catch { /* told below */ }
     if (!save) return tell('This file is not a journey from this game.');
+    const added = more && (await photos.addAll(more)), told = added ? `Added from the file: ${added.photos} photos and ${added.discoveries} discoveries. ` : '';
     autosave.auto();
-    const mine = store.load(save.seed)?.save;
-    if (mine && (mine.time !== save.time || mine.balloon.distance !== save.balloon.distance)) {
-      tell(`You already have a journey in world ${save.seed}, ${km(mine)} long. The one in the file is ${km(save)} long and would replace it.`, save);
-    } else open(save);
+    const mine = store.load(save.seed)?.save, other = !!mine && (mine.time !== save.time || mine.balloon.distance !== save.balloon.distance);
+    const question = other ? `You already have a journey in world ${save.seed}, ${km(mine)} long. The one in the file is ${km(save)} long and would replace it.` : '';
+    if (more && !added) tell(`This browser has no room for the photos in the file. ${question}`, save, other ? undefined : 'Open the journey');
+    else if (other) tell(told + question, save);
+    else open(save);
   };
   replace.onclick = () => {
     if (waiting) open(waiting);

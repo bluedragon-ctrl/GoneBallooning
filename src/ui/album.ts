@@ -2,7 +2,7 @@ import { discoveryName, DISCOVERIES, type Subject } from '../data/photos';
 import { dayAt } from '../sim/time';
 import { $, download, fileName } from './dom';
 import { entriesOf, type Entry, type NewPhoto, type Photo, type PhotoStore } from './photos';
-import { starRow, subjectWords } from './words';
+import { rareWord, starRow, subjectWords } from './words';
 
 const caption = (p: Pick<Photo, 'place' | 'time' | 'sky'>) => `${p.place}, day ${dayAt(p.time) + 1}, ${p.sky}`;
 /** The same with the name of what is in it in front, as a tooltip or the name of a file. */
@@ -147,7 +147,8 @@ export class Album {
       const b = document.createElement('button'), title = document.createElement('b'), about = document.createElement('small');
       b.type = 'button';
       title.textContent = name;
-      about.textContent = `${photo.place}, day ${dayAt(photo.time) + 1}, world ${photo.seed}`;
+      const rare = rareWord(subject);
+      about.append(rare, rare ? ' · ' : '', `${photo.place}, day ${dayAt(photo.time) + 1}, world ${photo.seed}`);
       b.append(this.small(photo), title, starRow(subject.stars ?? 0), about);
       b.onclick = () => void this.enlarge(this.photos[i]);
       return b;
@@ -196,6 +197,8 @@ export class Album {
     const what = sure ? null : subjectWords(photo.subjects), world = `World ${photo.seed}`;
     $('photo-title').replaceChildren(...(what ? [what.name, ' ', starRow(what.stars)] : [sure ? 'Delete this photo?' : caption(photo)]));
     $('photo-with').textContent = what?.others ?? '';
+    const rare = rareWord(what?.first);
+    $('photo-rare').replaceChildren(rare, rare ? ' · ' : '');
     $('photo-about').textContent = sure ? 'Press again to delete it' : what ? caption(photo) : world;
     $('photo-world').textContent = what ? `, ${world}` : '';
   }

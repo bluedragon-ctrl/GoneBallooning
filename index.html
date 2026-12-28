@@ -100,7 +100,7 @@
     <input id="seed-input" maxlength="40" autocomplete="off" spellcheck="false" placeholder="Leave empty for a random world">
     <div class="buttons"><button value="go" class="main">Open world</button><button value="cancel" formnovalidate>Keep flying</button></div>
     <h3>This journey in a file</h3>
-    <p>Clearing browser data deletes your journeys. A file is safe, and can be opened on another computer.</p>
+    <p>Clearing browser data deletes your journeys, photos and journal. A file keeps this journey with all your photos and discoveries, and can be opened on another computer.</p>
     <div class="buttons"><button id="save-file" type="button">Save to file</button><button id="load-file" type="button">Load from file</button></div>
     <input id="file" type="file" accept=".json,application/json" hidden>
     <p id="file-note" role="status"></p>
@@ -113,14 +113,14 @@
       <h2>Album</h2>
       <p id="photo-none">No photos yet. Take the camera out and press the shutter.</p>
       <div id="photo-list"></div>
-      <p>The album keeps your newest 100 photos and all favourites. They lie in this browser only, so save the best ones as files.</p>
+      <p>The album keeps your newest 100 photos and all favourites. They lie in this browser only. A file of your journey, from the Worlds window, holds them all.</p>
     </div>
     <div id="journal-all" hidden>
       <h2>Journal</h2>
       <div id="journal-pages"></div>
       <p id="journal-none">Nothing found here yet. Take the camera out and photograph what you meet.</p>
       <div id="journal-list"></div>
-      <p>What you find in any world stays here, with its best photo, in this browser only.</p>
+      <p>What you find in any world stays here, with its best photo. A file of your journey, from the Worlds window, holds it too.</p>
     </div>
     <div id="photo-one" hidden>
       <figure class="polaroid"><img id="photo-large" alt="">
@@ -132,7 +132,7 @@
         </div>
         <figcaption>
           <div><button id="photo-newer" type="button" aria-label="Newer photo" title="Newer photo (←)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><button id="photo-older" type="button" aria-label="Older photo" title="Older photo (→)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div>
-          <p><b id="photo-title"></b><span id="photo-with"></span><span id="photo-about"></span><span id="photo-world"></span></p>
+          <p><b id="photo-title"></b><span id="photo-with"></span><span id="photo-rare"></span><span id="photo-about"></span><span id="photo-world"></span></p>
           <div><button id="photo-save" type="button" aria-label="Save as file" title="Save as file"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10.500l5 5 5-5M5 20h14"/></svg></button><button id="photo-delete" type="button" aria-label="Delete" title="Delete"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg></button></div>
         </figcaption></figure>
     </div>
