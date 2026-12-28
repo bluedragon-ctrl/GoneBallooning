@@ -29,11 +29,13 @@ export function windEffects(sim: Simulation, x: number, z: number, y: number): W
     out.push(after > 1.15 * before ? 'pass' : after < 0.6 * before ? 'sheltered' : 'valley');
   const calm = sim.groundCalm(x, z, y);
   const share = sim.groundShare(x, z, y), slope = shaped.y * share, warm = sim.sunLift(x, z, y) * share;
-  // two weak lifts can be felt together; then the stronger one is named
-  const both = slope <= FELT && warm <= FELT && slope + warm > FELT;
-  if (slope > FELT || (both && slope >= warm)) out.push('slopeLift');
-  if (slope < -FELT) out.push('slopeSink');
-  if (warm > FELT || (both && slope < warm)) out.push('sunLift');
+  const wave = sim.waveLift(x, z, y), all = slope + warm + wave;
+  // weak ones can be felt together; then the one that does most is named
+  const together = Math.max(Math.abs(slope), warm, Math.abs(wave)) <= FELT && Math.abs(all) > FELT, most = Math.max(...[slope, warm, wave].map((v) => v * Math.sign(all)));
+  const felt = (v: number) => Math.abs(v) > FELT || (together && v * Math.sign(all) === most);
+  if (felt(slope)) out.push(slope > 0 ? 'slopeLift' : 'slopeSink');
+  if (felt(warm)) out.push('sunLift');
+  if (felt(wave)) out.push('wave');
   const over = sim.relief.overGround(x, z, y);
   if (sim.relief.overTop(x, z, y) > ON_TOP) out.push('top');
   if (calm < CALMED) out.push('calm'); // close to the ground this matters more than what grows there
@@ -42,7 +44,7 @@ export function windEffects(sim: Simulation, x: number, z: number, y: number): W
   return out.length ? out : ['free'];
 }
 
-/** How strongly the land shapes the wind at a place, 0 to 1: rising and sinking air, valleys and passes, and windy tops. What grows on the ground does not count, or a whole forest would be full of it. 0 in the free wind, and in wind rivers, which have ribbons of their own. */
+/** How strongly the land shapes the wind at a place, 0 to 1: rising and sinking air, mountain waves, valleys and passes, and windy tops. What grows on the ground does not count, or a whole forest would be full of it. 0 in the free wind, and in wind rivers, which have ribbons of their own. */
 export function landEffect(sim: Simulation, x: number, z: number, y: number): number {
   if (sim.rivers.at(x, z, y) > 0) return 0;
   const { rise, turn, blows } = CFG.airPaths, top = sim.relief.overTop(x, z, y), left = sim.groundShare(x, z, y);
@@ -50,7 +52,7 @@ export function landEffect(sim: Simulation, x: number, z: number, y: number): nu
   sim.relief.shape(Object.assign(shaped, free), x, z, y, sim.sun);
   const changed = Math.hypot(shaped.x - free.x, shaped.z - free.z) / (Math.hypot(free.x, free.z) || 1);
   return Math.max(
-    smooth(rise[0], rise[1], Math.abs(shaped.y) * left),
+    smooth(rise[0], rise[1], Math.abs(shaped.y * left + sim.waveLift(x, z, y))),
     Math.max(smooth(ON_TOP, 1, top), smooth(turn[0], turn[1], changed)) * smooth(blows[0], blows[1], Math.hypot(shaped.x, shaped.z) * left),
   );
 }

@@ -19,6 +19,8 @@ const FROM = NEXT.map((next, c) => next * 9 + (Math.floor(c / 6) + ([1, 4, 5].in
 const WIDTH = Array.from({ length: LONG + 1 }, (_, k) => Math.sin(Math.PI * (k / LONG) ** 1.6) ** 0.7);
 /** The land counts as shaping the wind from this strength on. */
 const FELT = 0.15;
+/** Waves show to a balloon at most this many metres below them. */
+const WAVE_SHOWS = 220;
 /** Ribbons this close to the eye are hidden, metres: they would cross the whole picture. */
 const CLOSE = [18, 65] as const;
 
@@ -107,6 +109,9 @@ export class AirPaths {
     // the land does most near the ground; some long ribbons are around the height of the balloon
     let y = r.free ? Math.max(ground + 3, around) : ground + mix(long.high[0], long.high[1], Math.random());
     if (!r.free && Math.random() < 0.4) y = Math.max(y, around);
+    // mountain waves are far above the ground; ribbons there show them also to a balloon below
+    const wave = r.free || Math.random() < 0.5 ? undefined : sim.waves.from(x, z);
+    if (wave !== undefined && wave - f.y < WAVE_SHOWS) y = Math.max(wave, around) + 60 * Math.random();
     const effect = landEffect(sim, x, z, y);
     r.age = 0;
     r.life = again * (0.5 + Math.random());

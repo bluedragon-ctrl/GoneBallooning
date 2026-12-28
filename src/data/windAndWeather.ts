@@ -5,6 +5,7 @@
  *   wind.ts        the layers of the free wind
  *   relief.ts      what the land does to it: valleys, passes, slope lift, and sun lift with sun.ts
  *   groundAir.ts   what kind of ground lies below: how far the sun warms it, and how it slows the low wind. Each biome's own is `air` in biomes.ts
+ *   waves.ts       mountain waves, high above the highest tops
  *   rivers.ts      wind rivers
  *   simulation.ts  windAt() puts all of these together, and groundCalm()
  *   flight.ts      thin air
@@ -112,6 +113,24 @@ export const AIR = {
     over: 19,
     /** Higher means that clouds take more of it. */
     clouds: 1.5,
+  },
+  /** Mountain waves: air that rises far above high tops in strong wind, and sinks behind them. They carry a balloon higher than its burner can. */
+  waves: {
+    /** Tops this high make them, the same as those that can wear a cloud cap. */
+    least: 165,
+    /** Free wind at the height of the top, m/s: from the first on there is a wave, with the second it is strongest. Above what clear days bring, so storms make the best ones. */
+    wind: [6, 20] as const,
+    /** Fastest rise, m/s. */
+    most: 3.5,
+    /** Metres above the top where the wave begins, and where it is full. */
+    above: [70, 140] as const,
+    /** Heights above water level up to which it is full, and where it ends. Keep the end below flight.ceiling. */
+    ends: [530, 590] as const,
+    /** Middle and half the length of the rising part, metres along the wind from the top, and half the width of the whole wave. */
+    lift: { at: -100, long: 600 },
+    wide: 450,
+    /** The same for the sinking part behind it, with its fastest speed. */
+    sink: { at: 650, long: 400, most: 1.2 },
   },
   /** Wind rivers: narrow, fast streams at a certain height. Lengths in metres. */
   rivers: {
@@ -237,7 +256,7 @@ export const AIR = {
 
 /**
  * Cold, thin air weakens the burner: fully strong up to from, only the share left at high, and less above. A full blast then climbs to about high.
- * Flying is meant to reach the top wind layer, 400 m. The rest is margin for rising air, and later for turbulence in storms.
+ * Flying is meant to reach the top wind layer, 400 m. Higher than about high it goes only in rising air: mountain waves, and later turbulence in storms.
  */
 export const THIN_AIR = { from: 200, high: 450, left: 0.53 };
 
@@ -250,6 +269,7 @@ export const WIND_EFFECTS = {
   slopeLift: 'Slope lift',
   slopeSink: 'Slope sink',
   sunLift: 'Sun lift',
+  wave: 'Mountain wave',
   forest: 'Slowed by trees',
   open: 'Open land',
   top: 'Windy top',

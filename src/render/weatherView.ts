@@ -108,7 +108,7 @@ export class WeatherView {
         continue;
       }
       if (c.moved || (this.frames + i) % FRESH === 0) {
-        sim.windAt(c.x, c.z, c.y, w);
+        sim.windAt(c.x, c.z, c.y, w, false);
         c.wx = w.x;
         c.wz = w.z;
         c.whole = 1 - smooth(0, 0.4, sim.rivers.at(c.x, c.z, c.y));

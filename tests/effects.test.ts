@@ -1,4 +1,5 @@
 import { expect, test } from 'vitest';
+import { CFG } from '../src/config';
 import { WIND_EFFECTS, type WindEffect } from '../src/data/windAndWeather';
 import { FELT, landEffect, windEffects } from '../src/sim/effects';
 import { Simulation } from '../src/sim/simulation';
@@ -19,6 +20,16 @@ test('the named effects match the wind that blows, and each of them occurs', () 
       expect(Math.abs(w.y)).toBeLessThanOrEqual(s.rivers.at(x, z, y) > 0 ? 0.6 : FELT + 1e-9);
       expect(Math.hypot(w.x - free.x, w.z - free.z)).toBeLessThan(3);
     }
+  }
+  // mountain waves are higher than all others
+  for (let i = -20; i < 20; i++) for (let j = -20; j < 20; j++) {
+    const p = s.peaks.in(i, j);
+    if (!p || p.h < CFG.waves.least) continue;
+    const y = p.h + CFG.waves.above[1] + 40, effects = windEffects(s, p.x, p.z, y);
+    effects.forEach((e) => seen.add(e));
+    s.windAt(p.x, p.z, y, w);
+    if (effects.includes('wave')) expect(Math.abs(w.y)).toBeGreaterThan(FELT);
+    if (effects.includes('free')) expect(Math.abs(w.y)).toBeLessThanOrEqual(s.rivers.at(p.x, p.z, y) > 0 ? 0.6 : FELT + 1e-9);
   }
   expect([...seen].sort()).toEqual(Object.keys(WIND_EFFECTS).sort());
   s.time = nextTimeAt(s.time, 1);

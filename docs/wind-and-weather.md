@@ -17,6 +17,7 @@ The one place that says how wind and weather behave, for development and for eve
 | Valley wind | low in valleys | always | Low down, the wind follows the valley. Narrow passes are fast. |
 | Slope lift | near slopes | when wind blows at them | Air rises where wind meets a slope and sinks behind it. |
 | Sun lift | near slopes facing the sun | clear days, most in the early afternoon | Sunny slopes lift you, dry ones most, snowy ones hardly at all. Large birds circle there. |
+| Mountain waves | far above the highest tops | when strong wind blows over them | High above a tall mountain in strong wind the air rises, higher than your burner can take you. |
 | Kind of ground | low above forests, heath and tops | always | Forests slow the wind low above them. Over open heath and on mountain tops it blows harder. |
 | Turning winds | everywhere | always, slowly | The winds turn slowly through the day. If none blows your way, land and wait a while. |
 | Calm near the ground | lowest metres | always | Close to the ground the wind is weak. That makes landing gentle. |
@@ -33,7 +34,8 @@ The one place that says how wind and weather behave, for development and for eve
 3. Slopes make this wind rise or sink. Sun lift is added on top.
 4. Close to the ground all of it gets weaker, and on tops all of it gets stronger.
 5. Low above trees the level wind is slower, and low above open land faster.
-6. Inside a wind river, the river replaces all of it, softly towards its edges.
+6. High above tall mountains, mountain waves are added on top.
+7. Inside a wind river, the river replaces all of it, softly towards its edges.
 
 Everything that shows wind reads `windAt()`, never one effect alone. Only the circling birds pick their places by sun lift.
 
@@ -41,7 +43,7 @@ The wind can also be heard: louder and higher the faster it blows (`sound.windSp
 
 The balloon eases towards the wind around it (`flight.windGrip`), and rising or sinking air carries it up or down.
 
-Pale ribbons run along the way the air takes (`airPaths`). Short ones show the free wind above and below the balloon, each at its own height, and also the wind inside a wind river. Where the land shapes the wind they are long and show from farther away: up a slope and down behind it, up from sunny ground, along a valley, and over windy tops, stronger where the effect is stronger. A sheltered valley is too calm for any. Wind rivers have ribbons of the same look, but longer, thicker and in bundles, seen from as far as the land (`riverView`). The colour of the ribbons is always the same and says nothing about the effect. Code: `src/render/airPaths.ts`, `landEffect()` in `src/sim/effects.ts`.
+Pale ribbons run along the way the air takes (`airPaths`). Short ones show the free wind above and below the balloon, each at its own height, and also the wind inside a wind river. Where the land shapes the wind they are long and show from farther away: up a slope and down behind it, up from sunny ground, along a valley, over windy tops, and in mountain waves, stronger where the effect is stronger. A sheltered valley is too calm for any. Wind rivers have ribbons of the same look, but longer, thicker and in bundles, seen from as far as the land (`riverView`). The colour of the ribbons is always the same and says nothing about the effect. Code: `src/render/airPaths.ts`, `landEffect()` in `src/sim/effects.ts`.
 
 - **Player:** Short ribbons show the free wind. Long ones show where the land bends it: where they climb, the air will lift you.
 
@@ -49,7 +51,7 @@ Pale ribbons run along the way the air takes (`airPaths`). Short ones show the f
 
 The top of the panel shows the wind at the balloon: its speed and where it blows to. The rows below show the wind at each height. All arrows are relative to the direction of view.
 
-The bold line under the wind rows names what shapes the wind at the balloon now. Several can apply at once. Weak slope lift and weak sun lift that are only felt together go by the name of the stronger one. The names are in `src/data/windAndWeather.ts`, and `src/sim/effects.ts` decides which apply.
+The bold line under the wind rows names what shapes the wind at the balloon now. Several can apply at once. Weak lifts that are only felt together go by the name of the strongest one. The names are in `src/data/windAndWeather.ts`, and `src/sim/effects.ts` decides which apply.
 
 | Name | Meaning |
 |---|---|
@@ -59,6 +61,7 @@ The bold line under the wind rows names what shapes the wind at the balloon now.
 | Sheltered valley | The wind blows across the valley, so it is weak down here. |
 | Slope lift, slope sink | Wind blows up a slope, or down behind one. |
 | Sun lift | A sunny slope warms the air, and it rises. |
+| Mountain wave | Strong wind over a high top makes the air rise far above it, or sink behind it. |
 | Slowed by trees | A forest below slows the wind. |
 | Open land | Nothing on the heath below holds the wind, so it is faster. |
 | Windy top | A hill or mountain top is close below, where the wind is faster. |
@@ -127,9 +130,18 @@ The bold line under the wind rows names what shapes the wind at the balloon now.
 - **Use:** climb with little burner in the afternoon, and expect to need more heat at night.
 - **Code:** `src/sim/sun.ts`, `src/sim/relief.ts`, `src/render/soarers.ts`
 
+## Mountain waves
+
+- **Rule:** when strong wind blows over a high top (`waves.least`), the air far above it rises in a wave that stands still while the wind blows through it. It begins above the lift of the slopes (`waves.above`), reaches from the windward side to a little behind the top (`waves.lift`), and ends far above where the burner gives out (`waves.ends`). Farther behind, the air sinks, more gently (`waves.sink`). Tops close together do not add up: the strongest counts.
+- **Wind:** the free wind at the height of the top decides how strong a wave is and which way it lies (`waves.wind`). A usual wind gives a weak one, a strong wind on a clear day a good one, and storms the strongest (`waves.most`). It needs no sun.
+- **Seen by:** cloud caps, which sit on such tops in the same wind, long ribbons high above them, "Air rising" or "Air sinking" and the name in the wind panel, and the level mark on the burner knob.
+- **Player:** A smooth cloud cap on a tall mountain means that the air rises high above it.
+- **Use:** climb to where the burner gives out before you reach the mountain, come in from the windward side, and keep the burner fully open. The wave then carries you above the usual limit, until the wind blows you out of it.
+- **Code:** `src/sim/waves.ts`
+
 ## Thin air
 
-- **Rule:** the burner has its full strength up to `flight.thinAir.from`, measured from water level. Above that it weakens steadily, to `flight.thinAir.left` at `flight.thinAir.high`. Around there even a full blast climbs no further. The height meant for flying ends at the top wind layer; the stretch above it is margin for rising air, and later for turbulence in storms. This is the only limit the player meets; `flight.ceiling` is a safety net far above it. Unlike all other effects it acts on the burner, not on the wind.
+- **Rule:** the burner has its full strength up to `flight.thinAir.from`, measured from water level. Above that it weakens steadily, to `flight.thinAir.left` at `flight.thinAir.high`. Around there even a full blast climbs no further. The height meant for flying ends at the top wind layer; the stretch above it is margin. Only rising air carries the balloon higher, about 14 m for each m/s: mountain waves do, and later turbulence in storms. `flight.ceiling` is a safety net above all rising air, which nobody meets. Unlike all other effects it acts on the burner, not on the wind.
 - **Seen by:** the level mark on the burner knob, which moves towards full the higher the balloon is, a message the first time, and frost. Ice grows slowly from the corners of the picture from `frost.from` on, and is full at `flight.thinAir.high`. It melts on the way down, and a blast of the burner melts some of it for a moment. It is thinner outside the basket, and only a sight: it changes nothing in flight.
 - **Use:** climb high for wide, fast winds and a far view, also above the clouds. Staying there takes a strong burner, and a sinking balloon is slow to catch.
 - **Code:** `burnerStrength()` in `src/sim/flight.ts`, `src/render/frostView.ts`
@@ -165,7 +177,7 @@ The bold line under the wind rows names what shapes the wind at the balloon now.
 - **Sea of mist:** in some nights (`mountainAir.sea`), chosen by the seed, low mist also fills the valleys of the Mountains, high above their floor, and the tops stand out like islands. It keeps the hours of low mist, and wind keeps it away in the same way. In other nights high valleys stay clear.
 - **Shadow on the mist:** over thick mist, with a low sun behind you, the balloon's shadow falls on the mist inside small rings of colour. The shadow is drawn a little larger than a real one.
 - **Glowing peaks:** for a short time around sunrise and sunset, high ground that faces the sun turns pink while the valleys are dim (`PEAK_GLOW` in `src/data/light.ts`). It counts height above water level, so clouds and a high balloon glow as well. Clouds in the sky take it away.
-- **Cloud caps:** some of the highest tops wear a smooth cloud that stays in place although the wind blows through it (`mountainAir.caps`). It needs wind and some cloud in the sky, and goes in rain and storm.
+- **Cloud caps:** some of the highest tops wear a smooth cloud that stays in place although the wind blows through it (`mountainAir.caps`). It needs wind and some cloud in the sky, and goes in rain and storm. High above it there is a mountain wave, see there; most waves have no cap.
 - **Rainbow:** a faint one stands in the spray of a waterfall when the sun is low and shines from behind you, as a real one would. Clouds hide it. It is only a sight.
 - **Seen by:** the sky, and the time and weather line in the panel on the left.
 - **Code:** `src/data/windAndWeather.ts`, `src/sim/weather.ts`, `src/render/haze.ts`, `src/render/groundMist.ts`, `src/sim/marshAir.ts`, `src/render/marshMist.ts`, `src/sim/aurora.ts`, `src/render/auroraView.ts`, `src/sim/mountainAir.ts`, `src/sim/peaks.ts`, `src/render/peakView.ts`, `src/render/mistShadow.ts`, `src/data/light.ts`
