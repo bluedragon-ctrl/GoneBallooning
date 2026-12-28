@@ -23,7 +23,10 @@ export class Album {
     };
     $('photo-favourite').onclick = () => void this.favour();
     $('photo-delete').onclick = () => void this.remove();
-    dialog.addEventListener('keydown', (e) => {
+    dialog.onclick = (e) => {
+      if (this.open && e.target === dialog) dialog.close(); // beside the photo
+    };
+    addEventListener('keydown', (e) => { // on the window, because the button that was pressed last may be gone, and the focus with it
       if (this.open && (e.code === 'ArrowLeft' || e.code === 'ArrowRight')) void this.step(e.code === 'ArrowLeft' ? -1 : 1);
     });
     dialog.onclose = () => {
@@ -46,15 +49,14 @@ export class Album {
   /** Opens the window, with this photo large if one is named. */
   async show(id?: number): Promise<void> {
     const dialog = $<HTMLDialogElement>('album');
+    const photos = await this.store.list();
     if (dialog.open) return;
-    this.onOpen();
-    $('photo-one').hidden = $('photo-all').hidden = true;
-    dialog.showModal();
-    this.photos = await this.store.list();
-    if (!dialog.open) return; // closed again already
+    this.photos = photos;
     const photo = this.photos.find((p) => p.id === id);
-    if (photo) await this.enlarge(photo);
+    if (photo) void this.enlarge(photo);
     else this.list();
+    this.onOpen();
+    dialog.showModal();
   }
 
   private list(): void {
@@ -83,8 +85,7 @@ export class Album {
     $('photo-all').hidden = true;
     $('photo-one').hidden = false;
     $<HTMLImageElement>('photo-large').src = this.url(photo.thumb); // until the large one is there
-    $<HTMLImageElement>('photo-large').alt = $('photo-title').textContent = caption(photo);
-    $('photo-world').textContent = `World ${photo.seed}`;
+    $<HTMLImageElement>('photo-large').alt = caption(photo);
     $<HTMLButtonElement>('photo-newer').disabled = at <= 0;
     $<HTMLButtonElement>('photo-older').disabled = at >= this.photos.length - 1;
     $<HTMLButtonElement>('photo-save').disabled = true;
@@ -97,12 +98,14 @@ export class Album {
   }
 
   private buttons(sure = false): void {
-    const favourite = this.open!.photo.favourite, heart = $('photo-favourite');
+    const { photo } = this.open!, { favourite } = photo, heart = $('photo-favourite'), bin = $('photo-delete');
     this.sure = sure;
     heart.ariaPressed = String(favourite);
     heart.ariaLabel = heart.title = favourite ? 'No longer a favourite' : 'Favourite: the album never lets it go';
-    $('photo-delete').textContent = sure ? 'Really delete?' : 'Delete';
-    $('photo-delete').classList.toggle('main', sure);
+    bin.ariaLabel = bin.title = sure ? 'Press again to delete this photo' : 'Delete';
+    bin.classList.toggle('sure', sure);
+    $('photo-title').textContent = sure ? 'Delete this photo?' : caption(photo);
+    $('photo-world').textContent = sure ? 'Press again to delete it' : `World ${photo.seed}`;
   }
 
   private async step(by: number): Promise<void> {
