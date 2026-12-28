@@ -1,4 +1,5 @@
 import { CFG } from '../config';
+import { subjectName } from '../data/photos';
 import { frameShare } from '../render/photo';
 import type { WorldView } from '../render/worldView';
 import { GENERATOR_VERSION } from '../sim/save';
@@ -7,7 +8,7 @@ import type { Sound } from '../sound/sound';
 import type { Album } from './album';
 import { $ } from './dom';
 import type { Messages } from './messages';
-import type { NewPhoto } from './photos';
+import type { Entry, NewPhoto } from './photos';
 import type { SaveStore } from './saves';
 import type { TouchLayout } from './touch';
 import { skyWords, starRow, subjectWords } from './words';
@@ -52,6 +53,7 @@ export class CameraScreen {
     button('camera-button', () => this.toggle());
     button('shutter', () => this.shoot());
     button('album-button', () => void album.show());
+    button('journal-button', () => this.journal());
   }
 
   toggle(): void {
@@ -59,6 +61,10 @@ export class CameraScreen {
     if (this.view.rig.view !== 'camera' || this.store.setting(TOLD) === 'on') return;
     this.store.keepSetting(TOLD, 'on');
     this.messages.flash(this.layout.on ? 'The round button takes a photo, two fingers zoom. Tap the camera again to put it away.' : 'X takes a photo, the wheel zooms. P puts the camera away.', 7);
+  }
+
+  journal(): void {
+    void this.album.showJournal();
   }
 
   /** Takes a photo, if the camera is out and done with the last one. */
@@ -78,16 +84,18 @@ export class CameraScreen {
     this.sound.shutter();
     $('blink').getAnimations().forEach((a) => a.cancel());
     $('blink').animate([{ opacity: 0 }, { opacity: 0.85, offset: 0.3 }, { opacity: 0 }], 220);
-    const { picture, thumb } = await develop(await pixels), photo = await album.add({ ...about, thumb }, picture);
+    const { picture, thumb } = await develop(await pixels), photo = await album.add({ ...about, thumb }, picture), fresh = await album.discover(photo ?? { ...about, thumb }, picture);
     if (!photo) this.messages.flash('This browser has no room for the photo. Press the small picture to save it as a file.', PRINT_SECONDS * 2);
-    this.print(thumb, about, photo ? PRINT_SECONDS : PRINT_SECONDS * 2, photo ? () => void album.show(photo.id) : () => album.toFile(about, picture));
+    this.print(thumb, about, fresh, photo ? PRINT_SECONDS : PRINT_SECONDS * 2, photo ? () => void album.show(photo.id) : () => album.toFile(about, picture));
   }
 
-  private print(picture: Blob, { place, subjects }: Pick<NewPhoto, 'place' | 'subjects'>, seconds: number, open: () => void): void {
+  private print(picture: Blob, { place, subjects }: Pick<NewPhoto, 'place' | 'subjects'>, fresh: readonly Entry[], seconds: number, open: () => void): void {
     const print = $('print'), what = subjectWords(subjects), image = print.querySelector('img')!;
     URL.revokeObjectURL(this.url);
     image.src = this.url = URL.createObjectURL(picture);
-    print.querySelector('span')!.replaceChildren(...(what ? [what.name, ' ', starRow(what.stars)] : [place]));
+    const others = fresh.filter((e) => !e.main).map((e) => subjectName(e.subject));
+    print.querySelector('span')!.replaceChildren(...(what ? [fresh.some((e) => e.main) ? `New: ${what.name}` : what.name, ' ', starRow(what.stars)] : [place]));
+    print.querySelector('small')!.textContent = others.length ? `New: ${others.join(' and ')}` : '';
     print.onclick = () => {
       print.blur();
       this.left = 0;

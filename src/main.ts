@@ -55,6 +55,7 @@ function keyActions(sim: Simulation, rig: CameraRig, messages: Messages, setting
     KeyG: () => rig.toggleGlass(),
     KeyP: () => camera.toggle(),
     KeyX: () => camera.shoot(),
+    KeyJ: () => camera.journal(),
     KeyL: () => landing.toggle(),
     KeyH: () => change('windPanel', !settings.windPanel),
     KeyE: () => {

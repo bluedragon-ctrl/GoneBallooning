@@ -1,7 +1,7 @@
 import { GIANTS, SPECIES } from './animals';
 import type { BodyKind } from './coats';
 import { HERD_NAMES } from './landing';
-import { landmarkKind, type LandmarkId } from './landmarks';
+import { LANDMARKS, landmarkKind, type LandmarkId } from './landmarks';
 import { PLANETS, SIGHTS } from './nightSky';
 
 /**
@@ -71,6 +71,17 @@ export function subjectName({ kind, id }: Pick<Subject, 'kind' | 'id'>): string 
   return (SKY as Record<string, string>)[id] ?? (PLANETS as Record<string, { name: string }>)[id]?.name ?? (SIGHTS as Record<string, { name: string }>)[id]?.name ?? null;
 }
 
-/** Animals of one herd belong together: buck, doe and fawn. */
+/** Animals of one herd belong together: buck, doe and fawn. One family is one discovery in the journal. */
 export const familyOf = ({ kind, id }: Pick<Subject, 'kind' | 'id'>): string =>
   kind !== 'animal' ? `${kind} ${id}` : HERD_NAMES.get(id) ?? GIANTS.find((g) => g.herd?.includes(id))?.id ?? id;
+
+/** What the journal calls a discovery: animals by their herd, like the landing screen. */
+export const discoveryName = (s: Pick<Subject, 'kind' | 'id'>): string | null => (s.kind === 'animal' && SPECIES[s.id] ? HERD_NAMES.get(s.id) ?? SPECIES[familyOf(s)]?.name ?? null : subjectName(s));
+
+const count = (kind: Subject['kind'], ids: readonly string[]) => new Set(ids.map((id) => familyOf({ kind, id }))).size;
+/** How many discoveries there are of each kind. */
+export const DISCOVERIES: Readonly<Record<Subject['kind'], number>> = {
+  animal: count('animal', Object.keys(SPECIES)),
+  landmark: count('landmark', Object.keys(LANDMARKS)),
+  sky: count('sky', [SKY, PLANETS, SIGHTS].flatMap((all) => Object.keys(all))),
+};
