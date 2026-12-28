@@ -2,13 +2,12 @@ import { CFG } from '../config';
 import type { WindEffect } from '../data/windAndWeather';
 import { smooth } from './math';
 import type { Air } from './relief';
+import { IN_RIVER } from './rivers';
 import type { Simulation } from './simulation';
 import type { Sun } from './sun';
 
 /** Rising or sinking air counts from here, m/s. */
 export const FELT = 0.25;
-/** A river counts as the wind around the balloon from this hold on. Rivers are so fast that even their soft edge changes the wind a lot. */
-const IN_RIVER = 0.08;
 /** The ground calms the wind noticeably below this share. */
 const CALMED = 0.75;
 /** Trees slow the low wind noticeably below the first share, open land makes it faster above the second. */

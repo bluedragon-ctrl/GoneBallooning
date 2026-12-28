@@ -56,7 +56,7 @@ describe('places', () => {
     for (let i = 0; i < 12; i++) {
       const s = new Simulation('start ' + i), l = s.landmarks.first!, b = s.balloon;
       expect(l, 'start ' + i).not.toBeNull();
-      const d = Math.hypot(l.x - b.x, l.z - b.z), ahead = (-(l.x - b.x) * Math.sin(s.startYaw) - (l.z - b.z) * Math.cos(s.startYaw)) / d;
+      const d = Math.hypot(l.x - b.x, l.z - b.z), ahead = (-(l.x - b.x) * Math.sin(s.start.yaw) - (l.z - b.z) * Math.cos(s.start.yaw)) / d;
       expect(d).toBeLessThan(1800);
       expect(ahead).toBeGreaterThan(0.8);
     }

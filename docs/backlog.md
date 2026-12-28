@@ -72,7 +72,7 @@ Done when the player can look closely at something far away, and each biome can 
 - [x] **Journal,** at the user's wish one for all worlds, with animals, landmarks and sights of the night sky. Built, as the user chose: it shows only what has been found, each with its best photo, and on each of its three pages how many there are in all; no silhouettes and no hint at what is missing. A herd is one discovery ("Deer"). Something is found when a photo recognises it, also in the background. The best photo has the most stars, then the discovery as its main subject, then is the newest; the player can choose another. The journal keeps copies, so nothing in it goes when a photo is deleted. It opens with `J` or a button beside the camera, and the small print says what is new.
 - [x] **How rare it is,** at the user's wish: photos, small prints and the journal say "Rare" in blue or "Legendary" in gold; common things have no mark. Legendary are the giants, the legendary landmarks and the black hole.
 - [x] **Photos in the file of a journey,** at the user's wish: it also holds the album and the journal of all worlds. Loading adds to what is there and never deletes; of two photos of a discovery the better stays.
-- [ ] **Records:** total distance, farthest point and others. The final list goes to the user first.
+- [x] **Records,** one set for all worlds. Built, as the user chose: distance flown in all worlds, farthest point from the start, longest flight, longest ride on a wind river, top speed, greatest height, and highest landing, on a fourth page of the journal. A flight ends when the balloon comes to rest: with the anchor, after 3 seconds standing on the ground, or after 10 seconds afloat; brushing the ground or a lake does not end it. Nothing is said during the flight; the landing screen tells a new longest flight, river ride or highest landing when it beats an earlier one. Distance flown before there were records counts, and the farthest point begins where each balloon was. The file of a journey holds them too.
 
 Done when filling the journal makes the player want to fly on.
 
@@ -114,7 +114,6 @@ Done when animals behave in their own ways and a rare sighting feels special.
 
 ### Later
 
-- Records.
 - Sounds of surf and of wind in the trees, put off from phase 4.
 - New weather: snowing as a weather of its own (today it is only what rain turns into where it is cold), hail and the like.
 - **One combined post-processing pass,** only if the weather still lacks something without it: colours by weather, subtle raindrops on the lens, sunbeams through gaps if they cannot be done more cheaply. All in one shader, because the pass itself is the main cost; measure it on a 4K screen, and give it a setting. No bloom, ambient occlusion, depth of field, motion blur or film grain: they cost much or work against the crisp, wide view.
