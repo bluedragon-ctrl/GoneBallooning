@@ -247,3 +247,22 @@ test('land built in pieces over many frames is the same as land built at once', 
   expect(pieces.count).toBe(once.count);
   expect(pieces.all).toEqual(once.all);
 });
+
+test('land built behind the starting screen is drawn once it leaves, and is the same as land built at once', () => {
+  const build = (start: boolean) => {
+    const sim = new Simulation('opening'), scene = new THREE.Scene(), { x, z } = sim.balloon, chunks = new Chunks(scene, sim.land, sim.plants, new Stream(sim.seed, 'terrain'), { x: 0, z: 0 });
+    let hidden = 0;
+    if (start) {
+      do chunks.grow(x, z, 0, 700, undefined, false);
+      while (chunks.ready < 700);
+      hidden = scene.children.length;
+    }
+    chunks.grow(x, z, Infinity, 1000);
+    let points = 0;
+    scene.traverse((m) => { if (m instanceof THREE.Mesh) points += m.geometry.attributes.position.count * (m instanceof THREE.InstancedMesh ? m.count : 1); });
+    return { hidden, shown: scene.children.length, count: chunks.count, points };
+  };
+  const once = build(false), after = build(true);
+  expect(after.hidden).toBeLessThan(after.shown);
+  expect(after).toEqual({ ...once, hidden: after.hidden });
+});

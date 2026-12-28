@@ -1,7 +1,6 @@
 import { createStage, type Stage } from './render/stage'; // first: it sets how colours are read
 import '@fontsource/baloo-2/latin-600.css';
 import '@fontsource/baloo-2/latin-700.css';
-import './ui/style.css';
 import { CFG } from './config';
 import type { CameraRig } from './render/cameraRig';
 import { WorldView } from './render/worldView';
@@ -15,6 +14,7 @@ import { Input } from './ui/input';
 import { LandingScreen } from './ui/landing';
 import { Messages } from './ui/messages';
 import { milestones } from './ui/milestones';
+import { breath, drawn, Opening as OpeningScreen } from './ui/opening';
 import { Autosave, browserStorage, SaveStore, type Opening, type SaveResult } from './ui/saves';
 import { defaults, loadSettings, setUpSettings, type Changed, type Settings } from './ui/settings';
 import { TouchControls, TouchLayout } from './ui/touch';
@@ -123,19 +123,24 @@ function runLoop(stage: Stage, sim: Simulation, view: WorldView, input: Input, l
   });
 }
 
-async function start(): Promise<void> {
+/** Nothing of the game runs before the player can see it: until then there are no controls, and neither clock nor sound nor saving. */
+async function start(screen: OpeningScreen): Promise<void> {
   const layout = new TouchLayout(); // first, so that the page is not seen in the wrong layout
-  const msg = $('msg'), canvas = $<HTMLCanvasElement>('view'), stage = openStage(canvas);
-  if (!stage) {
-    msg.textContent = 'This browser has WebGL turned off, so the 3D scene cannot be drawn.';
-    return;
-  }
-  const messages = new Messages(msg), store = new SaveStore(browserStorage()), opening = openWorld(store);
+  await drawn();
+  const canvas = $<HTMLCanvasElement>('view'), stage = openStage(canvas);
+  if (!stage) return screen.fail('This browser has WebGL turned off, so the 3D scene cannot be drawn.');
+  const messages = new Messages($('msg')), store = new SaveStore(browserStorage()), opening = openWorld(store);
   const sim = new Simulation(opening.seed, opening.save);
+  screen.grown(0.2);
+  await breath();
   const askedDebug = new URLSearchParams(location.search).has('debug'), settings = loadSettings(store, { ...defaults(), debug: import.meta.env.DEV });
   if (askedDebug) settings.debug = true;
   const calm = matchMedia('(prefers-reduced-motion:reduce)').matches, landing = new LandingScreen(sim, calm);
   const view = new WorldView(stage, sim, calm, settings.view, settings.shadows), { rig } = view;
+  for (const work = view.opening((share) => screen.grown(0.35 + 0.55 * share)); !work.next().done;) await breath();
+  await view.first();
+  for (let i = 0; i < 2; i++) await drawn(3000); // the graphics card may need long for the first picture, and holds up the frame after it
+  screen.grown(1);
   const hud = new Hud(sim, rig), sound = new Sound(sim, rig, settings, () => view.singers);
   const showWind = () => hud.showWind(layout.on ? settings.windTouch : settings.windPanel);
 
@@ -188,7 +193,7 @@ async function start(): Promise<void> {
   if (import.meta.env.DEV || settings.debug) await showDebug();
   if (import.meta.env.DEV || askedDebug) Object.assign(window, { game: tools });
   const hint = anchorHint(sim, messages, layout), lesson = firstFlightHints(sim, messages, store, layout), thinAir = thinAirHint(sim, messages, store), milestone = milestones(sim, messages), hello = greeting(opening);
-  messages.dismiss();
+  screen.leave();
   if (hello) messages.flash(hello, opening.unreadable || opening.landChanged ? 12 : 5);
 
   runLoop(stage, sim, view, input, landing, state, (dt, began) => {
@@ -205,4 +210,8 @@ async function start(): Promise<void> {
   });
 }
 
-void start();
+const screen = new OpeningScreen();
+start(screen).catch((problem: unknown) => {
+  screen.fail('The game could not start. Loading the page again may help.');
+  throw problem; // for the console
+});

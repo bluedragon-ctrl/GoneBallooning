@@ -6,8 +6,36 @@
 <meta name="description" content="Fly a hot air balloon over an endless low poly land. You only heat and vent; the wind does the rest.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 2a11 11 0 0 0-11 11c0 5 5 9 8 12h6c3-3 8-7 8-12A11 11 0 0 0 16 2Z' fill='%23d8432f'/%3E%3Cpath d='M13 27h6v4h-6z' fill='%23b57a44'/%3E%3C/svg%3E">
+<link rel="preload" href="/node_modules/@fontsource/baloo-2/files/baloo-2-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/src/ui/style.css">
 </head>
 <body>
+<!-- The starting screen, see src/ui/opening.ts. The balloon has the outline and colours of the one in the game. -->
+<div id="opening">
+  <div class="cloud"><svg viewBox="0 0 120 40"><path fill="#fff8ea" d="M8 30 22 14 44 8 60 18 78 10 98 16 112 30Z"/><path fill="#ffe6cc" d="M8 30 40 24 60 18 84 25 112 30 90 36H30Z"/></svg></div><div class="cloud"><svg viewBox="0 0 120 40"><path fill="#fff8ea" d="M8 30 22 14 44 8 60 18 78 10 98 16 112 30Z"/><path fill="#ffe6cc" d="M8 30 40 24 60 18 84 25 112 30 90 36H30Z"/></svg></div>
+  <div class="land" aria-hidden="true">
+    <svg viewBox="0 0 1200 400" preserveAspectRatio="none">
+      <path fill="#a9aeb0" d="M0 400V126L120 68L240 119L360 46L480 122L600 49L720 149L840 99L960 114L1080 79L1200 115V400Z"/><path fill="#b9b7b4" d="M0 126L121 68L51 260Z"/><path fill="#9aa6b0" d="M120 68L241 119L179 260Z"/><path fill="#b9b7b4" d="M240 119L361 46L303 260Z"/><path fill="#9aa6b0" d="M360 46L481 122L415 260Z"/><path fill="#b9b7b4" d="M480 122L601 49L540 260Z"/><path fill="#9aa6b0" d="M600 49L721 149L665 260Z"/><path fill="#b9b7b4" d="M720 149L841 99L771 260Z"/><path fill="#9aa6b0" d="M840 99L961 114L906 260Z"/><path fill="#b9b7b4" d="M960 114L1081 79L1015 260Z"/><path fill="#9aa6b0" d="M1080 79L1201 115L1128 260Z"/>
+      <path fill="#93a974" d="M0 400V217L150 206L300 231L450 174L600 225L750 182L900 233L1050 192L1200 224V400Z"/><path fill="#a3b27a" d="M0 217L151 206L67 330Z"/><path fill="#83a06f" d="M150 206L301 231L213 330Z"/><path fill="#a3b27a" d="M300 231L451 174L363 330Z"/><path fill="#83a06f" d="M450 174L601 225L519 330Z"/><path fill="#a3b27a" d="M600 225L751 182L687 330Z"/><path fill="#83a06f" d="M750 182L901 233L819 330Z"/><path fill="#a3b27a" d="M900 233L1051 192L968 330Z"/><path fill="#83a06f" d="M1050 192L1201 224L1118 330Z"/>
+      <path fill="#98a04c" d="M0 400V314L200 262L400 309L600 279L800 316L1000 264L1200 305V400Z"/><path fill="#a8a94e" d="M0 314L201 262L100 400Z"/><path fill="#87924a" d="M200 262L401 309L297 400Z"/><path fill="#a8a94e" d="M400 309L601 279L488 400Z"/><path fill="#87924a" d="M600 279L801 316L699 400Z"/><path fill="#a8a94e" d="M800 316L1001 264L901 400Z"/><path fill="#87924a" d="M1000 264L1201 305L1093 400Z"/>
+    </svg>
+  </div>
+  <div class="rise" aria-hidden="true"><div class="bob">
+      <svg viewBox="0 0 100 147">
+        <path fill="#a13525" d="M42.5 117L34 105L35.2 105L43.1 117Z"/><path fill="#9f3524" d="M34 105L20 86L22.3 86L35.2 105Z"/><path fill="#a93827" d="M20 86L8.5 64L11.7 64L22.3 86Z"/><path fill="#d6c9b0" d="M8.5 64L5 45L8.4 45L11.7 64Z"/><path fill="#d14530" d="M5 45L9.5 26L12.6 26L8.4 45Z"/><path fill="#de4932" d="M9.5 26L23 11L25.1 11L12.6 26Z"/><path fill="#dd4932" d="M23 11L39 3.5L39.8 3.5L25.1 11Z"/><path fill="#2b7980" d="M39 3.5L50 2L50 2L39.8 3.5Z"/>
+        <path fill="#c0b59e" d="M43.1 117L35.2 105L38.7 105L44.7 117Z"/><path fill="#bfb39d" d="M35.2 105L22.3 86L28.8 86L38.7 105Z"/><path fill="#cbbfa7" d="M22.3 86L11.7 64L20.7 64L28.8 86Z"/><path fill="#287076" d="M11.7 64L8.4 45L18.2 45L20.7 64Z"/><path fill="#f9eacd" d="M8.4 45L12.6 26L21.4 26L18.2 45Z"/><path fill="#fff6d7" d="M12.6 26L25.1 11L30.9 11L21.4 26Z"/><path fill="#fff1d3" d="M25.1 11L39.8 3.5L42.2 3.5L30.9 11Z"/><path fill="#2b7a80" d="M39.8 3.5L50 2L50 2L42.2 3.5Z"/>
+        <path fill="#ab3827" d="M44.7 117L38.7 105L43.9 105L47.1 117Z"/><path fill="#a93827" d="M38.7 105L28.8 86L38.5 86L43.9 105Z"/><path fill="#b43c29" d="M28.8 86L20.7 64L34.1 64L38.5 86Z"/><path fill="#e4d6bb" d="M20.7 64L18.2 45L32.8 45L34.1 64Z"/><path fill="#dd4932" d="M18.2 45L21.4 26L34.5 26L32.8 45Z"/><path fill="#e74c35" d="M21.4 26L30.9 11L39.7 11L34.5 26Z"/><path fill="#e24b33" d="M30.9 11L42.2 3.5L45.8 3.5L39.7 11Z"/><path fill="#2b7a81" d="M42.2 3.5L50 2L50 2L45.8 3.5Z"/>
+        <path fill="#bdb29b" d="M47.1 117L43.9 105L50 105L50 117Z"/><path fill="#bbb09a" d="M43.9 105L38.5 86L50 86L50 105Z"/><path fill="#c7bba4" d="M38.5 86L34.1 64L50 64L50 86Z"/><path fill="#276e74" d="M34.1 64L32.8 45L50 45L50 64Z"/><path fill="#f5e6c9" d="M32.8 45L34.5 26L50 26L50 45Z"/><path fill="#fff3d4" d="M34.5 26L39.7 11L50 11L50 26Z"/><path fill="#fff0d2" d="M39.7 11L45.8 3.5L50 3.5L50 11Z"/><path fill="#2b7980" d="M45.8 3.5L50 2L50 2L50 3.5Z"/>
+        <path fill="#9b3323" d="M50 117L50 105L56.1 105L52.9 117Z"/><path fill="#9a3323" d="M50 105L50 86L61.5 86L56.1 105Z"/><path fill="#a33625" d="M50 86L50 64L65.9 64L61.5 86Z"/><path fill="#cec2aa" d="M50 64L50 45L67.2 45L65.9 64Z"/><path fill="#ca432e" d="M50 45L50 26L65.5 26L67.2 45Z"/><path fill="#d94831" d="M50 26L50 11L60.3 11L65.5 26Z"/><path fill="#da4832" d="M50 11L50 3.5L54.2 3.5L60.3 11Z"/><path fill="#2b787f" d="M50 3.5L50 2L50 2L54.2 3.5Z"/>
+        <path fill="#aba18d" d="M52.9 117L56.1 105L61.3 105L55.3 117Z"/><path fill="#aba18d" d="M56.1 105L61.5 86L71.2 86L61.3 105Z"/><path fill="#ada28e" d="M61.5 86L65.9 64L79.3 64L71.2 86Z"/><path fill="#215d62" d="M65.9 64L67.2 45L81.8 45L79.3 64Z"/><path fill="#d2c5ad" d="M67.2 45L65.5 26L78.6 26L81.8 45Z"/><path fill="#e7dabe" d="M65.5 26L60.3 11L69.1 11L78.6 26Z"/><path fill="#efe1c5" d="M60.3 11L54.2 3.5L57.8 3.5L69.1 11Z"/><path fill="#2a777e" d="M54.2 3.5L50 2L50 2L57.8 3.5Z"/>
+        <path fill="#963222" d="M55.3 117L61.3 105L64.8 105L56.9 117Z"/><path fill="#963222" d="M61.3 105L71.2 86L77.7 86L64.8 105Z"/><path fill="#983223" d="M71.2 86L79.3 64L88.3 64L77.7 86Z"/><path fill="#b0a691" d="M79.3 64L81.8 45L91.6 45L88.3 64Z"/><path fill="#a43625" d="M81.8 45L78.6 26L87.4 26L91.6 45Z"/><path fill="#bc3e2b" d="M78.6 26L69.1 11L74.9 11L87.4 26Z"/><path fill="#c9432e" d="M69.1 11L57.8 3.5L60.2 3.5L74.9 11Z"/><path fill="#2a757c" d="M57.8 3.5L50 2L50 2L60.2 3.5Z"/>
+        <path fill="#aba18d" d="M56.9 117L64.8 105L66 105L57.5 117Z"/><path fill="#aba18d" d="M64.8 105L77.7 86L80 86L66 105Z"/><path fill="#ada28e" d="M77.7 86L88.3 64L91.5 64L80 86Z"/><path fill="#1f585d" d="M88.3 64L91.6 45L95 45L91.5 64Z"/><path fill="#b5ab95" d="M91.6 45L87.4 26L90.5 26L95 45Z"/><path fill="#c5b9a2" d="M87.4 26L74.9 11L77 11L90.5 26Z"/><path fill="#dccfb5" d="M74.9 11L60.2 3.5L61 3.5L77 11Z"/><path fill="#29747a" d="M60.2 3.5L50 2L50 2L61 3.5Z"/>
+        <path fill="none" stroke="#6b4334" stroke-width=".8" d="M43 117 42.5 133M57 117 57.5 133M48 117 47 133M52 117 53 133"/><path fill="#7a4630" d="M41 132H59V135H41Z"/><path fill="#c98d53" d="M42 135H48V145H43.5Z"/><path fill="#b57a44" d="M48 135H54V145H48Z"/><path fill="#94602f" d="M54 135H58L56.5 145H54Z"/>
+      </svg>
+  </div></div>
+  <h1>Gone Ballooning</h1>
+  <p id="opening-text" role="status">Growing the landscape…</p>
+</div>
 <canvas id="view" aria-label="3D landscape seen while flying a hot air balloon"></canvas>
 <div id="glass" hidden></div>
 <div class="hud card" id="info">
@@ -54,7 +82,7 @@
   </div>
   <div id="lever" class="card" role="slider" aria-label="Burner" aria-orientation="vertical" aria-valuemin="0" aria-valuemax="100"><div id="lever-fire"></div><div id="lever-level"></div><div id="lever-thumb"></div></div>
 </div>
-<div class="hud card" id="msg" role="status">Growing the landscape…</div>
+<div class="hud card gone" id="msg" role="status"></div>
 <dialog id="worlds" class="card">
   <form method="dialog">
     <h2>Worlds</h2>

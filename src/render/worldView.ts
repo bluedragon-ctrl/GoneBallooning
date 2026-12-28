@@ -3,6 +3,7 @@ import { CFG } from '../config';
 import type { Shadows } from '../data/shadows';
 import { nightAt } from '../sim/aurora';
 import { mix } from '../sim/math';
+import { finish, type Pieces } from '../sim/pieces';
 import { Stream } from '../sim/random';
 import type { Simulation } from '../sim/simulation';
 import type { Bird } from '../sound/callers';
@@ -43,7 +44,7 @@ import { WeatherView } from './weatherView';
 /** Where frames take long, building land may take this share of them, or it would fall behind the balloon. */
 const SHARE = 0.2;
 
-/** Draws a simulation. Reads from it, never changes it. */
+/** Draws a simulation. Reads from it, never changes it. Go through opening() or settle() before the first draw(). */
 export class WorldView {
   readonly rig: CameraRig;
   readonly chunks: Chunks;
@@ -125,7 +126,6 @@ export class WorldView {
     this.rig = new CameraRig(camera, sim);
     this.frame = { dt: 0, t: 0, gameDt: 0, alpha: 1, x: b.x, y: b.y, z: b.z, dx: 0, dz: 0, origin: this.origin, daylight: 1, reach, calm };
     this.seen = reach;
-    this.settle();
   }
 
   /** How far the land is drawn, in metres. */
@@ -145,18 +145,43 @@ export class WorldView {
     this.sky.setShadows(size, reach);
   }
 
-  /** Builds everything in view at once, at the start and after a jump. */
+  /** Builds everything in view at once, after a jump. */
   settle(): void {
-    const b = this.sim.balloon;
+    finish(this.build(Infinity, this.frame.reach));
+  }
+
+  /** The same in pieces, for the start: land up to CFG.world.first, while draw() builds the rest. Tells the share that is done. */
+  *opening(tell: (share: number) => void): Pieces<void> {
+    const first = Math.min(CFG.world.first, this.frame.reach);
+    yield* this.build(CFG.world.openingMs, first, () => tell((this.chunks.ready / first) ** 2)); // land grows with the square of its reach
+  }
+
+  private *build(budgetMs: number, reach: number, each = () => {}): Pieces<void> {
+    const b = this.sim.balloon, { chunks } = this;
     Object.assign(this.frame, { x: b.x, y: b.y, z: b.z });
     this.recentre();
-    this.chunks.grow(b.x, b.z, Infinity, this.frame.reach);
+    for (;;) {
+      chunks.grow(b.x, b.z, budgetMs, reach, undefined, budgetMs === Infinity);
+      each();
+      if (chunks.ready >= reach) break;
+      yield;
+    }
+    yield;
     this.mist.sea = this.sim.mountainAir.sea(this.sim.time);
     this.mist.green = (x, z) => this.sim.marshAir.green(this.sim.time, x, z);
     this.mist.fill(b.x, b.z);
+    yield;
     this.peaks.settle(this.frame);
-    this.seen = this.frame.reach;
+    this.seen = reach;
     this.rig.cut();
+  }
+
+  /** Draws the first picture. The shaders are made before, side by side and without holding up the page where the browser can do that. */
+  async first(): Promise<void> {
+    const { sim: { balloon }, stage: { renderer, scene, camera } } = this;
+    this.chunks.grow(balloon.x, balloon.z, 0, this.seen);
+    await renderer.compileAsync(scene, camera);
+    this.draw(0, 0, 1, balloon);
   }
 
   /** before = where the balloon was one simulation step earlier. */
