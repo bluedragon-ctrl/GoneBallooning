@@ -57,7 +57,7 @@ Plants are most of the triangles drawn: 84 % in a meadow, 96 % in the Wild wood.
 - Rare plants keep to the limit too: an elder has 483.
 - Shadows use simpler geometry by themselves: `mid` for near trees, and beyond 400 m (230 m for trees with a `mid`) 10 to 16 facets made from the plant's `shape`, and none once it is only a few pixels large. Look at the shadow of a new tree too.
 - Small plants cast no shadows: `low()` in data/plants.ts.
-- An animal has about 150 to 750 facets, a giant up to 5,000. [crowd.ts](../../../src/render/crowd.ts) draws each part of all animals with the same look in one go, so fewer moving parts and fewer looks mean fewer draws. Parts that lie outside the view or a shadow zone are skipped, all of one kind together. A look is a species, or one of its `coats`; sizes cost nothing.
+- An animal has about 200 to 1,300 facets, a giant up to 3,400, counting the figure that is shown. [crowd.ts](../../../src/render/crowd.ts) draws each part of all animals with the same look in one go, so fewer moving parts and fewer looks mean fewer draws. Parts that lie outside the view or a shadow zone are skipped, all of one kind together. A look is a species, or one of its `coats`; sizes cost nothing.
 
 ## 3. Add a plant
 
@@ -89,7 +89,7 @@ Then let it live somewhere, steps 4 to 6 below.
 
 ### A new model
 
-1. Write a function that returns a `Shape`, in the file of its kind: [hoofed.ts](../../../src/render/animals/hoofed.ts), [beasts.ts](../../../src/render/animals/beasts.ts), [birds.ts](../../../src/render/animals/birds.ts) or [giants.ts](../../../src/render/animals/giants.ts). It takes `Palette<'kind'>`, all named colours of its model, and faces +x and stands on y = 0. Helpers: `tube`, `ball`, `both`, `fourLegs`, `wingPair`.
+1. Write a function that returns a `Shape`, in the file of its kind: [hoofed.ts](../../../src/render/animals/hoofed.ts), [beasts.ts](../../../src/render/animals/beasts.ts), [birds.ts](../../../src/render/animals/birds.ts), [shore.ts](../../../src/render/animals/shore.ts) or [giants.ts](../../../src/render/animals/giants.ts). It takes `Palette<'kind'>`, all named colours of its model, and faces +x and stands on y = 0. Helpers: `tube`, `ball`, `both`, `fourLegs`, `wingPair`.
    How it moves is in the `Shape` too: `moves` says how far the head goes down to eat, how high it bounds, and whether it stays upright on slopes.
 2. Add its colours to `COATS` (coats.ts), which also makes its `BodyKind`, and its line to `MAKERS` (models.ts): `bird` for one that flees through the air, with its shoulders in `WING` (birds.ts), `digger` for one with a burrow.
 3. Add it to `SPECIES`: size, `sizes`, `lowest` ground it walks on (below 0 it wades), how fast it walks and runs.

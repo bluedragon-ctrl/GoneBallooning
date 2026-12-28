@@ -235,7 +235,7 @@ export const bustardWing = ({ coat, belly, tips }: Palette<'bustard'>): Part[] =
   wing(1, [[0, 0.34, -0.36, 0], [0.6, 0.44, -0.3, 0]], coat), wing(1, [[0.6, 0.44, -0.3, 0], [1.15, 0.32, -0.28, 0]], belly), wing(1, [[1.15, 0.32, -0.28, 0], [1.7, -0.05, -0.3, 0]], tips),
 ];
 
-/** Golden eagle on still wings, as large as the birds that circle today. */
+/** Golden eagle on still wings, as large as the other birds that circle. */
 export const eagle = ({ coat, head, bill, wings, dark, tail }: Readonly<Record<keyof typeof AIR_COATS.eagle, string>> = AIR_COATS.eagle): Part[] => [
   tube([[-0.95, 0, 0.12], [-0.3, 0, 0.3], [0.5, 0.02, 0.3], [0.95, 0.06, 0.17]], coat, 7), tube([[0.72, 0.1, 0.2], [1.05, 0.12, 0.18], [1.28, 0.08, 0.13]], head, 6), part(new THREE.ConeGeometry(0.08, 0.28, 5), bill, { rot: [0, 0, -1.9], at: [1.42, 0.03, 0] }),
   ...both((s) => [
