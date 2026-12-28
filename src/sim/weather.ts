@@ -25,13 +25,25 @@ export class WeatherPlan {
       this.end = CFG.weather.firstSeconds;
     }
     while (time >= this.end) {
+      const [min, max] = CFG.weather.minutes;
+      this.id = this.follows();
       this.index++;
-      const next = WEATHER[this.id].next, [min, max] = CFG.weather.minutes;
-      this.id = next[Math.floor(this.stream.cell(this.index, 0) * next.length)];
       this.start = this.end;
       this.end += 60 * mix(min, max, this.stream.cell(this.index, 1));
     }
     return this.id;
+  }
+
+  /** When the next weather begins, if that is a storm. */
+  nextStorm(time: number): number | undefined {
+    this.at(time);
+    return this.follows() === 'storm' ? this.end : undefined;
+  }
+
+  /** The weather after the present one. */
+  private follows(): WeatherId {
+    const { next } = WEATHER[this.id];
+    return next[Math.floor(this.stream.cell(this.index + 1, 0) * next.length)];
   }
 }
 

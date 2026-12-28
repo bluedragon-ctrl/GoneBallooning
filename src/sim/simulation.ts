@@ -8,6 +8,7 @@ import { Land } from './land';
 import { Landmarks } from './landmarks';
 import { Fishes } from './fish';
 import { groundAirAt } from './groundAir';
+import { GustFront } from './gustFront';
 import { GiantLilies } from './lilies';
 import { mix, smooth } from './math';
 import { createNoise, type Noise } from './noise';
@@ -62,6 +63,7 @@ export class Simulation {
   readonly peaks: Peaks;
   readonly waves: Waves;
   readonly roughAir: RoughAir;
+  readonly gustFront: GustFront;
   readonly mountainAir: MountainAir;
   readonly marshAir: MarshAir;
   readonly balloon: Balloon;
@@ -114,6 +116,7 @@ export class Simulation {
     this.peaks = new Peaks(this.land, stream('peaks'));
     this.waves = new Waves(this.peaks, this.wind);
     this.roughAir = new RoughAir(createNoise(stream('rough air').rng()), this.waves, this.relief);
+    this.gustFront = new GustFront(stream('gust fronts'));
     this.mountainAir = new MountainAir(stream('mountain air'));
     this.marshAir = new MarshAir(stream('marsh air'));
 
@@ -143,6 +146,11 @@ export class Simulation {
 
   get weatherId(): WeatherId {
     return this.weatherOverride ?? this.plan.at(this.time);
+  }
+
+  /** When the next storm begins, if it is the next weather to come. None while the debug panel holds the weather. */
+  nextStorm(time = this.time): number | undefined {
+    return this.weatherOverride ? undefined : this.plan.nextStorm(time);
   }
 
   /** The sun as the ground feels it now. One reused object. */
@@ -237,6 +245,7 @@ export class Simulation {
     const gust = high ? this.roughAir.gust(x, z, y, out, out.y * all, this.time) : 0;
     this.addDaily(out, x, z, y);
     const rough = high ? this.roughness(x, z, y, out) : 0;
+    if (this.gustFront.on) this.gustFront.add(out, x, z, y - relief.ground(x, z));
     out.x *= level;
     out.y *= all;
     out.z *= level;
@@ -277,6 +286,7 @@ export class Simulation {
     const dt = CFG.step, b = this.balloon;
     this.time += dt;
     blendWeather(this.weather, this.weatherId, dt);
+    this.gustFront.update(this.time, this.nextStorm(), b);
     stepFlight(b, input, this.windAt(b.x, b.z, b.y, this.windHere), this.ground, dt);
     stepTrip(this.trip, b, this.rivers.at(b.x, b.z, b.y) > IN_RIVER, dt);
     if (this.steps++ % 15 === 0) this.wildlife.populate(b, this.moment);
@@ -289,6 +299,7 @@ export class Simulation {
     this.time = until;
     blendWeather(this.weather, this.weatherId, dt);
     Object.assign(b, { vx: 0, vy: 0, vz: 0, power: 0, venting: false });
+    this.gustFront.update(until, this.nextStorm(), b);
     endTrip(this.trip);
     this.windAt(b.x, b.z, b.y, this.windHere);
     if (this.steps++ % 15 === 0) {
@@ -302,6 +313,7 @@ export class Simulation {
   teleport(x: number, z: number, above: number): void {
     const b = this.balloon;
     Object.assign(b, { x, z, y: this.land.surface(x, z) + above, vx: 0, vy: 0, vz: 0, anchored: false });
+    this.gustFront.forget();
     this.trip = newTrip(true);
     this.levelLever();
     this.wildlife.populate(b, this.moment);

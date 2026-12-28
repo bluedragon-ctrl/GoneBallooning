@@ -34,6 +34,7 @@ import { photoCamera, picture, SCREEN_TALL, slopeAt } from './photo';
 import { Sky } from './sky';
 import { RiverView } from './riverView';
 import { ShoreView } from './shoreView';
+import { FrontLeaves } from './frontLeaves';
 import { SnowDrift } from './snowDrift';
 import { Soarers } from './soarers';
 import type { Stage } from './stage';
@@ -77,6 +78,7 @@ export class WorldView {
   private readonly marshes: MarshView;
   private readonly marshMist: MarshMist;
   private readonly sway: Sway;
+  private readonly frontLeaves: FrontLeaves;
   private readonly frost: FrostView;
   private readonly mist: GroundMist;
   private readonly peaks: PeakView;
@@ -122,6 +124,7 @@ export class WorldView {
     this.marshes = new MarshView(scene, sim);
     this.marshMist = new MarshMist(scene, sim);
     this.sway = new Sway(sim);
+    this.frontLeaves = new FrontLeaves(scene, sim);
     this.frost = new FrostView(scene, sim);
     this.mist = new GroundMist(sim.land);
     this.peaks = new PeakView(scene, sim);
@@ -213,6 +216,7 @@ export class WorldView {
     this.chunks.water.ripple(f, sky.tone.horizon, sim.treetopWind(x, z, this.air));
     this.balloon.update(f);
     this.sway.update(f);
+    this.frontLeaves.update(f);
     this.animals.update(f);
     this.fish.update(f);
     this.flocks.update(f);

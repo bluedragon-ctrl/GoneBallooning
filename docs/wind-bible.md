@@ -44,11 +44,11 @@ Rules for every effect:
 | Day wind | built | slopes and valleys, late morning to late afternoon | help on the way into the mountains |
 | Day and night over flat land | built | outside valleys, low, and at about 100 to 200 m | by day travel low, at night go up to travel or stay low to drift slowly |
 | Lake breeze | built | shores of large lakes | onto the land by day, out over the lake at night |
-| **Gust front** | planned, step 8 | low, just before a storm | a warning |
+| Gust front | built | low, about a minute before a storm | a warning |
 
 ## One day in the air
 
-What a player should meet on a clear day. One game hour is 50 seconds, so a whole day takes 20 minutes. Hours of the planned parts are where tuning begins.
+What a player should meet on a clear day. One game hour is 50 seconds, so a whole day takes 20 minutes.
 
 The rule behind it: **the hour changes where the wind blows and at which height it is fast. It never switches the wind off.** By day the land pulls the wind in, at night it lets it go. That holds for valleys and shores.
 
@@ -75,6 +75,7 @@ The rule behind it: **the hour changes where the wind blows and at which height 
 | Slope lift | near slopes | when wind blows at them | Air rises where wind meets a slope and sinks behind it. |
 | Sun lift | near slopes facing the sun | clear days, most in the early afternoon | Sunny slopes lift you, dry ones most, snowy ones hardly at all. Large birds circle there. |
 | Mountain waves | far above the highest tops | when strong wind blows over them | High above a tall mountain in strong wind the air rises, higher than your burner can take you. |
+| Gust front | low, outside wind rivers | about a minute before a storm | When a dark line runs over the water, or the trees turn pale in a line, a storm is a minute behind. That gust blows hard low down; climb above it or ride it. |
 | Storm updrafts | well above the ground | storms | Storms lift you in wide updrafts. Between them the air sinks, more gently. |
 | Rough air | well above the ground | in storms, and in strong wind behind mountain tops and in narrow passes | The air shakes the balloon. Go lower, or away from the mountain, and it is calm again. |
 | Sinking gusts | behind steep slopes | now and then, in strong wind | Behind steep slopes the air can suddenly drop for a few seconds. Cross them with height to spare. |
@@ -94,8 +95,9 @@ The rule behind it: **the hour changes where the wind blows and at which height 
 4. The hour makes the level wind faster or slower. The breeze takes its place at the shores of large lakes, and night or day wind in valleys, as far as the hour and the weather allow. On open slopes night or day wind is added. Where a valley meets a lake, the wind of the valley goes first.
 5. Close to the ground all of it gets weaker, and on tops all of it gets stronger.
 6. Low above trees the level wind is slower, and low above open land faster.
-7. High above tall mountains, mountain waves are added on top. So are storm updrafts, the bumps of rough air and sinking gusts, all away from the ground.
-8. Inside a wind river, the river replaces all of it, softly towards its edges.
+7. Before a storm the gust front takes the place of the level wind, before the ground weakens it (step 5).
+8. High above tall mountains, mountain waves are added on top. So are storm updrafts, the bumps of rough air and sinking gusts, all away from the ground.
+9. Inside a wind river, the river replaces all of it, softly towards its edges.
 
 Everything that shows wind reads `windAt()`, never one effect alone. Only the circling birds pick their places by sun lift.
 
@@ -130,6 +132,7 @@ The bold line under the wind rows names what shapes the wind at the balloon now.
 | Storm updraft, storm downdraft | A storm makes the air rise in wide places, or sink between them. |
 | Rough air | Bumps: the wind around the balloon changes every few seconds. |
 | Sinking gust | Behind a steep slope the air drops for a few seconds. |
+| Gust front | The band of strong wind that comes before a storm. |
 | Slowed by trees | A forest below slows the wind. |
 | Open land | Nothing on the heath below holds the wind, so it is faster. |
 | Windy top | A hill or mountain top is close below, where the wind is faster. |
@@ -257,6 +260,18 @@ The bold line under the wind rows names what shapes the wind at the balloon now.
 - **Use:** climb as high as the burner takes you and keep it fully open while the air rises. To stay out of them, fly low.
 - **Code:** `src/sim/roughAir.ts`
 
+## Gust front
+
+- **Rule:** before each storm one band of strong wind crosses the land (`gustFront`). It reaches the balloon about a minute before the storm begins (`gustFront.before`) and comes from a side that chance picks for each storm. Only a storm by the world's own weather has one, not one set in the debug panel.
+- **Wind:** in the band 14 m/s takes the place of the level wind, about twice the usual low wind in rain. Full up to 70 m above the ground, gone at 130 m. It never rises or sinks. The ground weakens it like any wind: 3 m up it is about 6 m/s.
+- **How long:** the band moves faster than the air in it, so it always passes. A low balloon that rides it is carried for about 20 seconds and 250 m, a landed one feels it for about 10 seconds.
+- **Where it is:** weather has no place on the map, so the band is laid out around the balloon when it sets out. Then it runs in a straight line, whatever the balloon does. It is not saved: a loaded journey lays it out again for the same time.
+- **How often:** as often as storms, about one in an hour of flight, sometimes two within ten minutes.
+- **Seen by:** a dark, rough band on the water, seen from as far as the rain allows; trees and grass that turn pale and lean, within some 400 m; flying leaves around the balloon, long ribbons, "Gust front" in the wind panel, and the sound of the wind.
+- **Player:** When a dark line runs over the water, or the trees turn pale in a line, a storm is a minute behind. That gust blows hard low down; climb above it or ride it.
+- **Use:** a warning in time to land, or to climb into the updrafts to come.
+- **Code:** `src/sim/gustFront.ts`, `WeatherPlan.nextStorm()`, `frontAt()` in `src/render/sway.ts`, `src/render/frontLeaves.ts`. Debug panel: "Gust front, before a storm".
+
 ## Rough air
 
 - **Rule:** small bumps push the balloon to all sides, up and down for a few seconds each, and even out over time (`roughAir.bumps`). The air is rough in three places:
@@ -297,20 +312,17 @@ The wind follows a change of the weather more slowly than the sky does (`weather
 | Clear | normal wind, full night and day wind, in valleys, over flat land and at lakes | good as it is |
 | Cloudy | 1.15 times the wind, less sun lift, half the night and day wind and lake breeze | good as it is |
 | Rain, snow | 1.25 times, almost no sun lift, night or day wind | steady wind |
-| Storm | 1.75 times, no sun lift, night or day wind, updrafts, rough air | also a gust front that announces it |
+| Storm | 1.75 times, no sun lift, night or day wind, updrafts, rough air, announced by a gust front | good as it is |
 | Mist | 0.55 times, much less sun lift, full night and day wind | good as it is: mist is mostly a sight |
-
-- **Gust front:** about a minute before a storm, one band of strong, cold wind passes low over the land. It comes from one side, is seen first as dark water, bending plants and flying leaves, and lasts 20 to 30 seconds. It is level wind only, fades close to the ground, and can be avoided by climbing or landing.
-- **Player:** When the grass bends in a line far off, a storm is behind it.
 
 ## Which wind will win
 
-The order in "How they combine" above, with the planned parts in **bold**:
+The order in "How they combine" above, with all parts:
 
 1. The free wind of the layers, times the weather.
 2. The valley turns it. The hour makes it faster or slower. Night or day wind takes its place, as strongly as the hour and the weather allow. At large lakes the lake breeze does the same.
 3. Slopes make it rise or sink, and sun lift is added. Slopes use the wind without the daily wind, so nothing counts twice.
-4. **A gust front is added.**
+4. A gust front takes the place of the level wind.
 5. The ground calms it; tops, forests and open land change it.
 6. Waves, storm updrafts, rough air and sinking gusts are added, away from the ground.
 7. Inside a wind river, the river replaces everything.
@@ -325,7 +337,7 @@ Measured on 30,000 places in six worlds, each 30 by 30 km.
 | Half of all valleys are less than 28 m deep. Channelled wind there is full only up to about 20 m and gone at about 60 m, while the lowest 15 m are calmed. | Too thin to fly in. Done: the daily wind has a height of its own, at least 50 m and more in deep valleys. |
 | The game knew which way a valley runs, but not which end is **down**. | Done. Over 600 m the floor drops 24 m in half of all valleys, which is clear enough. In 13 % it drops less than 3 m, mostly because all rivers lie at height 0. There, the lie of the land farther around decides, or there is no daily wind. |
 | The way of a valley wind can flip where two valleys meet or at a pass. | Done: at such places the daily wind fades to nothing instead of jumping. |
-| Weather comes everywhere at once; it has no place on the map. | A gust front cannot come from a storm cloud. It has to be a band that crosses the land around the balloon shortly before the weather changes. |
+| Weather comes everywhere at once; it has no place on the map. | A gust front cannot come from a storm cloud. Done: it is a band that crosses the land around the balloon shortly before the weather changes. |
 | Skipping time while landed moves the hour. | Good as it is: resting until night or noon becomes a way to choose a wind. |
 
 None of this changes what a seed generates, so existing worlds stay as they are.
@@ -340,7 +352,8 @@ None of this changes what a seed generates, so existing worlds stay as they are.
 - On clear, calm nights the night wind always flows down the valley, whatever blows above, so the player can plan on it.
 - The day brings soft gusts over flat land that change only the speed of the wind. Landing stays as gentle as today.
 - Names in the wind panel: "Night wind", "Day wind", and "Along the valley" for what was called "Valley wind".
-- A gust front comes before a storm, built after step 7.
+- A gust front comes before a storm, as a warning.
+- No extra mist at the mouths of valleys.
 
 ## Order of building
 
@@ -349,5 +362,5 @@ Each part is flown and approved before the next.
 1. Night and day wind in valleys and on slopes, with the usual wind between them: built.
 2. Day and night over flat land: built.
 3. Lake breeze: built, to be flown by the user.
-4. **Mist at the mouths of valleys** at dawn, as a sign of the night wind. Open: whether to build it at all. If so, it is only added in front of the valley, and the mist inside stays.
-5. **Gust front,** which ends step 8.
+4. Mist at the mouths of valleys: dropped by the user.
+5. Gust front, which ends step 8: built, to be flown by the user.

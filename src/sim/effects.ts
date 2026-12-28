@@ -31,8 +31,9 @@ export function windEffects(sim: Simulation, x: number, z: number, y: number): W
   sim.relief.shape(Object.assign(shaped, free), x, z, y, NO_SUN);
   sim.addDaily(Object.assign(now, shaped), x, z, y);
   const before = Math.hypot(free.x, free.z), after = Math.hypot(shaped.x, shaped.z);
-  const { daily } = sim, much = sim.relief.daily(x, z, y, daily, sim.weather.wind), breeze = sim.breeze(x, z, y), atLake = breeze > DAILY, inValley = much > DAILY, hour = sim.hourSpeed(x, z, y);
-  if (atLake || inValley || Math.hypot(now.x - hour * shaped.x, now.z - hour * shaped.z) > Math.max(0.8, 0.2 * after)) {
+  const { daily } = sim, front = sim.gustFront.share(x, z, y - sim.relief.ground(x, z)) > DAILY, much = sim.relief.daily(x, z, y, daily, sim.weather.wind), breeze = sim.breeze(x, z, y), atLake = breeze > DAILY, inValley = much > DAILY, hour = sim.hourSpeed(x, z, y);
+  if (front) out.push('gustFront'); // it takes the place of the others
+  else if (atLake || inValley || Math.hypot(now.x - hour * shaped.x, now.z - hour * shaped.z) > Math.max(0.8, 0.2 * after)) {
     out.push(breeze > Math.max(IN_VALLEY, much) ? 'lakeBreeze' : (much > IN_VALLEY ? daily.valley : daily.slope) > 0 ? 'nightWind' : 'dayWind');
     if (inValley && sim.relief.pass(x, z, y) > DAILY) out.push('pass');
   } else if (Math.hypot(shaped.x - free.x, shaped.z - free.z) > Math.max(0.8, 0.2 * before))
@@ -52,7 +53,7 @@ export function windEffects(sim: Simulation, x: number, z: number, y: number): W
   const together = Math.abs(all) > FELT && lifts.every(([, v]) => Math.abs(v) <= FELT);
   for (const [name, v] of lifts) if (Math.abs(v) > FELT || (name === 'rough' && rough > BUMPY) || (together && v * Math.sign(all) === most)) out.push(name);
   const over = sim.relief.overGround(x, z, y), usual = sim.relief.overHour(x, z, y, daily, sim.weather.wind);
-  if (!inValley && !atLake && calm >= CALMED && Math.abs(usual - 1) > HOUR) out.push(daily.valley < 0 ? 'dayAir' : usual < 1 ? 'slowNight' : 'fastNight');
+  if (!front && !inValley && !atLake && calm >= CALMED && Math.abs(usual - 1) > HOUR) out.push(daily.valley < 0 ? 'dayAir' : usual < 1 ? 'slowNight' : 'fastNight');
   if (sim.relief.overTop(x, z, y) > ON_TOP) out.push('top');
   if (calm < CALMED) out.push('calm'); // close to the ground this matters more than what grows there
   else if (over < GROUND[0]) out.push('forest');
@@ -60,7 +61,7 @@ export function windEffects(sim: Simulation, x: number, z: number, y: number): W
   return out.length ? out : ['free'];
 }
 
-/** How strongly the land shapes the wind at a place, 0 to 1: rising and sinking air, mountain waves, storm updrafts, rough air and gusts in the mountains, valleys and passes, night and day wind, the breeze at lakes, and windy tops. What grows on the ground and how fast the hour makes the wind do not count, or a whole forest or day would be full of it. 0 in the free wind, and in wind rivers, which have ribbons of their own. */
+/** How strongly the land shapes the wind at a place, 0 to 1: rising and sinking air, mountain waves, storm updrafts, rough air and gusts in the mountains, valleys and passes, night and day wind, the breeze at lakes, a gust front, and windy tops. What grows on the ground and how fast the hour makes the wind do not count, or a whole forest or day would be full of it. 0 in the free wind, and in wind rivers, which have ribbons of their own. */
 export function landEffect(sim: Simulation, x: number, z: number, y: number): number {
   if (sim.rivers.at(x, z, y) > 0) return 0;
   const { rise, turn, blows } = CFG.airPaths, top = sim.relief.overTop(x, z, y), left = sim.groundShare(x, z, y);
@@ -73,7 +74,9 @@ export function landEffect(sim: Simulation, x: number, z: number, y: number): nu
   const rough = sim.roughAir.land(x, z, y, now, sim.time, sim.weather.wind);
   // night and day wind and the breeze show also where they happen to blow like the free wind
   const daily = smooth(DAILY, 1, Math.max(sim.breeze(x, z, y), sim.relief.daily(x, z, y, sim.daily, sim.weather.wind)));
+  const front = smooth(0.2, 0.8, sim.gustFront.share(x, z, y - sim.relief.ground(x, z)));
   return Math.max(
+    front,
     smooth(rise[0], rise[1], Math.abs(lifts + sim.roughAir.bump(x, z, y, sim.time, rough, bump).y)),
     rough,
     Math.max(smooth(ON_TOP, 1, top), smooth(turn[0], turn[1], changed), daily) * smooth(blows[0], blows[1], Math.hypot(now.x, now.z) * left),

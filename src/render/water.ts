@@ -35,7 +35,10 @@ vec2 along = wind / max(speed, .1), here = poolAt + waterDrift;
 float gust = 0.; // drawn out along the wind
 for (int i = -2; i <= 2; i++) gust += (.6 * patches(here + along * float(i) * 34., 64.) + .4 * patches(here + along * float(i) * 17. + 300., 26.6667)) / 5.;
 float rough = smoothstep(.36, .7, gust + .022 * (speed - 4.)) * smoothstep(${ROUGH[0].toFixed(1)}, ${ROUGH[1].toFixed(1)}, speed);
+float front = frontAt(poolAt); // a dark line that runs over the water before a storm
+rough = max(rough, .9 * front);
 diffuseColor.rgb = mix(mix(diffuseColor.rgb, skyTone, .24 * (1. - murk)), diffuseColor.rgb * vec3(.74, .84, .9), rough);
+diffuseColor.rgb *= 1. - .42 * front;
 diffuseColor.a = max(mix(.42, .94, pow(slant, 2.2)), .88 * murk);
 vec2 lane = vec2(dot(here, along) / 5., dot(here, vec2(-along.y, along.x)) / 11.);
 float crest = step(1. - .1 * smoothstep(${CRESTS[0].toFixed(1)}, ${CRESTS[1].toFixed(1)}, speed) * rough, spot(floor(lane))) * smoothstep(.5, .15, abs(fract(lane.x) - .5)) * step(abs(fract(lane.y) - .5), .4);

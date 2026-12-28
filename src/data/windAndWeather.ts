@@ -8,6 +8,7 @@
  *   lakeBreeze.ts  the wind at the shores of large lakes
  *   groundAir.ts   what kind of ground lies below: how far the sun warms it, and how it slows the low wind. Each biome's own is `air` in biomes.ts
  *   waves.ts       mountain waves, high above the highest tops
+ *   gustFront.ts   the band of strong wind that announces a storm
  *   roughAir.ts    storm updrafts, bumps in storms, behind tops and in passes, and sinking gusts behind steep slopes
  *   rivers.ts      wind rivers
  *   simulation.ts  windAt() puts all of these together, and groundCalm()
@@ -225,6 +226,21 @@ export const AIR = {
       edge: [0.02, 0.3] as const,
     },
   },
+  /** A band of strong wind that crosses the land before each storm. It takes the place of the level wind there. Lengths in metres. */
+  gustFront: {
+    /** It reaches the balloon this many seconds before the storm begins, and is on its way for so long before that. */
+    before: 60,
+    seen: 55,
+    /** How fast the band moves over the land, and the air in it, m/s. The band is faster, so it passes also a balloon that it carries along. */
+    speed: 25,
+    wind: 14,
+    /** Behind its front edge: full from here on, up to here, and its end. */
+    long: [50, 200, 360] as const,
+    /** Full up to this many metres above the ground, and where it ends. */
+    reaches: [70, 130] as const,
+    /** It dies down over the last seconds before the storm, far away by then. */
+    fades: 12,
+  },
   /** Wind rivers: narrow, fast streams at a certain height. Lengths in metres. */
   rivers: {
     speed: 25,
@@ -373,6 +389,7 @@ export const WIND_EFFECTS = {
   downdraft: 'Storm downdraft',
   rough: 'Rough air',
   gust: 'Sinking gust',
+  gustFront: 'Gust front',
   forest: 'Slowed by trees',
   open: 'Open land',
   top: 'Windy top',
