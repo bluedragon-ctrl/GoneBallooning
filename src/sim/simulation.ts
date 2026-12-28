@@ -20,6 +20,7 @@ import { Plants } from './plants';
 import { mulberry, normalizeSeed, Stream } from './random';
 import { Relief, type Air } from './relief';
 import { Rivers } from './rivers';
+import { RoughAir } from './roughAir';
 import type { SaveData } from './save';
 import { Shores } from './shores';
 import { snowShare } from './snow';
@@ -50,6 +51,7 @@ export class Simulation {
   readonly nightSky: NightSky;
   readonly peaks: Peaks;
   readonly waves: Waves;
+  readonly roughAir: RoughAir;
   readonly mountainAir: MountainAir;
   readonly marshAir: MarshAir;
   readonly balloon: Balloon;
@@ -65,6 +67,7 @@ export class Simulation {
   readonly ground: Ground;
   private readonly plan: WeatherPlan;
   private steps = 0;
+  private readonly bump: Air = { x: 0, y: 0, z: 0 };
   private readonly sunNow: Sun = { x: 0, z: 0, power: 0 };
   private sunTime = NaN;
   private sunDark = NaN;
@@ -93,6 +96,7 @@ export class Simulation {
     this.nightSky = new NightSky(stream('night sky'));
     this.peaks = new Peaks(this.land, stream('peaks'));
     this.waves = new Waves(this.peaks, this.wind);
+    this.roughAir = new RoughAir(createNoise(stream('rough air').rng()), this.waves);
     this.mountainAir = new MountainAir(stream('mountain air'));
     this.marshAir = new MarshAir(stream('marsh air'));
 
@@ -155,21 +159,36 @@ export class Simulation {
     return this.waves.rise(x, z, y, this.time, this.weather.wind);
   }
 
-  /** The wind at a place, bent by the land; inside a wind river, the river. Without waves it leaves out the rise of mountain waves: for things far away that only drift, because looking for new tops takes a moment. */
-  windAt(x: number, z: number, y: number, out: Air, waves = true): Air {
-    return this.rivers.shape(this.landWind(x, z, y, out, waves), x, z, y, this.weather.wind);
+  /** The part of the rising or sinking air that comes from storm updrafts and what sinks between them, m/s. */
+  stormLift(x: number, z: number, y: number): number {
+    return this.roughAir.draft(x, z, y, y - this.relief.ground(x, z), this.time, this.weather.wind);
+  }
+
+  /** How bumpy the air is, 0 to 1. */
+  roughness(x: number, z: number, y: number): number {
+    return this.roughAir.much(x, z, y, y - this.relief.ground(x, z), this.time, this.weather.wind);
+  }
+
+  /** The wind at a place, bent by the land; inside a wind river, the river. Without `high` it leaves out mountain waves and rough air: for things far away that only drift, because looking for new tops takes a moment. */
+  windAt(x: number, z: number, y: number, out: Air, high = true): Air {
+    return this.rivers.shape(this.landWind(x, z, y, out, high), x, z, y, this.weather.wind);
   }
 
   /** The same as if there were no wind rivers. */
-  landWind(x: number, z: number, y: number, out: Air, waves = true): Air {
+  landWind(x: number, z: number, y: number, out: Air, high = true): Air {
     const { relief } = this;
     this.wind.at(x, z, y, this.time, this.weather.wind, out);
     relief.shape(out, x, z, y, this.sun);
     // what grows on the ground slows only the level wind, so slopes under a forest lift as well as others
     const all = this.groundShare(x, z, y), level = all * relief.overGround(x, z, y);
     out.x *= level;
-    out.y = out.y * all + (waves ? this.waveLift(x, z, y) : 0);
+    out.y *= all;
     out.z *= level;
+    if (!high) return out;
+    const b = this.roughAir.bump(x, z, y, this.time, this.roughness(x, z, y), this.bump);
+    out.x += b.x;
+    out.y += this.waveLift(x, z, y) + this.stormLift(x, z, y) + b.y;
+    out.z += b.z;
     return out;
   }
 

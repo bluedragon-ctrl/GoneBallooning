@@ -32,7 +32,7 @@ export const CFG = {
     high: { size: 4096, reach: 900, soft: true },
   },
   time: { dayMinutes: 20, startHour: 8 },
-  /** Wind, weather and everything seen in the air: weather, wind, relief, groundCalm, sunLift, waves, rivers, mist, aurora, frost and more. */
+  /** Wind, weather and everything seen in the air: weather, wind, relief, groundCalm, sunLift, waves, roughAir, rivers, mist, aurora, frost and more. */
   ...AIR,
   flight: {
     thinAir: THIN_AIR,

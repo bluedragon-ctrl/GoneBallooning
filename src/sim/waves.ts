@@ -36,6 +36,20 @@ export class Waves {
     return (W.most * up - W.sink.most * down * (1 - clamp(2 * up, 0, 1))) * (1 - smooth(full, none, y));
   }
 
+  /** How rough the air behind high tops is, below their waves, 0 to 1. */
+  lee(x: number, z: number, y: number, time: number, strength: number): number {
+    const W = CFG.waves, { at, long, wide, high: [none, full, fading, over] } = CFG.roughAir.lee;
+    if (y <= W.least + none) return 0;
+    let much = 0;
+    for (const t of this.around(x, z)) {
+      const above = y - t.peak.h;
+      if (above <= none || above >= over) continue;
+      const v = this.blow(t, time, strength), dx = x - t.peak.x, dz = z - t.peak.z;
+      much = Math.max(much, smooth(none, full, above) * (1 - smooth(fading, over, above)) * smooth(W.wind[0], W.wind[1], v) * hump((dz * t.x - dx * t.z) / v / wide) * hump(((dx * t.x + dz * t.z) / v - at) / long));
+    }
+    return much;
+  }
+
   /** The height from which waves over this place are at their full strength, or undefined where no high top is near. */
   from(x: number, z: number): number | undefined {
     const tops = this.around(x, z);
@@ -53,7 +67,7 @@ export class Waves {
     return t.speed;
   }
 
-  /** All high tops whose waves can reach the map cell of this place. */
+  /** All high tops whose waves and rough air can reach the map cell of this place. */
   private around(x: number, z: number): readonly Top[] {
     const { cell } = CFG.peaks, i = Math.floor(x / cell), j = Math.floor(z / cell);
     return this.cells.of(cellKey(i, j), () => {

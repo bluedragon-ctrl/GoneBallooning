@@ -1,0 +1,109 @@
+import { expect, test } from 'vitest';
+import { CFG } from '../src/config';
+import { WEATHER, type WeatherId } from '../src/data/windAndWeather';
+import { windEffects } from '../src/sim/effects';
+import { newBalloon, stepFlight } from '../src/sim/flight';
+import { Simulation } from '../src/sim/simulation';
+
+const R = CFG.roughAir, HIGH = 440;
+const world = (weather: WeatherId, seed = 'a1') => {
+  const s = new Simulation(seed);
+  s.weatherOverride = weather;
+  Object.assign(s.weather, WEATHER[weather]);
+  return s;
+};
+const places = Array.from({ length: 1500 }, (_, i) => [(i % 50) * 170 - 4000, Math.floor(i / 50) * 210 - 3000] as const);
+const tops = (s: Simulation) => Array.from({ length: 400 }, (_, i) => s.peaks.in(i % 20, Math.floor(i / 20))).filter((p) => p !== null).filter((p) => p.h >= CFG.waves.least);
+
+test('only storms have updrafts, with gentler sinking air between them', () => {
+  for (const weather of ['clear', 'cloudy', 'rain', 'mist'] as const) {
+    const s = world(weather);
+    for (const [x, z] of places) expect(Math.abs(s.stormLift(x, z, HIGH))).toBe(0);
+  }
+  const s = world('storm'), lifts = places.map(([x, z]) => s.stormLift(x, z, HIGH)), most = Math.max(...lifts), least = Math.min(...lifts);
+  expect(most).toBeGreaterThan(0.9 * R.drafts.up);
+  expect(most).toBeLessThanOrEqual(R.drafts.up);
+  expect(least).toBeLessThan(-0.9 * R.drafts.down);
+  expect(least).toBeGreaterThanOrEqual(-R.drafts.down);
+  expect(lifts.filter((v) => v > 1).length / lifts.length).toBeGreaterThan(0.12);
+});
+
+test('rough air stays away from the ground, ends below the safety net, and leaves wind rivers smooth', () => {
+  const s = world('storm'), w = { x: 0, y: 0, z: 0 }, smoothWind = { x: 0, y: 0, z: 0 };
+  expect(R.drafts.ends[1]).toBeLessThan(CFG.flight.ceiling);
+  let inside = 0;
+  for (const [x, z] of places) {
+    const ground = s.relief.ground(x, z);
+    expect(s.roughness(x, z, ground + R.low[0])).toBe(0);
+    expect(Math.abs(s.stormLift(x, z, ground + R.low[0]))).toBe(0);
+    expect(s.roughness(x, z, R.drafts.ends[1])).toBe(0);
+    for (const y of [95, 105, 115, 125, 135, 195, 205, 215, 225]) if (s.rivers.at(x, z, y) === 1) {
+      inside++;
+      s.windAt(x, z, y, w);
+      s.windAt(x, z, y, smoothWind, false);
+      expect(Math.hypot(w.x - smoothWind.x, w.y - smoothWind.y, w.z - smoothWind.z)).toBeLessThan(1e-9);
+    }
+  }
+  expect(inside).toBeGreaterThan(5);
+});
+
+test('bumps even out and never jump', () => {
+  const s = world('storm'), w = { x: 0, y: 0, z: 0 }, sum = { x: 0, y: 0, z: 0 }, old = { x: 0, y: 0, z: 0 }, N = 20000;
+  let jump = 0, most = 0;
+  for (let i = 0; i < N; i++) {
+    s.roughAir.bump(i * 0.5, i * 0.2, HIGH, i * CFG.step, 1, w);
+    if (i) jump = Math.max(jump, Math.hypot(w.x - old.x, w.y - old.y, w.z - old.z));
+    for (const k of ['x', 'y', 'z'] as const) sum[k] += w[k] / N;
+    most = Math.max(most, Math.abs(w.y));
+    Object.assign(old, w);
+  }
+  expect(jump).toBeLessThan(0.25);
+  expect(most).toBeGreaterThan(0.6 * R.bumps.up);
+  for (const v of [sum.x, sum.y, sum.z]) expect(Math.abs(v)).toBeLessThan(0.35);
+});
+
+test('the air is rough behind high tops in strong wind and smooth before them', () => {
+  const s = world('storm'), w = { x: 0, z: 0 }, behind: number[] = [], before: number[] = [];
+  for (const p of tops(s)) {
+    s.wind.at(p.x, p.z, p.h, s.time, s.weather.wind, w);
+    const v = Math.hypot(w.x, w.z), at = (d: number) => [p.x + (w.x / v) * d, p.z + (w.z / v) * d, p.h, 500, s.time, s.weather.wind] as const;
+    behind.push(s.roughAir.lee(...at(R.lee.at)));
+    before.push(s.roughAir.lee(...at(-R.lee.at)));
+  }
+  const mean = (a: number[]) => a.reduce((m, v) => m + v / a.length, 0);
+  expect(behind.length).toBeGreaterThan(5);
+  expect(mean(behind)).toBeGreaterThan(0.5);
+  expect(mean(before)).toBeLessThan(0.5 * mean(behind)); // a neighbour's rough air can reach there
+});
+
+test('the wind panel names updrafts, sinking air and rough air', () => {
+  const s = world('storm'), seen = new Set(places.flatMap(([x, z]) => windEffects(s, x, z, HIGH)));
+  for (const name of ['updraft', 'downdraft', 'rough'] as const) expect(seen).toContain(name);
+});
+
+test('a storm lifts a balloon above the thin air, and even its worst air never takes one far down', () => {
+  const s = world('storm'), w = { x: 0, y: 0, z: 0 }, highest: number[] = [], lowest: number[] = [];
+  for (let k = 0; k < 12; k++) {
+    s.time = 431 * k;
+    const b = newBalloon(k * 1300 - 8000, HIGH, k * 700);
+    Object.assign(b, { heat: 0.815, hovering: false });
+    let top = 0, low = Infinity;
+    for (let i = 0; i < 60 * 240; i++, s.time += CFG.step) {
+      stepFlight(b, { burn: true, vent: false, lever: 0 }, s.windAt(b.x, b.z, b.y, w), { height: () => 0 }, CFG.step);
+      top = Math.max(top, b.y);
+      low = Math.min(low, b.y);
+    }
+    highest.push(top);
+    lowest.push(low);
+  }
+  highest.sort((a, b) => a - b);
+  expect(highest[6]).toBeGreaterThan(CFG.flight.thinAir.high + 15);
+  expect(highest[11]).toBeLessThan(CFG.flight.ceiling - 30);
+  expect(Math.min(...lowest)).toBeGreaterThan(CFG.flight.thinAir.high - 60);
+});
+
+test('the same world has the same rough air', () => {
+  const a = world('storm', 'b2'), b = world('storm', 'b2');
+  a.time = b.time = 777;
+  for (const [x, z] of places.slice(0, 200)) expect(a.windAt(x, z, 300, { x: 0, y: 0, z: 0 })).toEqual(b.windAt(x, z, 300, { x: 0, y: 0, z: 0 }));
+});

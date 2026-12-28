@@ -109,6 +109,8 @@ export class AirPaths {
     // the land does most near the ground; some long ribbons are around the height of the balloon
     let y = r.free ? Math.max(ground + 3, around) : ground + mix(long.high[0], long.high[1], Math.random());
     if (!r.free && Math.random() < 0.4) y = Math.max(y, around);
+    // storm updrafts begin well above the ground
+    if (!r.free && Math.random() < sim.roughAir.storm(sim.weather.wind)) y = Math.max(y, around);
     // mountain waves are far above the ground; ribbons there show them also to a balloon below
     const wave = r.free || Math.random() < 0.5 ? undefined : sim.waves.from(x, z);
     if (wave !== undefined && wave - f.y < WAVE_SHOWS) y = Math.max(wave, around) + 60 * Math.random();

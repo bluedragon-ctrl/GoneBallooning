@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import { CFG } from '../src/config';
-import { WIND_EFFECTS, type WindEffect } from '../src/data/windAndWeather';
+import { WEATHER, WIND_EFFECTS, type WindEffect } from '../src/data/windAndWeather';
 import { FELT, landEffect, windEffects } from '../src/sim/effects';
 import { Simulation } from '../src/sim/simulation';
 import { nextTimeAt } from '../src/sim/time';
@@ -31,6 +31,11 @@ test('the named effects match the wind that blows, and each of them occurs', () 
     if (effects.includes('wave')) expect(Math.abs(w.y)).toBeGreaterThan(FELT);
     if (effects.includes('free')) expect(Math.abs(w.y)).toBeLessThanOrEqual(s.rivers.at(p.x, p.z, y) > 0 ? 0.6 : FELT + 1e-9);
   }
+  // and the air of storms, in a storm
+  const calm = { ...s.weather };
+  Object.assign(s.weather, WEATHER.storm);
+  for (let i = 0; i < 600; i++) windEffects(s, (i % 30) * 150, Math.floor(i / 30) * 150, 440).forEach((e) => seen.add(e));
+  Object.assign(s.weather, calm);
   expect([...seen].sort()).toEqual(Object.keys(WIND_EFFECTS).sort());
   s.time = nextTimeAt(s.time, 1);
   for (let i = 0; i < 2000; i++) expect(windEffects(s, i * 37, i * 11, s.land.surface(i * 37, i * 11) + 20)).not.toContain('sunLift');
