@@ -1,10 +1,9 @@
 import { box, cos, DEEP, limb, ring, round, sin, thin, type Block, type Extra } from './blocks';
-import type { Fire, FlagLine, Light, Smoke } from './landmarks';
+import type { FlagLine, Light, Place } from './landmarks';
 import { SCALE } from './scale';
 import { put } from './steppeland';
 
 /** Landmarks of the Mountains that are made of many pieces. */
-interface Place { blocks: Block[]; glow: Block[]; lights: Light[]; smoke: Smoke[]; fires: Fire[] }
 const place = (p: Partial<Place>): Place => ({ blocks: [], glow: [], lights: [], smoke: [], fires: [], ...p });
 
 const ROCK = ['#8f8a82', '#817c76', '#9b948a', '#76726e'], STONE = '#a89f92', PALE = '#b9b0a2', OLD = '#8f877d', DARK = '#5d5652', BEAM = '#5e4334', PLANK = '#9a7250', DOOR = '#6b4a35', LAMP = '#ffcf73', GOLD = '#d8a83c', BRASS = '#cf9a3a';

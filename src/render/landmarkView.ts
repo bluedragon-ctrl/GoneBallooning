@@ -51,10 +51,6 @@ export class LandmarkView {
 
   constructor(private readonly scene: THREE.Scene, private readonly sim: Simulation) {}
 
-  get count(): number {
-    return this.shown.size;
-  }
-
   update(f: Frame): void {
     if (this.look.due(f)) this.refresh(f);
     const { sim, w } = this, night = 1 - f.daylight;

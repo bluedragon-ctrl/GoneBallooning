@@ -3,7 +3,7 @@ import { inSite, type Land } from './land';
 import { clamp, mix, TAU } from './math';
 import type { CellRandom } from './random';
 import { patchAt } from './patches';
-import { Recent } from './recent';
+import { CellMap } from './recent';
 import { snowLineIn } from './snow';
 
 export interface FlowerField {
@@ -26,25 +26,13 @@ const STEEP = 9, STEEP_AWAY = 30;
 
 /** Fields of flowers in one colour, in the meadows. Their outlines are ragged, never round. */
 export class Flowers {
-  private readonly fields = new Recent<number, FlowerField | null>(200);
-  private cellI = NaN;
-  private cellJ = NaN;
-  private near: FlowerField[] = [];
+  private readonly fields = new CellMap(F.cell, 200, (a, b) => this.fieldIn(a, b));
 
   constructor(private readonly land: Land, private readonly cells: CellRandom) {}
 
   /** Fields that may reach this place. Uses the land's reused sample: call it before land.at(). */
   around(x: number, z: number): readonly FlowerField[] {
-    const i = Math.floor(x / F.cell), j = Math.floor(z / F.cell);
-    if (i === this.cellI && j === this.cellJ) return this.near;
-    this.cellI = i;
-    this.cellJ = j;
-    this.near = [];
-    for (let a = i - 1; a <= i + 1; a++) for (let b = j - 1; b <= j + 1; b++) {
-      const key = a * 2 ** 26 + b, known = this.fields.get(key), f = known === undefined ? this.fields.set(key, this.fieldIn(a, b)) : known;
-      if (f) this.near.push(f);
-    }
-    return this.near;
+    return this.fields.around(x, z);
   }
 
   /** How much a place belongs to a field, 0 to 1. */

@@ -9,7 +9,8 @@ import { WEATHER, type WeatherId } from '../data/windAndWeather';
 import type { Stage } from '../render/stage';
 import type { WorldView } from '../render/worldView';
 import type { Cascade } from '../sim/falls';
-import { cellsWithin, mix } from '../sim/math';
+import { cellsWithin, mix, nearest } from '../sim/math';
+import { direction } from '../sim/nightSky';
 import type { RiverPoint } from '../sim/rivers';
 import type { Peak } from '../sim/peaks';
 import { SOUTH, skyPath, skyWay } from '../sim/sun';
@@ -58,7 +59,7 @@ export function createDebug(sim: Simulation, view: WorldView, stage: Stage, stat
     <div>F fast, T +2 hours, N weather</div><pre></pre>`;
   document.body.append(box);
   const get = <T extends HTMLElement>(id: string) => box.querySelector<T>('#' + id)!;
-  const place = get<HTMLSelectElement>('d-place'), landmark = get<HTMLSelectElement>('d-landmark'), weather = get<HTMLSelectElement>('d-weather'), hour = get<HTMLInputElement>('d-hour'), layers = get<HTMLInputElement>('d-layers'), pointer = get<HTMLInputElement>('d-pointer'), info = box.querySelector('pre')!, pointed = new Pointer(sim, view, stage);
+  const weather = get<HTMLSelectElement>('d-weather'), hour = get<HTMLInputElement>('d-hour'), layers = get<HTMLInputElement>('d-layers'), pointer = get<HTMLInputElement>('d-pointer'), info = box.querySelector('pre')!, pointed = new Pointer(sim, view, stage);
 
   const distances = [...box.querySelectorAll<HTMLInputElement>('[data-distance]')], usual = DISTANCES.map((d) => d.get());
   const showDistances = () => distances.forEach((input, i) => {
@@ -81,6 +82,27 @@ export function createDebug(sim: Simulation, view: WorldView, stage: Stage, stat
     if (id) Object.assign(sim.weather, weatherStateOf(id as WeatherId));
     weather.value = id;
   };
+  type Spot = { x: number; z: number };
+  const fromBalloon = (p: Spot) => Math.hypot(p.x - sim.balloon.x, p.z - sim.balloon.z);
+  const arrive = (x: number, z: number, above: number) => {
+    sim.teleport(x, z, above);
+    view.settle();
+  };
+  /** The nearest of what find gives, farther than least, looking ever farther away: from one reach, doubled each time, up to another. */
+  const search = <T extends Spot>(from: number, to: number, least: number, find: (reach: number) => readonly T[]): T | undefined => {
+    for (let reach = from; reach < to; reach *= 2) {
+      const [p] = nearest(find(reach).filter((q) => fromBalloon(q) > least), sim.balloon, 1);
+      if (p) return p;
+    }
+  };
+  /** The first place that suits on a spiral around the balloon, whose turns lie farther apart the larger step is, metres. */
+  const spiral = (from: number, most: number, step: number, suits: (x: number, z: number) => boolean): Spot | undefined => {
+    const { x, z } = sim.balloon;
+    for (let i = from; i < most; i++) {
+      const r = step * Math.sqrt(i), px = x + Math.cos(i * 2.4) * r, pz = z + Math.sin(i * 2.4) * r;
+      if (suits(px, pz)) return { x: px, z: pz };
+    }
+  };
   /** To the nearest wind river, at its height. Beside it means where the wind then blows the balloon into it. */
   const goToRiver = (inside: boolean) => {
     const { x, z } = sim.balloon, [near] = sim.rivers.near(x, z, 2 * CFG.rivers.spacing), free = { x: 0, z: 0 };
@@ -99,16 +121,10 @@ export function createDebug(sim: Simulation, view: WorldView, stage: Stage, stat
   };
   /** A hill with strong sun lift under a clear sky, with the balloon low above it. */
   const goToSun = () => {
-    const { x, z } = sim.balloon;
     setWeather('clear');
     sim.time = nextTimeAt(sim.time, 14);
-    for (let i = 20; i < 40000; i++) {
-      const a = i * 2.4, r = 40 * Math.sqrt(i), px = x + Math.cos(a) * r, pz = z + Math.sin(a) * r;
-      if (sim.land.at(px, pz).mount > 0.05 || sim.sunLift(px, pz, sim.land.surface(px, pz) + 30) < 1.6) continue;
-      sim.teleport(px, pz, 30);
-      view.settle();
-      return;
-    }
+    const p = spiral(20, 40000, 40, (x, z) => sim.land.at(x, z).mount <= 0.05 && sim.sunLift(x, z, sim.land.surface(x, z) + 30) >= 1.6);
+    if (p) arrive(p.x, p.z, 30);
   };
   /** To the next night with strong northern lights, over snow. */
   const goToLights = () => {
@@ -123,25 +139,14 @@ export function createDebug(sim: Simulation, view: WorldView, stage: Stage, stat
   };
   /** Over the nearest great marsh, in the next night whose mist is green there. */
   const goToGreenMist = () => {
-    const { x, z } = sim.balloon;
-    for (let i = 1; i < 60000; i++) {
-      const r = 150 * Math.sqrt(i), px = x + Math.cos(i * 2.4) * r, pz = z + Math.sin(i * 2.4) * r;
-      if ([[0, 0], [400, 0], [-400, 0], [0, 400], [0, -400]].some(([a, b]) => sim.land.at(px + a, pz + b).greatMarsh < 0.8)) continue;
-      setWeather('clear');
-      sim.time = nextTimeAt(sim.time, 0.5);
-      for (let n = 0; n < 400 && sim.marshAir.green(sim.time, px, pz) < 1; n++) sim.time += DAY_SECONDS;
-      sim.teleport(px, pz, 60);
-      view.settle();
-      return;
-    }
+    const p = spiral(1, 60000, 150, (x, z) => [[0, 0], [400, 0], [-400, 0], [0, 400], [0, -400]].every(([a, b]) => sim.land.at(x + a, z + b).greatMarsh >= 0.8));
+    if (!p) return;
+    setWeather('clear');
+    sim.time = nextTimeAt(sim.time, 0.5);
+    for (let n = 0; n < 400 && sim.marshAir.green(sim.time, p.x, p.z) < 1; n++) sim.time += DAY_SECONDS;
+    arrive(p.x, p.z, 60);
   };
-  const nearestOf = <T extends { x: number; z: number }>(pick: (c: Cascade) => readonly T[]) => {
-    const { x, z } = sim.balloon, away = (p: T) => Math.hypot(p.x - x, p.z - z);
-    for (let reach = 3000; reach < 50000; reach *= 2) {
-      const [p] = sim.land.falls.within(x, z, reach).flatMap(pick).filter((p) => away(p) > 250).sort((p, q) => away(p) - away(q));
-      if (p) return p;
-    }
-  };
+  const nearestOf = <T extends Spot>(pick: (c: Cascade) => readonly T[]) => search(3000, 50000, 250, (reach) => sim.land.falls.within(sim.balloon.x, sim.balloon.z, reach).flatMap(pick));
   /** In front of the nearest waterfall at least this high. */
   const goToFall = (least: number) => {
     const f = nearestOf((c) => c.falls.filter((f) => f.top - f.foot >= least));
@@ -167,8 +172,7 @@ export function createDebug(sim: Simulation, view: WorldView, stage: Stage, stat
       const p = sim.peaks.in(i0 + i, j0 + j);
       if (p && p.white > 15) near.push(p);
     }
-    const away = (p: Peak) => Math.hypot(p.x - b.x, p.z - b.z);
-    near.sort((p, q) => away(p) - away(q));
+    near.sort((p, q) => fromBalloon(p) - fromBalloon(q));
     setWeather(name === CAP || name === PLUMES ? 'cloudy' : 'clear');
     sim.time = nextTimeAt(sim.time, { [SEA]: 6.9, [RINGS]: 7.2, [GLOWING]: 19.2, [PLUMES]: 12, [CAP]: 11 }[name]!);
     const w = { x: 0, y: 0, z: 0 }, speed = (p: Peak) => { sim.windAt(p.x, p.z, p.h + CFG.peaks.wind, w); return Math.hypot(w.x, w.z); };
@@ -190,8 +194,9 @@ export function createDebug(sim: Simulation, view: WorldView, stage: Stage, stat
       }
       return;
     }
-    if (name === CAP) for (let i = 0; i < 60; i++, sim.time += DAY_SECONDS / 24) if (sim.hour > 7 && sim.hour < 18 && near.some((p) => sim.mountainAir.cap(p, sim.time, speed(p), sim.weather.cover, 0) > 0.7)) break;
-    const p = name === CAP ? near.find((p) => sim.mountainAir.cap(p, sim.time, speed(p), sim.weather.cover, 0) > 0.7) : name === PLUMES ? near.slice(0, 60).sort((p, q) => speed(q) - speed(p))[0] : near[0];
+    const capped = (p: Peak) => sim.mountainAir.cap(p, sim.time, speed(p), sim.weather.cover, 0) > 0.7;
+    if (name === CAP) for (let i = 0; i < 60; i++, sim.time += DAY_SECONDS / 24) if (sim.hour > 7 && sim.hour < 18 && near.some(capped)) break;
+    const p = name === CAP ? near.find(capped) : name === PLUMES ? near.slice(0, 60).sort((p, q) => speed(q) - speed(p))[0] : near[0];
     if (!p) return;
     speed(p);
     const side = name === GLOWING ? [-0.8, 0.6] : [-w.z / Math.hypot(w.x, w.z), w.x / Math.hypot(w.x, w.z)]; // across the wind, or with the sun behind
@@ -206,67 +211,47 @@ export function createDebug(sim: Simulation, view: WorldView, stage: Stage, stat
     if (name === FALL || name === HIGH_FALL) return goToFall(name === HIGH_FALL ? 60 : 10);
     if (name === TARN) return goToTarn();
     if (name === GREEN) return goToGreenMist();
-    const type = SITES.findIndex((q) => q.name === name), away = (p: { x: number; z: number }) => Math.hypot(p.x - x, p.z - z);
+    const type = SITES.findIndex((q) => q.name === name);
     // small biomes have known places; a search for their name could miss rare ones
-    if (type >= 0) for (let reach = 2000; reach < 40000; reach *= 2) {
-      const [p] = sim.land.sitesWithin(x, z, reach).filter((q) => q.type === type && away(q) > 300 && sim.land.nameAt(q.x, q.z) === name).sort((p, q) => away(p) - away(q));
-      if (!p) continue;
-      sim.teleport(p.x, p.z + 1.2 * p.r, 40);
-      view.settle();
-      return;
-    }
-    for (let i = 1; i < 40000; i++) {
-      const a = i * 2.4, r = 60 * Math.sqrt(i), px = x + Math.cos(a) * r, pz = z + Math.sin(a) * r;
-      if (sim.land.nameAt(px, pz) !== name) continue;
-      sim.teleport(px, pz, 40);
-      view.settle();
-      return;
-    }
+    const site = type < 0 ? undefined : search(2000, 40000, 300, (reach) => sim.land.sitesWithin(x, z, reach).filter((q) => q.type === type && sim.land.nameAt(q.x, q.z) === name));
+    if (site) return arrive(site.x, site.z + 1.2 * site.r, 40);
+    const p = spiral(1, 40000, 60, (px, pz) => sim.land.nameAt(px, pz) === name);
+    if (p) arrive(p.x, p.z, 40);
   };
   /** Beside the nearest landmark of a kind, looking at it. */
   const goToLandmark = (kind: LandmarkId, away = 260, above = 60) => {
-    const b = sim.balloon, far = (l: { x: number; z: number }) => Math.hypot(l.x - b.x, l.z - b.z);
-    for (let reach = 1500; reach < 60000; reach *= 2) {
-      const [l] = sim.landmarks.around(b.x, b.z, reach).filter((v) => v.kind === kind && far(v) > away + 20).sort((p, q) => far(p) - far(q));
-      if (!l) continue;
-      const x = l.x + away * Math.sin(l.turn + 0.5), z = l.z + away * Math.cos(l.turn + 0.5);
-      sim.teleport(x, z, Math.max(20, l.y + above - sim.land.surface(x, z)));
-      view.rig.showBalloon(l.turn + 0.5);
-      view.settle();
-      return l;
-    }
+    const l = search(1500, 60000, away + 20, (reach) => sim.landmarks.around(sim.balloon.x, sim.balloon.z, reach).filter((v) => v.kind === kind));
+    if (!l) return;
+    const x = l.x + away * Math.sin(l.turn + 0.5), z = l.z + away * Math.cos(l.turn + 0.5);
+    sim.teleport(x, z, Math.max(20, l.y + above - sim.land.surface(x, z)));
+    view.rig.showBalloon(l.turn + 0.5);
+    view.settle();
+    return l;
   };
   /** Low over the nearest school of fish of this name. */
   const goToFish = (name: string) => {
-    const b = sim.balloon, far = (p: { x: number; z: number }) => Math.hypot(p.x - b.x, p.z - b.z);
-    for (let reach = 400; reach < 13000; reach *= 2) {
-      const [s] = sim.fishes.within(b.x, b.z, reach).filter((q) => q.kind.name === name && far(q) > 60).sort((p, q) => far(p) - far(q));
-      if (!s) continue;
-      const at = along(s, sim.time + 8, 0, { x: 0, z: 0, dir: 0 });
-      sim.teleport(at.x, at.z + 14, 12);
-      view.rig.showBalloon(0.35, 0.6);
-      view.settle();
-      return;
-    }
+    const s = search(400, 13000, 60, (reach) => sim.fishes.within(sim.balloon.x, sim.balloon.z, reach).filter((q) => q.kind.name === name));
+    if (!s) return;
+    const at = along(s, sim.time + 8, 0, { x: 0, z: 0, dir: 0 });
+    sim.teleport(at.x, at.z + 14, 12);
+    view.rig.showBalloon(0.35, 0.6);
+    view.settle();
   };
   /** To the nearest shore with this herd, or the nearest lodge or fishing eagle. */
   const goToShore = (name: string) => {
-    const b = sim.balloon, S = SHORE.cell, kind = SHORE_HERDS.find((k) => k.name === name), first = kind?.of[0][0], far = (p: { x: number; z: number }) => Math.hypot(p.x - b.x, p.z - b.z);
+    const b = sim.balloon, S = SHORE.cell, kind = SHORE_HERDS.find((k) => k.name === name), first = kind?.of[0][0];
     const hours = name === EAGLE ? [8, 17] as const : kind ? kind.hours ?? [0, 24] : LODGES.beavers.hours!;
     if (!within(hours, sim.hour)) sim.time = nextTimeAt(sim.time, hours[0] + 0.3);
-    let spots: { x: number; z: number }[] = [];
-    for (let reach = 600; reach < 40000 && !spots.length; reach *= 2) {
-      if (name === EAGLE) spots = sim.shores.eagles(b.x, b.z, reach);
-      else if (!kind) spots = sim.shores.lodges(b.x, b.z, reach);
-      else for (const [i, j] of cellsWithin(b.x, b.z, reach, S)) {
+    const spot = search<Spot>(600, 40000, 80, (reach) => {
+      if (name === EAGLE) return sim.shores.eagles(b.x, b.z, reach);
+      if (!kind) return sim.shores.lodges(b.x, b.z, reach);
+      return cellsWithin(b.x, b.z, reach, S).flatMap(([i, j]) => {
         const met = sim.shores.herdAt(i, j, sim.hour);
-        if (met && met.ids[0] === first) spots.push(met.shore.bank);
-      }
-      spots = spots.filter((p) => far(p) > 80).sort((p, q) => far(p) - far(q));
-    }
-    if (!spots.length) return;
-    const away = name === EAGLE ? 80 : 48;
-    sim.teleport(spots[0].x, spots[0].z + away, 20);
+        return met?.ids[0] === first ? [met!.shore.bank] : [];
+      });
+    });
+    if (!spot) return;
+    sim.teleport(spot.x, spot.z + (name === EAGLE ? 80 : 48), 20);
     view.rig.showBalloon(0);
     view.settle();
   };
@@ -310,8 +295,7 @@ export function createDebug(sim: Simulation, view: WorldView, stage: Stage, stat
       }
       const c = nightSky.cometOf(nightAt(sim.time));
       if (!c || c.strength < 1 || (name === 'Great comet' && !c.great)) return;
-      const a = nightSky.cometCompass(c, sim.time), h = c.height + 0.12;
-      return Object.assign(at, { x: Math.sin(a) * Math.cos(h), y: Math.sin(h), z: -Math.cos(a) * Math.cos(h) });
+      return direction(nightSky.cometCompass(c, sim.time), c.height + 0.12, at);
     };
     setWeather('clear');
     sim.time = nextTimeAt(sim.time, 22.5);
@@ -328,12 +312,12 @@ export function createDebug(sim: Simulation, view: WorldView, stage: Stage, stat
     view.rig.glass.aim(Math.atan2(-p.x, -p.z), -Math.asin(p.y));
     view.rig.yaw = view.rig.glass.yaw;
   };
-  const night = get<HTMLSelectElement>('d-sky');
-  night.onchange = () => { goToSky(night.value); night.value = ''; night.blur(); };
-  const animals = get<HTMLSelectElement>('d-animals');
-  animals.onchange = () => { goToAnimals(animals.value); animals.value = ''; animals.blur(); };
-  landmark.onchange = () => { goToLandmark(landmark.value as LandmarkId); landmark.value = ''; landmark.blur(); };
-  place.onchange = () => { goTo(place.value); place.value = ''; place.blur(); };
+  /** Lists that show nothing again once something in them was picked. */
+  const travels: [string, (name: string) => void][] = [['d-sky', goToSky], ['d-animals', goToAnimals], ['d-landmark', (id) => goToLandmark(id as LandmarkId)], ['d-place', goTo]];
+  for (const [id, go] of travels) {
+    const list = get<HTMLSelectElement>(id);
+    list.onchange = () => { go(list.value); list.value = ''; list.blur(); };
+  }
   weather.onchange = () => { setWeather(weather.value); weather.blur(); };
   hour.oninput = () => { sim.time = nextTimeAt(sim.time, +hour.value); };
   hour.onchange = () => hour.blur();

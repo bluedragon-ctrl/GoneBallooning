@@ -6,9 +6,11 @@ import { plumeOf } from '../sim/mountainAir';
 import type { Peak } from '../sim/peaks';
 import { fixedChance as chance } from '../sim/random';
 import type { Simulation } from '../sim/simulation';
+import { addEmpty } from './crowd';
 import { Refresh, type Frame } from './frame';
 import { merge, part } from './geometry';
 import type { Sky } from './sky';
+import { veilMesh } from './windPath';
 
 /** Most tops with a plume or a cap at once, the veils in a plume, and the parts of each. */
 const PLUMES = 16, VEILS = 9, PARTS = 12, CAPS = 8, OPACITY = 1.25;
@@ -49,18 +51,11 @@ export class PeakView {
   private frames = 0;
 
   constructor(scene: THREE.Scene, private readonly sim: Simulation) {
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.BufferAttribute(this.pos, 3));
-    g.setAttribute('color', new THREE.BufferAttribute(this.color, 4));
-    this.veils = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide }));
-    this.veils.frustumCulled = false;
-    scene.add(this.veils);
+    this.veils = veilMesh(scene, this.pos, this.color);
     // smooth plates on top of each other, 2 m wide in all
     const plate = (y: number, r: number, thick: number, id: number) => part(new THREE.IcosahedronGeometry(1, 2), '#ffffff', { at: [0.04 * id, y, 0], scale: [r, thick, r], id, vary: 0.02 });
     this.caps = new THREE.InstancedMesh(merge([plate(0, 1, 0.09, 0), plate(0.1, 0.78, 0.08, 1), plate(0.185, 0.5, 0.065, 2)]), this.cloud, CAPS);
-    this.caps.frustumCulled = false;
-    this.caps.count = 0;
-    scene.add(this.caps);
+    addEmpty(scene, this.caps);
   }
 
   /** Finds all tops in view at once. */

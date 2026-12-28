@@ -1,5 +1,14 @@
 import * as THREE from 'three';
 
+/** Adds meshes to which copies are written anew each frame, wherever they are: none at first, and never left out of the picture. */
+export function addEmpty(scene: THREE.Scene, ...meshes: THREE.InstancedMesh[]): void {
+  for (const m of meshes) {
+    m.frustumCulled = false;
+    m.count = 0;
+    scene.add(m);
+  }
+}
+
 /**
  * Draws many moving models that share their parts, each kind of part in one go. The models are ordinary groups of
  * meshes that are posed as usual but never added to the scene. Call start(), add() each model, then finish().

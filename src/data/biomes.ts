@@ -2,7 +2,7 @@ import { HERDS, type HerdKind } from './animals';
 import type { Garden } from './landmarks';
 import type { PlantKind } from './plants';
 
-export interface PlantEntry {
+interface PlantEntry {
   kind: PlantKind;
   /** How many per chunk where this biome is pure. */
   count: number;

@@ -1,9 +1,8 @@
 import { box, cos, DEEP, limb, ring, round, sin, thin, type Block, type Extra } from './blocks';
-import type { Fire, Light, Smoke } from './landmarks';
+import type { Light, Place } from './landmarks';
 import { SCALE } from './scale';
 
 /** Landmarks of the Pine forest that are made of many pieces. */
-interface Place { blocks: Block[]; glow: Block[]; lights: Light[]; smoke: Smoke[]; fires?: Fire[] }
 
 const LAMP = '#ffcf73', IRON = '#3a3638';
 
@@ -12,7 +11,7 @@ const LAMP = '#ffcf73', IRON = '#3a3638';
 const LOGS = ['#8a6244', '#7d573c', '#936a4a'], CUT = '#dcb583', TURF = '#8b9a4c', STONE = '#8f8479', FRAME = '#5f4231';
 
 /** A lying log: six sides, with pale cut ends. (x, z) is its middle, y its lowest point. */
-export function log(x: number, z: number, y: number, r: number, half: number, along: 'x' | 'z', color: string): Block[] {
+function log(x: number, z: number, y: number, r: number, half: number, along: 'x' | 'z', color: string): Block[] {
   const at = (from: number, to: number, k: number, more: number, paint: string, extra: Extra) => {
     const wide = r * k, long = half + more;
     return box(x, z, y + r * from, y + r * to, along === 'x' ? long : wide, along === 'x' ? wide : long, paint, extra);
@@ -28,14 +27,18 @@ export const heap = (x: number, z: number, r: number, half: number, wide: number
     return log(x + (along === 'x' ? slip : off), z + (along === 'x' ? off : slip), j * r * 1.72, r, half, along, LOGS[(i + j * 2) % 3]);
   })).flat(2);
 
+/** Four walls of crossed logs, whose ends stick out this far at the corners. */
+export const logWalls = ({ x, z, hx, hz }: { x: number; z: number; hx: number; hz: number }, rows: number, course: number, ends: number, colors: readonly string[]): Block[] =>
+  Array.from({ length: rows }, (_, i) => [-1, 1].flatMap((s) => {
+    const y = i * course, paint = colors[(i + (s > 0 ? 1 : 0)) % 3];
+    return [box(x, z + s * hz, y, y + course - 0.07, hx + ends, 0.32, paint), box(x + s * hx, z, y + course / 2, y + course * 1.5 - 0.07, 0.32, hz + ends, paint)];
+  })).flat();
+
 /** A cabin of crossed logs under turf, stacked timber, a saw on its trestle and a fire. */
 export function woodcutters(): Place {
   const blocks: Block[] = [], glow: Block[] = [], C = { x: -8, z: -5, hx: 5.6, hz: 4 }, course = 0.62, rows = 9, eaves = course * rows + 0.3;
   blocks.push(box(C.x, C.z, DEEP, 0.1, C.hx + 0.35, C.hz + 0.35, STONE, { rough: 0.03 }), box(C.x, C.z, 0, eaves, C.hx - 0.1, C.hz - 0.1, '#5a3f2e'));
-  for (let i = 0; i < rows; i++) for (const s of [-1, 1]) {
-    const y = i * course, paint = LOGS[(i + (s > 0 ? 1 : 0)) % 3];
-    blocks.push(box(C.x, C.z + s * C.hz, y, y + course - 0.07, C.hx + 0.75, 0.32, paint), box(C.x + s * C.hx, C.z, y + course / 2, y + course * 1.5 - 0.07, 0.32, C.hz + 0.75, paint));
-  }
+  blocks.push(...logWalls(C, rows, course, 0.75, LOGS));
   // turf on boards, with gables of upright planks
   blocks.push(
     box(C.x, C.z, eaves - 0.1, eaves + 4.1, C.hx + 0.1, C.hz + 0.2, '#a87a55', { taper: [1, 0.04] }),

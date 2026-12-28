@@ -1,11 +1,10 @@
 import { box, cos, DEEP, ring, round, sin, thin, type Block, type Extra } from './blocks';
-import type { Light, Ribbon, Smoke } from './landmarks';
-import { heap } from './pinewood';
+import type { Place, Ribbon } from './landmarks';
+import { heap, logWalls } from './pinewood';
 import { SCALE } from './scale';
 import { put } from './steppeland';
 
 /** Landmarks of the Snowfield that are made of many pieces. Its snow is darker than white, or the noon sun would wash it out. */
-interface Place { blocks: Block[]; glow: Block[]; lights: Light[]; smoke: Smoke[] }
 
 const SNOW = '#d6dde1', SHADE = '#c6d2da', ROOFSNOW = ['#d3dade', '#d7dde1', '#d0d8dc', '#d9dfe2'], LOGS = ['#7a5540', '#6d4b39', '#855f47'], FRAME = '#4c382c', STONE = '#8a8580', LAMP = '#ffcf73', PALEWOOD = '#c79c6c', HIDE = ['#b08863', '#8f6c50'];
 
@@ -31,10 +30,7 @@ const sledge = (load: Block[] = []): Block[] => [
 export function cabin(): Place {
   const blocks: Block[] = [], glow: Block[] = [], hx = 5.2, hz = 3.8, course = 0.62, rows = 8, E = course * rows + 0.3, tall = 4.9;
   blocks.push(box(0, 0, DEEP, 0.1, hx + 0.3, hz + 0.3, STONE, { rough: 0.03 }), box(0, 0, 0, E, hx - 0.1, hz - 0.1, FRAME));
-  for (let i = 0; i < rows; i++) for (const s of [-1, 1]) {
-    const y = i * course, paint = LOGS[(i + (s > 0 ? 1 : 0)) % 3];
-    blocks.push(box(0, s * hz, y, y + course - 0.07, hx + 0.7, 0.32, paint), box(s * hx, 0, y + course / 2, y + course * 1.5 - 0.07, 0.32, hz + 0.7, paint));
-  }
+  blocks.push(...logWalls({ x: 0, z: 0, hx, hz }, rows, course, 0.7, LOGS));
   // boards under a thick load of snow that hangs over the eaves
   const o = hz + 1.3;
   blocks.push(box(0, 0, E - 0.1, E + tall - 0.4, hx + 0.1, hz + 0.2, '#93694c', { taper: [1, 0.04] }));

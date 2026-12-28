@@ -4,6 +4,7 @@ import { landmarkKind } from '../data/landmarks';
 import { toWorld } from '../sim/landmarks';
 import { mix, nearest } from '../sim/math';
 import type { Simulation } from '../sim/simulation';
+import { addEmpty } from './crowd';
 import { Refresh, type Frame } from './frame';
 import { glowShells, merge, part } from './geometry';
 import { airLight } from './stage';
@@ -30,11 +31,7 @@ export class FireView {
 
   constructor(scene: THREE.Scene, private readonly sim: Simulation) {
     this.lights.setColorAt(0, this.color); // or the first frame would be drawn without colours of their own
-    for (const m of [this.flames, this.lights]) {
-      m.frustumCulled = false;
-      m.count = 0;
-      scene.add(m);
-    }
+    addEmpty(scene, this.flames, this.lights);
   }
 
   get count(): number {

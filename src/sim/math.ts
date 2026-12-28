@@ -15,6 +15,13 @@ export const mod = (a: number, n: number) => ((a % n) + n) % n;
 export const nearest = <T extends { x: number; z: number }>(all: readonly T[], to: { x: number; z: number }, n: number): T[] =>
   [...all].sort((a, b) => Math.hypot(a.x - to.x, a.z - to.z) - Math.hypot(b.x - to.x, b.z - to.z)).slice(0, n);
 
+/** Points spread evenly on a circle, or only its middle if r is 0. */
+export const circleOf = (x: number, z: number, r: number, n = 8): [number, number][] =>
+  Array.from({ length: r ? n : 1 }, (_, i) => [x + Math.cos((i / n) * TAU) * r, z + Math.sin((i / n) * TAU) * r]);
+
+/** One number for a cell of the map. */
+export const cellKey = (a: number, b: number) => a * 2 ** 26 + b;
+
 /** All cells of a square grid that a square around (x, z) touches, reach to each side. */
 export function cellsWithin(x: number, z: number, reach: number, size: number): [number, number][] {
   const out: [number, number][] = [], i1 = Math.floor((x + reach) / size), j1 = Math.floor((z + reach) / size);

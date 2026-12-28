@@ -10,7 +10,7 @@ import { beat } from './animals/parts';
 import { AFLOAT } from './animals/lanternMaw';
 import { DEPTH } from './animals/longNeck';
 import { VIPER_WAVE } from './animals/snakes';
-import { Crowd } from './crowd';
+import { addEmpty, Crowd } from './crowd';
 import { closerIn, type Frame } from './frame';
 import { glowShells } from './geometry';
 import { SerpentView } from './serpentView';
@@ -55,9 +55,7 @@ export class AnimalView {
     this.crowd = new Crowd(scene, crowdMaterial, true);
     this.lights = new Crowd(scene, crowdShine, false);
     this.halos.setColorAt(0, this.color); // or the first frame would be drawn without colours of their own
-    this.halos.frustumCulled = false;
-    this.halos.count = 0;
-    scene.add(this.halos);
+    addEmpty(scene, this.halos);
   }
 
   update(f: Frame): void {
@@ -216,10 +214,9 @@ export class AnimalView {
       beat(m.wings!, 0.06 + 0.62 * m.rest * Math.sin(a.stride));
       return;
     }
-    const awake = a.state === 'look', b = this.sim.balloon;
+    const awake = a.state === 'look';
     m.neck.rotation.z += ((awake ? 0.03 * Math.sin(f.t) : m.moves.eat! + (f.calm ? 0 : 0.03 * Math.sin(f.t * 0.6))) - m.neck.rotation.z) * k;
-    const to = Math.atan2(a.z - b.z, b.x - a.x) - a.dir, side = awake ? clamp(Math.atan2(Math.sin(to), Math.cos(to)), -1, 1) : 0;
-    m.neck.rotation.y += (side - m.neck.rotation.y) * k;
+    m.neck.rotation.y += ((awake ? this.toBalloon(a, 1) : 0) - m.neck.rotation.y) * k;
   }
 
   /** Lies coiled in the sun, or crawls: waves run down its body as fast as it moves on, so that it seems to push itself along. */
@@ -252,29 +249,39 @@ export class AnimalView {
     beat(m.wings!, 0.1 + 0.7 * Math.sin(a.stride));
   }
 
+  /** Lets rest follow over so many seconds: 1 while it lies still, 0 while it is awake. */
+  private ease(a: Animal, m: Shown, f: Frame, seconds: number): void {
+    m.rest += ((a.state === 'graze' ? 1 : 0) - m.rest) * (1 - Math.exp(-f.gameDt / seconds));
+  }
+
+  /** Which way the balloon is from where it faces, radians, up to this far to each side. */
+  private toBalloon(a: Animal, most: number): number {
+    const { x, z } = this.sim.balloon, to = Math.atan2(a.z - z, x - a.x) - a.dir;
+    return clamp(Math.atan2(Math.sin(to), Math.cos(to)), -most, most);
+  }
+
   /** At rest only its light, its eyes and a mossy hump show. As the balloon comes near it rises and slowly opens its mouth. */
   private poseLanternMaw(a: Animal, m: Shown, f: Frame): void {
     const on = this.stand(a, m, f, 0), t = f.calm ? 0 : f.t;
-    m.rest += ((a.state === 'graze' ? 1 : 0) - m.rest) * (1 - Math.exp(-f.gameDt / 2.2));
+    this.ease(a, m, f, 2.2);
     m.root.position.y = on.y - AFLOAT - SINKS * m.rest + 0.12 * Math.sin(t * 0.7);
     m.neck.rotation.z = mix(0.04 + 0.06 * Math.sin(t * 0.45), SHUTS, m.rest);
   }
 
   /** At rest only its humps show. As the balloon comes near, it rises and lifts its long neck out of the water, and looks about. */
   private poseLongNeck(a: Animal, m: Shown, f: Frame): void {
-    const on = this.stand(a, m, f, 0), t = f.calm ? 0 : f.t, b = this.sim.balloon, k = 1 - Math.exp(-f.gameDt / 1.8);
-    m.rest += ((a.state === 'graze' ? 1 : 0) - m.rest) * (1 - Math.exp(-f.gameDt / 3));
+    const on = this.stand(a, m, f, 0), t = f.calm ? 0 : f.t, k = 1 - Math.exp(-f.gameDt / 1.8);
+    this.ease(a, m, f, 3);
     m.root.position.y = on.y - DEPTH - NECK.sinks * m.rest + 0.16 * Math.sin(t * 0.6);
     m.body.rotation.z = 0.012 * Math.sin(t * 0.45);
-    const to = Math.atan2(a.z - b.z, b.x - a.x) - a.dir, side = a.state === 'look' ? clamp(Math.atan2(Math.sin(to), Math.cos(to)), -0.7, 0.7) : 0;
-    m.pose += (side - m.pose) * k;
+    m.pose += ((a.state === 'look' ? this.toBalloon(a, 0.7) : 0) - m.pose) * k;
     m.neck.rotation.set(0, m.pose, mix(0.03 * Math.sin(t * 0.5) - (a.state === 'walk' ? 0.12 : 0), NECK.lies, m.rest));
   }
 
   /** At rest it looks like any old tree. Then its eyes open, the roots come out as legs and its boughs sink down as arms. */
   private poseTree(a: Animal, m: Shown, f: Frame): void {
     const on = this.stand(a, m, f, 0), walk = Math.min(1, a.speed * 1.5), wave = Math.sin(a.stride);
-    m.rest += ((a.state === 'graze' ? 1 : 0) - m.rest) * (1 - Math.exp(-f.gameDt / 1.6));
+    this.ease(a, m, f, 1.6);
     const sleeps = m.rest > 0.8, up = smooth(0, 0.8, m.rest);
     m.root.position.y = on.y - 0.1 + 0.15 * Math.abs(wave) * walk;
     m.asleep!.visible = sleeps;
@@ -288,7 +295,7 @@ export class AnimalView {
   /** At rest it is a low hill with a tree; then it stands up, puts out its head and legs, and goes. */
   private poseTortoise(a: Animal, m: Shown, f: Frame): void {
     const on = this.stand(a, m, f, 4);
-    m.rest += ((a.state === 'graze' ? 1 : 0) - m.rest) * (1 - Math.exp(-f.gameDt / 2.5));
+    this.ease(a, m, f, 2.5);
     const up = 1 - m.rest, breath = f.calm ? 0 : 0.05 * Math.sin(f.t * 0.8);
     m.root.position.y = on.y - 0.1;
     m.body.position.y = -LIES * m.rest + breath + 0.1 * Math.abs(Math.sin(a.stride)) * up;

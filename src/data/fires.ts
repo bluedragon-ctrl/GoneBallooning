@@ -18,7 +18,7 @@ interface FireLook {
   sheltered?: boolean;
 }
 
-export const FIRES = {
+const FIRES = {
   /** Oil lamp of a lighthouse. */
   beacon: { tall: 4.8, wide: 0.29, day: 0.5, light: 12, power: 0.025, sheltered: true },
   /** A large bowl of iron on a foot. */

@@ -19,6 +19,8 @@ const DROPS = 1700, BOX_W = 90, BOX_H = 60;
 const RAIN = { speed: 48, length: 1.5 }, SNOW = { speed: 5, length: 0.16 };
 /** The wind at a cloud is worked out again after this many frames, a few clouds at a time. */
 const FRESH = 8;
+/** The two ways along the ground, each with the one across. */
+const AXES = [['x', 'z'], ['z', 'x']] as const;
 const random = mulberry(13), between = (a: number, b: number) => a + random() * (b - a);
 
 interface Cloud {
@@ -115,14 +117,9 @@ export class WeatherView {
       c.x += c.wx * f.gameDt;
       c.z += c.wz * f.gameDt;
       // clouds that leave the square come back on the other side, at a new spot so they never bunch up
-      if (Math.abs(c.x - f.x) > R) {
-        c.x = f.x + mod(c.x - f.x + R, 2 * R) - R;
-        c.z = f.z + between(-R, R);
-        c.moved = true;
-      }
-      if (Math.abs(c.z - f.z) > R) {
-        c.z = f.z + mod(c.z - f.z + R, 2 * R) - R;
-        c.x = f.x + between(-R, R);
+      for (const [a, b] of AXES) if (Math.abs(c[a] - f[a]) > R) {
+        c[a] = f[a] + mod(c[a] - f[a] + R, 2 * R) - R;
+        c[b] = f[b] + between(-R, R);
         c.moved = true;
       }
       const rx = c.x - f.x, rz = c.z - f.z;

@@ -8,6 +8,7 @@ import { cellsWithin, fade, mix, smooth, TAU } from '../sim/math';
 import { fixedChance as chance } from '../sim/random';
 import type { Simulation } from '../sim/simulation';
 import { ball } from './animals/parts';
+import { addEmpty } from './crowd';
 import { Refresh, type Frame } from './frame';
 import { glowShells, merge, part, type Part } from './geometry';
 import { airLight, crowdMaterial } from './stage';
@@ -43,11 +44,7 @@ export class MarshView {
   private lilies: GiantLily[] = [];
 
   constructor(scene: THREE.Scene, private readonly sim: Simulation) {
-    for (const m of [this.bodies, this.halos, this.leaves, this.flowers, this.shine]) {
-      m.frustumCulled = false;
-      m.count = 0;
-      scene.add(m);
-    }
+    addEmpty(scene, this.bodies, this.halos, this.leaves, this.flowers, this.shine);
     this.leaves.receiveShadow = this.flowers.castShadow = true;
   }
 

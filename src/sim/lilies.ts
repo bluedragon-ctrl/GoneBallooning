@@ -15,12 +15,7 @@ export class GiantLilies {
   constructor(private readonly land: Land, private readonly stream: Stream, private readonly landmarks: Landmarks) {}
 
   within(x: number, z: number, reach: number): GiantLily[] {
-    return cellsWithin(x, z, reach, GIANT_LILIES.cell).flatMap(([i, j]) => this.of(i, j) ?? []).filter((l) => Math.hypot(l.x - x, l.z - z) < reach);
-  }
-
-  private of(i: number, j: number): GiantLily | null {
-    const key = i + ',' + j, known = this.cells.get(key);
-    return known === undefined ? this.cells.set(key, this.find(i, j)) : known;
+    return cellsWithin(x, z, reach, GIANT_LILIES.cell).flatMap(([i, j]) => this.cells.of(i + ',' + j, () => this.find(i, j)) ?? []).filter((l) => Math.hypot(l.x - x, l.z - z) < reach);
   }
 
   /** Still, open water with room for all its leaves. */

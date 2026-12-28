@@ -4,7 +4,7 @@ import { mix, smooth, TAU } from '../sim/math';
 import { patchAt } from '../sim/patches';
 import type { Simulation } from '../sim/simulation';
 import type { Frame } from './frame';
-import { pathAt, traceWind, type PathPoint } from './windPath';
+import { pathAt, traceWind, veilMesh, type PathPoint } from './windPath';
 
 const SNOW = BIOMES.findIndex((b) => b.name === 'Snowfield');
 const COUNT = 420, KNOTS = 13;
@@ -34,13 +34,7 @@ export class SnowDrift {
   private readonly knots = new Float32Array((LONG + 1) * 6);
 
   constructor(scene: THREE.Scene, private readonly sim: Simulation) {
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.BufferAttribute(this.pos, 3));
-    g.setAttribute('color', new THREE.BufferAttribute(this.color, 4));
-    this.mesh = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide }));
-    this.mesh.frustumCulled = false;
-    this.mesh.visible = false;
-    scene.add(this.mesh);
+    this.mesh = veilMesh(scene, this.pos, this.color);
   }
 
   update(f: Frame): void {

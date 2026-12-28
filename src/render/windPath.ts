@@ -1,3 +1,4 @@
+import * as THREE from 'three';
 import { mix } from '../sim/math';
 import type { Simulation } from '../sim/simulation';
 
@@ -14,6 +15,18 @@ export function traceWind(sim: Simulation, path: Float32Array, x: number, y: num
     z += w.z * step;
     y = settle(x, z, y + w.y * step);
   }
+}
+
+/** A mesh whose triangles are written anew each frame, with a colour and an opacity at each corner. Hidden at first. */
+export function veilMesh(scene: THREE.Scene, pos: Float32Array, color: Float32Array): THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial> {
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  g.setAttribute('color', new THREE.BufferAttribute(color, 4));
+  const mesh = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide }));
+  mesh.frustumCulled = false;
+  mesh.visible = false;
+  scene.add(mesh);
+  return mesh;
 }
 
 /** A place on a path, and the way to the next knot. */

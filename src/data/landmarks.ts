@@ -89,6 +89,8 @@ export interface Ribbon { x: number; y: number; z: number; long: number; color?:
 export interface Fire { x: number; y: number; z: number; kind: FireKind }
 /** Runs from the middle, `from` metres above the foot, to the ground at (x, z). */
 export interface FlagLine { from: number; x: number; z: number; sag: number }
+/** A landmark made of many pieces, with what shines, smokes and burns on it. */
+export interface Place { blocks: Block[]; glow: Block[]; lights: Light[]; smoke: Smoke[]; fires?: Fire[] }
 export interface Smoke { x: number; y: number; z: number; color: string }
 
 export type Stroke = readonly (readonly [number, number, number])[];

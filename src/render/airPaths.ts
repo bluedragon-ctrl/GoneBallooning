@@ -4,7 +4,7 @@ import { landEffect } from '../sim/effects';
 import { mix, smooth, TAU } from '../sim/math';
 import type { Simulation } from '../sim/simulation';
 import type { Frame } from './frame';
-import { pathAt, traceWind, type PathPoint } from './windPath';
+import { pathAt, traceWind, veilMesh, type PathPoint } from './windPath';
 
 /** Points of a path, and how many of its pieces the ribbon covers at once. */
 const KNOTS = 33, LONG = 14;
@@ -40,13 +40,7 @@ export class AirPaths {
     this.all = Array.from({ length: count }, (_, i) => ({ free: i >= long.count, age: 0, life: Math.random() * again, strength: 0, path: new Float32Array(KNOTS * 3) }));
     this.pos = new Float32Array(count * LONG * CORNERS * 3);
     this.color = new Float32Array(count * LONG * CORNERS * 4);
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.BufferAttribute(this.pos, 3));
-    g.setAttribute('color', new THREE.BufferAttribute(this.color, 4));
-    this.mesh = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide }));
-    this.mesh.frustumCulled = false;
-    this.mesh.visible = false;
-    scene.add(this.mesh);
+    this.mesh = veilMesh(scene, this.pos, this.color);
   }
 
   update(f: Frame, eye: THREE.Vector3): void {

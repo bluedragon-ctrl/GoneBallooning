@@ -7,6 +7,7 @@ import { mix, smooth, TAU } from '../sim/math';
 import type { Simulation } from '../sim/simulation';
 import { starling } from './animals/birds';
 import { aside } from './aside';
+import { addEmpty } from './crowd';
 import type { Frame } from './frame';
 
 const { birds: BIRDS, few: FEW, far: FAR, home: HOME, hours: HOURS, high: HIGH, drift: DRIFT } = STARLINGS;
@@ -29,11 +30,9 @@ export class Starlings {
   constructor(scene: THREE.Scene, private readonly sim: Simulation) {
     const bell = () => (Math.random() + Math.random() + Math.random() - 1.5) / 1.5;
     this.mesh = new THREE.InstancedMesh(starling(), new THREE.MeshBasicMaterial({ color: AIR_COATS.starling.coat, side: THREE.DoubleSide }), BIRDS);
-    this.mesh.frustumCulled = false;
-    this.mesh.count = 0;
     this.dummy.rotation.order = 'YXZ';
     for (let i = 0; i < BIRDS; i++) this.own.set([Math.random(), bell(), bell(), bell()], i * 4);
-    scene.add(this.mesh);
+    addEmpty(scene, this.mesh);
   }
 
   update(f: Frame): void {

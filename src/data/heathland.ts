@@ -1,10 +1,9 @@
 import { box, cos, DEEP, limb, ring, round, sin, thin, type Block, type Extra } from './blocks';
-import type { Fire, Light, Smoke } from './landmarks';
+import type { Place } from './landmarks';
 import { dragon } from './pinewood';
 import { SCALE } from './scale';
 
 /** Landmarks of the Heath that are made of many pieces. */
-interface Place { blocks: Block[]; glow: Block[]; lights: Light[]; smoke: Smoke[]; fires?: Fire[] }
 
 const GRANITE = ['#9a948f', '#8a8480', '#a7a099'], LICHEN = '#b3ad84', TURF = '#8b9a4c', TURFDARK = '#76863f', GRASS = '#a3a052', OAK = '#6a4a38', OAKDARK = '#4d3528', PLANK = '#8a6248', GOLD = '#e0ac48', RED = '#b5473a', LAMP = '#ffcf73', PEAT = ['#4a372e', '#574136', '#3f2f28'], FIELD = '#968b80';
 

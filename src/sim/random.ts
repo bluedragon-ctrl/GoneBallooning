@@ -63,6 +63,12 @@ export function fixedChance(n: number, k: number): number {
   return v - Math.floor(v);
 }
 
+/** Draws one number and picks by it: the index of one of these shares, each as likely as it is large, or -1 if all are 0. */
+export function pickBy(shares: readonly number[], r: Rng): number {
+  let q = r() * shares.reduce((sum, v) => sum + v, 0);
+  return shares.findIndex((v) => v > 0 && (q -= v) <= 0);
+}
+
 /** Seeds may be numbers or text. Case and outer spaces do not matter, so they are easy to share. */
 export const normalizeSeed = (seed: string | number) => String(seed).trim().replace(/\s+/g, ' ').toLowerCase().slice(0, 40);
 

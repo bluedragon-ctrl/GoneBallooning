@@ -2,10 +2,10 @@ import { BIOMES, MARSH, MOUNTAINS, SITE_CELL, SITES } from '../data/biomes';
 import { GENERATOR as G } from '../data/generator';
 import { Falls } from './falls';
 import { Flowers } from './flowers';
-import { cellsWithin, clamp, mix, smooth, TAU } from './math';
+import { cellsWithin, circleOf, clamp, mix, smooth, TAU } from './math';
 import type { Noise } from './noise';
 import type { CellRandom } from './random';
-import { Recent } from './recent';
+import { CellMap, Recent } from './recent';
 
 export interface LandSample {
   /** Height of the ground. */
@@ -81,6 +81,8 @@ const CACHED_POINTS = 16384;
 
 /** Metres to the middle of the nearest river. */
 const toRiver = (ramp: number) => Math.abs(ramp - Math.round(ramp)) * G.rivers.apart;
+/** Leaves room for the numbers of the streams that join the branch. */
+const branchKey = (k: number, t: number, side: number) => ((t * 2 ** 20 + k) * 2 + (side > 0 ? 1 : 0)) * 16;
 const between = ([a, b]: readonly [number, number], v: number) => smooth(a, b, v);
 const CACHED_CELLS = 400;
 
@@ -102,11 +104,8 @@ export class Land {
   private readonly acrossX: number;
   private readonly acrossZ: number;
   private readonly shift: number;
-  private readonly sites = new Recent<number, PlacedSite | null>(CACHED_CELLS);
+  private readonly sites = new CellMap(SITE_CELL, CACHED_CELLS, (a, b) => this.siteIn(a, b));
   private beside = Infinity;
-  private cellI = NaN;
-  private cellJ = NaN;
-  private near: PlacedSite[] = [];
 
   readonly flowers: Flowers;
   readonly falls: Falls;
@@ -215,7 +214,7 @@ export class Land {
 
   /** The branch that joins large river k from one side (1 or -1) at place t, if there is one. */
   private branch(k: number, t: number, side: number): Branch | null {
-    const key = ((t * 2 ** 20 + k) * 2 + (side > 0 ? 1 : 0)) * 16, known = this.branches.get(key);
+    const key = branchKey(k, t, side), known = this.branches.get(key);
     if (known !== undefined) return known;
     const B = G.branches, c = this.cells, i = t * 2 + (side > 0 ? 1 : 0), p = c.cell(i, k, 11), most = mix(B.reach[0], B.reach[1], c.cell(i, k, 12));
     if (p > B.rivers + B.streams) return this.branches.set(key, null);
@@ -226,7 +225,7 @@ export class Land {
 
   /** The stream that joins that branch at place s, from one side of it. */
   private brook(k: number, t: number, side: number, s: number, bank: number): Branch | null {
-    const key = ((t * 2 ** 20 + k) * 2 + (side > 0 ? 1 : 0)) * 16 + s * 2 + (bank > 0 ? 1 : 0), known = this.branches.get(key);
+    const key = branchKey(k, t, side) + s * 2 + (bank > 0 ? 1 : 0), known = this.branches.get(key);
     if (known !== undefined) return known;
     const B = G.branches, W = G.brooks, c = this.cells, i = t * 2 + (side > 0 ? 1 : 0), j = k * 16 + s * 2 + (bank > 0 ? 1 : 0), into = this.branch(k, t, side);
     const most = mix(W.reach[0], W.reach[1], c.cell(i, j, 14));
@@ -266,21 +265,7 @@ export class Land {
   }
 
   sitesAround(x: number, z: number): readonly PlacedSite[] {
-    const i = Math.floor(x / SITE_CELL), j = Math.floor(z / SITE_CELL);
-    if (i === this.cellI && j === this.cellJ) return this.near;
-    this.cellI = i;
-    this.cellJ = j;
-    this.near = [];
-    for (let a = i - 1; a <= i + 1; a++) for (let b = j - 1; b <= j + 1; b++) {
-      const s = this.siteOf(a, b);
-      if (s) this.near.push(s);
-    }
-    return this.near;
-  }
-
-  private siteOf(a: number, b: number): PlacedSite | null {
-    const key = a * 2 ** 26 + b, known = this.sites.get(key);
-    return known === undefined ? this.sites.set(key, this.siteIn(a, b)) : known;
+    return this.sites.around(x, z);
   }
 
   /** Ponds and marshes lie where the land around them suits them. */
@@ -306,7 +291,7 @@ export class Land {
 
   /** All small biomes whose middle lies this close. */
   sitesWithin(x: number, z: number, reach: number): PlacedSite[] {
-    return cellsWithin(x, z, reach, SITE_CELL).flatMap(([i, j]) => this.siteOf(i, j) ?? []).filter((s) => Math.hypot(s.x - x, s.z - z) < reach);
+    return cellsWithin(x, z, reach, SITE_CELL).flatMap(([i, j]) => this.sites.in(i, j) ?? []).filter((s) => Math.hypot(s.x - x, s.z - z) < reach);
   }
 
   /** The result is one reused object: read what you need before calling again. drawn is the ground as it is drawn, behind the rock of the waterfalls. */
@@ -458,8 +443,7 @@ export class Land {
   untouched(x: number, z: number, r: number): boolean {
     if (!this.falls.around(x, z).length) return true;
     if (this.falls.near(x, z, r)) return false;
-    for (const d of [0, r / 2, r]) for (let i = 0; i < (d ? 8 : 1); i++) if (this.at(x + d * Math.cos((i / 8) * TAU), z + d * Math.sin((i / 8) * TAU)).carved) return false;
-    return true;
+    return ![0, r / 2, r].some((d) => circleOf(x, z, d).some(([px, pz]) => this.at(px, pz).carved));
   }
 
   /** How high dry ground lies; under water, how deep: below 0, at any height. For whatever grows and walks. */

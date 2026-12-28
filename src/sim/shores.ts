@@ -3,8 +3,8 @@ import { BIOMES } from '../data/biomes';
 import { FISHERS, LODGES, SHORE, SHORE_HERDS, type ShoreWater } from '../data/shores';
 import { strongest, type Land } from './land';
 import type { Landmarks } from './landmarks';
-import { cellsWithin, mix, smooth, TAU } from './math';
-import { fixedChance, type Stream } from './random';
+import { cellsWithin, circleOf, mix, smooth, TAU } from './math';
+import { fixedChance, pickBy, type Stream } from './random';
 import { Recent } from './recent';
 
 interface Place { x: number; z: number }
@@ -35,8 +35,7 @@ export class Shores {
   constructor(private readonly land: Land, private readonly stream: Stream, private readonly landmarks: Landmarks) {}
 
   shoreIn(i: number, j: number): Shore | null {
-    const key = i + ',' + j, known = this.shores.get(key);
-    return known === undefined ? this.shores.set(key, this.findShore(i, j)) : known;
+    return this.shores.of(i + ',' + j, () => this.findShore(i, j));
   }
 
   /** Which herd is met at the shore of this map cell at this hour, one id per animal. */
@@ -44,8 +43,7 @@ export class Shores {
     const shore = this.shoreIn(i, j);
     if (!shore) return null;
     const r = this.stream.rngAt(i, j, 1), odds = SHORE_HERDS.map((k) => (k.hours && !within(k.hours, hour) ? 0 : k.elsewhere === 0 && !shore.pure ? 0 : k.share * (k.waters[shore.name] ?? 0) * (k.lands?.[shore.land] ?? k.elsewhere ?? 1)));
-    let q = r() * odds.reduce((sum, v) => sum + v, 0);
-    const kind = SHORE_HERDS[odds.findIndex((v) => v > 0 && (q -= v) <= 0)];
+    const kind = SHORE_HERDS[pickBy(odds, r)];
     return kind ? { shore, ids: members(kind, r) } : null;
   }
 
@@ -68,7 +66,7 @@ export class Shores {
 
   private around<T extends Place>(cells: Recent<string, T | null>, x: number, z: number, reach: number, size: number, find: (i: number, j: number) => T | null): T[] {
     return cellsWithin(x, z, reach, size).flatMap(([i, j]) => {
-      const key = i + ',' + j, known = cells.get(key), p = known === undefined ? cells.set(key, find(i, j)) : known;
+      const p = cells.of(i + ',' + j, () => find(i, j));
       return p && Math.hypot(p.x - x, p.z - z) < reach ? [p] : [];
     });
   }
@@ -130,7 +128,7 @@ export class Shores {
     for (let t = 0; t < tries; t++) {
       const x = (i + r()) * cell, z = (j + r()) * cell;
       if (land.footing(x, z) > -1.5 || !['Lake', 'River', 'Mountain lake'].includes(land.nameAt(x, z)) || notIn.includes(this.biome(x, z)) || this.landmarks.covers(x, z, undefined, 30)) continue;
-      if ([0, 1, 2, 3, 4, 5, 6, 7].some((k) => land.footing(x + 15 * Math.cos((k / 8) * TAU), z + 15 * Math.sin((k / 8) * TAU)) > -0.7)) continue;
+      if (circleOf(x, z, 15).some(([px, pz]) => land.footing(px, pz) > -0.7)) continue;
       return { x, z, y: land.at(x, z).water, way: r() < 0.5 ? 1 : -1, own: r() * 1000 };
     }
     return null;
