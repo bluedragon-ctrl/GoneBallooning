@@ -62,7 +62,8 @@
   <div id="rows"><div id="me"></div></div><p id="effect"></p><p id="air"></p></div>
 <div class="hud" id="tools">
   <button id="cam" type="button" aria-label="Change the view" title="Change the view (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12Q12 0 22 12 12 24 2 12Z"/><circle cx="12" cy="12" r="3.2"/></svg></button>
-  <button id="camera-button" type="button" aria-label="Camera" aria-pressed="false" title="Camera (P)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7.500h4.500L9 5h6l1.500 2.500H21V19H3Z"/><circle cx="12" cy="13" r="3.600"/></svg></button>
+  <button id="camera-button" class="keys-only" type="button" aria-label="Camera" aria-pressed="false" title="Camera (P)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7.500h4.500L9 5h6l1.500 2.500H21V19H3Z"/><circle cx="12" cy="13" r="3.600"/></svg></button>
+  <button id="journal-touch" class="touch-only" type="button" aria-label="Journal" title="Journal"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.500C10 5 7 4.500 3.500 5v13.500c3.500-.5 6.500 0 8.500 1.500 2-1.500 5-2 8.500-1.500V5C17 4.500 14 5 12 6.500ZM12 6.500V20"/></svg></button>
   <button id="wind-button" class="touch-only" type="button" aria-label="Winds by height" aria-pressed="false" title="Winds by height"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h11a3 3 0 1 0-3-3M3 13h15a3 3 0 1 1-3 3M3 17h7a2.3 2.3 0 1 1-2.3 2.3"/></svg></button>
   <button id="landing-button" type="button" aria-label="Surroundings and rest" aria-pressed="false" title="Surroundings and rest (L)" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 19h18M6.500 15a5.500 5.500 0 0 1 11 0M12 3v3M3.500 9l2 1.500M20.500 9l-2 1.500"/></svg></button>
   <button id="save" type="button" aria-label="Save" title="Save (Ctrl+S). The game also saves by itself."><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h12.5L20 7.5V20H4ZM8 4v5h7V4M7.5 20v-6.5h9V20"/></svg></button>
@@ -79,13 +80,12 @@
 <div class="hud touch-only" id="touch">
   <div id="holds">
     <button id="anchor" type="button" aria-label="Drop the anchor" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="2.2"/><path d="M12 7.5V21M8 11h8M4 14c0 4 4 7 8 7s8-3 8-7"/></svg></button>
-    <button id="burn" type="button" aria-label="Full burner while held"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5c1 4 6 6.5 6 12a6 6 0 0 1-12 0c0-2.5 1.3-4 2.5-5.5.4 1.5 1 2.2 1.8 2.500C10 8.5 10.5 5 12 2.500Z"/></svg></button>
     <button id="vent" type="button" aria-label="Let out heat while held"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9a7 6 0 0 1 14 0ZM12 12v9M8 17.500l4 4 4-4"/></svg></button>
   </div>
   <div id="lever" class="card" role="slider" aria-label="Burner" aria-orientation="vertical" aria-valuemin="0" aria-valuemax="100"><div id="lever-fire"></div><div id="lever-level"></div><div id="lever-thumb"></div></div>
 </div>
 <div class="hud" id="shoot" hidden>
-  <button id="journal-button" type="button" aria-label="Journal" title="Journal (J)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.500C10 5 7 4.500 3.500 5v13.500c3.500-.5 6.500 0 8.500 1.500 2-1.500 5-2 8.500-1.500V5C17 4.500 14 5 12 6.500ZM12 6.500V20"/></svg></button>
+  <button id="journal-button" class="keys-only" type="button" aria-label="Journal" title="Journal (J)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.500C10 5 7 4.500 3.500 5v13.500c3.500-.5 6.500 0 8.500 1.500 2-1.500 5-2 8.500-1.500V5C17 4.500 14 5 12 6.500ZM12 6.500V20"/></svg></button>
   <button id="album-button" type="button" aria-label="Album" title="Album"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3.500h13.500V16H7ZM4 7.500V19.500H17M7 13l4-4 3.500 3.500 2-2 4 3.500"/></svg></button>
   <button id="shutter" type="button" aria-label="Take a photo" title="Take a photo (X)"></button>
 </div>
@@ -147,14 +147,13 @@
       <summary>Controls</summary>
       <dl class="touch-only">
         <dt>Slider</dt><dd>Turn the burner up or down. It stays where you leave it</dd>
-        <dt>Flame</dt><dd>Full burner while held</dd>
         <dt>Arrow down</dt><dd>Let out heat to sink, while held</dd>
         <dt>Anchor</dt><dd>Drop or raise the anchor. Shows on the ground</dd>
         <dt>Sunrise</dt><dd>Surroundings and rest. Shows on the ground</dd>
         <dt>Drag</dt><dd>Look around</dd>
         <dt>Two fingers</dt><dd>Zoom, also in the looking glass and the camera</dd>
-        <dt>Eye</dt><dd>Change the view: balloon, basket, looking glass</dd>
-        <dt>Camera</dt><dd>Take the camera out or put it away. The round button takes a photo, those beside it open the journal and the album</dd>
+        <dt>Eye</dt><dd>Change the view: balloon, basket, looking glass, camera. In the camera, the round button takes a photo and the one beside it opens the album</dd>
+        <dt>Book</dt><dd>Journal: all you have found, with its best photo</dd>
         <dt>Wind lines</dt><dd>Show or hide the winds by height</dd>
       </dl>
       <dl class="keys-only">

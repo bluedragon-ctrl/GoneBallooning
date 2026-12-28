@@ -10,6 +10,8 @@ import { $ } from './dom';
 import { heading, skyWords } from './words';
 
 const VIEW_BUTTON: Record<View, string> = { balloon: 'View from basket', basket: 'Looking glass', glass: 'Back to balloon', camera: 'Put the camera away' };
+/** With touch controls the camera is one of the views. */
+const VIEW_BUTTON_TOUCH: typeof VIEW_BUTTON = { ...VIEW_BUTTON, glass: 'Camera', camera: 'Back to balloon' };
 /** The burner knob turns this far, degrees, half of it to each side of straight up. */
 const TURN = 270;
 
@@ -21,6 +23,7 @@ export class Hud {
   private readonly rows: { layer: number; row: HTMLElement; arrow: HTMLElement; speed: HTMLElement }[] = [];
   private readonly w = { x: 0, y: 0, z: 0 };
   private wait = 0;
+  private viewButton = VIEW_BUTTON;
 
   constructor(private readonly sim: Simulation, private readonly rig: CameraRig) {
     for (let layer = CFG.wind.heights.length - 1; layer >= 0; layer--) {
@@ -64,6 +67,7 @@ export class Hud {
 
   /** With touch controls the first card is small, and place and weather stand below the winds. */
   arrange(touch: boolean): void {
+    this.viewButton = touch ? VIEW_BUTTON_TOUCH : VIEW_BUTTON;
     $(touch ? 'wind' : 'info').append($('place'), $('sky'));
   }
 
@@ -86,7 +90,7 @@ export class Hud {
     text('dist', (b.distance / 1000).toFixed(1) + ' km flown');
     text('place', land.nameAt(b.x, b.z));
     text('sky', skyWords(sim));
-    const cam = $('cam'), next = VIEW_BUTTON[rig.view];
+    const cam = $('cam'), next = this.viewButton[rig.view];
     if (cam.ariaLabel !== next) {
       cam.ariaLabel = next;
       cam.title = next + ' (C)';
