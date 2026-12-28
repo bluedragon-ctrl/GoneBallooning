@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest';
 import { WEATHER } from '../src/data/windAndWeather';
-import { dailyShare, dailyWindAt } from '../src/sim/dailyWind';
+import { CFG } from '../src/config';
+import { dailyShare, dailyWindAt, flatSpeed } from '../src/sim/dailyWind';
 import { windEffects } from '../src/sim/effects';
 import type { Land } from '../src/sim/land';
 import { Relief } from '../src/sim/relief';
@@ -98,4 +99,46 @@ test('in a real world the night wind is found in valleys, carries downhill, is n
   expect(named).toBe(found);
   expect(lower / found).toBeGreaterThan(0.8);
   expect(jump).toBeLessThan(1);
+});
+
+test('over flat land the day is lively low down, the night slow low down and fast above, and landing stays gentle', () => {
+  const [day, night] = [at(14), at(2)];
+  for (const above of [0, 5, 10, 15]) for (const gust of [-1, 0, 1]) expect(flatSpeed(above, day, gust)).toBe(1);
+  expect(flatSpeed(60, day, 0)).toBeCloseTo(1.2);
+  expect(flatSpeed(60, day, 1)).toBeCloseTo(1.4);
+  expect(flatSpeed(10, night, 0)).toBeCloseTo(0.8);
+  expect(flatSpeed(150, night, 0)).toBeCloseTo(1.25);
+  for (const now of [day, night]) expect(flatSpeed(300, now, 1)).toBe(1);
+  for (const h of [9.5, 19.5]) for (const above of [10, 60, 150]) expect(flatSpeed(above, at(h), 1)).toBeCloseTo(1);
+  for (const now of [day, night]) for (let y = 0; y < 300; y++) expect(Math.abs(flatSpeed(y + 1, now, 1) - flatSpeed(y, now, 1))).toBeLessThan(0.04);
+});
+
+test('in a real world the hour changes only the speed over flat land, softly, and a storm ends it', () => {
+  const s = new Simulation(11), w = { x: 0, y: 0, z: 0 }, day = nextTimeAt(0, 14), named = new Set<string>();
+  let places = 0, jump = 0, lively = 0;
+  for (let i = 0; i < 900; i++) {
+    const x = (i % 30) * 311 - 4500, z = Math.floor(i / 30) * 311 - 4500, y = s.land.surface(x, z) + 60;
+    s.time = day;
+    if (s.relief.daily(x, z, y, s.daily, 1) > 0 || s.rivers.at(x, z, y) || s.relief.overTop(x, z, y) > 0 || s.relief.overGround(x, z, y) !== 1 && s.relief.overGround(x, z, y) < 0.9) continue;
+    places++;
+    const speed = s.hourSpeed(x, z, y);
+    lively += speed;
+    s.addDaily(Object.assign(w, { x: 5, y: 1, z: 0 }), x, z, y + 60);
+    expect(w).toMatchObject({ y: 1 });
+    // a balloon in a 10 m/s wind for one second
+    s.time = day + 1;
+    jump = Math.max(jump, Math.abs(s.hourSpeed(x + 10, z, y) - speed));
+    windEffects(s, x, z, y).forEach((e) => named.add(e));
+    s.time = nextTimeAt(day, 2);
+    windEffects(s, x, z, y - 30).forEach((e) => named.add(e));
+    windEffects(s, x, z, y + 90).forEach((e) => named.add(e));
+    const { wind } = s.weather;
+    s.weather.wind = WEATHER.storm.wind;
+    expect(s.hourSpeed(x, z, y)).toBe(1);
+    s.weather.wind = wind;
+  }
+  expect(places).toBeGreaterThan(50);
+  expect(lively / places).toBeCloseTo(CFG.dailyWind.flat.day.fast, 1);
+  expect(jump).toBeLessThan(0.1);
+  for (const name of ['dayAir', 'slowNight', 'fastNight']) expect(named).toContain(name);
 });

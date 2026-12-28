@@ -1,6 +1,6 @@
 import { CFG } from '../config';
 import type { GroundAir } from '../data/biomes';
-import { dailyShare, type DailyWind } from './dailyWind';
+import { dailyShare, flatSpeed, type DailyWind } from './dailyWind';
 import type { Land } from './land';
 import { clamp, mix, smooth, TAU } from './math';
 import { Recent } from './recent';
@@ -56,6 +56,13 @@ export class Relief {
   daily(x: number, z: number, y: number, now: DailyWind, strength: number): number {
     const at = this.at(x, z), { reaches, higher, ends } = CFG.dailyWind.valleys, top = Math.max(reaches, at[5]) * mix(1, higher, now.day);
     return Math.min(1, Math.hypot(at[10], at[11])) * (1 - smooth(top, ends * top, y - at[0])) * dailyShare(strength) * Math.abs(now.valley);
+  }
+
+  /** How many times as fast the hour makes the level wind outside valleys. Tops keep a wind of their own. gust = -1 to 1. */
+  overHour(x: number, z: number, y: number, now: DailyWind, strength: number, gust = 0): number {
+    if (!now.valley) return 1;
+    const above = Math.max(0, y - this.at(x, z)[0]);
+    return mix(1, flatSpeed(above, now, gust), dailyShare(strength) * (1 - this.overTop(x, z, y)));
   }
 
   /** Adds the night or day wind to what shape() made. In valleys it replaces the level wind, which comes back in the hours between the two, so that the clock never takes the wind away; on open slopes it comes on top. Rising and sinking air stays as it is. */

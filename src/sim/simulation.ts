@@ -10,7 +10,7 @@ import { Fishes } from './fish';
 import { groundAirAt } from './groundAir';
 import { GiantLilies } from './lilies';
 import { mix, smooth } from './math';
-import { createNoise } from './noise';
+import { createNoise, type Noise } from './noise';
 import { Obstacles, stopAtFall } from './obstacles';
 import { MarshAir } from './marshAir';
 import { MountainAir } from './mountainAir';
@@ -80,6 +80,7 @@ export class Simulation {
   private steps = 0;
   private readonly bump: Air = { x: 0, y: 0, z: 0 };
   private readonly sunNow: Sun = { x: 0, z: 0, power: 0 };
+  private readonly gusts: Noise;
   private readonly dailyNow: DailyWind = { valley: 0, slope: 0, day: 0 };
   private dailyTime = NaN;
   private sunTime = NaN;
@@ -94,6 +95,7 @@ export class Simulation {
     this.land = landOf(this.seed);
     this.wind = new Wind(createNoise(stream('wind').rng()), windTurn(stream('wind compass')));
     this.relief = new Relief(this.land, (x, z) => groundAirAt(this.land, x, z));
+    this.gusts = createNoise(stream('day gusts').rng());
     this.rivers = new Rivers(this.land, stream('wind rivers'));
     const start = this.start = findStart(this.land);
     this.landmarks = new Landmarks(this.land, this.rivers, stream('landmarks'), start);
@@ -197,8 +199,17 @@ export class Simulation {
     return this.relief.shape(out, x, z, y, this.sun);
   }
 
-  /** Changes a wind that the land has shaped by the night or day wind. */
+  /** How many times as fast the level wind blows because of the hour, outside valleys: livelier by day, at night slower low down and faster above. */
+  hourSpeed(x: number, z: number, y: number): number {
+    const { size, seconds } = CFG.dailyWind.flat.day, { daily } = this;
+    return this.relief.overHour(x, z, y, daily, this.weather.wind, daily.valley < 0 ? this.gusts(x / size, z / size + this.time / seconds) : 0);
+  }
+
+  /** Changes a wind that the land has shaped by the hour: its speed, and in valleys and on slopes the night or day wind, which this speed does not touch. */
   addDaily(wind: Air, x: number, z: number, y: number): Air {
+    const speed = this.hourSpeed(x, z, y);
+    wind.x *= speed;
+    wind.z *= speed;
     return this.relief.addDaily(wind, x, z, y, this.daily, this.weather.wind);
   }
 

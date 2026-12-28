@@ -17,6 +17,8 @@ const ON_TOP = 0.4;
 /** The night or day wind has the say in a valley from the first share on, and is told apart from that of the slopes from the second. */
 const DAILY = 0.5, IN_VALLEY = 0.05;
 const NO_SUN: Sun = { x: 1, z: 0, power: 0 };
+/** The hour changes the speed of the wind noticeably from this part on. */
+const HOUR = 0.1;
 /** The air is called rough from here on. */
 const BUMPY = 0.1;
 const free: Air = { x: 0, y: 0, z: 0 }, bump: Air = { x: 0, y: 0, z: 0 }, shaped: Air = { x: 0, y: 0, z: 0 }, now: Air = { x: 0, y: 0, z: 0 };
@@ -29,8 +31,8 @@ export function windEffects(sim: Simulation, x: number, z: number, y: number): W
   sim.relief.shape(Object.assign(shaped, free), x, z, y, NO_SUN);
   sim.addDaily(Object.assign(now, shaped), x, z, y);
   const before = Math.hypot(free.x, free.z), after = Math.hypot(shaped.x, shaped.z);
-  const { daily } = sim, much = sim.relief.daily(x, z, y, daily, sim.weather.wind), inValley = much > DAILY;
-  if (inValley || Math.hypot(now.x - shaped.x, now.z - shaped.z) > Math.max(0.8, 0.2 * after)) {
+  const { daily } = sim, much = sim.relief.daily(x, z, y, daily, sim.weather.wind), inValley = much > DAILY, hour = sim.hourSpeed(x, z, y);
+  if (inValley || Math.hypot(now.x - hour * shaped.x, now.z - hour * shaped.z) > Math.max(0.8, 0.2 * after)) {
     out.push((much > IN_VALLEY ? daily.valley : daily.slope) > 0 ? 'nightWind' : 'dayWind');
     if (inValley && sim.relief.pass(x, z, y) > DAILY) out.push('pass');
   } else if (Math.hypot(shaped.x - free.x, shaped.z - free.z) > Math.max(0.8, 0.2 * before))
@@ -49,7 +51,8 @@ export function windEffects(sim: Simulation, x: number, z: number, y: number): W
   const all = lifts.reduce((sum, [, v]) => sum + v, 0), most = Math.max(...lifts.map(([, v]) => v * Math.sign(all)));
   const together = Math.abs(all) > FELT && lifts.every(([, v]) => Math.abs(v) <= FELT);
   for (const [name, v] of lifts) if (Math.abs(v) > FELT || (name === 'rough' && rough > BUMPY) || (together && v * Math.sign(all) === most)) out.push(name);
-  const over = sim.relief.overGround(x, z, y);
+  const over = sim.relief.overGround(x, z, y), usual = sim.relief.overHour(x, z, y, daily, sim.weather.wind);
+  if (!inValley && calm >= CALMED && Math.abs(usual - 1) > HOUR) out.push(daily.valley < 0 ? 'dayAir' : usual < 1 ? 'slowNight' : 'fastNight');
   if (sim.relief.overTop(x, z, y) > ON_TOP) out.push('top');
   if (calm < CALMED) out.push('calm'); // close to the ground this matters more than what grows there
   else if (over < GROUND[0]) out.push('forest');
@@ -57,14 +60,14 @@ export function windEffects(sim: Simulation, x: number, z: number, y: number): W
   return out.length ? out : ['free'];
 }
 
-/** How strongly the land shapes the wind at a place, 0 to 1: rising and sinking air, mountain waves, storm updrafts, rough air and gusts in the mountains, valleys and passes, night and day wind, and windy tops. What grows on the ground does not count, or a whole forest would be full of it. 0 in the free wind, and in wind rivers, which have ribbons of their own. */
+/** How strongly the land shapes the wind at a place, 0 to 1: rising and sinking air, mountain waves, storm updrafts, rough air and gusts in the mountains, valleys and passes, night and day wind, and windy tops. What grows on the ground and how fast the hour makes the wind do not count, or a whole forest or day would be full of it. 0 in the free wind, and in wind rivers, which have ribbons of their own. */
 export function landEffect(sim: Simulation, x: number, z: number, y: number): number {
   if (sim.rivers.at(x, z, y) > 0) return 0;
   const { rise, turn, blows } = CFG.airPaths, top = sim.relief.overTop(x, z, y), left = sim.groundShare(x, z, y);
   sim.wind.at(x, z, y, sim.time, sim.weather.wind, free);
   sim.relief.shape(Object.assign(shaped, free), x, z, y, sim.sun);
   sim.addDaily(Object.assign(now, shaped), x, z, y);
-  const changed = Math.hypot(now.x - free.x, now.z - free.z) / (Math.hypot(free.x, free.z) || 1);
+  const hour = sim.hourSpeed(x, z, y), changed = Math.hypot(now.x - hour * free.x, now.z - hour * free.z) / (hour * Math.hypot(free.x, free.z) || 1);
   // the bumps of a storm are everywhere, so they alone do not count
   const lifts = shaped.y * left + sim.waveLift(x, z, y) + sim.stormLift(x, z, y) + sim.roughAir.gust(x, z, y, shaped, shaped.y * left, sim.time);
   const rough = sim.roughAir.land(x, z, y, now, sim.time, sim.weather.wind);

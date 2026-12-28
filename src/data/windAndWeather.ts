@@ -4,7 +4,7 @@
  * The rules in words are in docs/wind-bible.md for all wind and docs/weather.md for the rest; change both in the same commit. The formulas are in src/sim/:
  *   wind.ts        the layers of the free wind
  *   relief.ts      what the land does to it: valleys, passes, slope lift, and sun lift with sun.ts
- *   dailyWind.ts   the hours of the night and day wind; relief.ts knows where they blow
+ *   dailyWind.ts   the hours of the night and day wind, and how they change the speed of the wind over flat land; relief.ts knows where they blow
  *   groundAir.ts   what kind of ground lies below: how far the sun warms it, and how it slows the low wind. Each biome's own is `air` in biomes.ts
  *   waves.ts       mountain waves, high above the highest tops
  *   roughAir.ts    storm updrafts, bumps in storms, behind tops and in passes, and sinking gusts behind steep slopes
@@ -90,6 +90,15 @@ export const AIR = {
     },
     /** On open slopes it is added to the wind: m/s, slopes from which it begins and is full, heights above the ground up to which it is full and where it ends, and hours by which slopes turn before valleys. */
     slopes: { speed: 2, steep: [0.06, 0.25] as const, reaches: [30, 90] as const, earlier: 0.75 },
+    /**
+     * Everywhere outside valleys the hour changes how fast the level wind blows, never where to. Factors, and metres above the ground.
+     * day: faster from the first two heights of `high` on, so that landing stays gentle, up to the last two; soft gusts make it up to `gusts` faster or slower,
+     * size metres across, changing over seconds. night: slow up to the first height of `high`, fast between the two in the middle, as usual above the last.
+     */
+    flat: {
+      day: { fast: 1.2, high: [15, 35, 90, 160] as const, gusts: 0.2, size: 160, seconds: 25 },
+      night: { slow: 0.8, fast: 1.25, high: [40, 110, 190, 260] as const },
+    },
   },
   /** Close to the ground the wind is calmer: share of it left at the ground, and the height from which it blows fully. */
   groundCalm: { left: 0.35, top: 15 },
@@ -332,6 +341,9 @@ export const WIND_EFFECTS = {
   free: 'Free wind',
   nightWind: 'Night wind',
   dayWind: 'Day wind',
+  dayAir: 'Lively day air',
+  slowNight: 'Slow night air',
+  fastNight: 'Fast night air',
   valley: 'Along the valley',
   pass: 'Narrow pass',
   sheltered: 'Sheltered valley',

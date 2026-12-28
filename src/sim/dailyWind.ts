@@ -1,5 +1,5 @@
 import { CFG } from '../config';
-import { smooth } from './math';
+import { mix, smooth } from './math';
 
 /** Night and day wind as the hour makes them, under a clear sky. */
 export interface DailyWind {
@@ -23,6 +23,13 @@ export function dailyWindAt(hour: number, out: DailyWind): DailyWind {
   out.slope = flow(hour + slopes.earlier);
   out.day = smooth(night.over, day.full, hour) * (1 - smooth(day.fading, night.begins, hour));
   return out;
+}
+
+/** How many times as fast the level wind blows outside valleys this many metres above the ground, under a clear sky. gust = -1 to 1. */
+export function flatSpeed(above: number, now: Readonly<DailyWind>, gust: number): number {
+  const { day, night } = CFG.dailyWind.flat, n = night.high, d = day.high;
+  if (now.valley > 0) return mix(1, above < n[1] ? mix(night.slow, night.fast, smooth(n[0], n[1], above)) : mix(night.fast, 1, smooth(n[2], n[3], above)), now.valley);
+  return 1 - now.valley * (day.fast - 1 + day.gusts * gust) * smooth(d[0], d[1], above) * (1 - smooth(d[2], d[3], above));
 }
 
 /** What the weather leaves of it, 0 to 1. strength = the weather's wind factor, which changes slowly, so this does as well. */
