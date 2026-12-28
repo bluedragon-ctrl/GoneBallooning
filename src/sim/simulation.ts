@@ -197,9 +197,16 @@ export class Simulation {
     return this.waves.rise(x, z, y, this.time, this.weather.wind);
   }
 
-  /** The part of the rising or sinking air that comes from storm updrafts and what sinks between them, m/s. */
+  /** The part of the rising or sinking air that comes from storm updrafts and what sinks between them, m/s. The ground weakens it like all wind. */
   stormLift(x: number, z: number, y: number): number {
-    return this.roughAir.draft(x, z, y, y - this.relief.ground(x, z), this.time, this.weather.wind);
+    const v = this.roughAir.draft(x, z, y, this.time, this.weather.wind);
+    return v && v * this.groundCalm(x, z, y);
+  }
+
+  /** How much faster the air sinks here because of a gust behind a steep slope, m/s, 0 or less. wind = as the land has shaped it, rise = how fast the air rises or sinks without. The ground weakens it like all wind. */
+  sinkingGust(x: number, z: number, y: number, wind: Air, rise: number): number {
+    const v = this.roughAir.gust(x, z, y, wind, rise, this.time);
+    return v && v * this.groundCalm(x, z, y);
   }
 
   /** How bumpy the air is, 0 to 1. wind = the wind there as the land has shaped it, if it is known already. */
@@ -245,7 +252,7 @@ export class Simulation {
     // what grows on the ground slows only the level wind, so slopes under a forest lift as well as others
     const all = this.groundShare(x, z, y), level = all * relief.overGround(x, z, y);
     // gusts come from the wind over the slope, before the night wind that slides down it
-    const gust = high ? this.roughAir.gust(x, z, y, out, out.y * all, this.time) : 0;
+    const gust = high ? this.sinkingGust(x, z, y, out, out.y * all) : 0;
     this.addDaily(out, x, z, y);
     const rough = high ? this.roughness(x, z, y, out) : 0;
     if (this.gustFront.on) this.gustFront.add(out, x, z, y - relief.ground(x, z));

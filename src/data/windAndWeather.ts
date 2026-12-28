@@ -188,11 +188,11 @@ export const AIR = {
     /** The same for the sinking part behind it, with its fastest speed. */
     sink: { at: 650, long: 400, most: 1.2 },
   },
-  /** Air that is not smooth. It never reaches the ground and never blows in wind rivers. Lengths in metres. */
+  /** Air that is not smooth. It never blows in wind rivers, and its bumps never reach the ground. Lengths in metres. */
   roughAir: {
     /** Wind factors of the weather at which the air of a storm begins, and is all there: above rain, up to a storm. */
     storm: [1.3, 1.7] as const,
-    /** Metres above the ground where it begins, and where it is all there. */
+    /** Metres above the ground where the bumps of storms and behind tops begin, and where they are all there. */
     low: [40, 120] as const,
     /** Wide updrafts with sinking air between them: fastest rise and sink, m/s; about the way from one to the next is twice `size`. */
     drafts: {
@@ -212,7 +212,7 @@ export const AIR = {
      * and metres above the top: none, full, full, none.
      */
     lee: { least: 100, low: 0.3, wind: [5, 16] as const, at: 450, long: 500, wide: 450, high: [-120, -50, 50, 130] as const },
-    /** Like low, for what happens close to the land: in passes and behind steep slopes. */
+    /** The same in narrow passes. */
     near: [40, 75] as const,
     /** Narrow passes: how rough at most, and the wind in them, m/s, from which it begins and with which it is worst. */
     pass: { most: 0.9, wind: [3.5, 10] as const },

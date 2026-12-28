@@ -46,7 +46,7 @@ export function windEffects(sim: Simulation, x: number, z: number, y: number): W
     ['sunLift', warm],
     ['wave', sim.waveLift(x, z, y)],
     [storm > 0 ? 'updraft' : 'downdraft', storm],
-    ['gust', sim.roughAir.gust(x, z, y, shaped, slope + warm, sim.time)],
+    ['gust', sim.sinkingGust(x, z, y, shaped, slope + warm)],
     ['rough', sim.roughAir.bump(x, z, y, sim.time, rough, bump).y],
   ];
   // weak ones can be felt together; then the one that does most is named
@@ -74,7 +74,7 @@ export function landEffect(sim: Simulation, x: number, z: number, y: number): nu
   sim.addDaily(Object.assign(now, shaped), x, z, y);
   const hour = sim.hourSpeed(x, z, y), changed = Math.hypot(now.x - hour * free.x, now.z - hour * free.z) / (hour * Math.hypot(free.x, free.z) || 1);
   // the bumps of a storm are everywhere, so they alone do not count
-  const lifts = shaped.y * left + sim.waveLift(x, z, y) + sim.stormLift(x, z, y) + sim.roughAir.gust(x, z, y, shaped, shaped.y * left, sim.time);
+  const lifts = shaped.y * left + sim.waveLift(x, z, y) + sim.stormLift(x, z, y) + sim.sinkingGust(x, z, y, shaped, shaped.y * left);
   const rough = sim.roughAir.land(x, z, y, now, sim.time, sim.weather.wind);
   // night and day wind and the breeze show also where they happen to blow like the free wind
   const daily = smooth(DAILY, 1, Math.max(sim.breeze(x, z, y), sim.relief.daily(x, z, y, sim.daily, sim.weather.wind)));

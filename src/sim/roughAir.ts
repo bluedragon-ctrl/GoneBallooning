@@ -7,7 +7,8 @@ import type { Waves } from './waves';
 /**
  * Air that is not smooth: wide updrafts in storms with sinking air between them, small bumps in storms, behind mountain tops and in
  * narrow passes in strong wind, and gusts that sink behind steep slopes.
- * The pattern stays over its place and slowly turns into another, and the wind carries the balloon through it. All of it keeps away from the ground.
+ * The pattern stays over its place and slowly turns into another, and the wind carries the balloon through it.
+ * The bumps keep away from the ground, because the burner cannot answer them. Drafts and gusts reach down to it, where Simulation weakens them like all wind.
  */
 export class RoughAir {
   constructor(private readonly noise: Noise, private readonly waves: Waves, private readonly relief: Relief) {}
@@ -18,15 +19,15 @@ export class RoughAir {
     return smooth(none, full, strength);
   }
 
-  /** Share left this many metres above the ground. */
+  /** Share of the bumps left this many metres above the ground. */
   private clear(above: number): number {
     const [none, full] = CFG.roughAir.low;
     return smooth(none, full, above);
   }
 
   /** How fast the air of a storm rises or sinks at a place, m/s. */
-  draft(x: number, z: number, y: number, above: number, time: number, strength: number): number {
-    const { up, down, size, tilt, seconds, edge, ends } = CFG.roughAir.drafts, much = this.storm(strength) * this.clear(above);
+  draft(x: number, z: number, y: number, time: number, strength: number): number {
+    const { up, down, size, tilt, seconds, edge, ends } = CFG.roughAir.drafts, much = this.storm(strength);
     if (!much || y >= ends[1]) return 0;
     const n = this.noise(x / size + y / tilt, z / size + time / seconds);
     return much * (up * smooth(edge[0], edge[1], n) - down * smooth(edge[0], edge[1], -n)) * (1 - smooth(ends[0], ends[1], y));
@@ -46,7 +47,7 @@ export class RoughAir {
 
   /** How much faster the air sinks here because of a gust behind a steep slope, m/s, 0 or less. rise = how fast it rises or sinks without. */
   gust(x: number, z: number, y: number, wind: Air, rise: number, time: number): number {
-    const { near, gusts: { most, spill, size, seconds, edge } } = CFG.roughAir, much = smooth(near[0], near[1], y - this.relief.ground(x, z)) * smooth(spill[0], spill[1], this.relief.spill(wind, x, z, y));
+    const { most, spill, size, seconds, edge } = CFG.roughAir.gusts, much = smooth(spill[0], spill[1], this.relief.spill(wind, x, z, y));
     return much && much * smooth(edge[0], edge[1], this.noise(x / size + 11.3, z / size + time / seconds)) * Math.min(0, -most - rise);
   }
 
