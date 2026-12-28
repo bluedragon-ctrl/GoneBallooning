@@ -139,7 +139,7 @@ The bold line under the wind rows names what shapes the wind at the balloon now.
 
 ## Turning winds
 
-- **Rule:** the winds of all heights swing slowly to and fro together (`windSwing`), and the seed gives every world a compass of its own. They keep their order, each turned against the one below, so almost every direction stays in reach at some height. Waiting about 5 minutes, or 6 game hours, usually turns them by about 45°, and longer waits by more. Sometimes they hardly change for a while. The turn follows from the seed and the time alone, and is hardly ever faster than 40° a minute. Wind rivers do not turn.
+- **Rule:** the winds of all heights swing slowly to and fro together (`windSwing`), and the seed gives every world a compass of its own. They keep their order, each turned against the one below, so over low land almost every direction is in reach at some height. Over high ground the lowest layers are missing, and often no height blows your way: that is wanted, see "Decided by the user". Waiting about 5 minutes, or 6 game hours, usually turns them by about 45°, and longer waits by more. Sometimes they hardly change for a while. The turn follows from the seed and the time alone, and is hardly ever faster than 40° a minute. Wind rivers do not turn.
 - **Seen by:** the arrows of the wind panel, and everything that shows the wind layers.
 - **Use:** if no height blows your way, land, drop the anchor and wait, or fly on and try again later.
 - **Code:** `windTurn()` in `src/sim/wind.ts`
@@ -257,6 +257,12 @@ The bold line under the wind rows names what shapes the wind at the balloon now.
 
 # What is still to come
 
+## No windless hours in valleys (planned)
+
+- **Today:** while night and day wind change places, the valley is still. The wind is gone for one game hour and below a quarter of its strength for about three, twice a day.
+- **Wanted:** no regular time without wind. As the daily wind fades, the wind of "Along the valley" comes back in its place, and gives way again as the next daily wind grows.
+- **Stays:** a valley can still be sheltered where the free wind blows straight across it. That comes from the place and the wind, not from the clock.
+
 ## Calm hours and lively midday (step 7)
 
 - **Today:** the same at every hour, see "Calm near the ground" above.
@@ -308,6 +314,8 @@ None of this changes what a seed generates, so existing worlds stay as they are.
 
 ## Decided by the user
 
+- Not every direction has to be in reach at any time. Waiting for another wind or better weather is part of the game.
+- No regular windless hours: the clock alone never takes the wind away. This is newer than the calm dawn and dusk below, so step 7 needs another look before it is built.
 - Flat land feels the hour too, by the calm dawn and dusk and the lively midday.
 - On clear, calm nights the night wind always flows down the valley, whatever blows above, so the player can plan on it.
 - Midday brings soft gusts that change only the speed of the wind. Landing stays as gentle as today.
@@ -319,9 +327,10 @@ None of this changes what a seed generates, so existing worlds stay as they are.
 Each part is flown and approved before the next.
 
 1. Night and day wind in valleys and on slopes, with the panel names, ribbons and player hints: built, to be flown by the user.
-2. **Calm dawn and dusk, lively midday.**
-3. **Mist that drifts out of the valleys** at dawn, as the sign of the night wind.
-4. **Gust front,** which ends step 8.
+2. **No windless hours in valleys.**
+3. **Calm dawn and dusk, lively midday,** once the user has decided what is left of the calm.
+4. **Mist that drifts out of the valleys** at dawn, as the sign of the night wind.
+5. **Gust front,** which ends step 8.
 
 ## Ideas
 
