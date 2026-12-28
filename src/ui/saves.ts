@@ -1,10 +1,11 @@
 import { normalizeSeed, randomSeed } from '../sim/random';
+import { addRecords, noRecords, plainRecords, readRecords, type Records } from '../sim/records';
 import { GENERATOR_VERSION, parseSave, toSave, type SaveData } from '../sim/save';
 import type { Simulation } from '../sim/simulation';
 
 /** All of the author's pages share one origin, so every key carries the game's name. */
 const PREFIX = 'gone-ballooning/';
-const SETTING = PREFIX + 'setting/', JOURNEY = PREFIX + 'journey/', UNREADABLE = PREFIX + 'unreadable/';
+const SETTING = PREFIX + 'setting/', JOURNEY = PREFIX + 'journey/', UNREADABLE = PREFIX + 'unreadable/', RECORDS = PREFIX + 'records';
 const AUTOSAVE_SECONDS = 10;
 
 export interface Journey {
@@ -86,6 +87,24 @@ export class SaveStore {
     } catch { /* then it holds until the page closes */ }
   }
 
+  /** Of all worlds together. */
+  records(): Records {
+    try {
+      return readRecords(JSON.parse(this.storage?.getItem(RECORDS) ?? 'null'));
+    } catch {
+      return noRecords();
+    }
+  }
+
+  /** Another tab may have better ones, and those stay. */
+  keepRecords(records: Records): void {
+    try {
+      const all = this.records();
+      addRecords(all, records);
+      this.storage?.setItem(RECORDS, JSON.stringify(plainRecords(all)));
+    } catch { /* then they hold until the page closes */ }
+  }
+
   private read(key: string): Journey | null {
     try {
       const text = this.storage?.getItem(key), save = text ? parseSave(text) : null;
@@ -125,8 +144,8 @@ export class Autosave {
   private stopped = false;
   private warned: SaveResult = 'saved';
 
-  /** kept: this world already has a saved journey. */
-  constructor(private readonly sim: Simulation, private readonly store: SaveStore, private kept: boolean, private readonly warn: (problem: SaveResult) => void) {}
+  /** kept: this world already has a saved journey. alongside: saves what belongs to all worlds. */
+  constructor(private readonly sim: Simulation, private readonly store: SaveStore, private kept: boolean, private readonly warn: (problem: SaveResult) => void, private readonly alongside: () => void = () => {}) {}
 
   update(dt: number): void {
     if ((this.wait -= dt) <= 0) this.auto();
@@ -135,6 +154,7 @@ export class Autosave {
   /** A world that was only looked at leaves no save: a journey begins with the first burn or vent. */
   auto(): void {
     this.wait = AUTOSAVE_SECONDS;
+    this.alongside();
     if (this.stopped || (!this.kept && this.sim.balloon.hovering)) return;
     const result = this.store.write(toSave(this.sim));
     if (result === 'saved') this.kept = true;
@@ -144,6 +164,7 @@ export class Autosave {
 
   /** The player asked for it, so it counts even if another tab got further. */
   now(): SaveResult {
+    this.alongside();
     const result = this.store.write(toSave(this.sim), true);
     if (result === 'saved') this.kept = true;
     this.warned = result;

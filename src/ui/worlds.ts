@@ -1,9 +1,11 @@
 import { normalizeSeed, randomSeed } from '../sim/random';
+import { plainRecords, readRecords } from '../sim/records';
 import { parseSave, toSave, type SaveData } from '../sim/save';
 import type { Simulation } from '../sim/simulation';
 import { $, download, fileName } from './dom';
 import { readPhotos, writePhotos } from './photoFile';
 import type { PhotoStore } from './photos';
+import type { RecordBook } from './recordBook';
 import { chooseWorld, type Autosave, type Opening, type SaveStore } from './saves';
 
 const addressOf = (seed: string) => {
@@ -28,7 +30,7 @@ function openJourney(save: SaveData): void {
 }
 
 /** The dialog for changing worlds and for journeys in files. */
-export function setUpWorlds(sim: Simulation, store: SaveStore, photos: PhotoStore, autosave: Autosave, onOpen: () => void): void {
+export function setUpWorlds(sim: Simulation, store: SaveStore, photos: PhotoStore, records: RecordBook, autosave: Autosave, onOpen: () => void): void {
   const dialog = $<HTMLDialogElement>('worlds'), input = $<HTMLInputElement>('seed-input'), button = $('world'), list = $('journeys');
   const file = $<HTMLInputElement>('file'), note = $('file-note'), replace = $('replace');
   let waiting: SaveData | null = null;
@@ -70,7 +72,7 @@ export function setUpWorlds(sim: Simulation, store: SaveStore, photos: PhotoStor
     openJourney(save);
   };
   $('save-file').onclick = async () => {
-    const save = toSave(sim), text = JSON.stringify(save, null, 2);
+    const save = toSave(sim), text = JSON.stringify({ ...save, records: plainRecords(records.best) }, null, 2);
     tell('Packing your photos…');
     const all = await photos.all(), parts = await writePhotos(all).catch(() => null);
     download(new Blob(parts ? [text.slice(0, text.lastIndexOf('}')), ',\n  "photos": ', ...parts, '\n}\n'] : [text], { type: 'application/json' }), fileName(save.seed, 'json'));
@@ -84,9 +86,10 @@ export function setUpWorlds(sim: Simulation, store: SaveStore, photos: PhotoStor
     tell('Reading the file…');
     let save: SaveData | null = null, more: ReturnType<typeof readPhotos> = null;
     try {
-      const { photos: packed, ...journey } = JSON.parse(await chosen.text()); // the journey goes on alone, because it is carried to the next page
+      const { photos: packed, records: theirs, ...journey } = JSON.parse(await chosen.text()); // the journey goes on alone, because it is carried to the next page
       save = parseSave(JSON.stringify(journey));
       more = readPhotos(packed);
+      if (save) records.add(readRecords(theirs));
     } catch { /* told below */ }
     if (!save) return tell('This file is not a journey from this game.');
     const added = more && (await photos.addAll(more)), told = added ? `Added from the file: ${added.photos} photos and ${added.discoveries} discoveries. ` : '';

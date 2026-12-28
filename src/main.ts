@@ -19,6 +19,7 @@ import { milestones } from './ui/milestones';
 import { breath, drawn, Opening as OpeningScreen } from './ui/opening';
 import { browserDatabase, PhotoStore } from './ui/photos';
 import { Autosave, browserStorage, SaveStore, type Opening, type SaveResult } from './ui/saves';
+import { RecordBook } from './ui/recordBook';
 import { defaults, loadSettings, setUpSettings, type Changed, type Settings } from './ui/settings';
 import { TouchControls, TouchLayout } from './ui/touch';
 import { openWorld, setUpWorlds } from './ui/worlds';
@@ -141,10 +142,11 @@ async function start(screen: OpeningScreen): Promise<void> {
   await breath();
   const askedDebug = new URLSearchParams(location.search).has('debug'), settings = loadSettings(store, { ...defaults(), debug: import.meta.env.DEV });
   if (askedDebug) settings.debug = true;
-  const calm = matchMedia('(prefers-reduced-motion:reduce)').matches, landing = new LandingScreen(sim, calm);
+  const calm = matchMedia('(prefers-reduced-motion:reduce)').matches, records = new RecordBook(sim, store), landing = new LandingScreen(sim, records, calm);
   const view = new WorldView(stage, sim, calm, settings.view, settings.shadows), { rig } = view;
   for (const work = view.opening((share) => screen.grown(0.35 + 0.55 * share)); !work.next().done;) await breath();
   await view.first();
+  for (const work = records.older(); !work.next().done;) await breath();
   for (let i = 0; i < 2; i++) await drawn(3000); // the graphics card may need long for the first picture, and holds up the frame after it
   screen.grown(1);
   const hud = new Hud(sim, rig), sound = new Sound(sim, rig, settings, () => view.singers);
@@ -170,7 +172,7 @@ async function start(screen: OpeningScreen): Promise<void> {
     else if (name === 'shadows') view.setShadows(settings.shadows);
     else if (name === 'debug') void showDebug();
   }, () => input.release());
-  const photos = new PhotoStore(browserDatabase()), album = new Album(photos, () => input.release());
+  const photos = new PhotoStore(browserDatabase()), album = new Album(photos, records.best, () => input.release());
   const camera = new CameraScreen(sim, view, sound, messages, store, album, layout);
   const press = keyActions(sim, rig, messages, settings, change, layout, landing, camera);
   const input = new Input(canvas, press);
@@ -189,8 +191,8 @@ async function start(screen: OpeningScreen): Promise<void> {
 
   const autosave = new Autosave(sim, store, !!opening.save, (problem) => {
     if (problem !== 'saved') messages.flash(SAVE_PROBLEM[problem], 12);
-  });
-  setUpWorlds(sim, store, photos, autosave, () => input.release());
+  }, () => records.keep());
+  setUpWorlds(sim, store, photos, records, autosave, () => input.release());
   setUpSaving(autosave, messages);
 
   if (import.meta.env.DEV || settings.debug) await showDebug();
@@ -206,6 +208,7 @@ async function start(screen: OpeningScreen): Promise<void> {
     lesson(dt);
     sound.update(dt);
     hud.update(dt);
+    records.update();
     landing.update(dt);
     camera.update(dt);
     touch.update();
