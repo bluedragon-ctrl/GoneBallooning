@@ -144,7 +144,7 @@ While rain or snow on the balloon is felt, "wet" stands after them. It is not wi
 ## Wind layers
 
 - **Rule:** each layer blows purely at its height in `wind.heights`, measured from water level and not from the ground. The gaps grow with height: low down a few metres change the wind, high up it takes a longer climb and is easier to hold. Each is turned against the one below by about `wind.veer`, and higher ones are usually faster. Between two layers the wind blends. Direction and speed also shift slowly over land and time (`wind.turns`, `wind.speeds`), see "Turning winds".
-- **Seen by:** the wind panel, short ribbons, clouds, flocks, smoke from landmarks, steam from hot springs, spray of waterfalls, snow plumes on mountain tops, ribbons on stone cairns, prayer flags in the mountains, scarves of snowmen, leaning plants, rain and snow.
+- **Seen by:** the wind panel, short ribbons, clouds and their shadows on the land, flocks, smoke from landmarks, steam from hot springs, spray of waterfalls, snow plumes on mountain tops, ribbons on stone cairns, prayer flags in the mountains, scarves of snowmen, leaning plants, rain and snow.
 - **Use:** climb or sink until the wind blows your way.
 - **Code:** `src/sim/wind.ts`
 
