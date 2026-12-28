@@ -5,9 +5,12 @@ import { toFirst } from '../sim/sight';
 import type { Simulation } from '../sim/simulation';
 import type { Frame } from './frame';
 import { FIELD, fieldAt, Glass, HEAD_HEIGHT, LEAN, PITCH } from './glass';
+import { screenField } from './photo';
 
-export type View = 'balloon' | 'basket' | 'glass';
-const NEXT: Record<View, View> = { balloon: 'basket', basket: 'glass', glass: 'balloon' };
+export type View = 'balloon' | 'basket' | 'glass' | 'camera';
+const NEXT = { balloon: 'basket', basket: 'glass', glass: 'balloon' } as const;
+/** Views held out over the rim, both aimed by the glass. The balloon is not seen in them. */
+export const isHeld = (v: View) => v === 'glass' || v === 'camera';
 
 /** Nothing closer than this is drawn, metres. The larger, the better far heights are told apart, so high up and outside the basket it is larger. */
 const CLOSEST = 0.3, CLOSEST_HIGH = 1;
@@ -32,8 +35,10 @@ export class CameraRig {
   private readonly wantEye = new THREE.Vector3();
   private readonly wantLook = new THREE.Vector3();
   private readonly way = new THREE.Vector3();
-  /** The view the looking glass was opened from. */
-  private before: View = 'basket';
+  /** The views that the looking glass and the camera were opened from. */
+  private readonly before: { glass: View; camera: View } = { glass: 'basket', camera: 'basket' };
+  /** The zoom of the glass, while the camera uses it. */
+  private glassZoom: number = CFG.glass.zoom.start;
   /** Jump instead of gliding to the next position. */
   private jump = true;
 
@@ -44,14 +49,20 @@ export class CameraRig {
 
   /** What was in the middle of the picture stays there (decided by the user). */
   setView(v: View): void {
-    if (v !== this.view) this.pitch = this.pitchTo(v);
+    const { view: from, glass } = this;
+    if (v !== from) this.pitch = this.pitchTo(v);
     this.view = v;
+    if (from !== 'camera') this.glassZoom = glass.zoom;
+    glass.photo = v === 'camera';
+    if (isHeld(from) && isHeld(v)) return glass.zoomBy(1); // the same picture in another frame, still held on the same thing
+    if (glass.photo) glass.zoom = CFG.camera.zoom.least;
+    else if (from === 'camera') glass.zoom = this.glassZoom;
     this.cut();
   }
 
   /** Shows the balloon from outside, looking this way. */
   showBalloon(yaw = this.yaw, pitch = 0.1): void {
-    this.view = 'balloon';
+    this.setView('balloon');
     this.yaw = yaw;
     this.pitch = pitch;
     this.cut();
@@ -60,9 +71,9 @@ export class CameraRig {
   /** The pitch that keeps the same thing in the middle in another view. All of them look out from the line through the middle of the balloon, only from different heights. */
   private pitchTo(v: View): number {
     const { sim, glass, yaw, pitch, view } = this, b = sim.balloon;
-    const ahead = { balloon: 0, basket: -BACK, glass: LEAN }, high = (of: View, p: number) => b.y + (of === 'balloon' ? MIDDLE + this.lift(b, p) : HEAD_HEIGHT);
+    const ahead = { balloon: 0, basket: -BACK, glass: LEAN, camera: LEAN }, high = (of: View, p: number) => b.y + (of === 'balloon' ? MIDDLE + this.lift(b, p) : HEAD_HEIGHT);
     const c = Math.cos(pitch), sx = Math.sin(yaw), sz = Math.cos(yaw), y = high(view, pitch), from = { x: b.x - sx * ahead[view], y, z: b.z - sz * ahead[view] }, { held } = glass;
-    const d = view === 'glass' && held ? Math.hypot(held.x - from.x, held.y - y, held.z - from.z) : toFirst(sim, from, { x: -sx * c, y: -Math.sin(pitch), z: -sz * c }, CFG.world.view);
+    const d = isHeld(view) && held ? Math.hypot(held.x - from.x, held.y - y, held.z - from.z) : toFirst(sim, from, { x: -sx * c, y: -Math.sin(pitch), z: -sz * c }, CFG.world.view);
     if (d === null || d < BESIDE) return pitch; // the sky, which is the same from everywhere, or a branch at the basket
     const out = ahead[view] + d * c - ahead[v], down = d * Math.sin(pitch) - y;
     let to = pitch;
@@ -83,18 +94,28 @@ export class CameraRig {
 
   /** Opens the looking glass from any view, and goes back to that view. */
   toggleGlass(): void {
-    if (this.view === 'glass') return this.setView(this.before);
-    this.before = this.view;
+    const { before, view } = this;
+    if (view === 'glass') return this.setView(before.glass);
+    if (view !== 'camera') before.glass = view;
+    else if (before.camera !== 'glass') before.glass = before.camera; // so that the two never lead back to each other for ever
     this.setView('glass');
   }
 
+  /** Takes out the camera in any view, and puts it away again. */
+  toggleCamera(): void {
+    if (this.view === 'camera') return this.setView(this.before.camera);
+    this.before.camera = this.view;
+    this.setView('camera');
+  }
+
   nextView(): void {
-    this.setView(NEXT[this.view]);
+    if (this.view === 'camera') this.toggleCamera();
+    else this.setView(NEXT[this.view]);
   }
 
   cut(): void {
     this.jump = true;
-    if (this.view === 'glass') this.glass.aim(this.yaw, this.pitch);
+    if (isHeld(this.view)) this.glass.aim(this.yaw, this.pitch);
   }
 
   drag(dx: number, dy: number): void {
@@ -103,26 +124,26 @@ export class CameraRig {
 
   /** Radians; a pitch above 0 is down. */
   turn(yaw: number, pitch = 0): void {
-    if (this.view === 'glass') return this.glass.turn(yaw, pitch);
+    if (isHeld(this.view)) return this.glass.turn(yaw, pitch);
     this.yaw += yaw;
     this.pitch = clamp(this.pitch + pitch, PITCH[0], PITCH[1]);
   }
 
   /** Below 1 is closer. */
   zoomBy(factor: number): void {
-    if (this.view === 'glass') return this.glass.zoomBy(factor ** -2);
+    if (isHeld(this.view)) return this.glass.zoomBy(factor ** -2);
     this.zoom = clamp(this.zoom * factor, 0.5, 4);
   }
 
   /** Two fingers moved apart by this factor: what is seen grows with them. */
   pinch(apart: number): void {
-    if (this.view === 'glass') this.glass.zoomBy(apart);
+    if (isHeld(this.view)) this.glass.zoomBy(apart);
     else this.zoomBy(1 / apart);
   }
 
   update(f: Frame): void {
     const { eye, look, wantEye, wantLook, camera, sim } = this, { land } = sim;
-    const { glass } = this, close = this.view === 'glass';
+    const { glass } = this, close = isHeld(this.view);
     const c = Math.cos(this.pitch), s = Math.sin(this.pitch), sx = Math.sin(this.yaw), sz = Math.cos(this.yaw);
     if (close) {
       glass.update(f);
@@ -152,7 +173,7 @@ export class CameraRig {
     eye.lerp(wantEye, k);
     look.lerp(wantLook, k);
     const near = this.view !== 'basket' && eye.y > land.surface(eye.x, eye.z) + 40 ? CLOSEST_HIGH : CLOSEST;
-    const field = close ? fieldAt(glass.shown) : FIELD;
+    const field = this.view === 'camera' ? screenField(glass.shown, camera.aspect) : close ? fieldAt(glass.shown) : FIELD;
     if (camera.near !== near || camera.fov !== field) {
       camera.fov = field;
       camera.near = near;

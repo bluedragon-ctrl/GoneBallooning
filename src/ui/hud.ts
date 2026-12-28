@@ -9,7 +9,7 @@ import { layerAt } from '../sim/wind';
 import { $ } from './dom';
 import { heading, skyWords } from './words';
 
-const VIEW_BUTTON: Record<View, string> = { balloon: 'View from basket', basket: 'Looking glass', glass: 'Back to balloon' };
+const VIEW_BUTTON: Record<View, string> = { balloon: 'View from basket', basket: 'Looking glass', glass: 'Back to balloon', camera: 'Put the camera away' };
 /** The burner knob turns this far, degrees, half of it to each side of straight up. */
 const TURN = 270;
 

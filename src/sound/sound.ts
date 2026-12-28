@@ -41,6 +41,11 @@ export class Sound {
     this.voices?.out.gain.setTargetAtTime(this.volume, this.ctx!.currentTime, 0.05);
   }
 
+  /** The click of the camera. */
+  shutter(): void {
+    if (this.voices && this.settings.sound && this.ctx?.state === 'running') this.voices.shutter();
+  }
+
   update(dt: number): void {
     this.t += dt;
     this.damp = this.sim.weather.wet > 0.4 ? 1 : this.damp * Math.exp(-dt / CFG.sound.frogs.damp);

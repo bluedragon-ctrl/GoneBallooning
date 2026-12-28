@@ -10,7 +10,7 @@ import type { Frame, GlassSight } from './frame';
 const G = CFG.glass;
 /** The field of view of the camera, degrees from the top of the picture to its bottom, and half of it as a slope. */
 export const FIELD = 50;
-const HALF = Math.tan((FIELD * Math.PI) / 360);
+export const HALF = Math.tan((FIELD * Math.PI) / 360);
 /** Highest and lowest pitch of every view, radians; down is above 0. Up to almost straight above, for the night sky. */
 export const PITCH = [-1.5, 1.35] as const;
 
@@ -21,15 +21,19 @@ export const fieldAt = (zoom: number) => (Math.atan(HALF / zoom) * 360) / Math.P
 export const HEAD_HEIGHT = 1.95;
 /** The glass is held out over the rim, so that ropes and basket are not in the way. */
 export const LEAN = 1.1;
+/** The picture of the camera is so many times wider than that of the glass. */
+const WIDER = (CFG.camera.frame.tall * CFG.camera.width) / CFG.camera.height;
 /** Aimed at the sky, the land below is made finer around this many metres away. */
 const SKY = 800;
 
 /**
  * The looking glass: magnifies what is seen from the basket. When the player lets go, it stays on that
  * place while the balloon drifts, or follows an animal near the middle, or at night the moon, a planet, a comet or the stars. It never
- * moves them to the middle by itself (decided by the user). In world coordinates; reads the simulation only.
+ * moves them to the middle by itself (decided by the user). The camera is aimed in the same way. In world coordinates; reads the simulation only.
  */
 export class Glass {
+  /** Used by the camera, which zooms out farther and has a wider picture. */
+  photo = false;
   /** What the player chose; the picture follows softly. */
   zoom: number = G.zoom.start;
   yaw = 0;
@@ -77,7 +81,8 @@ export class Glass {
   }
 
   zoomBy(factor: number): void {
-    this.zoom = clamp(this.zoom * factor, G.zoom.least, G.zoom.most);
+    const { least, most } = (this.photo ? CFG.camera : G).zoom;
+    this.zoom = clamp(this.zoom * factor, least, most);
   }
 
   update(f: Frame): void {
@@ -97,7 +102,7 @@ export class Glass {
   /** For everything that is drawn finer in the glass. */
   get sight(): GlassSight {
     const { eye, dir, held, shown } = this, at = held ?? { x: eye.x + dir.x * SKY, z: eye.z + dir.z * SKY };
-    return { closer: shown, x: at.x, z: at.z, half: HALF / shown / Math.max(0.3, Math.hypot(dir.x, dir.z)) };
+    return { closer: shown, x: at.x, z: at.z, half: ((this.photo ? WIDER : 1) * HALF) / shown / Math.max(0.3, Math.hypot(dir.x, dir.z)) };
   }
 
   /** Where the eye is while the glass is held at this yaw, and the way it looks. */

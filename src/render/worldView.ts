@@ -14,7 +14,7 @@ import { NightSkyView } from './nightSky/view';
 import { BalloonView } from './balloonView';
 import { BirdView } from './birdView';
 import { ButterflyView } from './butterflyView';
-import { CameraRig } from './cameraRig';
+import { CameraRig, isHeld } from './cameraRig';
 import { FishView } from './fishView';
 import { FireView } from './fireView';
 import { SmokeView } from './smokeView';
@@ -28,6 +28,7 @@ import { LandmarkView } from './landmarkView';
 import { MarshMist } from './marshMist';
 import { MistShadow } from './mistShadow';
 import { PeakView } from './peakView';
+import { photoCamera, picture, SCREEN_TALL } from './photo';
 import { Sky } from './sky';
 import { RiverView } from './riverView';
 import { ShoreView } from './shoreView';
@@ -199,7 +200,7 @@ export class WorldView {
     f.z = z;
     if (Math.hypot(x - origin.x, z - origin.z) > 200) this.recentre(); // close, or shadow edges crawl as the sun moves
     const opening = this.seen < f.reach;
-    f.glass = rig.view === 'glass' ? rig.glass.sight : undefined; // as it was held in the last frame
+    f.glass = isHeld(rig.view) ? rig.glass.sight : undefined; // as it was held in the last frame
     if (this.count++ % 4 === 0 || opening || f.glass || this.chunks.busy) this.chunks.grow(x, z, Math.max(CFG.world.buildMs, SHARE * dt * 1000), f.reach, f.glass);
     if (opening) this.seen = Math.max(this.seen, this.chunks.ready);
 
@@ -231,9 +232,9 @@ export class WorldView {
     this.mist.update(f, rig.eye);
     this.mistShadow.update(f, sky);
     this.peaks.update(f, sky);
-    this.balloon.show(rig.view !== 'glass', rig.view === 'balloon');
+    this.balloon.show(!isHeld(rig.view), rig.view === 'balloon');
     sky.follow(stage.camera);
-    this.night.update(f, stage.camera, sky, stage.renderer.domElement.height);
+    this.night.update(f, stage.camera, sky, stage.renderer.domElement.height, rig.view === 'camera' ? 1 : Math.min(1, stage.camera.aspect));
     this.aurora.update(f, stage.camera, sky);
     this.weather.update(f, rig.eye, stage.camera, sky);
     this.airPaths.update(f, rig.eye);
@@ -243,6 +244,13 @@ export class WorldView {
     sky.shadowsReach(closerIn(f));
     this.chunks.cull(stage.camera, closerIn(f));
     stage.renderer.render(stage.scene, stage.camera);
+  }
+
+  /** What the camera sees in its frame, as it was last drawn: pixels in rows from the bottom up. */
+  photo(): Promise<Uint8Array<ArrayBuffer>> {
+    const { stage, rig } = this;
+    this.night.tall(SCREEN_TALL); // the next draw() sets it back to the screen
+    return picture(stage, photoCamera(stage.camera, rig.glass.shown));
   }
 
   private recentre(): void {

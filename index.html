@@ -38,6 +38,7 @@
 </div>
 <canvas id="view" aria-label="3D landscape seen while flying a hot air balloon"></canvas>
 <div id="glass" hidden></div>
+<div id="camera" hidden><i></i><i></i><i></i><i></i><span id="camera-zoom"></span><div id="blink"></div></div>
 <div class="hud card" id="info">
   <div id="alt">0 m</div>
   <p id="climb"></p><p id="speed"></p><hr><p id="place"></p><p id="sky"></p>
@@ -61,6 +62,7 @@
   <div id="rows"><div id="me"></div></div><p id="effect"></p><p id="air"></p></div>
 <div class="hud" id="tools">
   <button id="cam" type="button" aria-label="Change the view" title="Change the view (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12Q12 0 22 12 12 24 2 12Z"/><circle cx="12" cy="12" r="3.2"/></svg></button>
+  <button id="camera-button" type="button" aria-label="Camera" aria-pressed="false" title="Camera (P)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7.500h4.500L9 5h6l1.500 2.500H21V19H3Z"/><circle cx="12" cy="13" r="3.600"/></svg></button>
   <button id="wind-button" class="touch-only" type="button" aria-label="Winds by height" aria-pressed="false" title="Winds by height"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h11a3 3 0 1 0-3-3M3 13h15a3 3 0 1 1-3 3M3 17h7a2.3 2.3 0 1 1-2.3 2.3"/></svg></button>
   <button id="landing-button" type="button" aria-label="Surroundings and rest" aria-pressed="false" title="Surroundings and rest (L)" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 19h18M6.500 15a5.500 5.500 0 0 1 11 0M12 3v3M3.500 9l2 1.500M20.500 9l-2 1.500"/></svg></button>
   <button id="save" type="button" aria-label="Save" title="Save (Ctrl+S). The game also saves by itself."><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h12.5L20 7.5V20H4ZM8 4v5h7V4M7.5 20v-6.5h9V20"/></svg></button>
@@ -82,6 +84,11 @@
   </div>
   <div id="lever" class="card" role="slider" aria-label="Burner" aria-orientation="vertical" aria-valuemin="0" aria-valuemax="100"><div id="lever-fire"></div><div id="lever-level"></div><div id="lever-thumb"></div></div>
 </div>
+<div class="hud" id="shoot" hidden>
+  <button id="album-button" type="button" aria-label="Album" title="Album"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3.500h13.500V16H7ZM4 7.500V19.500H17M7 13l4-4 3.500 3.500 2-2 4 3.500"/></svg></button>
+  <button id="shutter" type="button" aria-label="Take a photo" title="Take a photo (X)"></button>
+</div>
+<button class="hud" id="print" type="button" title="Open this photo" hidden><img alt=""><span></span></button>
 <div class="hud card gone" id="msg" role="status"></div>
 <dialog id="worlds" class="card">
   <form method="dialog">
@@ -99,6 +106,30 @@
     <button id="replace" type="button" class="main" hidden>Replace my journey</button>
   </form>
 </dialog>
+<dialog id="album" class="card" aria-labelledby="album-title">
+  <form method="dialog">
+    <div id="photo-all" hidden>
+      <h2 id="album-title">Album</h2>
+      <p id="photo-none">No photos yet. Take the camera out and press the shutter.</p>
+      <div id="photo-list"></div>
+      <p>The album keeps your newest 100 photos and all favourites. They lie in this browser only, so save the best ones as files.</p>
+    </div>
+    <div id="photo-one" hidden>
+      <figure class="polaroid"><img id="photo-large" alt="">
+        <div id="photo-tools">
+          <button id="photo-favourite" type="button" aria-label="Favourite" title="Favourite" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20 4 12.500A4.800 4.800 0 0 1 12 7a4.800 4.800 0 0 1 8 5.500Z"/></svg></button>
+          <button id="photo-back" type="button" aria-label="All photos" title="All photos"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v6H4ZM14 4h6v6h-6ZM4 14h6v6H4ZM14 14h6v6h-6Z"/></svg></button>
+          <button id="photo-close" type="submit" aria-label="Keep flying" title="Keep flying (Esc)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+        </div>
+        <figcaption>
+          <div><button id="photo-newer" type="button" aria-label="Newer photo" title="Newer photo (←)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><button id="photo-older" type="button" aria-label="Older photo" title="Older photo (→)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div>
+          <p><b id="photo-title"></b><span id="photo-world"></span></p>
+          <div><button id="photo-save" type="button" aria-label="Save as file" title="Save as file"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10.500l5 5 5-5M5 20h14"/></svg></button><button id="photo-delete" type="button" aria-label="Delete" title="Delete"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg></button></div>
+        </figcaption></figure>
+    </div>
+    <div class="buttons"><button class="main">Keep flying</button></div>
+  </form>
+</dialog>
 <dialog id="settings" class="card" aria-labelledby="settings-title">
   <form method="dialog">
     <h2 id="settings-title">Settings</h2>
@@ -112,8 +143,9 @@
         <dt>Anchor</dt><dd>Drop or raise the anchor. Shows on the ground</dd>
         <dt>Sunrise</dt><dd>Surroundings and rest. Shows on the ground</dd>
         <dt>Drag</dt><dd>Look around</dd>
-        <dt>Two fingers</dt><dd>Zoom, also in the looking glass</dd>
+        <dt>Two fingers</dt><dd>Zoom, also in the looking glass and the camera</dd>
         <dt>Eye</dt><dd>Change the view: balloon, basket, looking glass</dd>
+        <dt>Camera</dt><dd>Take the camera out or put it away. The round button takes a photo, the one beside it opens the album</dd>
         <dt>Wind lines</dt><dd>Show or hide the winds by height</dd>
       </dl>
       <dl class="keys-only">
@@ -122,9 +154,11 @@
         <dt><kbd>Shift</kbd></dt><dd>Let out heat to sink</dd>
         <dt><kbd>E</kbd></dt><dd>Drop or raise the anchor, on the ground</dd>
         <dt>Drag, <kbd>←</kbd> <kbd>→</kbd></dt><dd>Look around</dd>
-        <dt>Wheel</dt><dd>Zoom, also in the looking glass</dd>
+        <dt>Wheel</dt><dd>Zoom, also in the looking glass and the camera</dd>
         <dt><kbd>C</kbd></dt><dd>Change the view</dd>
         <dt><kbd>G</kbd></dt><dd>Looking glass: look closer from the basket</dd>
+        <dt><kbd>P</kbd></dt><dd>Take the camera out or put it away</dd>
+        <dt><kbd>X</kbd></dt><dd>Take a photo with the camera</dd>
         <dt><kbd>L</kbd></dt><dd>Surroundings and rest, on the ground</dd>
         <dt><kbd>H</kbd></dt><dd>Wind panel on or off</dd>
         <dt><kbd>M</kbd></dt><dd>Sound on or off</dd>

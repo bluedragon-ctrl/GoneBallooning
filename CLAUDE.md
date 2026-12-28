@@ -49,7 +49,8 @@ Draws a `Simulation`, reads it and never changes it. `Frame` carries what module
   - The camera stays at the balloon instead of moving closer, so far things keep their haze.
   - Any change of view keeps the same thing in the middle of the picture (`pitchTo` in `cameraRig.ts`).
   - The balloon itself is not drawn in the glass, only its shadow.
-- `Frame.glass` says where the glass looks: land, plants and shadows are drawn there as detailed as if the balloon were so many times closer. Whatever ends at a distance should end `closerIn(f)` times farther away.
+- **Camera** (`photo.ts`, `src/ui/camera.ts`): a view of its own, aimed by the same `Glass`. Decided by the user: photos are always 3:2, whatever the screen, and the flight goes on while one is taken; a finished photo looks like an instant photo, with its caption and buttons on it and no window around it. Files are saved without the frame. A photo is drawn once more at its own size, so it does not depend on the screen. Ask `isHeld(view)` for what glass and camera share.
+- `Frame.glass` says where the glass or camera looks: land, plants and shadows are drawn there as detailed as if the balloon were so many times closer. Whatever ends at a distance should end `closerIn(f)` times farther away.
 - **Night sky** (`nightSky/`). Decided by the user: the same zoom for land and sky, no lines between the stars of a figure, which share a size and a tint instead, no creatures in the sky, black holes only in about one world in five, planets that show their surface only near the most zoom and fill no more than a quarter of the opening.
 - **Haze and mist:** `haze.ts` extends the fog shader of three.js, `softShadows.ts` its shadow shader (high setting). Look at both after updating three.js.
 - **Water:** its colour is that of its bed, painted in `terrain.ts` and seen through the surface of `water.ts`.
@@ -64,6 +65,7 @@ Draws a `Simulation`, reads it and never changes it. `Frame` carries what module
 - `src/ui/`: HTML panels, input, seed dialog, landing screen (opens when the anchor drops, decided by the user), debug panel (loaded in development, from the settings, or with `?debug`).
 - `src/ui/touch.ts`: touch controls do what the keys do, through `Input`. Any text that names a key needs a second wording for touch; `touch-only` and `keys-only` in `index.html` show what belongs to one of them.
 - `src/ui/settings.ts`: the player's choices, the same in every world. `src/ui/saves.ts`: one journey per world in browser storage; the format is in `src/sim/save.ts`.
+- `src/ui/photos.ts`: photos of all worlds in IndexedDB, because the storage of the journeys is too small; `src/ui/album.ts` shows them. Kept are the newest 100 and all favourites (decided by the user). What is known about a photo lies apart from its picture; when that changes, keep reading older ones.
 - `src/ui/opening.ts`: the starting screen (its look decided by the user). It stands in `index.html` and moves by CSS alone, so it shows before any script runs and stays alive while the page is busy. Behind it `WorldView.opening()` builds land in pieces up to `CFG.world.first`; the haze then opens for the rest. Controls, clock, sound and saving begin only when it leaves.
 - `src/main.ts`: fixed-step loop; drawing blends between the last two steps.
 
@@ -78,7 +80,7 @@ Draws a `Simulation`, reads it and never changes it. `Frame` carries what module
 - Everything that depends on time uses `sim.time` (seconds since the world began), never wall clock. Hour and day come from `sim/time.ts`.
 - Changing what a seed generates (noise, streams, land, biomes, sites, plants) breaks existing worlds: raise `GENERATOR_VERSION` in `sim/save.ts` and update the snapshot in `tests/simulation.test.ts`.
 - `tests/poc-parity.test.ts` keeps the wind formulas equal to the POC; land and flight have moved on. When a wind formula is changed on purpose, retire the test.
-- Browser storage keys start with `gone-ballooning/`. Go through `SaveStore`, which never throws. When `SaveData` changes, raise `SAVE_FORMAT` and keep reading older saves.
+- Browser storage keys start with `gone-ballooning/`. Go through `SaveStore`, or `PhotoStore` for photos, which never throw. When `SaveData` changes, raise `SAVE_FORMAT` and keep reading older saves.
 - Plant, water and animal geometry is shared. On chunk unload dispose only the chunk's terrain geometry and its instanced meshes.
 - World positions are plain numbers; drawn positions are relative to `origin`.
 - `merge()` in `render/geometry.ts` shades the facets of a model, and each model starts the same sequence. The order of blocks in a landmark still matters: rough blocks take their shape from their number.

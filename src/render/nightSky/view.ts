@@ -121,8 +121,8 @@ export class NightSkyView {
     scene.add(this.stars, this.around);
   }
 
-  /** After the camera and the sky. tall = height of the picture in pixels. */
-  update(f: Frame, camera: THREE.PerspectiveCamera, sky: Sky, tall: number): void {
+  /** After the camera and the sky. tall = height of the picture in pixels; opening = width of what the glass or camera shows as a share of that on a wide screen: in the glass, tall screens have a narrower one. */
+  update(f: Frame, camera: THREE.PerspectiveCamera, sky: Sky, tall: number, opening: number): void {
     const { sim: { nightSky, time }, uniforms, stars, around } = this, closer = closerIn(f), power = sky.starlight;
     stars.visible = power > 0.004;
     around.visible = stars.visible || sky.moonlight > 0;
@@ -133,12 +133,17 @@ export class NightSkyView {
     uniforms.power.value = power;
     uniforms.dark.value = 1 - sky.daylight;
     uniforms.closer.value = closer;
-    uniforms.pixels.value = tall / 900;
+    this.tall(tall);
     if (!f.calm) uniforms.time.value = f.t;
     this.showMoon(sky);
-    this.showPlanets(sky, closer, Math.min(1, camera.aspect));
+    this.showPlanets(sky, closer, opening);
     this.showComet(power);
     this.showStreak();
+  }
+
+  /** Stars are points, whose size goes with the height of the picture in pixels. */
+  tall(pixels: number): void {
+    this.uniforms.pixels.value = pixels / 900;
   }
 
   private showMoon(sky: Sky): void {
@@ -153,7 +158,6 @@ export class NightSkyView {
     sky.colourAt(sunDir.y, true, uniforms.back.value);
   }
 
-  /** opening = width of the glass's opening as a share of that on a wide screen: tall screens have a narrower one. */
   private showPlanets(sky: Sky, closer: number, opening: number): void {
     const { sim: { nightSky, time }, points, dir } = this, at = points.geometry.attributes.position, { grows, surface, parts, small } = SHOWS;
     const size = opening * mix(small, 1, clamp((closer - grows[0]) / (grows[1] - grows[0]), 0, 1)); // evenly, so that nothing leaps at the eye

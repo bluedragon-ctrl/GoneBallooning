@@ -6,6 +6,8 @@ import type { CameraRig } from './render/cameraRig';
 import { WorldView } from './render/worldView';
 import { Simulation } from './sim/simulation';
 import { Sound } from './sound/sound';
+import { Album } from './ui/album';
+import { CameraScreen } from './ui/camera';
 import type { createDebug, DebugState } from './ui/debug';
 import { $ } from './ui/dom';
 import { firstFlightHints, thinAirHint } from './ui/hints';
@@ -15,6 +17,7 @@ import { LandingScreen } from './ui/landing';
 import { Messages } from './ui/messages';
 import { milestones } from './ui/milestones';
 import { breath, drawn, Opening as OpeningScreen } from './ui/opening';
+import { browserDatabase, PhotoStore } from './ui/photos';
 import { Autosave, browserStorage, SaveStore, type Opening, type SaveResult } from './ui/saves';
 import { defaults, loadSettings, setUpSettings, type Changed, type Settings } from './ui/settings';
 import { TouchControls, TouchLayout } from './ui/touch';
@@ -42,7 +45,7 @@ function openStage(canvas: HTMLCanvasElement): Stage | null {
 }
 
 /** What single keys do, by key code. The debug panel adds its own. */
-function keyActions(sim: Simulation, rig: CameraRig, messages: Messages, settings: Readonly<Settings>, change: Changed, layout: TouchLayout, landing: LandingScreen): Record<string, () => void> {
+function keyActions(sim: Simulation, rig: CameraRig, messages: Messages, settings: Readonly<Settings>, change: Changed, layout: TouchLayout, landing: LandingScreen, camera: CameraScreen): Record<string, () => void> {
   return {
     KeyM: () => {
       change('sound', !settings.sound);
@@ -50,6 +53,8 @@ function keyActions(sim: Simulation, rig: CameraRig, messages: Messages, setting
     },
     KeyC: () => rig.nextView(),
     KeyG: () => rig.toggleGlass(),
+    KeyP: () => camera.toggle(),
+    KeyX: () => camera.shoot(),
     KeyL: () => landing.toggle(),
     KeyH: () => change('windPanel', !settings.windPanel),
     KeyE: () => {
@@ -164,7 +169,9 @@ async function start(screen: OpeningScreen): Promise<void> {
     else if (name === 'shadows') view.setShadows(settings.shadows);
     else if (name === 'debug') void showDebug();
   }, () => input.release());
-  const press = keyActions(sim, rig, messages, settings, change, layout, landing);
+  const album = new Album(new PhotoStore(browserDatabase()), () => input.release());
+  const camera = new CameraScreen(sim, view, sound, messages, store, album, layout);
+  const press = keyActions(sim, rig, messages, settings, change, layout, landing, camera);
   const input = new Input(canvas, press);
   input.attach(rig);
   $('cam').onclick = () => {
@@ -204,6 +211,7 @@ async function start(screen: OpeningScreen): Promise<void> {
     sound.update(dt);
     hud.update(dt);
     landing.update(dt);
+    camera.update(dt);
     touch.update();
     autosave.update(dt);
     tools?.update(dt, performance.now() - began);

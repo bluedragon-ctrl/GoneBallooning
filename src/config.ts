@@ -114,6 +114,8 @@ export const CFG = {
     frogs: { loud: 0.3, hours: [18.5, 20, 23.5, 25] as const, damp: 300, reach: 32, high: 130 },
     /** All calls of animals. Who calls, how often and how far it is heard is in src/data/calls.ts. */
     calls: 0.4,
+    /** The click of the camera. */
+    shutter: 0.5,
     /** Wind of this speed, m/s, is at about two thirds of its full loudness. */
     windSpeed: 12,
     /** Heard only, they do not move the balloon. Each stretch of this many seconds has a gust with this chance; how much louder and higher one sounds. */
@@ -125,6 +127,21 @@ export const CFG = {
     zoom: { least: 2, most: 8, start: 4 },
     /** Takes hold of an animal this close to the middle of the picture, as a share of half the picture's height. */
     takes: 0.25,
+  },
+  /** The camera, see render/photo.ts and ui/camera.ts. */
+  camera: {
+    /** At 1 it sees as wide as the view from the basket on a wide screen. */
+    zoom: { least: 1, most: 8 },
+    /** Every photo has this many pixels, whatever the screen. */
+    width: 1620, height: 1080,
+    /** The small picture that the album shows in its list. */
+    thumb: { width: 360, height: 240 },
+    /** Strength of the JPEG pictures, 0 to 1. A photo then takes about 60 to 300 kB. */
+    quality: 0.88,
+    /** The frame takes at most this share of the screen's height and width. */
+    frame: { tall: 0.86, wide: 0.94 },
+    /** The album keeps so many of the newest photos, and besides them all favourites. */
+    keeps: 100,
   },
   debugFastForward: 6,
 };
