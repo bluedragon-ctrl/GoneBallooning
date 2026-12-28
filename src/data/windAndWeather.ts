@@ -188,11 +188,11 @@ export const AIR = {
     /** The same for the sinking part behind it, with its fastest speed. */
     sink: { at: 650, long: 400, most: 1.2 },
   },
-  /** Air that is not smooth. It never reaches the ground and never blows in wind rivers. Lengths in metres. */
+  /** Air that is not smooth. It never blows in wind rivers, and its bumps never reach the ground. Lengths in metres. */
   roughAir: {
     /** Wind factors of the weather at which the air of a storm begins, and is all there: above rain, up to a storm. */
     storm: [1.3, 1.7] as const,
-    /** Metres above the ground where it begins, and where it is all there. */
+    /** Metres above the ground where the bumps of storms and behind tops begin, and where they are all there. */
     low: [40, 120] as const,
     /** Wide updrafts with sinking air between them: fastest rise and sink, m/s; about the way from one to the next is twice `size`. */
     drafts: {
@@ -212,7 +212,7 @@ export const AIR = {
      * and metres above the top: none, full, full, none.
      */
     lee: { least: 100, low: 0.3, wind: [5, 16] as const, at: 450, long: 500, wide: 450, high: [-120, -50, 50, 130] as const },
-    /** Like low, for what happens close to the land: in passes and behind steep slopes. */
+    /** The same in narrow passes. */
     near: [40, 75] as const,
     /** Narrow passes: how rough at most, and the wind in them, m/s, from which it begins and with which it is worst. */
     pass: { most: 0.9, wind: [3.5, 10] as const },
@@ -368,6 +368,14 @@ export const AIR = {
  * Flying is meant to reach the top wind layer, 400 m. Higher than about high it goes only in rising air: mountain waves and storm updrafts.
  */
 export const THIN_AIR = { from: 200, high: 450, left: 0.53 };
+
+/**
+ * Rain and snow collect on the balloon and take this share of the burner's strength. It takes as many seconds to be all covered, and as many to dry.
+ */
+export const WET_BALLOON = { takes: 0.1, seconds: 60, /** Of what falls: collects from the first on, and wholly from the second. Rain is 0.7. */ rain: [0.1, 0.6] as const };
+
+/** What the wind panel adds to the wind effects while rain or snow on the balloon is felt. Rules in docs/weather.md. */
+export const WET = 'wet';
 
 /** Names of the wind effects as the player reads them. Their rules are in docs/wind-bible.md. */
 export const WIND_EFFECTS = {

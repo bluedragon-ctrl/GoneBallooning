@@ -10,7 +10,7 @@ import { Album } from './ui/album';
 import { CameraScreen } from './ui/camera';
 import type { createDebug, DebugState } from './ui/debug';
 import { $ } from './ui/dom';
-import { firstFlightHints, thinAirHint } from './ui/hints';
+import { firstFlightHints, thinAirHint, wetHint } from './ui/hints';
 import { Hud } from './ui/hud';
 import { Input } from './ui/input';
 import { LandingScreen } from './ui/landing';
@@ -197,13 +197,14 @@ async function start(screen: OpeningScreen): Promise<void> {
 
   if (import.meta.env.DEV || settings.debug) await showDebug();
   if (import.meta.env.DEV || askedDebug) Object.assign(window, { game: tools });
-  const hint = anchorHint(sim, messages, layout), lesson = firstFlightHints(sim, messages, store, layout), thinAir = thinAirHint(sim, messages, store), milestone = milestones(sim, messages), hello = greeting(opening);
+  const hint = anchorHint(sim, messages, layout), lesson = firstFlightHints(sim, messages, store, layout), thinAir = thinAirHint(sim, messages, store), wet = wetHint(sim, messages, store), milestone = milestones(sim, messages), hello = greeting(opening);
   screen.leave();
   if (hello) messages.flash(hello, opening.unreadable || opening.landChanged ? 12 : 5);
 
   runLoop(stage, sim, view, input, landing, state, (dt, began) => {
     hint();
     thinAir();
+    wet();
     milestone();
     lesson(dt);
     sound.update(dt);

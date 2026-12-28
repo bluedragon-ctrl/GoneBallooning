@@ -32,6 +32,8 @@ export interface Balloon {
   /** How far the burner is open right now, 0 to 1. Thin air makes less heat of it. */
   power: number;
   venting: boolean;
+  /** Share of the burner's strength that rain or snow on the balloon takes right now. */
+  load: number;
   /** Holds its height until the player first touches the burner or the vent. */
   hovering: boolean;
 }
@@ -47,16 +49,16 @@ export interface FlightInput {
 
 export const newBalloon = (x: number, y: number, z: number): Balloon => ({
   x, y, z, vx: 0, vy: 0, vz: 0, heat: CFG.flight.startHeat, distance: 0, landed: false, floating: false, anchored: false, branches: 0, jolt: 0, pullX: 0, pullZ: 0,
-  lever: 0.5, power: 0, venting: false, hovering: true,
+  lever: 0.5, power: 0, venting: false, load: 0, hovering: true,
 });
 
 /** Heat that keeps the balloon level. Thinner air higher up needs a hotter balloon. */
 export const neutralHeat = (y: number) => 0.5 + y * 0.0007;
 
-/** Share of the burner's strength left at this height. The air gets cold and thin. */
-export function burnerStrength(y: number): number {
+/** Share of the burner's strength left at this height, where the air gets cold and thin, with this load of rain or snow. */
+export function burnerStrength(y: number, load = 0): number {
   const { from, high, left } = CFG.flight.thinAir;
-  return clamp(1 - ((1 - left) * (y - from)) / (high - from), 0.1, 1);
+  return clamp(1 - ((1 - left) * (y - from)) / (high - from), 0.1, 1) * (1 - load);
 }
 
 /** The lever moves finely around its middle and coarsely towards its ends. */
@@ -77,9 +79,9 @@ export function leverPower(lever: number): number {
 /** Heat that keeps the balloon level in air that rises this fast. */
 const levelHeat = (y: number, rise: number) => neutralHeat(y) - (rise * CFG.flight.climbDrag) / CFG.flight.lift;
 
-/** The lever position that keeps the balloon level at height y, in air that rises this fast. Full where even that is too little. */
-export function levelLever(y: number, rise = 0): number {
-  const p = clamp(powerFor(levelHeat(y, rise)) / burnerStrength(y), 0, 1);
+/** The lever position that keeps the balloon level at height y, in air that rises this fast, with this load. Full where even that is too little. */
+export function levelLever(y: number, rise = 0, load = 0): number {
+  const p = clamp(powerFor(levelHeat(y, rise)) / burnerStrength(y, load), 0, 1);
   return 0.5 + (p < MIDDLE ? -unspread(1 - p / MIDDLE) : unspread((p - MIDDLE) / (1 - MIDDLE))) / 2;
 }
 
@@ -110,7 +112,7 @@ export function stepFlight(b: Balloon, input: FlightInput, wind: Air, ground: Gr
   b.power = input.burn ? 1 : leverPower(b.lever);
   b.venting = input.vent;
   b.heat = clamp(
-    b.heat + (b.power * F.heatUp * burnerStrength(b.y) - (input.vent ? F.ventOut : 0) - (b.heat - F.minHeat) * F.cool) * dt,
+    b.heat + (b.power * F.heatUp * burnerStrength(b.y, b.load) - (input.vent ? F.ventOut : 0) - (b.heat - F.minHeat) * F.cool) * dt,
     F.minHeat, F.maxHeat,
   );
   if (b.hovering) b.heat += (levelHeat(b.y, wind.y) - b.heat) * Math.min(1, dt);

@@ -106,6 +106,7 @@ Draws a `Simulation`, reads it and never changes it. `Frame` carries what module
 - Grounded land with rare wonders.
 - A relaxing travel game. What keeps the player interested is exploration and discovery, not challenging mechanics. That takes plenty of varied content: land from the generator, plants, animals and landmarks come before new mechanics. This is the general rule for all future work.
 - Calm but skilful flight, not a strict simulation. Flight feel wins over other features.
+- New wind and weather effects may bring the balloon down to the ground, as long as the player can hold against them with the burner. No rule that an effect never forces a landing.
 - Rare animals depend on place, time, weather and chance. No clue trails, no stealth mechanic.
 - PC first: keyboard and mouse. Phones and tablets can play too; not every control needs to be there.
 - Clear-day view range of about 2.5 km. The player can lower it in the settings, not raise it.

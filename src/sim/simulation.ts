@@ -10,7 +10,7 @@ import { Fishes } from './fish';
 import { groundAirAt } from './groundAir';
 import { GustFront } from './gustFront';
 import { GiantLilies } from './lilies';
-import { mix, smooth } from './math';
+import { clamp, mix, smooth } from './math';
 import { createNoise, type Noise } from './noise';
 import { Obstacles, stopAtFall } from './obstacles';
 import { MarshAir } from './marshAir';
@@ -82,6 +82,8 @@ export class Simulation {
   readonly ground: Ground;
   private readonly plan: WeatherPlan;
   private steps = 0;
+  /** How much rain or snow lies on the balloon, 0 to 1. Not saved: it begins as the weather is. */
+  private covered = 0;
   private readonly bump: Air = { x: 0, y: 0, z: 0 };
   private readonly sunNow: Sun = { x: 0, z: 0, power: 0 };
   private readonly gusts: Noise;
@@ -128,6 +130,7 @@ export class Simulation {
       Object.assign(this.weather, save.weather);
       Object.assign(this.balloon, save.balloon);
       this.trip = { ...save.trip };
+      this.collect(Infinity);
     } else {
       // a first herd in view of the starting place
       const s = Math.sin(start.yaw), c = Math.cos(start.yaw);
@@ -194,9 +197,16 @@ export class Simulation {
     return this.waves.rise(x, z, y, this.time, this.weather.wind);
   }
 
-  /** The part of the rising or sinking air that comes from storm updrafts and what sinks between them, m/s. */
+  /** The part of the rising or sinking air that comes from storm updrafts and what sinks between them, m/s. The ground weakens it like all wind. */
   stormLift(x: number, z: number, y: number): number {
-    return this.roughAir.draft(x, z, y, y - this.relief.ground(x, z), this.time, this.weather.wind);
+    const v = this.roughAir.draft(x, z, y, this.time, this.weather.wind);
+    return v && v * this.groundCalm(x, z, y);
+  }
+
+  /** How much faster the air sinks here because of a gust behind a steep slope, m/s, 0 or less. wind = as the land has shaped it, rise = how fast the air rises or sinks without. The ground weakens it like all wind. */
+  sinkingGust(x: number, z: number, y: number, wind: Air, rise: number): number {
+    const v = this.roughAir.gust(x, z, y, wind, rise, this.time);
+    return v && v * this.groundCalm(x, z, y);
   }
 
   /** How bumpy the air is, 0 to 1. wind = the wind there as the land has shaped it, if it is known already. */
@@ -242,7 +252,7 @@ export class Simulation {
     // what grows on the ground slows only the level wind, so slopes under a forest lift as well as others
     const all = this.groundShare(x, z, y), level = all * relief.overGround(x, z, y);
     // gusts come from the wind over the slope, before the night wind that slides down it
-    const gust = high ? this.roughAir.gust(x, z, y, out, out.y * all, this.time) : 0;
+    const gust = high ? this.sinkingGust(x, z, y, out, out.y * all) : 0;
     this.addDaily(out, x, z, y);
     const rough = high ? this.roughness(x, z, y, out) : 0;
     if (this.gustFront.on) this.gustFront.add(out, x, z, y - relief.ground(x, z));
@@ -287,6 +297,7 @@ export class Simulation {
     this.time += dt;
     blendWeather(this.weather, this.weatherId, dt);
     this.gustFront.update(this.time, this.nextStorm(), b);
+    this.collect(dt);
     stepFlight(b, input, this.windAt(b.x, b.z, b.y, this.windHere), this.ground, dt);
     stepTrip(this.trip, b, this.rivers.at(b.x, b.z, b.y) > IN_RIVER, dt);
     if (this.steps++ % 15 === 0) this.wildlife.populate(b, this.moment);
@@ -300,6 +311,7 @@ export class Simulation {
     blendWeather(this.weather, this.weatherId, dt);
     Object.assign(b, { vx: 0, vy: 0, vz: 0, power: 0, venting: false });
     this.gustFront.update(until, this.nextStorm(), b);
+    this.collect(dt);
     endTrip(this.trip);
     this.windAt(b.x, b.z, b.y, this.windHere);
     if (this.steps++ % 15 === 0) {
@@ -307,6 +319,13 @@ export class Simulation {
       this.wildlife.populate(b, this.moment);
     }
     this.wildlife.step(b, CFG.step);
+  }
+
+  /** Rain and snow gather on the balloon, or it dries. The burner feels it at every height. */
+  private collect(dt: number): void {
+    const { takes, seconds, rain } = CFG.flight.wetBalloon, most = dt / seconds;
+    this.covered += clamp(smooth(rain[0], rain[1], this.weather.wet) - this.covered, -most, most);
+    this.balloon.load = takes * this.covered;
   }
 
   /** For the debug panel. */
@@ -320,6 +339,6 @@ export class Simulation {
   }
 
   private levelLever(): void {
-    this.balloon.lever = levelLever(this.balloon.y);
+    this.balloon.lever = levelLever(this.balloon.y, 0, this.balloon.load);
   }
 }

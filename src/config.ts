@@ -1,4 +1,4 @@
-import { AIR, THIN_AIR } from './data/windAndWeather';
+import { AIR, THIN_AIR, WET_BALLOON } from './data/windAndWeather';
 
 /** Main tuning numbers. 1 unit = 1 m. */
 export const CFG = {
@@ -36,6 +36,7 @@ export const CFG = {
   ...AIR,
   flight: {
     thinAir: THIN_AIR,
+    wetBalloon: WET_BALLOON,
     /** Only a safety net. The burner gives up long before, and all rising air ends below it. */
     ceiling: 600,
     /** Heat gained at full burner, and lost through the open vent, per second. */

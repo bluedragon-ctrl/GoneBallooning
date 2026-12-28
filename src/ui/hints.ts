@@ -1,3 +1,4 @@
+import { isWet } from '../sim/effects';
 import { burnerStrength } from '../sim/flight';
 import type { Simulation } from '../sim/simulation';
 import { layerAt } from '../sim/wind';
@@ -6,7 +7,7 @@ import type { SaveStore } from './saves';
 import type { TouchLayout } from './touch';
 
 /** Remembered in the browser, so that a new world does not teach the same again. */
-const TOLD = 'hintsTold', THIN_TOLD = 'thinAirTold';
+const TOLD = 'hintsTold', THIN_TOLD = 'thinAirTold', WET_TOLD = 'wetBalloonTold';
 
 interface Hint {
   text: string;
@@ -52,5 +53,16 @@ export function thinAirHint({ balloon }: Simulation, messages: Pick<Messages, 'f
     told = true;
     messages.flash('The air is cold and thin up here. The higher you climb, the weaker the burner.', 8);
     store.keepSetting(THIN_TOLD, 'on');
+  };
+}
+
+/** Explains, the first time rain or snow on the balloon is felt, why it sinks. Call every frame. */
+export function wetHint({ balloon }: Simulation, messages: Pick<Messages, 'flash' | 'flashing'>, store: Pick<SaveStore, 'setting' | 'keepSetting'>): () => void {
+  let told = store.setting(WET_TOLD) === 'on';
+  return () => {
+    if (told || messages.flashing || !isWet(balloon)) return;
+    told = true;
+    messages.flash('Rain and snow make the balloon wet. It needs more heat until it is dry again.', 8);
+    store.keepSetting(WET_TOLD, 'on');
   };
 }
