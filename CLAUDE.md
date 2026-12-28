@@ -35,7 +35,7 @@ New plants and animals: skill `create-plant-or-animal`. New landmarks: skill `cr
 
 The whole game without drawing. **Never import three.js or touch the DOM here.** `Simulation.step()` always advances `CFG.step` seconds. On the landing screen `sim.rest()` takes its place: the flight stands still, clock and weather go on.
 
-- **Wind:** `sim.windAt()` is the wind at a place, with all that the land and the wind rivers do to it; `sim.wind` is only the free wind; `sim.treetopWind()` is that at the height of treetops. How they combine: `docs/wind-and-weather.md`.
+- **Wind:** `sim.windAt()` is the wind at a place, with all that the land and the wind rivers do to it; `sim.wind` is only the free wind; `sim.treetopWind()` is that at the height of treetops. How they combine: `docs/wind-bible.md`.
 - **Land:** `land.ts` works out the large shapes on a 30 m map and adds detail on top. `falls.ts` adds mountain streams with waterfalls and shapes the land around them. Finding falls is slow, so searches over large areas use `land.bare` and check only the place they pick with `land.untouched()`. `Land.at(x, z, true)` is the ground as drawn, a little behind each cliff; the balloon feels the cliff itself (`stopAtFall`).
 - **Flight:** `flight.ts`, with ground, water and the anchor. `obstacles.ts`: trees, rocks and landmarks as the balloon feels them.
 - **Animals:** `animals.ts` for all that can be met, also at shores (places from `shores.ts`). Fish (`fish.ts`), fishing eagles and all sights of the sky follow from the seed and `sim.time` alone and are never saved.
@@ -76,7 +76,7 @@ Draws a `Simulation`, reads it and never changes it. `Frame` carries what module
 
 ## Conventions
 
-- Rules of wind and weather: `docs/wind-and-weather.md` is the single source, also for texts shown to the player. Change it in the same commit as the behaviour. It names settings; the numbers are in `src/data/windAndWeather.ts`. The flying hints in `index.html` repeat some of them.
+- Wind: `docs/wind-bible.md` is the single source. Every detail about wind goes there and nowhere else, built or planned, also texts shown to the player (decided by the user). Read it before any work on wind, write a new wish there before building it, and change it in the same commit as the behaviour. `docs/weather.md` is the same for weather, mist, thin air and sights in the air. Both name settings; the numbers are in `src/data/windAndWeather.ts`. The flying hints in `index.html` repeat some of them.
 - 1 unit = 1 m. Water lies at height 0; lakes exist because the land dips below it. Only mountain lakes and streams (`src/sim/falls.ts`) lie higher: `Land.at().water` is the height of the water at a place, and `Land.footing()` says how high dry ground lies or how deep it is under any water. Use these, never compare a height with 0.
 - `Land.at()` returns one reused object. Read what you need before calling it again.
 - Randomness: each system draws from its own `Stream`, made with `stream('name')` in the constructor of `Simulation`. A new system gets a new name and never draws from another's. Only decoration may use `Math.random()`.

@@ -1,6 +1,6 @@
 # Backlog
 
-The roadmap to release 1.0: what is done and what comes next, in order. These phases replace the ones in [brief.md](brief.md), the prompt the project began with, which still describes some features to come in more detail. Each step is flown and approved by the user before the next one begins. Steps keep their numbers when they move. The rules of all wind and weather effects are in [wind-and-weather.md](wind-and-weather.md); a step that changes them updates that file.
+The roadmap to release 1.0: what is done and what comes next, in order. These phases replace the ones in [brief.md](brief.md), the prompt the project began with, which still describes some features to come in more detail. Each step is flown and approved by the user before the next one begins. Steps keep their numbers when they move. All details about wind, also of planned steps, are in [wind-bible.md](wind-bible.md), the rules of the weather in [weather.md](weather.md); a step that changes them updates those files.
 
 ## Phase 0: repo and port
 
@@ -23,7 +23,7 @@ Done when the user can pick a visible spot a few kilometres away, reach it using
 - [x] **First landmarks** for each large biome, mountains, rivers and lakes. Rarity chosen by the user: common about every 1.5 km, rare every 3 km, legendary every 10 km; more levels can follow. Bridges and moored boats come on top. No names and no extra visibility in haze, also the user's choice. All are solid; the table rock is flat enough to land on. Each world begins with a tall one in view. Sizes follow `src/data/scale.ts`. New kinds: use the `create-landmark` skill. The user flew it: fine for now.
 - [x] **10. Sound:** burner and wind, and at the user's wish a hiss while venting and occasional gusts. All are made in code, without audio files. The burner follows its power and the distance to the eye, the wind its real speed; the gusts are only sound. M turns the sound off. The user's music can join here if the tracks are ready.
 - [x] **Settings window,** at the user's wish: loudness of burner, wind and animals, wind and debug panels, a view distance from 0.6 km up to 2.5 km for slower computers, and shadows in three steps. A slider for music joins when there is music.
-- [x] **First-flight hints and UI review.** Three short hints at the start, above all that height is how you steer. Each waits until the player has tried it, and they are told once per browser. Controls and flying hints can be read again in the settings. At the user's wish the burner is a round knob and the wind panel also shows the wind at the balloon. The distance flown is in the settings; a short message tells it at 1, 5, 10, 25 and 50 km, then every 50 km. The user approved it. Wording from [wind-and-weather.md](wind-and-weather.md).
+- [x] **First-flight hints and UI review.** Three short hints at the start, above all that height is how you steer. Each waits until the player has tried it, and they are told once per browser. Controls and flying hints can be read again in the settings. At the user's wish the burner is a round knob and the wind panel also shows the wind at the balloon. The distance flown is in the settings; a short message tells it at 1, 5, 10, 25 and 50 km, then every 50 km. The user approved it. Wording from [wind-bible.md](wind-bible.md) and [weather.md](weather.md).
 - [x] **Flying higher,** at the user's wish. Above 200 m cold, thin air weakens the burner, and the seven wind layers lie farther apart the higher they are. The target height is 400 m, where the top layer lies. The burner gives out only near 450 m; those 50 m are margin for rising air, and for turbulence in storms. The user approved it.
 - [x] **Mountain waves,** at the user's wish, so that a great height can become an achievement: strong wind over the highest tops lifts a balloon above the 450 m where the burner gives out. Storm updrafts, part of step 8, go a little higher still.
 - [x] **Compass,** at the user's wish. A small dial next to the burner knob turns with the view, and its arrow shows where the balloon drifts. The user approved it.
@@ -65,7 +65,7 @@ Done when every biome feels distinct, has its own animals, and something interes
 
 Done when the player can look closely at something far away, and each biome can be told by its sound.
 
-## Phase 5: landing screen, photos and journal (now)
+## Phase 5: landing screen, photos and journal
 
 - [x] **Landing screen,** at the user's wish, basic at first. Built: it opens when the anchor drops, as the user chose, or by a button while the balloon stands on the ground, and tells the place, day, hour, weather and height, and the nearest landmarks and animals within 1 km with their way and distance. Rare ones farther than 250 m are only hinted at, rare animals without a direction. The player can rest until morning, noon, evening or night; the sky then runs there within a few seconds while the balloon stands still. It closes with the anchor, a full burner blast or its cross; `L` is its key.
 - [x] **Photo mode** from the basket, with aim, zoom and shutter. Built, as the user chose: a camera of its own beside the looking glass (`P`), aimed and held like it, zooming 1 to 8 times, with a 3:2 frame that shows the same on every screen. The shutter (`X` or the round button) does not stop the flight; the photo shows for a moment as a small print. An album keeps the newest 100 photos of all worlds and all favourites, and saves them as files.
@@ -77,10 +77,10 @@ Done when the player can look closely at something far away, and each biome can 
 
 Done when filling the journal makes the player want to fly on.
 
-## Phase 6: living wind and weather
+## Phase 6: living wind and weather (now)
 
-- [ ] **7. Daily wind rhythm.** At night and in the early morning cold air slides down slopes and flows out along valleys, often against the wind above, so a flight can go out at one height and come back at another ("the box"). By day the valley wind turns and blows uphill. Near the ground, dawn and dusk are calm and midday is lively. Builds on the sun and valley code of steps 4 and 6.
-- [ ] **8. Weather that changes the flight.** Each weather affects the winds and how the balloon behaves, for example strong, dramatic winds in a storm. Today weather only scales the wind speed (storm 1.75 times, mist 0.55 times). It has to stay forgiving: bad weather costs time, never the flight. Built: updrafts in storms, with gentler sinking air between them, rough air in storms, behind mountain tops and in narrow passes, and gusts that sink for a few seconds behind steep slopes; none of it near the ground. One idea for the rest: gusts that spread out ahead of a storm.
+- [ ] **7. Daily wind rhythm.** Night wind down the valleys and day wind up them, then calm dawn and dusk and a lively midday, then mist that drifts out of the valleys at dawn. Each part is flown and approved before the next. All details: [wind-bible.md](wind-bible.md).
+- [ ] **8. Weather that changes the flight.** Each weather affects the winds and how the balloon behaves, for example strong, dramatic winds in a storm. Today weather only scales the wind speed (storm 1.75 times, mist 0.55 times). It has to stay forgiving: bad weather costs time, never the flight. Built: updrafts in storms, with gentler sinking air between them, rough air in storms, behind mountain tops and in narrow passes, and gusts that sink for a few seconds behind steep slopes; none of it near the ground. The rest, after step 7: a gust front ahead of a storm. All details: [wind-bible.md](wind-bible.md).
 - [ ] **Mist and moving light,** at the user's wish: cloud shadows crossing the land, sunbeams through gaps. Built: the shine of sun and moon on the water; low mist over lakes and low land from evening to morning, and haze that glows towards the sun; thicker mist that follows the ground in the Wild wood, the Pine forest and the Heath. Cloud shadows come next, because they change every view and need no new models.
 - [ ] **Wind on open ground,** at the user's wish: waves through tall grass, blown leaves, seeds and petals. Built: gusts, waves and white crests on lakes, and snow that drifts over the Snowfield. Like all wind cues, they show the simulation's wind at their place.
 - [ ] **Night sky,** at the user's wish, a fantasy sky for the looking glass. Built: northern lights on some clear nights over cold land; stars of many sizes and colours, a river of stars, nebulas, rarely a black hole, galaxies, up to five planets, figures of stars, a moon with craters and phases, comets every 10 to 15 nights, each for about three nights, shooting stars, and one night in eight with a great many. Small stars, nebulas and the river of stars wait for a darker sky at dusk, and moonlight follows the phase of the moon. Each world has its own selection. Still to come: names of the sights in the journal (phase 5), and northern lights mirrored in lakes.
@@ -94,7 +94,7 @@ Done when morning, noon, night and storm each fly differently, and none of them 
 ## Phase 7: release 1.0
 
 - [ ] **Music.** The user provides the tracks as OGG files. They will be publicly downloadable, so their licence has to allow that.
-- [ ] **Wind and weather guide** for the player, beyond the first-flight hints. Wording from [wind-and-weather.md](wind-and-weather.md).
+- [ ] **Wind and weather guide** for the player, beyond the first-flight hints. Wording from [wind-bible.md](wind-bible.md) and [weather.md](weather.md).
 - [ ] **Performance** and visual tuning.
 - [ ] **Bug fixing and a final test with players.**
 

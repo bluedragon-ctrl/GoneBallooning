@@ -1,7 +1,7 @@
 /**
  * All settings of wind and weather in one place: numbers, names and kinds of weather.
  *
- * The rules in words are in docs/wind-and-weather.md; change both in the same commit. The formulas are in src/sim/:
+ * The rules in words are in docs/wind-bible.md for all wind and docs/weather.md for the rest; change both in the same commit. The formulas are in src/sim/:
  *   wind.ts        the layers of the free wind
  *   relief.ts      what the land does to it: valleys, passes, slope lift, and sun lift with sun.ts
  *   groundAir.ts   what kind of ground lies below: how far the sun warms it, and how it slows the low wind. Each biome's own is `air` in biomes.ts
@@ -299,7 +299,7 @@ export const AIR = {
  */
 export const THIN_AIR = { from: 200, high: 450, left: 0.53 };
 
-/** Names of the wind effects as the player reads them. Their rules are in docs/wind-and-weather.md. */
+/** Names of the wind effects as the player reads them. Their rules are in docs/wind-bible.md. */
 export const WIND_EFFECTS = {
   free: 'Free wind',
   valley: 'Valley wind',

@@ -49,4 +49,4 @@ The debug panel is always on in development. On the hosted game, switch it on in
 
 Every push to `main` is tested, built and published to GitHub Pages by `.github/workflows/deploy.yml`.
 
-The original proof of concept is in `poc/`, the prompt the project began with in `docs/brief.md`, the steps done and planned in `docs/backlog.md`, the rules of wind and weather in `docs/wind-and-weather.md`, and notes for contributors in `CLAUDE.md`.
+The original proof of concept is in `poc/`, the prompt the project began with in `docs/brief.md`, the steps done and planned in `docs/backlog.md`, everything about the wind in `docs/wind-bible.md`, the rules of the weather in `docs/weather.md`, and notes for contributors in `CLAUDE.md`.
