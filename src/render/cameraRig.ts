@@ -108,8 +108,11 @@ export class CameraRig {
     this.setView('camera');
   }
 
-  nextView(): void {
-    if (this.view === 'camera') this.toggleCamera();
+  /** With touch controls the camera has no button of its own and comes after the looking glass (decided by the user). */
+  nextView(withCamera = false): void {
+    if (withCamera && this.view === 'glass') this.toggleCamera();
+    else if (withCamera && this.view === 'camera') this.setView('balloon');
+    else if (this.view === 'camera') this.toggleCamera();
     else this.setView(NEXT[this.view]);
   }
 

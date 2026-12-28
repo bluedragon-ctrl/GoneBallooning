@@ -54,13 +54,26 @@ export class CameraScreen {
     button('shutter', () => this.shoot());
     button('album-button', () => void album.show());
     button('journal-button', () => this.journal());
+    button('journal-touch', () => this.journal());
+    button('cam', () => this.nextView());
   }
 
   toggle(): void {
     this.view.rig.toggleCamera();
+    this.explain();
+  }
+
+  /** The next view. With touch controls the camera is one of them. */
+  nextView(): void {
+    this.view.rig.nextView(this.layout.on);
+    this.explain();
+  }
+
+  /** Tells how the camera works when it is first out. */
+  private explain(): void {
     if (this.view.rig.view !== 'camera' || this.store.setting(TOLD) === 'on') return;
     this.store.keepSetting(TOLD, 'on');
-    this.messages.flash(this.layout.on ? 'The round button takes a photo, two fingers zoom. Tap the camera again to put it away.' : 'X takes a photo, the wheel zooms. P puts the camera away.', 7);
+    this.messages.flash(this.layout.on ? 'The round button takes a photo, two fingers zoom. The eye puts the camera away.' : 'X takes a photo, the wheel zooms. P puts the camera away.', 7);
   }
 
   journal(): void {

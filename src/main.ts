@@ -51,7 +51,7 @@ function keyActions(sim: Simulation, rig: CameraRig, messages: Messages, setting
       change('sound', !settings.sound);
       messages.flash(settings.sound ? 'Sound on' : 'Sound off');
     },
-    KeyC: () => rig.nextView(),
+    KeyC: () => camera.nextView(),
     KeyG: () => rig.toggleGlass(),
     KeyP: () => camera.toggle(),
     KeyX: () => camera.shoot(),
@@ -175,11 +175,6 @@ async function start(screen: OpeningScreen): Promise<void> {
   const press = keyActions(sim, rig, messages, settings, change, layout, landing, camera);
   const input = new Input(canvas, press);
   input.attach(rig);
-  $('cam').onclick = () => {
-    rig.nextView();
-    $('cam').blur();
-  };
-
   const touch = new TouchControls(sim, input, layout, press.KeyE);
   $('wind-button').onclick = () => {
     change('windTouch', !settings.windTouch);

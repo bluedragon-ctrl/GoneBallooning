@@ -50,6 +50,11 @@ describe('looking glass', () => {
     expect(camera.fov).toBeCloseTo(50);
   });
 
+  test('leads to the camera when that is one of the views, and from there outside', () => {
+    const { rig } = open(), seen = Array.from({ length: 4 }, () => (rig.nextView(true), rig.view));
+    expect(seen).toEqual(['camera', 'balloon', 'basket', 'glass']);
+  });
+
   test('stays on a place while the balloon drifts', () => {
     const { rig, glass } = open(), at = { ...glass.held! };
     if (glass.animal) return expect.fail('choose a seed without an animal here');
