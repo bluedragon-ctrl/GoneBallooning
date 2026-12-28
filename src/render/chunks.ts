@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { CFG } from '../config';
 import { PLANT_KINDS, PLANTS, type PlantKind } from '../data/plants';
 import type { Land } from '../sim/land';
+import { finish, type Pieces } from '../sim/pieces';
 import type { Plants } from '../sim/plants';
 import type { CellRandom } from '../sim/random';
 import { FarLand } from './farLand';
@@ -10,7 +11,7 @@ import { plantings, plantMeshes, putLand, type Planting } from './planting';
 import { PLANT_GEOMETRY } from './plants/models';
 import { material, plantMaterial } from './stage';
 import { swaying, type SwayMaterial } from './sway';
-import { terrain, terrainGeometry } from './terrain';
+import { shaping, terrainGeometry } from './terrain';
 import { Water } from './water';
 
 interface Chunk {
@@ -45,6 +46,8 @@ export class Chunks {
   ready = 0;
   private readonly far: FarLand;
   private readonly chunks = new Map<string, Chunk>();
+  /** The chunk being built. It takes the place of the old one only when all of it is done. */
+  private work: { key: string; lod: number; pieces: Pieces<Chunk> } | null = null;
   private readonly frustum = new THREE.Frustum();
   private readonly matrix = new THREE.Matrix4();
   private readonly sphere = new THREE.Sphere(new THREE.Vector3(), S * 0.72 + 45);
@@ -63,8 +66,13 @@ export class Chunks {
     return this.chunks.size;
   }
 
+  /** Whether a chunk is only partly built. */
+  get busy(): boolean {
+    return this.work !== null;
+  }
+
   /**
-   * Builds the nearest missing land first, as far as view, until the time budget is used up. What the looking glass shows
+   * Builds the nearest missing land first, as far as view, until the time budget is used up. A chunk that is not done by then goes on in the next call. What the looking glass shows
    * gets the detail it would have if the balloon were so many times closer, the place it is aimed at first.
    */
   grow(x: number, z: number, budgetMs: number, view: number, glass?: GlassSight): void {
@@ -96,17 +104,28 @@ export class Chunks {
       }
     }
     todo.sort((a, b) => a.order - b.order);
-    this.ready = view;
-    let built = 0;
-    for (const { order, i, j, lod } of todo) {
-      if (built++ && performance.now() - t0 > budgetMs) { // at least one, or a slow computer would never get on
-        if (order < 0) this.ready = order + 1e6;
-        break;
-      }
-      const key = i + ',' + j, old = this.chunks.get(key), ch = this.build(i, j, lod, old?.big);
+    const begun = todo.findIndex(({ i, j, lod }) => this.work?.key === i + ',' + j && this.work.lod === lod);
+    if (begun < 0) this.work = null; // no longer wanted
+    else todo.unshift(...todo.splice(begun, 1));
+    let done = 0;
+    for (const { i, j, lod } of todo) {
+      const key = i + ',' + j, { pieces } = (this.work ??= { key, lod, pieces: this.build(i, j, lod, this.chunks.get(key)?.big) });
+      let ch: Chunk | null = null;
+      if (budgetMs === Infinity) ch = finish(pieces);
+      else do { // at least one piece, or a slow computer would never get on
+        const { done, value } = pieces.next();
+        if (done) ch = value;
+      } while (!ch && performance.now() - t0 < budgetMs);
+      if (!ch) break;
+      this.work = null;
+      const old = this.chunks.get(key);
       if (old && (old.near || ch.near)) this.drop(old); // within FarLand the new one has already taken its place
       this.chunks.set(key, ch);
+      done++;
+      if (performance.now() - t0 > budgetMs) break;
     }
+    const hole = Math.min(...todo.slice(done).map(({ order }) => order));
+    this.ready = hole < 0 ? hole + 1e6 : view;
     this.far.refresh();
   }
 
@@ -151,19 +170,22 @@ export class Chunks {
     for (const m of [material, plantMaterial, this.water.material, ...Object.values(SWAY).map((s) => s.look)]) m.needsUpdate = true;
   }
 
-  /** big: those of the same chunk at another detail, which are slow to work out again. */
-  private build(cx: number, cz: number, lod: number, big: readonly Planting[] = plantings(this.plants.list(cx, cz, 'big'))): Chunk {
+  /** known: the big plants of the same chunk at another detail, which are slow to work out again. */
+  private *build(cx: number, cz: number, lod: number, known?: readonly Planting[]): Pieces<Chunk> {
+    const big = known ?? plantings(yield* this.plants.listing(cx, cz, 'big'));
     // mountain streams are too narrow for coarse ground: it would cover them
-    const wild = this.land.falls.within((cx + 0.5) * S, (cz + 0.5) * S, S * 0.71).length > 0, ground = terrain(this.land, this.cells, cx, cz, wild ? Math.max(0, lod - 1) : lod), wet = ground.low < 0.3;
+    const wild = this.land.falls.within((cx + 0.5) * S, (cz + 0.5) * S, S * 0.71).length > 0, ground = yield* shaping(this.land, this.cells, cx, cz, wild ? Math.max(0, lod - 1) : lod), wet = ground.low < 0.3;
     if (lod) {
       this.far.put({ cx, cz, terrain: ground, plants: big, plain: lod > 1, wet });
       return { cx, cz, lod, big };
     }
+    const small = plantings(yield* this.plants.listing(cx, cz, 'small'));
+    yield;
     const group = new THREE.Group(), geometry = terrainGeometry(ground), mesh = new THREE.Mesh(geometry, material);
     mesh.receiveShadow = true;
     mesh.frustumCulled = false;
     const many: THREE.InstancedMesh[] = [], trees: Near['trees'] = [];
-    for (const p of [...big, ...plantings(this.plants.list(cx, cz, 'small'))]) {
+    for (const p of [...big, ...small]) {
       const sway = SWAY[p.kind], { near, mid, nearShadow } = PLANT_GEOMETRY[p.kind], meshes = plantMeshes(p, near, nearShadow, sway?.look ?? plantMaterial, sway?.shadow);
       many.push(...meshes);
       if (mid !== near) trees.push({ mesh: meshes[0], caster: meshes[1], kind: p.kind, plain: false, plainShadow: false });
