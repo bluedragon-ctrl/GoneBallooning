@@ -64,7 +64,7 @@ Draws a `Simulation`, reads it and never changes it. `Frame` carries what module
 - `src/ui/`: HTML panels, input, seed dialog, landing screen (opens when the anchor drops, decided by the user), debug panel (loaded in development, from the settings, or with `?debug`).
 - `src/ui/touch.ts`: touch controls do what the keys do, through `Input`. Any text that names a key needs a second wording for touch; `touch-only` and `keys-only` in `index.html` show what belongs to one of them.
 - `src/ui/settings.ts`: the player's choices, the same in every world. `src/ui/saves.ts`: one journey per world in browser storage; the format is in `src/sim/save.ts`.
-- `src/ui/opening.ts`: the starting screen. It stands in `index.html` and moves by CSS alone, so it shows before any script runs and stays alive while the page is busy. Behind it `WorldView.opening()` builds land in pieces up to `CFG.world.first`; the haze then opens for the rest. Controls, clock, sound and saving begin only when it leaves.
+- `src/ui/opening.ts`: the starting screen (its look decided by the user). It stands in `index.html` and moves by CSS alone, so it shows before any script runs and stays alive while the page is busy. Behind it `WorldView.opening()` builds land in pieces up to `CFG.world.first`; the haze then opens for the rest. Controls, clock, sound and saving begin only when it leaves.
 - `src/main.ts`: fixed-step loop; drawing blends between the last two steps.
 
 ## Conventions
