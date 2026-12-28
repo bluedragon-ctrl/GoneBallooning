@@ -314,11 +314,11 @@ export class Simulation {
     this.wildlife.step(b, CFG.step);
   }
 
-  /** Rain and snow gather on the balloon, or it dries, and the burner feels it well above the ground. */
+  /** Rain and snow gather on the balloon, or it dries. The burner feels it at every height. */
   private collect(dt: number): void {
-    const { takes, seconds, above, rain } = CFG.flight.wetBalloon, b = this.balloon, most = dt / seconds;
+    const { takes, seconds, rain } = CFG.flight.wetBalloon, most = dt / seconds;
     this.covered += clamp(smooth(rain[0], rain[1], this.weather.wet) - this.covered, -most, most);
-    b.load = this.covered && takes * this.covered * smooth(above[0], above[1], b.y - this.relief.ground(b.x, b.z));
+    this.balloon.load = takes * this.covered;
   }
 
   /** For the debug panel. */

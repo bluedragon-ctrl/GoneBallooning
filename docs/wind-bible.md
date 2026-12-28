@@ -356,6 +356,7 @@ None of this changes what a seed generates, so existing worlds stay as they are.
 - Names in the wind panel: "Night wind", "Day wind", and "Along the valley" for what was called "Valley wind".
 - A gust front comes before a storm, as a warning. How clearly it shows, and how rare storms are, stay as they are.
 - No extra mist at the mouths of valleys.
+- New effects need not protect the player from landing: they may push the balloon down to the ground, as long as the burner can hold against them. A landing is not a lost flight. Effects built before this stay as they are.
 
 ## Order of building
 

@@ -371,9 +371,8 @@ export const THIN_AIR = { from: 200, high: 450, left: 0.53 };
 
 /**
  * Rain and snow collect on the balloon and take this share of the burner's strength. It takes as many seconds to be all covered, and as many to dry.
- * Of the ground: below the first height nothing is felt, above the second all of it, so that it never forces a landing.
  */
-export const WET_BALLOON = { takes: 0.1, seconds: 60, above: [30, 80] as const, /** Of what falls: collects from the first on, and wholly from the second. Rain is 0.7. */ rain: [0.1, 0.6] as const };
+export const WET_BALLOON = { takes: 0.1, seconds: 60, /** Of what falls: collects from the first on, and wholly from the second. Rain is 0.7. */ rain: [0.1, 0.6] as const };
 
 /** What the wind panel adds to the wind effects while rain or snow on the balloon is felt. Rules in docs/weather.md. */
 export const WET = 'wet';

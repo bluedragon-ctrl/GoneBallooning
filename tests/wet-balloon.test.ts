@@ -32,8 +32,8 @@ test('rain and storm take a tenth of the burner, after about a minute, and the b
   expect(loaded.balloon.load).toBeCloseTo(takes, 2);
   hold(s, 'storm', 150, 20);
   expect(b.load).toBeCloseTo(takes, 3);
-  hold(s, 'storm', 20, 1);
-  expect(b.load).toBe(0); // not felt near the ground
+  hold(s, 'storm', 5, 1);
+  expect(b.load).toBeCloseTo(takes, 3); // also close to the ground
   hold(s, 'clear', 150, 1.5 * seconds);
   expect(b.load).toBe(0);
 });
@@ -47,8 +47,8 @@ test('the level mark counts the load, and the top wind layer stays in reach', ()
   expect(b.y).toBeGreaterThan(top);
 });
 
-test('a balloon left alone in rain sinks, but never to the ground', () => {
-  for (const from of [35, 60, 100, 200]) {
+test('left alone in rain a low balloon lands softly, and a little more burner holds its height', () => {
+  for (const [from, burner] of [[40, false], [40, true], [200, false]] as const) {
     const s = new Simulation(11), b = s.balloon;
     s.weatherOverride = 'rain';
     // level land and still air, so that only the load counts
@@ -57,8 +57,15 @@ test('a balloon left alone in rain sinks, but never to the ground', () => {
     s.ground.height = () => 0;
     s.ground.obstacles = undefined;
     Object.assign(b, { y: from, vy: 0, hovering: false, heat: neutralHeat(from), lever: levelLever(from) });
-    for (let t = 0; t < 300; t += CFG.step) s.step(idle);
-    expect(b.y).toBeLessThan(from);
-    expect(b.y).toBeGreaterThan(28);
+    let fastest = 0;
+    for (let t = 0; t < 300; t += CFG.step) {
+      if (burner) b.lever = levelLever(from, 0, b.load);
+      s.step(idle);
+      fastest = Math.max(fastest, -b.vy);
+    }
+    expect(fastest).toBeLessThan(CFG.landing.soft);
+    if (burner) expect(Math.abs(b.y - from)).toBeLessThan(3);
+    else if (from === 40) expect(b.landed).toBe(true);
+    else expect(b.y).toBeLessThan(from - 30);
   }
 });
