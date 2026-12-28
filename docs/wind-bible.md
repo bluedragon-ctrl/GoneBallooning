@@ -352,7 +352,7 @@ None of this changes what a seed generates, so existing worlds stay as they are.
 - On clear, calm nights the night wind always flows down the valley, whatever blows above, so the player can plan on it.
 - The day brings soft gusts over flat land that change only the speed of the wind. Landing stays as gentle as today.
 - Names in the wind panel: "Night wind", "Day wind", and "Along the valley" for what was called "Valley wind".
-- A gust front comes before a storm, as a warning.
+- A gust front comes before a storm, as a warning. How clearly it shows, and how rare storms are, stay as they are.
 - No extra mist at the mouths of valleys.
 
 ## Order of building
@@ -361,6 +361,6 @@ Each part is flown and approved before the next.
 
 1. Night and day wind in valleys and on slopes, with the usual wind between them: built.
 2. Day and night over flat land: built.
-3. Lake breeze: built, to be flown by the user.
+3. Lake breeze: built.
 4. Mist at the mouths of valleys: dropped by the user.
-5. Gust front, which ends step 8: built, to be flown by the user.
+5. Gust front, which ends step 8: built.
