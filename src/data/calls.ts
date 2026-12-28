@@ -7,7 +7,7 @@ import type { Hours } from './animals';
 
 export type CallId = 'sheep' | 'lamb' | 'cow' | 'whinny' | 'snort' | 'wolf' | 'pack' | 'eagleOwl' | 'tawnyOwl' | 'raven' | 'duck' | 'goose' | 'crane' | 'skylark'
   | 'stag' | 'bark' | 'mooseCow' | 'boar' | 'piglet' | 'marmot' | 'grouse' | 'hiss' | 'jay' | 'fishingEagle' | 'goldenEagle' | 'swan' | 'seal' | 'stork' | 'mooseBull' | 'mooseBullNasal' | 'wings' | 'heavyWings'
-  | 'mammothRumble' | 'griffin' | 'northernWolf' | 'longNeck' | 'lanternBeast' | 'grovewalker';
+  | 'mammothRumble' | 'mammothTrumpet' | 'mammothTrumpetDeep' | 'mammothCalf' | 'mammothCalfDeep' | 'griffin' | 'northernWolf' | 'longNeck' | 'lanternBeast' | 'grovewalker';
 
 /** Metres from the ear beyond which a call is not heard, in height too, and its loudness close by. */
 export const CALLS: Readonly<Record<CallId, { reach: number; loud: number }>> = {
@@ -44,6 +44,10 @@ export const CALLS: Readonly<Record<CallId, { reach: number; loud: number }>> = 
   wings: { reach: 110, loud: 0.6 },
   heavyWings: { reach: 130, loud: 0.75 },
   mammothRumble: { reach: 260, loud: 1 },
+  mammothTrumpet: { reach: 450, loud: 1.35 },
+  mammothTrumpetDeep: { reach: 450, loud: 1.35 },
+  mammothCalf: { reach: 240, loud: 1 },
+  mammothCalfDeep: { reach: 240, loud: 1 },
   griffin: { reach: 350, loud: 1 },
   northernWolf: { reach: 600, loud: 1 },
   longNeck: { reach: 450, loud: 0.9 },
@@ -76,7 +80,7 @@ const swan: CallHabit = { calls: [['swan', 1]], every: HERD, hours: DAY };
 /** Stags roar from dusk until the morning. */
 const stag: CallHabit = { calls: [['stag', 1]], every: [40, 90], hours: [17.5, 8.5] };
 
-const mammoth: CallHabit = { calls: [['mammothRumble', 1]], every: [20, 45] };
+const mammoth: CallHabit = { calls: [['mammothRumble', 4], ['mammothTrumpet', 1], ['mammothTrumpetDeep', 1]], every: [20, 45] };
 
 /** By species of src/data/animals.ts. All others are silent. */
 export const HERD_CALLS: Readonly<Record<string, CallHabit>> = {
@@ -100,7 +104,7 @@ export const HERD_CALLS: Readonly<Record<string, CallHabit>> = {
   seal: { calls: [['seal', 1]], every: [20, 50] },
   stork: { calls: [['stork', 1]], every: [20, 50], hours: DAY },
   // the rare ones are only about at their own hours, see GIANTS
-  mammoth, mammothCow: mammoth, mammothRed: mammoth,
+  mammoth, mammothCow: mammoth, mammothRed: mammoth, mammothCalf: { calls: [['mammothCalf', 1], ['mammothCalfDeep', 1]], every: [20, 45] },
   griffin: { calls: [['griffin', 1]], every: [25, 60] },
   northernWolf: { calls: [['northernWolf', 1]], every: [40, 90] },
   longNeck: { calls: [['longNeck', 1]], every: [30, 70] },
