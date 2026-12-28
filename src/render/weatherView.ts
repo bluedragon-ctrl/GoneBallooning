@@ -5,6 +5,7 @@ import { CLOUD_COLORS } from '../data/windAndWeather';
 import { fade, mix, mod, smooth } from '../sim/math';
 import { mulberry } from '../sim/random';
 import type { Simulation } from '../sim/simulation';
+import { CloudShadows, type Ball } from './cloudShadows';
 import { airOpacity, type Frame } from './frame';
 import { merge, part, type Triple } from './geometry';
 import { Puffs } from './puffs';
@@ -25,6 +26,7 @@ const random = mulberry(13), between = (a: number, b: number) => a + random() * 
 
 interface Cloud {
   puffs: Puffs;
+  balls: readonly Ball[];
   x: number;
   y: number;
   z: number;
@@ -42,10 +44,12 @@ interface Cloud {
   moved: boolean;
 }
 
-/** Clouds, each drifting with the wind at its own height and trailing a tail, and rain or snow around the camera. */
+/** Clouds, each drifting with the wind at its own height and trailing a tail, their shadows on the land, and rain or snow around the camera. */
 export class WeatherView {
-  private readonly cloudMaterial = new THREE.MeshLambertMaterial({ vertexColors: true, transparent: true, depthWrite: false });
+  private readonly cloudMaterial = Object.assign(new THREE.MeshLambertMaterial({ vertexColors: true, transparent: true, depthWrite: false }), { defines: { NO_CLOUD_SHADOW: '' } });
   private readonly shapes: Puffs[] = [];
+  private readonly shadows = new CloudShadows();
+  private readonly along = { x: 1, z: 0 };
   private readonly fair = new THREE.Color(CLOUD_COLORS.fair);
   private readonly storm = new THREE.Color(CLOUD_COLORS.storm);
   private readonly color = new THREE.Color();
@@ -64,18 +68,20 @@ export class WeatherView {
   private readonly white = new THREE.Color('#ffffff');
 
   constructor(scene: THREE.Scene, private readonly sim: Simulation) {
+    const outlines: Ball[][] = [];
     for (let k = 0; k < SHAPES; k++) {
       const n = 4 + Math.floor(random() * 2); // the thick end leads
       const balls = Array.from({ length: n }, (_, j) => ({
         r: between(5.5, 8) * mix(0.35, 1, Math.min(1, j / (n - 2))), at: [(j - n / 2) * 5, between(-0.6, 1.2), between(-3.2, 3.2)] as Triple,
       }));
+      outlines.push(balls.map(({ r, at }) => ({ r, along: at[0], across: at[2] })));
       const shape = (detail: number) => merge(balls.map(({ r, at }, j) =>
         part(new THREE.IcosahedronGeometry(r, detail), '#ffffff', { at, scale: [1, 0.6, 0.9], jitter: 0.5, id: j, vary: 0.05 })));
       this.shapes.push(new Puffs(scene, this.cloudMaterial, shape(1), shape(0), Math.ceil(CLOUDS / SHAPES)));
     }
     for (let i = 0; i < CLOUDS; i++) {
       const at = (i + 0.5) / CLOUDS;
-      this.clouds.push({ puffs: this.shapes[i % SHAPES], x: sim.balloon.x + between(-MOST, MOST), z: sim.balloon.z + between(-MOST, MOST), y: between(190, 330), size: between(1.5, 4.2), shown: at < sim.weather.cover ? 1 : 0, at, heavy: random(), wx: 0, wz: 0, whole: 1, moved: true });
+      this.clouds.push({ puffs: this.shapes[i % SHAPES], balls: outlines[i % SHAPES], x: sim.balloon.x + between(-MOST, MOST), z: sim.balloon.z + between(-MOST, MOST), y: between(190, 330), size: between(1.5, 4.2), shown: at < sim.weather.cover ? 1 : 0, at, heavy: random(), wx: 0, wz: 0, whole: 1, moved: true });
     }
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(this.pos, 3));
@@ -85,11 +91,12 @@ export class WeatherView {
   }
 
   update(f: Frame, eye: THREE.Vector3, camera: THREE.Camera, sky: Sky): void {
-    const { sim, w, place, fair, storm, color } = this, { cover, dark } = sim.weather;
+    const { sim, w, place, fair, storm, color, shadows, along } = this, { cover, dark } = sim.weather;
     this.cloudMaterial.opacity = mix(airOpacity(f.daylight), 0.62, smooth(0.2, 0.8, dark)); // heavy clouds let less light through
     this.cloudMaterial.emissive.copy(sky.tone.horizon).multiplyScalar(LIT_THROUGH.cloud * (1 - dark * 0.7));
     for (const p of this.shapes) p.start();
     this.frames++;
+    const shade = shadows.start(f, sky.lightDir);
     const R = f.reach, share = (R / MOST) ** 2;
     if (R !== this.reach) {
       this.reach = R;
@@ -127,9 +134,16 @@ export class WeatherView {
       const s = c.size * c.shown * c.whole * fade(Math.hypot(rx, rz), R, 0.82);
       if (s < 0.05) continue;
       place.makeRotationY(-Math.atan2(c.wz, c.wx)).scale(this.size.setScalar(s)).setPosition(f.x + rx - f.origin.x, c.y, f.z + rz - f.origin.z);
+      if (shade) {
+        const v = Math.hypot(c.wx, c.wz) || 1;
+        along.x = c.wx / v;
+        along.z = c.wz / v;
+        shadows.add(c.x, c.y, c.z, s, along, c.balls);
+      }
       c.puffs.add(place, color.lerpColors(fair, storm, smooth(0.5 * c.heavy, 0.5 * c.heavy + 0.45, dark)), Math.hypot(rx, rz) > SIMPLE);
     }
     for (const p of this.shapes) p.finish();
+    if (shade) shadows.finish();
     this.fall(f, eye, camera, sky);
   }
 

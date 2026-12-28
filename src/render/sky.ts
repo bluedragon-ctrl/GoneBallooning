@@ -30,7 +30,8 @@ export class Sky {
   private reach: number = CFG.shadows.medium.reach;
   /** Towards the sun, or at night the moon. */
   readonly sunDir = new THREE.Vector3(0, 1, 0);
-  private readonly lightDir = new THREE.Vector3(0, 1, 0);
+  /** Where the light on the land comes from: the same, but never quite as low. */
+  readonly lightDir = new THREE.Vector3(0, 1, 0);
   private readonly grey = new THREE.Color();
   private readonly glow = new THREE.Color();
   private readonly halo = new THREE.Color();

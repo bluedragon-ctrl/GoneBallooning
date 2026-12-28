@@ -4,6 +4,7 @@ import { BIOMES, MARSH, SITES } from '../data/biomes';
 import type { Land } from '../sim/land';
 import { mod } from '../sim/math';
 import type { Frame } from './frame';
+import { SharedTexture } from './sharedTexture';
 
 const MOUNTAINS = BIOMES.findIndex((b) => b.name === 'Mountains');
 /** The floor of a mountain valley is the lowest ground this many points around. */
@@ -16,13 +17,6 @@ export const SPAN = CELLS * CELL;
 const AROUND = 2, SHARE = 1 / (2 * AROUND + 1) ** 2;
 /** Map points looked at per frame. Land is measured only for those that came into reach. */
 const FRESH = 64;
-
-/** Materials copy textures among their uniforms. This one stays shared, so an update reaches them all. */
-class SharedTexture extends THREE.DataTexture {
-  override clone(): this {
-    return this;
-  }
-}
 
 const map = new SharedTexture(new Uint16Array(CELLS * CELLS * 4), CELLS, CELLS, THREE.RGBAFormat, THREE.HalfFloatType);
 map.wrapS = map.wrapT = THREE.RepeatWrapping;
