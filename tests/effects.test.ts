@@ -36,6 +36,14 @@ test('the named effects match the wind that blows, and each of them occurs', () 
   Object.assign(s.weather, WEATHER.storm);
   for (let i = 0; i < 600; i++) windEffects(s, (i % 30) * 150, Math.floor(i / 30) * 150, 440).forEach((e) => seen.add(e));
   Object.assign(s.weather, calm);
+  // and the night wind
+  const noon = s.time;
+  s.time = nextTimeAt(noon, 2);
+  for (let i = 0; i < 6000; i++) {
+    const x = (i % 80) * 110 - 4500, z = Math.floor(i / 80) * 110 - 4500;
+    windEffects(s, x, z, s.land.surface(x, z) + 30).forEach((e) => seen.add(e));
+  }
+  s.time = noon;
   expect([...seen].sort()).toEqual(Object.keys(WIND_EFFECTS).sort());
   s.time = nextTimeAt(s.time, 1);
   for (let i = 0; i < 2000; i++) expect(windEffects(s, i * 37, i * 11, s.land.surface(i * 37, i * 11) + 20)).not.toContain('sunLift');

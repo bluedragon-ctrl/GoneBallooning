@@ -1,5 +1,6 @@
 import { CFG } from '../config';
 import type { GroundAir } from '../data/biomes';
+import { dailyShare, type DailyWind } from './dailyWind';
 import type { Land } from './land';
 import { clamp, mix, smooth, TAU } from './math';
 import { Recent } from './recent';
@@ -12,8 +13,8 @@ export interface Air {
   z: number;
 }
 
-/** What one map point stores: ground, slope x, slope z, valley direction (two numbers, their length is its strength), depth, narrowness, how far it is a top, how it warms the air, wind low above it. */
-const SIZE = 10;
+/** What one map point stores: ground, slope x, slope z, valley direction (two numbers, their length is its strength), depth, narrowness, how far it is a top, how it warms the air, wind low above it, the way down the valley (x and z, their length says how surely). */
+const SIZE = 12;
 /** Ground that is all the same, like a meadow. */
 const PLAIN: GroundAir = { warms: 1, wind: 1 };
 const DIRECTIONS = 8;
@@ -48,6 +49,29 @@ export class Relief {
     const steep = smooth(R.gentle, R.steep, Math.hypot(slopeX, slopeZ)) * (1 - smooth(R.liftFull, R.liftNone, above));
     const rise = (air.x * slopeX + air.z * slopeZ) * steep;
     air.y = clamp(rise * (rise > 0 ? R.lift : R.sink), -R.maxSink, R.maxLift) + this.warm(slopeX, slopeZ, above, warms, sun);
+    return air;
+  }
+
+  /** How far the night and day wind takes the place of the wind at a place, 0 to 1. The place has to lie in a valley with one end lower than the other. */
+  daily(x: number, z: number, y: number, now: DailyWind, strength: number): number {
+    const at = this.at(x, z), { reaches, higher, ends } = CFG.dailyWind.valleys, top = Math.max(reaches, at[5]) * mix(1, higher, now.day);
+    return Math.min(1, Math.hypot(at[10], at[11])) * (1 - smooth(top, ends * top, y - at[0])) * dailyShare(strength);
+  }
+
+  /** Adds the night or day wind to what shape() made. In valleys it replaces the level wind, also in the still hours between the two; on open slopes it comes on top. Rising and sinking air stays as it is. */
+  addDaily(air: Air, x: number, z: number, y: number, now: DailyWind, strength: number): Air {
+    const at = this.at(x, z), { valleys: V, slopes: S } = CFG.dailyWind, k = this.daily(x, z, y, now, strength);
+    const slope = Math.hypot(at[1], at[2]);
+    if (slope > S.steep[0]) {
+      const v = (S.speed * now.slope * smooth(S.steep[0], S.steep[1], slope) * (1 - smooth(S.reaches[0], S.reaches[1], y - at[0])) * dailyShare(strength)) / slope;
+      air.x -= at[1] * v;
+      air.z -= at[2] * v;
+    }
+    if (k > 0.001) {
+      const v = (now.valley * (now.valley < 0 ? V.day : 1) * mix(V.speed[0], V.speed[1], smooth(V.depth[0], V.depth[1], at[5])) * (1 + CFG.relief.pass * at[6])) / Math.hypot(at[10], at[11]);
+      air.x = mix(air.x, at[10] * v, k);
+      air.z = mix(air.z, at[11] * v, k);
+    }
     return air;
   }
 
@@ -117,8 +141,21 @@ export class Relief {
     const long = Math.max(1, Math.hypot(tx, tz));
     tx /= long;
     tz /= long;
+    const down = this.down(x, z, tx, tz);
     return Float32Array.of(ground, near.slopeX, near.slopeZ, tx, tz, Math.max(near.walls, wide.walls, 0), smooth(12, 40, near.walls) * Math.hypot(near.tx, near.tz),
-      smooth(rise[0], rise[1], ground - wide.mean), warms, wind);
+      smooth(rise[0], rise[1], ground - wide.mean), warms, wind, down.x, down.z);
+  }
+
+  /** The way down a valley that runs along tx and tz (doubled angles). Its length is the strength of the valley, less where both ends are about as low, so it passes through 0 where it turns round. */
+  private down(x: number, z: number, tx: number, tz: number): { x: number; z: number } {
+    const { floor, lie, share, drop } = CFG.dailyWind.valleys, strong = Math.hypot(tx, tz);
+    if (strong < 0.02) return { x: 0, z: 0 };
+    const way = Math.atan2(tz, tx) / 2;
+    const look = (a: number, wide: number, r: number) => [-wide, 0, wide].map((d) => this.land.surface(x + Math.cos(a + d) * r, z + Math.sin(a + d) * r));
+    const low = (a: number) => Math.min(...look(a, 0.45, floor)), mean = (a: number) => look(a, 0.8, lie).reduce((sum, h) => sum + h / 3, 0);
+    const falls = low(way + Math.PI) - low(way) + share * (mean(way + Math.PI) - mean(way));
+    const k = strong * Math.sign(falls) * smooth(drop[0], drop[1], Math.abs(falls));
+    return { x: Math.cos(way) * k, z: Math.sin(way) * k };
   }
 
   /** Looks around in a circle. Two high sides facing each other, with lower ways out between them, make a valley. */

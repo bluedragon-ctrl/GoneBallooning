@@ -4,6 +4,7 @@
  * The rules in words are in docs/wind-bible.md for all wind and docs/weather.md for the rest; change both in the same commit. The formulas are in src/sim/:
  *   wind.ts        the layers of the free wind
  *   relief.ts      what the land does to it: valleys, passes, slope lift, and sun lift with sun.ts
+ *   dailyWind.ts   the hours of the night and day wind; relief.ts knows where they blow
  *   groundAir.ts   what kind of ground lies below: how far the sun warms it, and how it slows the low wind. Each biome's own is `air` in biomes.ts
  *   waves.ts       mountain waves, high above the highest tops
  *   roughAir.ts    storm updrafts, bumps in storms, behind tops and in passes, and sinking gusts behind steep slopes
@@ -62,6 +63,33 @@ export const AIR = {
     /** Full lift up to this far above the ground, none from there on. */
     liftFull: 25,
     liftNone: 170,
+  },
+  /** Night wind down slopes and valleys, day wind up them. Level wind only. */
+  dailyWind: {
+    /** Hours: it begins, is full, begins to fade, and is over. */
+    night: { begins: 20, full: 23, fading: 6, over: 9 },
+    day: { begins: 10, full: 13, fading: 16, over: 19 },
+    /** Weather's wind factor up to which it blows fully, and from which there is none. Clear 1, clouds 1.15, rain 1.25. */
+    weather: [1, 1.3] as const,
+    valleys: {
+      /** m/s in a shallow and in a deep valley, and which depths these are, metres. Narrow passes add relief.pass. */
+      speed: [3, 4.5] as const,
+      depth: [15, 60] as const,
+      /** The day wind is this much weaker, and reaches this much higher. */
+      day: 0.85,
+      higher: 1.3,
+      /** It is full up to this height above the ground, or to the depth of the valley if that is more, and ends at `ends` times that. */
+      reaches: 50,
+      ends: 1.6,
+      /** Which end of a valley is down: it compares the lowest ground this far away both ways, and the lie of the land farther out, which counts by `share`. */
+      floor: 300,
+      lie: 700,
+      share: 0.3,
+      /** Metres of drop between both ends from which there is a daily wind, and from which it is full. */
+      drop: [2, 7] as const,
+    },
+    /** On open slopes it is added to the wind: m/s, slopes from which it begins and is full, heights above the ground up to which it is full and where it ends, and hours by which slopes turn before valleys. */
+    slopes: { speed: 2, steep: [0.06, 0.25] as const, reaches: [30, 90] as const, earlier: 0.75 },
   },
   /** Close to the ground the wind is calmer: share of it left at the ground, and the height from which it blows fully. */
   groundCalm: { left: 0.35, top: 15 },
@@ -302,7 +330,9 @@ export const THIN_AIR = { from: 200, high: 450, left: 0.53 };
 /** Names of the wind effects as the player reads them. Their rules are in docs/wind-bible.md. */
 export const WIND_EFFECTS = {
   free: 'Free wind',
-  valley: 'Valley wind',
+  nightWind: 'Night wind',
+  dayWind: 'Day wind',
+  valley: 'Along the valley',
   pass: 'Narrow pass',
   sheltered: 'Sheltered valley',
   slopeLift: 'Slope lift',
