@@ -13,9 +13,9 @@ test('a shorter view keeps less land, and a longer one tells how far it is built
   chunks.grow(x, z, Infinity, 600);
   expect(chunks.count).toBeLessThan(wide * 0.6);
 
-  // no time left at all still builds one chunk per call, and never claims more land than there is
+  // no time left at all still does one piece of work per call, and never claims more land than there is
   let last = 0, calls = 0;
-  for (; chunks.ready < 1200 && calls < 500; calls++) {
+  for (; chunks.ready < 1200 && calls < 50000; calls++) {
     const before = chunks.count;
     chunks.grow(x, z, -1, 1200);
     expect(chunks.count).toBeGreaterThanOrEqual(before);

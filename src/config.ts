@@ -17,7 +17,7 @@ export const CFG = {
     mid: 700,
     /** Metres from the camera to the middle of a chunk from where its trees, their shadows, and its small plants have fewer facets. */
     plain: { trees: 300, shadows: 230, small: 230 },
-    /** Milliseconds per frame spent on building new land. */
+    /** Milliseconds per frame spent on building new land; a little more where frames take long. */
     buildMs: 5,
   },
   /** The player picks one. size = points of the shadow map to each side, reach = metres from the camera to where shadows end. */

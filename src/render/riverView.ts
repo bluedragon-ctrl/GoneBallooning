@@ -53,7 +53,12 @@ class Course {
 
   at(metres: number, out: RiverPoint): RiverPoint {
     const s = metres / STEP - this.first, i = Math.max(0, Math.min(this.points.length - 2, Math.floor(s))), k = s - i, a = this.points[i], b = this.points[i + 1];
-    for (const n of ['x', 'y', 'z', 'dx', 'dz', 'slope'] as const) out[n] = mix(a[n], b[n], k);
+    out.x = mix(a.x, b.x, k);
+    out.y = mix(a.y, b.y, k);
+    out.z = mix(a.z, b.z, k);
+    out.dx = mix(a.dx, b.dx, k);
+    out.dz = mix(a.dz, b.dz, k);
+    out.slope = mix(a.slope, b.slope, k);
     return out;
   }
 }
@@ -165,22 +170,24 @@ export class RiverView {
     }
   }
 
+  /** Runs for hundreds of ribbons in every frame, so it makes no arrays and no objects. */
   private draw(c: Course, f: Frame, eye: THREE.Vector3): void {
     const { flown, tail, middle, head } = this, { gap, long, wide, grows } = CFG.rivers.ribbons;
     for (let j = Math.ceil((c.from - flown) / gap); ; j++) {
       const s = j * gap + flown;
       if (s >= c.to) break;
-      this.edge(c, s, j, f, middle);
-      const shown = fade(Math.hypot(middle.x + f.origin.x - f.x, middle.z + f.origin.z - f.z), f.reach);
+      const turn = chance(j, 1) * TAU, r = 0.62 + 0.36 * chance(j, 2);
+      this.edge(c, s, turn, r, f, middle);
+      const dx = middle.x + f.origin.x - f.x, dz = middle.z + f.origin.z - f.z, shown = fade(Math.sqrt(dx * dx + dz * dz), f.reach);
       if (shown < 0.02) continue;
-      const half = mix(long[0], long[1], chance(j, 4)) / 2, far = Math.hypot(middle.x + f.origin.x - eye.x, middle.y - eye.y, middle.z + f.origin.z - eye.z);
-      this.ribbons.add(this.edge(c, s - half, j, f, tail), middle, this.edge(c, s + half, j, f, head), mix(wide[0], wide[1], chance(j, 3)) * (1 + far / grows), shown);
+      const half = mix(long[0], long[1], chance(j, 4)) / 2, ex = middle.x + f.origin.x - eye.x, ey = middle.y - eye.y, ez = middle.z + f.origin.z - eye.z, far = Math.sqrt(ex * ex + ey * ey + ez * ez);
+      this.ribbons.add(this.edge(c, s - half, turn, r, f, tail), middle, this.edge(c, s + half, turn, r, f, head), mix(wide[0], wide[1], chance(j, 3)) * (1 + far / grows), shown);
     }
   }
 
-  /** Where ribbon j passes at this point of the course, as drawn. It winds slowly around the middle, never through it. */
-  private edge(c: Course, s: number, j: number, f: Frame, out: THREE.Vector3): THREE.Vector3 {
-    const { x, y, z, dx, dz } = c.at(s, this.p), a = chance(j, 1) * TAU + s * 0.002, r = 0.62 + 0.36 * chance(j, 2);
+  /** Where a ribbon passes at this point of the course, as drawn. turn and r are its place around the middle, r as a share of the way out. It winds slowly around the middle, never through it. */
+  private edge(c: Course, s: number, turn: number, r: number, f: Frame, out: THREE.Vector3): THREE.Vector3 {
+    const { x, y, z, dx, dz } = c.at(s, this.p), a = turn + s * 0.002;
     const across = Math.cos(a) * r * CFG.rivers.halfWidth;
     return out.set(x - dz * across - f.origin.x, y + Math.sin(a) * r * CFG.rivers.halfHeight, z + dx * across - f.origin.z);
   }

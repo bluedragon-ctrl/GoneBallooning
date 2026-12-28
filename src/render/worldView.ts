@@ -40,6 +40,9 @@ import { MarshView } from './marshView';
 import { Wisps } from './wisps';
 import { WeatherView } from './weatherView';
 
+/** Where frames take long, building land may take this share of them, or it would fall behind the balloon. */
+const SHARE = 0.2;
+
 /** Draws a simulation. Reads from it, never changes it. */
 export class WorldView {
   readonly rig: CameraRig;
@@ -172,7 +175,7 @@ export class WorldView {
     if (Math.hypot(x - origin.x, z - origin.z) > 200) this.recentre(); // close, or shadow edges crawl as the sun moves
     const opening = this.seen < f.reach;
     f.glass = rig.view === 'glass' ? rig.glass.sight : undefined; // as it was held in the last frame
-    if (this.count++ % 4 === 0 || opening || f.glass) this.chunks.grow(x, z, CFG.world.buildMs, f.reach, f.glass);
+    if (this.count++ % 4 === 0 || opening || f.glass || this.chunks.busy) this.chunks.grow(x, z, Math.max(CFG.world.buildMs, SHARE * dt * 1000), f.reach, f.glass);
     if (opening) this.seen = Math.max(this.seen, this.chunks.ready);
 
     sky.update(sim.hour, sim.weather, this.seen, sim.nightSky.moonLit(nightAt(sim.time)));

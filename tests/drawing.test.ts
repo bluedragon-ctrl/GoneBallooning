@@ -217,3 +217,33 @@ test('every plant lies within the bounds of its mesh, wherever the land lies', (
     for (const h of [min.y, max.y]) expect(mesh.boundingSphere!.containsPoint(p.set(0, h, 0).applyMatrix4(m))).toBe(true);
   }
 });
+
+test('land built in pieces over many frames is the same as land built at once', () => {
+  const build = (budget: number) => {
+    const sim = new Simulation('pieces'), scene = new THREE.Scene(), { x, z } = sim.balloon, chunks = new Chunks(scene, sim.land, sim.plants, new Stream(sim.seed, 'terrain'), { x: 0, z: 0 });
+    let calls = 0;
+    const grow = (dx: number) => {
+      do {
+        chunks.grow(x + dx, z, budget, 700);
+        sim.land.at(x + 3000 - calls, z); // the simulation uses the land in between
+        if (chunks.busy) expect(chunks.ready).toBeLessThanOrEqual(700);
+      } while (++calls < 1e5 && (chunks.busy || chunks.ready < 700));
+    };
+    for (const dx of [0, 500]) grow(dx);
+    for (let i = 0; i < 5000; i++) chunks.grow(x + 500, z, budget, 700); // also what only changes its detail
+    scene.updateMatrixWorld(true);
+    const all: string[] = [];
+    scene.traverse((m) => {
+      if (!(m instanceof THREE.Mesh)) return;
+      const a = (m instanceof THREE.InstancedMesh ? m.instanceMatrix : m.geometry.attributes.position).array;
+      let sum = 0;
+      for (let i = 0; i < a.length; i++) sum += a[i] * ((i % 97) + 1);
+      all.push([m.matrixWorld.elements[12], m.matrixWorld.elements[14], a.length, Math.round(sum)].join(' '));
+    });
+    return { calls, count: chunks.count, all: all.sort() };
+  };
+  const once = build(Infinity), pieces = build(0);
+  expect(pieces.calls).toBeGreaterThan(20 * once.calls);
+  expect(pieces.count).toBe(once.count);
+  expect(pieces.all).toEqual(once.all);
+});

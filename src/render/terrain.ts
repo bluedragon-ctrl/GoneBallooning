@@ -5,6 +5,7 @@ import type { FlowerField } from '../sim/flowers';
 import type { Land } from '../sim/land';
 import { smooth } from '../sim/math';
 import { patchAt } from '../sim/patches';
+import { finish, type Pieces } from '../sim/pieces';
 import { snowLineAt, snowLineIn } from '../sim/snow';
 import type { CellRandom } from '../sim/random';
 
@@ -27,6 +28,9 @@ const c = new THREE.Color(), t = new THREE.Color();
  */
 const APART = [0, 0.3, 0.8];
 const apart = (h: number, lod: number) => h + Math.sign(h) * APART[lod] * (1 - smooth(1, 4, Math.abs(h)));
+
+/** Corners worked out in one piece of the work. */
+const PIECE = 40;
 
 /** The border walls reach this far under the neighbour, so that no sky shows through hairline gaps, seen from high up. */
 export const TUCK = 0.5;
@@ -66,15 +70,20 @@ function flowerTint(land: Land, x: number, z: number): FlowerField | null {
 }
 
 /** Terrain of one chunk, in chunk coordinates. lod 0 is the finest. */
-export function terrain(land: Land, cells: CellRandom, cx: number, cz: number, lod: number): Terrain {
+export const terrain = (land: Land, cells: CellRandom, cx: number, cz: number, lod: number): Terrain => finish(shaping(land, cells, cx, cz, lod));
+
+/** The same in small pieces. */
+export function* shaping(land: Land, cells: CellRandom, cx: number, cz: number, lod: number): Pieces<Terrain> {
   const S = CFG.world.chunk, GRID = CFG.world.grid;
   const step = 1 << lod, n = GRID / step, u = S / GRID, N = n + 1;
   const P = new Float32Array(N * N * 3), K = new Float32Array(N * N * 3), mount = new Float32Array(N * N), rocky = new Float32Array(N * N), carved = new Uint8Array(N * N), snowLine = new Float32Array(N * N);
   let low = Infinity;
-  for (let b = 0; b < N; b++) for (let a = 0; a < N; a++) {
+  for (let v = 0; v < N * N; v++) {
+    if (v % PIECE === 0) yield;
+    const a = v % N, b = (v - a) / N;
     // Corners are moved by a hash of their global index, so neighbouring chunks meet. Corners on a border only
     // slide along it: chunks of different detail then share one straight edge, and no gap opens between them.
-    const gi = cx * GRID + a * step, gj = cz * GRID + b * step, v = b * N + a, i = v * 3;
+    const gi = cx * GRID + a * step, gj = cz * GRID + b * step, i = v * 3;
     const sideX = a === 0 || a === n, sideZ = b === 0 || b === n;
     const lx = a * step * u + (sideX ? 0 : (cells.cell(gi, gj, 0) - 0.5) * u * 0.6), lz = b * step * u + (sideZ ? 0 : (cells.cell(gi, gj, 1) - 0.5) * u * 0.6);
     const x = cx * S + lx, z = cz * S + lz, field = flowerTint(land, x, z), l = land.at(x, z, true), high = l.water > 0;
@@ -180,6 +189,7 @@ export function terrain(land: Land, cells: CellRandom, cx: number, cz: number, l
   };
   for (let b = 0; b < n; b++) for (let a = 0; a < n; a++) {
     const i = b * N + a;
+    if (i % (4 * PIECE) === 0) yield;
     tri(i, i + N, i + 1);
     tri(i + 1, i + N, i + N + 1);
   }
