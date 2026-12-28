@@ -115,12 +115,12 @@
       <p>The album keeps your newest 100 photos and all favourites. They lie in this browser only, so save the best ones as files.</p>
     </div>
     <div id="photo-one" hidden>
-      <div id="photo-tools">
-        <button id="photo-back" type="button" aria-label="All photos" title="All photos"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v6H4ZM14 4h6v6h-6ZM4 14h6v6H4ZM14 14h6v6h-6Z"/></svg></button>
-        <button id="photo-close" type="submit" aria-label="Keep flying" title="Keep flying (Esc)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
-      </div>
       <figure class="polaroid"><img id="photo-large" alt="">
-        <button id="photo-favourite" type="button" aria-label="Favourite" title="Favourite" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20 4 12.500A4.800 4.800 0 0 1 12 7a4.800 4.800 0 0 1 8 5.500Z"/></svg></button>
+        <div id="photo-tools">
+          <button id="photo-favourite" type="button" aria-label="Favourite" title="Favourite" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20 4 12.500A4.800 4.800 0 0 1 12 7a4.800 4.800 0 0 1 8 5.500Z"/></svg></button>
+          <button id="photo-back" type="button" aria-label="All photos" title="All photos"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v6H4ZM14 4h6v6h-6ZM4 14h6v6H4ZM14 14h6v6h-6Z"/></svg></button>
+          <button id="photo-close" type="submit" aria-label="Keep flying" title="Keep flying (Esc)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+        </div>
         <figcaption>
           <div><button id="photo-newer" type="button" aria-label="Newer photo" title="Newer photo (←)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><button id="photo-older" type="button" aria-label="Older photo" title="Older photo (→)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div>
           <p><b id="photo-title"></b><span id="photo-world"></span></p>

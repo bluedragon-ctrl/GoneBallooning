@@ -107,21 +107,19 @@ dialog h3{font-size:16px}
 #album:has(#photo-one:not([hidden])){width:fit-content;max-width:none;max-height:none;padding:0;overflow:visible;background:none;box-shadow:none}
 #photo-one:not([hidden])+.buttons{display:none}
 .polaroid{--edge:clamp(8px,2vmin,16px);position:relative;width:min(1000px,100vw - 28px,(100vh - 110px)*1.5);margin:0;padding:var(--edge) var(--edge) 0;background:#fffdf7;border-radius:4px;box-shadow:0 12px 40px #3a223066}
-@media(orientation:landscape){.polaroid{width:min(1000px,100vw - 240px,(100vh - 110px)*1.5)}} /* beside the buttons in the corner */
 .polaroid figcaption{display:grid;grid-template-columns:88px 1fr 88px;align-items:center;min-height:64px;padding:6px 0;text-align:center;line-height:1.2}
 .polaroid div{display:flex}
-.polaroid div:last-child{justify-content:flex-end}
+.polaroid figcaption div:last-child{justify-content:flex-end}
 #album .polaroid p{margin:0 4px}
 .polaroid b{display:block;font-size:clamp(14px,2.2vmin,18px)}
 .polaroid p span{font-size:13px;opacity:.7}
 .polaroid button{width:44px;height:44px;padding:0;display:grid;place-items:center;background:none;box-shadow:none}
 .polaroid #photo-delete.sure{background:var(--red);color:#fff}
-#album #photo-favourite{position:absolute;right:calc(var(--edge) + 4px);top:calc(var(--edge) + 4px);color:#fff}
-#photo-favourite svg{width:30px;height:30px;filter:drop-shadow(0 1px 2px #3a2230cc)}
+#photo-tools{position:absolute;right:calc(var(--edge) + 4px);top:calc(var(--edge) + 4px)}
+#photo-tools button{color:#fff}
+#photo-tools svg{width:28px;height:28px;filter:drop-shadow(0 1px 2px #3a2230cc)}
 #photo-favourite[aria-pressed=true] svg{fill:var(--red)}
 #photo-large{display:block;width:100%;aspect-ratio:3/2}
-#photo-tools{position:fixed;right:max(14px,env(safe-area-inset-right));top:max(14px,env(safe-area-inset-top));display:flex;gap:9px}
-#photo-tools button{width:44px;padding:0;display:grid;place-items:center}
 #album .buttons{display:flex;gap:8px;flex-wrap:wrap}
 #album button:disabled{opacity:.45;cursor:default;box-shadow:none;transform:none}
 #settings{width:min(400px,calc(100% - 28px))}
