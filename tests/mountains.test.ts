@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { CFG } from '../src/config';
 import { GIANTS, HERDS, SPECIES } from '../src/data/animals';
-import { BIOMES, MOUNTAINS } from '../src/data/biomes';
+import { BIOMES, MOUNTAINS, SITES, TRIES_BIG, TRIES_SMALL } from '../src/data/biomes';
 import type { PlantKind } from '../src/data/plants';
 import { pickHerd } from '../src/sim/animals';
 import { patchAt } from '../src/sim/patches';
@@ -16,6 +16,14 @@ const zoneAt = (s: Simulation, x: number, z: number) => {
   return biome[MOUNTAINS] > 0.9 ? patchAt(s.land.noise, ZONES, x, z, h - snowLineIn(warm)) : -1;
 };
 const places = worlds.flatMap((s) => Array.from({ length: 5000 }, (_, i) => ({ s, x: Math.cos(i * 2.4) * 200 * Math.sqrt(i), z: Math.sin(i * 2.4) * 200 * Math.sqrt(i) })));
+
+test('no land asks for more plants than a chunk has places, or the last ones would never grow', () => {
+  for (const land of [...BIOMES, ...SITES]) {
+    const asked = (layer: 'big' | 'small') => ('big' in land ? land : land.cover)?.[layer].reduce((sum, { count }) => sum + count, 0) ?? 0;
+    expect(asked('big'), land.name).toBeLessThanOrEqual(TRIES_BIG);
+    expect(asked('small'), land.name).toBeLessThanOrEqual(TRIES_SMALL);
+  }
+});
 
 test('the land changes with height: a green foot, high meadows, broken stone, rock, and snow', () => {
   const count = [0, 0, 0, 0], high = [0, 0, 0, 0];

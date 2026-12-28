@@ -43,7 +43,7 @@ export const GENERATOR = {
     pieces: 5600,
     /** Foothills reach this many times as far as the range. They lift the land by height, give or take hills. Where they are as strong as from, they are part of the Mountains. */
     foothills: { reach: 2.3, height: 14, hills: 16, from: [0.55, 0.85] },
-    /** Lift at the foot of the steep part, and the peaks on top of that. The wind rivers in config.ts must pass above the highest. */
+    /** Lift at the foot of the steep part, and the peaks on top of that. The wind rivers in windAndWeather.ts must pass above the highest. */
     base: 30,
     peak: 150,
     /** Distance between the ridges. Lower: steeper. */

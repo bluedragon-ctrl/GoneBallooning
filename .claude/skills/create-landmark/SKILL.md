@@ -1,6 +1,6 @@
 ---
 name: create-landmark
-description: Add, change or review a landmark in Gone Ballooning (towers, ruins, rocks, bridges, boats, wonders), or judge whether models have believable sizes next to people, animals and trees. Use for any work on src/data/landmarks.ts, src/data/wildwood.ts or src/data/blocks.ts, landmark rarity or placement, and for new buildings such as villages.
+description: Add, change or review a landmark in Gone Ballooning (towers, ruins, rocks, bridges, boats, wonders), or judge whether models have believable sizes next to people, animals and trees. Use for any work on src/data/landmarks.ts, src/data/blocks.ts or the files of large landmarks beside them (wildwood.ts, pinewood.ts, heathland.ts and so on), landmark rarity or placement, and for new buildings such as villages.
 ---
 
 # Create a landmark
@@ -36,7 +36,7 @@ A good idea
 | rare | 3 km | worth a detour |
 | legendary | 10 km, all kinds together (decided by the user) | wonders, 40 m and taller |
 
-Common ones that do not stand on dry ground (`water`, `across`, `bank`, `pool`, `marsh`) have a map of their own and come on top. A new level of rarity needs an entry in `Rarity`, `CFG.landmarks.cell` and `LAYERS` in sim/landmarks.ts, rarest first.
+Common ones whose `place` is not `ground` have a map of their own and come on top. A new level of rarity needs an entry in `Rarity`, `CFG.landmarks.cell` and `LAYERS` in sim/landmarks.ts, rarest first.
 
 ## 2. Sizes
 
@@ -75,7 +75,7 @@ A landmark is a list of blocks and a line in `LANDMARKS`. Blocks are drawn and s
 - `rough` for rock and ruins, 0.03 to 0.13; `bands` for layers; a few colours from the constants at the top. Rough blocks take their shape from their number in the list, so putting one in between changes those after it.
 
 **Placement**
-- `place`: `ground`, `water`, `across` a river (with `road`, the height of its road at the banks; it is stretched to fit), `bank` (river in front) `pool` (around a forest pool) or `marsh` (in shallow water; `level` is then the highest ground around it, below 0 for water), `shore` (in the water, with the shore behind it) or `shoal` (on a sandbank or flat shore).
+- `place`: `ground`, `water`, `across` a river (with `road`, the height of its road at the banks; it is stretched to fit), `bank` (river in front), `pool` (around a forest pool), `marsh` (in shallow water; `level` is then the highest ground around it, below 0 for water), `shore` (in the water, with the shore behind it) or `shoal` (on a sandbank or flat shore).
 - `needs` lists places in the model where the ground has to lie between two heights: under a house on a bank, below a boat.
 - `radius` is the room it needs, `level` the height difference it accepts. Too strict and it hardly appears; loosen `level` and reach deeper with the foot.
 - `high` looks for a high spot, `slope` for a hillside, `against` for one that stands with its back to a hillside and brings its own rock, `hollow` for a dip. `open` keeps trees away.
@@ -100,7 +100,7 @@ For something new, add a field to `LandmarkKind` and draw it in landmarkView.ts.
 
 - No names on the screen, and no exception from the haze (decided by the user).
 
-**Cost.** Most have 200 to 2,000 facets. There is no simpler version for far away, so this is drawn at every distance. The two largest are the Heart of the wood (about 40,000) and the treehouse village (about 23,000); ask before going there. Large crowns cost most, with 320 facets each.
+**Cost.** Small ones have 200 to 2,000 facets, large ones up to 8,000, the clay fortress and the city of domes 11,000 and 16,000. There is no simpler version for far away, so this is drawn at every distance. The two largest are the Heart of the wood (about 40,000) and the treehouse village (about 23,000); ask before going there. Large crowns cost most, with 320 facets each.
 
 ## 4. Look at it
 

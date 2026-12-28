@@ -5,7 +5,7 @@ import { part, type Triple } from '../geometry';
 import { horse } from './hoofed';
 import { ball, both, EYE, tube, type Shape } from './parts';
 
-/** A centaur: body and legs of the horse we have, with a rider's upper half in its place of the neck. About 3.7 m tall. */
+/** A centaur: body and legs of the horse, with a rider's upper half in place of its neck. About 3.7 m tall. */
 export function centaur({ coat, hair, skin, cloth }: Palette<'centaur'>, { rider: { holds, beard, short } = {}, marked }: Pick<Species, 'rider' | 'marked'>): Shape {
   const s = horse({ ...COATS.horse, coat, mane: hair }, { marked }), arm = (z: number, hand: Triple, elbow: Triple) => [
     tube([[-0.02, 1.08, 0.13, z * 0.36], [elbow[0], elbow[1], 0.1, elbow[2]], [hand[0], hand[1], 0.075, hand[2]]], skin, 5), ball(0.1, skin, hand), tube([[(elbow[0] + hand[0]) / 2, (elbow[1] + hand[1]) / 2, 0.115, (elbow[2] + hand[2]) / 2], [hand[0], hand[1], 0.095, hand[2]]], '#7a4d33', 5),

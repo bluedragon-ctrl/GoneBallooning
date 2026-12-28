@@ -11,18 +11,20 @@ Play: https://bluedragon-ctrl.github.io/GoneBallooning/ (published from `main`)
 | W / S | Turn the burner knob up or down; it stays where you set it |
 | Space | Full burner |
 | Shift | Vent |
-| E | Drop or raise the anchor, on the ground |
+| E | Drop or raise the anchor, on the ground. Dropping it also opens the landing screen |
 | Drag, arrow left / right, wheel | Look around, zoom |
-| C | Change the view: balloon, basket, animals |
+| C | Change the view: balloon, basket, looking glass |
+| G | Looking glass: a closer look from the basket |
+| L | What is around you, and rest until another hour, on the ground |
 | H | Hide or show the wind panel |
 | M | Turn the sound off or on |
 | Ctrl+S | Save now |
 
-On a phone or tablet: a slider for the burner, buttons to hold for full burner and vent, an anchor that shows on the ground, one finger to look around and two to zoom. The wind button opens the winds by height. The game saves by itself.
+On a phone or tablet: a slider for the burner, buttons to hold for full burner and vent, buttons for the anchor and the landing screen that show on the ground, one finger to look around and two to zoom. The wind button opens the winds by height. The game saves by itself.
 
-The buttons at the bottom left change the view, save, open the worlds and open the settings.
+The buttons at the bottom left change the view, save, open the worlds and open the settings. On the ground, another opens the landing screen.
 
-**Settings** (the cog) holds the distance flown, the controls, some flying hints, the loudness of burner and wind, the wind and debug panels, how far you see, and shadows in three steps. A shorter distance and lower shadows run faster on slow computers. The browser remembers it all.
+**Settings** (the cog) holds the distance flown, the controls, some flying hints, the loudness of burner, wind and animals, the wind and debug panels, how far you see, and shadows in three steps. A shorter distance and lower shadows run faster on slow computers. The browser remembers it all.
 
 The **Worlds** button (the globe) shows the seed and opens other worlds. The seed is also in the address, so sharing the link shares the world, never your journey.
 
@@ -34,7 +36,7 @@ Clearing browser data deletes journeys. **Worlds** can also save one to a file a
 
 ## Development
 
-Needs Node.js 22 or newer.
+Needs Node.js 22.12 or newer.
 
 ```
 npm install
@@ -47,4 +49,4 @@ The debug panel is always on in development. On the hosted game, switch it on in
 
 Every push to `main` is tested, built and published to GitHub Pages by `.github/workflows/deploy.yml`.
 
-The original proof of concept is in `poc/`, the game brief in `docs/brief.md`, the steps done and planned in `docs/backlog.md`, and notes for contributors in `CLAUDE.md`.
+The original proof of concept is in `poc/`, the prompt the project began with in `docs/brief.md`, the steps done and planned in `docs/backlog.md`, the rules of wind and weather in `docs/wind-and-weather.md`, and notes for contributors in `CLAUDE.md`.

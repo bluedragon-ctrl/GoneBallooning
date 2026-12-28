@@ -1,5 +1,7 @@
 # Balloon flight over a fantasy land: kickoff prompt
 
+> **Kept as a record.** This is the prompt the project began with, and phase 0 is long done. The current rules are in [CLAUDE.md](../CLAUDE.md), the current phases in [backlog.md](backlog.md). Still useful here: details of phases that are not built yet, such as photos and the journal.
+
 You are turning a single-file proof of concept into a maintainable PC browser game. The POC is `poc/balloon-poc.html` in this repo. Open it in a browser and read it in full before you plan anything.
 
 ## The game

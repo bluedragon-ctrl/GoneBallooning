@@ -109,7 +109,7 @@ export class BalloonView {
     flame.scale.set(mix(0.5, 1, b.power), size * flicker, mix(0.5, 1, b.power));
     flame.position.y = 2.45 + 0.95 * size; // the foot of the flame stays on the burner
     this.glow += (BURNER_LIGHT.power * b.power * flicker - this.glow) * Math.min(1, f.dt * 12);
-    // light now fades by distance from the source; the factor makes the ground under the basket about as bright as before
+    // light fades with the distance from the source; the factor lets it reach the ground under the basket
     this.light.intensity = this.glow * LIGHT * 8;
     body.material.emissive.set(BURNER_LIGHT.envelope).multiplyScalar(this.glow * mix(BURNER_LIGHT.night, BURNER_LIGHT.day, f.daylight));
   }

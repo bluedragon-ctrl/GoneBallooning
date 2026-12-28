@@ -176,7 +176,9 @@ export const BIOMES: readonly Biome[] = [
     big: [
       { ...p('larch', 150, 1, 1), grove: true, by: [null, null, null, { ...p('larch', 0, 0.75, 1.2, LARCH), grove: true }] }, { ...p('larch', 30, 1, 1), by: [null, null, p('larch', 0, 0.5, 0.9, LARCH), p('larch', 0, 0.7, 1.1, LARCH)] },
       { ...p('pine', 55, 1, 1), by: [null, null, null, p('pine', 0, 0.8, 1.4)] }, { ...p('dwarfPine', 80, 1, 1), by: [null, p('dwarfPine', 0, 0.5, 0.9), { ...p('dwarfPine', 0, 0.7, 1.35), grove: true }, null] },
-      { ...p('rock', 52, 1, 1), by: [p('rock', 0, 0.7, 3), { ...p('rock', 0, 0.35, 1.5), company: 2 }, null, null] }, p('rock', 5, 0.5, 2.2), { ...p('boulder', 6, 1, 1), by: [null, null, p('boulder', 0, 0.5, 1.6), p('boulder', 0, 0.5, 1.9)] },
+      // 45 places for stones: bare rock and broken stone use all of them, meadows and the foot only a few
+      ...([[34, null, null], [5, p('rock', 0, 0.5, 2.2), p('rock', 0, 0.5, 2.2)], [6, p('boulder', 0, 0.5, 1.6), p('boulder', 0, 0.5, 1.9)]] as const)
+        .map(([count, meadow, foot]) => ({ ...p('rock', count, 1, 1), by: [p('rock', 0, 0.7, 3), { ...p('rock', 0, 0.35, 1.5), company: 2 }, meadow, foot] })),
     ],
     small: [
       { ...p('alpenrose', 45, 1, 1), by: [null, null, { ...p('alpenrose', 0, 0.7, 1.4, ['#ffffff', '#ffe9ee', '#f4ecd8']), company: 3 }, null] },

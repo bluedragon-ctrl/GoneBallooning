@@ -5,7 +5,7 @@ export { tube } from '../geometry';
 
 /*
  * What all animals are built from. A new animal is a function that returns a Shape, in the file of its kind (hoofed, beasts,
- * birds, giants), its colours in data/coats.ts, a line in MAKERS in models.ts, and its species in data/animals.ts.
+ * birds, shore, giants), its colours in data/coats.ts, a line in MAKERS in models.ts, and its species in data/animals.ts.
  */
 
 /** How a model moves. What is left out is 0. */

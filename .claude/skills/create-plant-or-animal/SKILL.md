@@ -57,14 +57,14 @@ Plants are most of the triangles drawn: 84 % in a meadow, 96 % in the Wild wood.
 - Rare plants keep to the limit too: an elder has 483.
 - Shadows use simpler geometry by themselves: `mid` for near trees, and beyond 400 m (230 m for trees with a `mid`) 10 to 16 facets made from the plant's `shape`, and none once it is only a few pixels large. Look at the shadow of a new tree too.
 - Small plants cast no shadows: `low()` in data/plants.ts.
-- An animal has about 150 to 750 facets, a giant up to 5,000. [crowd.ts](../../../src/render/crowd.ts) draws each part of all animals with the same look in one go, so fewer moving parts and fewer looks mean fewer draws. Parts that lie outside the view or a shadow zone are skipped, all of one kind together. A look is a species, or one of its `coats`; sizes cost nothing.
+- An animal has about 200 to 1,300 facets, a giant up to 3,400, counting the figure that is shown. [crowd.ts](../../../src/render/crowd.ts) draws each part of all animals with the same look in one go, so fewer moving parts and fewer looks mean fewer draws. Parts that lie outside the view or a shadow zone are skipped, all of one kind together. A look is a species, or one of its `coats`; sizes cost nothing.
 
 ## 3. Add a plant
 
 1. Add it to data/plants.ts with `tree()`, `rock()` or `low()`. A tree or rock has a shape: branches slow the balloon, trunks and rocks stop it. `off` is for a crown that hangs to one side. **Change shape and model together.** `tall` is the size group in scale.ts that the tests hold it to. `flex` is how far the wind bends it: stiff trees 0.005, thin ones 0.013, grass 0.045, 0 for none.
 2. Add its model to the file of its biome in render/plants/ (`common.ts` if it grows in several); TypeScript asks for it. It stands on y = 0; start trunks 1 to 2 m below, or gaps show on slopes.
 3. Let it grow: in `big` (solid, seen from afar) or `small` (close by only) of a biome or a small biome, in `gardens` around a landmark or pool, or in both. An entry can have `grove`, `edge`, `rise`, `leans` (all turned about the same way), `by` (another kind in each patch of a biome with `patches`, like the Heath, or `null` for nothing, like the Dry steppe), `instead`, or `company`, which brings more of its kind close by where the tries of a chunk are too few (spruces, blueberries); `room` in data/plants.ts keeps others away from a lone giant.
-4. Watch the places in a chunk. The counts of `big` together must stay within `TRIES_BIG` (360), those of `small` within `TRIES_SMALL` (240); what comes last is lost otherwise. The Wild wood already uses 356.
+4. Watch the places in a chunk. The counts of `big` together must stay within `TRIES_BIG` (360), those of `small` within `TRIES_SMALL` (240); what comes last is lost otherwise, and `tests/mountains.test.ts` fails. The Mountains (360) are full and the Wild wood (356) nearly; among `small` the Heath (240) is full. Kinds of different zones can share places through `by`.
 5. Any change of what grows where changes existing worlds: counts, kinds, sizes, order, tries. Raise `GENERATOR_VERSION` in [save.ts](../../../src/sim/save.ts), update the snapshot in [simulation.test.ts](../../../tests/simulation.test.ts), and tell the user. A change of the model alone needs none of this.
 
 ## 4. Add an animal
@@ -89,7 +89,7 @@ Then let it live somewhere, steps 4 to 6 below.
 
 ### A new model
 
-1. Write a function that returns a `Shape`, in the file of its kind: [hoofed.ts](../../../src/render/animals/hoofed.ts), [beasts.ts](../../../src/render/animals/beasts.ts), [birds.ts](../../../src/render/animals/birds.ts) or [giants.ts](../../../src/render/animals/giants.ts). It takes `Palette<'kind'>`, all named colours of its model, and faces +x and stands on y = 0. Helpers: `tube`, `ball`, `both`, `fourLegs`, `wingPair`.
+1. Write a function that returns a `Shape`, in the file of its kind: [hoofed.ts](../../../src/render/animals/hoofed.ts), [beasts.ts](../../../src/render/animals/beasts.ts), [birds.ts](../../../src/render/animals/birds.ts), [shore.ts](../../../src/render/animals/shore.ts) or [giants.ts](../../../src/render/animals/giants.ts). It takes `Palette<'kind'>`, all named colours of its model, and faces +x and stands on y = 0. Helpers: `tube`, `ball`, `both`, `fourLegs`, `wingPair`.
    How it moves is in the `Shape` too: `moves` says how far the head goes down to eat, how high it bounds, and whether it stays upright on slopes.
 2. Add its colours to `COATS` (coats.ts), which also makes its `BodyKind`, and its line to `MAKERS` (models.ts): `bird` for one that flees through the air, with its shoulders in `WING` (birds.ts), `digger` for one with a burrow.
 3. Add it to `SPECIES`: size, `sizes`, `lowest` ground it walks on (below 0 it wades), how fast it walks and runs.
