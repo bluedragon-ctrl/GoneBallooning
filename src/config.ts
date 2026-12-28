@@ -11,6 +11,8 @@ export const CFG = {
     /** How far the land reaches on a clear day, and the least the player can lower it to. */
     view: 2500,
     viewLeast: 600,
+    /** At the start the game shows once land is built this far, and the haze opens for the rest. From view on: once all of it is. */
+    first: 700,
     near: 400,
     /** Land changes its detail only once it is this many metres past the limit, so that it does not flicker there. */
     slack: 25,
@@ -19,6 +21,8 @@ export const CFG = {
     plain: { trees: 300, shadows: 230, small: 230 },
     /** Milliseconds per frame spent on building new land; a little more where frames take long. */
     buildMs: 5,
+    /** The same behind the starting screen, between two chances for the browser to answer. */
+    openingMs: 200,
   },
   /** The player picks one. size = points of the shadow map to each side, reach = metres from the camera to where shadows end. */
   shadows: {

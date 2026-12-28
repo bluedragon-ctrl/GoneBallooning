@@ -74,8 +74,9 @@ export class Chunks {
   /**
    * Builds the nearest missing land first, as far as view, until the time budget is used up. A chunk that is not done by then goes on in the next call. What the looking glass shows
    * gets the detail it would have if the balloon were so many times closer, the place it is aimed at first.
+   * With show off, far land is not drawn until a later call: worth it for many calls between two pictures.
    */
-  grow(x: number, z: number, budgetMs: number, view: number, glass?: GlassSight): void {
+  grow(x: number, z: number, budgetMs: number, view: number, glass?: GlassSight, show = true): void {
     const t0 = performance.now(), R = Math.ceil(view / S), c0 = Math.floor(x / S), c1 = Math.floor(z / S);
     const far = (i: number, j: number) => Math.hypot((i + 0.5) * S - x, (j + 0.5) * S - z);
     const aim = glass ? Math.hypot(glass.x - x, glass.z - z) || 1 : 1, ax = glass ? (glass.x - x) / aim : 0, az = glass ? (glass.z - z) / aim : 0;
@@ -126,7 +127,7 @@ export class Chunks {
     }
     const hole = Math.min(...todo.slice(done).map(({ order }) => order));
     this.ready = hole < 0 ? hole + 1e6 : view;
-    this.far.refresh();
+    if (show) this.far.refresh();
   }
 
   isGround(m: THREE.Mesh): boolean {
