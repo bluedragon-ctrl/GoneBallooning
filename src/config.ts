@@ -32,12 +32,12 @@ export const CFG = {
     high: { size: 4096, reach: 900, soft: true },
   },
   time: { dayMinutes: 20, startHour: 8 },
-  /** Wind, weather and everything seen in the air: weather, wind, relief, groundCalm, sunLift, rivers, mist, aurora, frost and more. */
+  /** Wind, weather and everything seen in the air: weather, wind, relief, groundCalm, sunLift, waves, roughAir, rivers, mist, aurora, frost and more. */
   ...AIR,
   flight: {
     thinAir: THIN_AIR,
-    /** Only a safety net. The burner gives up long before. */
-    ceiling: 520,
+    /** Only a safety net. The burner gives up long before, and all rising air ends below it. */
+    ceiling: 600,
     /** Heat gained at full burner, and lost through the open vent, per second. */
     heatUp: 0.14,
     ventOut: 0.16,

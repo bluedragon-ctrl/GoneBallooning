@@ -68,6 +68,18 @@ export class Relief {
     return this.at(x, z)[0];
   }
 
+  /** How narrow the pass is that this place lies in, 0 to 1. */
+  pass(x: number, z: number, y: number): number {
+    const at = this.at(x, z), depth = at[5];
+    return at[6] * (1 - smooth(0.7 * depth, 1.5 * depth + 20, y - at[0]));
+  }
+
+  /** How fast this wind runs down the slope below, m/s, 0 where it blows up one. It fades with height like slope lift. */
+  spill(wind: Air, x: number, z: number, y: number): number {
+    const R = CFG.relief, at = this.at(x, z), slopeX = at[1], slopeZ = at[2];
+    return Math.max(0, -(wind.x * slopeX + wind.z * slopeZ)) * smooth(R.gentle, R.steep, Math.hypot(slopeX, slopeZ)) * (1 - smooth(R.liftFull, R.liftNone, y - at[0]));
+  }
+
   /** How fast sun-warmed air rises at a place, m/s. Never sinks. */
   sunLift(x: number, z: number, y: number, sun: Sun): number {
     const [ground, slopeX, slopeZ, , , , , , warms] = this.at(x, z);

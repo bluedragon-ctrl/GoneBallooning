@@ -14,11 +14,13 @@ import { createNoise } from './noise';
 import { Obstacles, stopAtFall } from './obstacles';
 import { MarshAir } from './marshAir';
 import { MountainAir } from './mountainAir';
+import { Waves } from './waves';
 import { Peaks } from './peaks';
 import { Plants } from './plants';
 import { mulberry, normalizeSeed, Stream } from './random';
 import { Relief, type Air } from './relief';
 import { IN_RIVER, Rivers } from './rivers';
+import { RoughAir } from './roughAir';
 import type { SaveData } from './save';
 import { Shores } from './shores';
 import { snowShare } from './snow';
@@ -55,6 +57,8 @@ export class Simulation {
   readonly aurora: Aurora;
   readonly nightSky: NightSky;
   readonly peaks: Peaks;
+  readonly waves: Waves;
+  readonly roughAir: RoughAir;
   readonly mountainAir: MountainAir;
   readonly marshAir: MarshAir;
   readonly balloon: Balloon;
@@ -73,6 +77,7 @@ export class Simulation {
   readonly ground: Ground;
   private readonly plan: WeatherPlan;
   private steps = 0;
+  private readonly bump: Air = { x: 0, y: 0, z: 0 };
   private readonly sunNow: Sun = { x: 0, z: 0, power: 0 };
   private sunTime = NaN;
   private sunDark = NaN;
@@ -99,6 +104,8 @@ export class Simulation {
     this.aurora = new Aurora(stream('northern lights'));
     this.nightSky = new NightSky(stream('night sky'));
     this.peaks = new Peaks(this.land, stream('peaks'));
+    this.waves = new Waves(this.peaks, this.wind);
+    this.roughAir = new RoughAir(createNoise(stream('rough air').rng()), this.waves, this.relief);
     this.mountainAir = new MountainAir(stream('mountain air'));
     this.marshAir = new MarshAir(stream('marsh air'));
 
@@ -157,21 +164,47 @@ export class Simulation {
     return this.relief.sunLift(x, z, y, this.sun);
   }
 
-  /** The wind at a place, bent by the land; inside a wind river, the river. */
-  windAt(x: number, z: number, y: number, out: Air): Air {
-    return this.rivers.shape(this.landWind(x, z, y, out), x, z, y, this.weather.wind);
+  /** The part of the rising or sinking air that comes from mountain waves, m/s. */
+  waveLift(x: number, z: number, y: number): number {
+    return this.waves.rise(x, z, y, this.time, this.weather.wind);
+  }
+
+  /** The part of the rising or sinking air that comes from storm updrafts and what sinks between them, m/s. */
+  stormLift(x: number, z: number, y: number): number {
+    return this.roughAir.draft(x, z, y, y - this.relief.ground(x, z), this.time, this.weather.wind);
+  }
+
+  /** How bumpy the air is, 0 to 1. wind = the wind there as the land has shaped it, if it is known already. */
+  roughness(x: number, z: number, y: number, wind = this.shaped(x, z, y, { x: 0, y: 0, z: 0 })): number {
+    return this.roughAir.much(x, z, y, wind, this.time, this.weather.wind);
+  }
+
+  /** The free wind, turned, sped up and lifted by valleys and slopes. */
+  private shaped(x: number, z: number, y: number, out: Air): Air {
+    this.wind.at(x, z, y, this.time, this.weather.wind, out);
+    return this.relief.shape(out, x, z, y, this.sun);
+  }
+
+  /** The wind at a place, bent by the land; inside a wind river, the river. Without `high` it leaves out mountain waves and rough air: for things far away that only drift, because looking for new tops takes a moment. */
+  windAt(x: number, z: number, y: number, out: Air, high = true): Air {
+    return this.rivers.shape(this.landWind(x, z, y, out, high), x, z, y, this.weather.wind);
   }
 
   /** The same as if there were no wind rivers. */
-  landWind(x: number, z: number, y: number, out: Air): Air {
+  landWind(x: number, z: number, y: number, out: Air, high = true): Air {
     const { relief } = this;
-    this.wind.at(x, z, y, this.time, this.weather.wind, out);
-    relief.shape(out, x, z, y, this.sun);
+    this.shaped(x, z, y, out);
     // what grows on the ground slows only the level wind, so slopes under a forest lift as well as others
     const all = this.groundShare(x, z, y), level = all * relief.overGround(x, z, y);
+    const rough = high ? this.roughness(x, z, y, out) : 0, gust = high ? this.roughAir.gust(x, z, y, out, out.y * all, this.time) : 0;
     out.x *= level;
     out.y *= all;
     out.z *= level;
+    if (!high) return out;
+    const b = this.roughAir.bump(x, z, y, this.time, rough, this.bump);
+    out.x += b.x;
+    out.y += this.waveLift(x, z, y) + this.stormLift(x, z, y) + gust + b.y;
+    out.z += b.z;
     return out;
   }
 

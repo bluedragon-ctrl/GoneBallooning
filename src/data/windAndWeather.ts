@@ -5,6 +5,8 @@
  *   wind.ts        the layers of the free wind
  *   relief.ts      what the land does to it: valleys, passes, slope lift, and sun lift with sun.ts
  *   groundAir.ts   what kind of ground lies below: how far the sun warms it, and how it slows the low wind. Each biome's own is `air` in biomes.ts
+ *   waves.ts       mountain waves, high above the highest tops
+ *   roughAir.ts    storm updrafts, bumps in storms, behind tops and in passes, and sinking gusts behind steep slopes
  *   rivers.ts      wind rivers
  *   simulation.ts  windAt() puts all of these together, and groundCalm()
  *   flight.ts      thin air
@@ -112,6 +114,62 @@ export const AIR = {
     over: 19,
     /** Higher means that clouds take more of it. */
     clouds: 1.5,
+  },
+  /** Mountain waves: air that rises far above high tops in strong wind, and sinks behind them. They carry a balloon higher than its burner can. */
+  waves: {
+    /** Tops this high make them, the same as those that can wear a cloud cap. */
+    least: 165,
+    /** Free wind at the height of the top, m/s: from the first on there is a wave, with the second it is strongest. Above what clear days bring, so storms make the best ones. */
+    wind: [6, 20] as const,
+    /** Fastest rise, m/s. */
+    most: 3.5,
+    /** Metres above the top where the wave begins, and where it is full. */
+    above: [70, 140] as const,
+    /** Heights above water level up to which it is full, and where it ends. Keep the end below flight.ceiling. */
+    ends: [530, 590] as const,
+    /** Middle and half the length of the rising part, metres along the wind from the top, and half the width of the whole wave. */
+    lift: { at: -100, long: 600 },
+    wide: 450,
+    /** The same for the sinking part behind it, with its fastest speed. */
+    sink: { at: 650, long: 400, most: 1.2 },
+  },
+  /** Air that is not smooth. It never reaches the ground and never blows in wind rivers. Lengths in metres. */
+  roughAir: {
+    /** Wind factors of the weather at which the air of a storm begins, and is all there: above rain, up to a storm. */
+    storm: [1.3, 1.7] as const,
+    /** Metres above the ground where it begins, and where it is all there. */
+    low: [40, 120] as const,
+    /** Wide updrafts with sinking air between them: fastest rise and sink, m/s; about the way from one to the next is twice `size`. */
+    drafts: {
+      up: 3, down: 1.4, size: 420,
+      /** Metres of height, and seconds, over which the pattern changes to another. */
+      tilt: 1500, seconds: 90,
+      /** Of the noise: the higher the first, the more still air between them; the nearer the second, the sharper their edges. */
+      edge: [0.05, 0.5] as const,
+      /** Heights above water level up to which they are full, and where they end. Keep the end below flight.ceiling. */
+      ends: [530, 590] as const,
+    },
+    /** Small bumps: most to the sides and up or down, m/s. storm = how rough storms are next to the worst air behind a mountain. */
+    bumps: { side: 4, up: 2, size: 70, tilt: 90, seconds: 6, storm: 0.6 },
+    /**
+     * Behind mountain tops. least = height of the lowest top that does it, which has the share `low` of what one as high as waves.least has.
+     * wind = free wind at the top, m/s, from which it begins and with which it is worst. Then the middle and half the length, half the width,
+     * and metres above the top: none, full, full, none.
+     */
+    lee: { least: 100, low: 0.3, wind: [5, 16] as const, at: 450, long: 500, wide: 450, high: [-120, -50, 50, 130] as const },
+    /** Like low, for what happens close to the land: in passes and behind steep slopes. */
+    near: [40, 75] as const,
+    /** Narrow passes: how rough at most, and the wind in them, m/s, from which it begins and with which it is worst. */
+    pass: { most: 0.9, wind: [3.5, 10] as const },
+    /** Now and then the air behind a steep slope drops as fast as this, m/s, in place of the usual slope sink. */
+    gusts: {
+      most: 3,
+      /** How fast the wind runs down the slope, m/s, from which there are any, and with which they are full. */
+      spill: [1.2, 3.5] as const,
+      size: 320, seconds: 14,
+      /** Of the noise: the higher the first, the rarer. */
+      edge: [0.02, 0.3] as const,
+    },
   },
   /** Wind rivers: narrow, fast streams at a certain height. Lengths in metres. */
   rivers: {
@@ -237,7 +295,7 @@ export const AIR = {
 
 /**
  * Cold, thin air weakens the burner: fully strong up to from, only the share left at high, and less above. A full blast then climbs to about high.
- * Flying is meant to reach the top wind layer, 400 m. The rest is margin for rising air, and later for turbulence in storms.
+ * Flying is meant to reach the top wind layer, 400 m. Higher than about high it goes only in rising air: mountain waves and storm updrafts.
  */
 export const THIN_AIR = { from: 200, high: 450, left: 0.53 };
 
@@ -250,6 +308,11 @@ export const WIND_EFFECTS = {
   slopeLift: 'Slope lift',
   slopeSink: 'Slope sink',
   sunLift: 'Sun lift',
+  wave: 'Mountain wave',
+  updraft: 'Storm updraft',
+  downdraft: 'Storm downdraft',
+  rough: 'Rough air',
+  gust: 'Sinking gust',
   forest: 'Slowed by trees',
   open: 'Open land',
   top: 'Windy top',
