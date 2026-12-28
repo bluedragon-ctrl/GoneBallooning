@@ -336,6 +336,7 @@ None of this changes what a seed generates, so existing worlds stay as they are.
 - No regular windless hours: the clock alone never takes the wind away. The calm dawn and dusk planned earlier are dropped.
 - The hour changes where the wind blows and at which height it is fast, see "One day in the air". Flat land and shores feel it too.
 - Mist does not weaken any wind but by its own wind factor. It is mostly a sight.
+- Morning mist stays in the valleys as it is today, with the same hours and as often. The night wind never empties a valley of it.
 - On clear, calm nights the night wind always flows down the valley, whatever blows above, so the player can plan on it.
 - The day brings soft gusts over flat land that change only the speed of the wind. Landing stays as gentle as today.
 - Names in the wind panel: "Night wind", "Day wind", and "Along the valley" for what was called "Valley wind".
@@ -348,5 +349,5 @@ Each part is flown and approved before the next.
 1. Night and day wind in valleys and on slopes, with the usual wind between them: built.
 2. Day and night over flat land: built.
 3. Lake breeze: built, to be flown by the user.
-4. **Mist that drifts out of the valleys** at dawn, as the sign of the night wind.
+4. **Mist at the mouths of valleys** at dawn, as a sign of the night wind. Open: whether to build it at all. If so, it is only added in front of the valley, and the mist inside stays.
 5. **Gust front,** which ends step 8.
