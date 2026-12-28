@@ -6,10 +6,13 @@ import type { WeatherState } from '../data/windAndWeather';
 import { daylightAt } from '../sim/daylight';
 import { mix, smooth } from '../sim/math';
 import { skyPath, skyWay } from '../sim/sun';
+import { dither, DITHERED } from './dither';
 import { GLOW, setHaze } from './haze';
 import { LIGHT, SHADOW_LAYER, SKY_RADIUS } from './stage';
 
 const DISC = SKY_RADIUS * 0.95; // in front of the stars
+/** Radius of the sun as seen from the land, as a slope. */
+export const SUN_WIDE = 0.046;
 const COLOURS = ['top', 'middle', 'horizon', 'light', 'above', 'below'] as const;
 type ColourName = (typeof COLOURS)[number];
 const KEYS = SKY.map((k) => ({ ...k, colour: Object.fromEntries(COLOURS.map((c) => [c, new THREE.Color(k[c])])) as Record<ColourName, THREE.Color> }));
@@ -23,6 +26,8 @@ export class Sky {
   starlight = 0;
   /** The same for the moon, 0 while the sun is up. */
   moonlight = 0;
+  /** How clearly the sun shows, 0 at night. */
+  sunlight = 0;
   private readonly group = new THREE.Group();
   private readonly hemi = new THREE.HemisphereLight('#ffffff', '#7d7a63', 1);
   private readonly sun = new SunLight('#ffffff', 1);
@@ -49,7 +54,7 @@ export class Sky {
     scene.add(this.hemi, sun, this.group);
     this.group.add(this.dome());
 
-    this.sunDisc = this.disc(DISC * 0.046, '#fff3cf');
+    this.sunDisc = this.disc(DISC * SUN_WIDE, '#fff3cf');
   }
 
   setShadows(size: number, reach: number): void {
@@ -97,6 +102,7 @@ export class Sky {
     const clear = smooth(0, 0.1, sunDir.y) * (1 - dark) * (1 - closed);
     this.sunDisc.material.opacity = clear;
     this.moonlight = up ? 0 : clear;
+    this.sunlight = up ? clear : 0;
     this.starlight = (1 - this.daylight) * (1 - dark * CLOUDS_TAKE.stars) * (1 - closed);
     this.fog.color.copy(tone.horizon);
     this.fog.far = Math.min((CFG.world.view - 90) * weather.fog, seen - 90); // a shorter view does not thicken mist and rain
@@ -144,17 +150,17 @@ export class Sky {
     g.setAttribute('face', new THREE.BufferAttribute(face, 3));
     const { top, middle, horizon } = this.tone;
     const m = new THREE.Mesh(g, new THREE.ShaderMaterial({
-      uniforms: { top: { value: top }, mid: { value: middle }, hor: { value: horizon }, sun: { value: this.sunDir }, glow: { value: this.glow }, closed: this.closed },
+      uniforms: { top: { value: top }, mid: { value: middle }, hor: { value: horizon }, sun: { value: this.sunDir }, glow: { value: this.glow }, closed: this.closed, ditherBy: { value: dither } },
       side: THREE.BackSide, depthWrite: false, depthTest: false,
       vertexShader: 'attribute vec3 face;varying vec3 f;void main(){f=face;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
       fragmentShader: `varying vec3 f;uniform vec3 top,mid,hor,sun,glow;uniform float closed;
-        ${GLOW}
+        ${DITHERED}${GLOW}
         void main(){
           vec3 c=mix(hor,mid,smoothstep(.03,.24,f.y));
           c=mix(c,top,smoothstep(.2,.75,f.y));
           c=mix(c,hor,closed);
           c+=glowAround(f,sun,glow);
-          gl_FragColor=vec4(c,1.);
+          gl_FragColor=vec4(dithered(c),1.);
         }`,
     }));
     m.renderOrder = -9;

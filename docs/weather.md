@@ -32,8 +32,10 @@ How weather, mist, thin air, the wet balloon and the sights in the air behave, f
 - **Glowing peaks:** for a short time around sunrise and sunset, high ground that faces the sun turns pink while the valleys are dim (`PEAK_GLOW` in `src/data/light.ts`). It counts height above water level, so clouds and a high balloon glow as well. Clouds in the sky take it away.
 - **Cloud caps:** some of the highest tops wear a smooth cloud that stays in place although the wind blows through it (`mountainAir.caps`). It needs wind and some cloud in the sky, and goes in rain and storm. High above it there is a mountain wave, see [wind-bible.md](wind-bible.md); most waves have no cap.
 - **Rainbow:** a faint one stands in the spray of a waterfall when the sun is low and shines from behind you, as a real one would. Clouds hide it. It is only a sight.
+- **Sunbeams:** under broken clouds, shafts of sunlight fall through gaps beside some of the clouds. They drift with their cloud, slowly open and close, lean with the sun, and are brightest when you look towards it (`SUNBEAMS` in `src/data/light.ts`). A clear or fully covered sky, rain, mist and night have none. They are only a sight and say nothing about rising air.
+- **Sun glare:** with the sun in the picture there is a soft glare around it and a few faint spots on the line through the middle (`SUN_FLARE` in the same file). It is strongest with a low sun and fades when land, trees, landmarks, clouds or the balloon hide the sun. In the looking glass it is weaker the more it magnifies.
 - **Seen by:** the sky, and the time and weather line in the panel on the left.
-- **Code:** `src/data/windAndWeather.ts`, `src/sim/weather.ts`, `src/render/haze.ts`, `src/render/groundMist.ts`, `src/sim/marshAir.ts`, `src/render/marshMist.ts`, `src/sim/aurora.ts`, `src/render/auroraView.ts`, `src/sim/mountainAir.ts`, `src/sim/peaks.ts`, `src/render/peakView.ts`, `src/render/mistShadow.ts`, `src/data/light.ts`
+- **Code:** `src/data/windAndWeather.ts`, `src/sim/weather.ts`, `src/render/haze.ts`, `src/render/groundMist.ts`, `src/sim/marshAir.ts`, `src/render/marshMist.ts`, `src/sim/aurora.ts`, `src/render/auroraView.ts`, `src/sim/mountainAir.ts`, `src/sim/peaks.ts`, `src/render/peakView.ts`, `src/render/mistShadow.ts`, `src/render/sunbeams.ts`, `src/render/sunFlare.ts`, `src/data/light.ts`
 
 ## Thin air
 
