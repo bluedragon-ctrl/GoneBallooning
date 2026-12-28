@@ -1,15 +1,16 @@
 import { CFG } from '../config';
 import { smooth } from './math';
 import type { Noise } from './noise';
-import type { Air } from './relief';
+import type { Air, Relief } from './relief';
 import type { Waves } from './waves';
 
 /**
- * Air that is not smooth: wide updrafts in storms with sinking air between them, and small bumps, in storms and behind high tops in strong wind.
+ * Air that is not smooth: wide updrafts in storms with sinking air between them, small bumps in storms, behind mountain tops and in
+ * narrow passes in strong wind, and gusts that sink behind steep slopes.
  * The pattern stays over its place and slowly turns into another, and the wind carries the balloon through it. All of it keeps away from the ground.
  */
 export class RoughAir {
-  constructor(private readonly noise: Noise, private readonly waves: Waves) {}
+  constructor(private readonly noise: Noise, private readonly waves: Waves, private readonly relief: Relief) {}
 
   /** How much of a storm blows, 0 to 1. strength = the weather's wind factor. */
   storm(strength: number): number {
@@ -37,10 +38,22 @@ export class RoughAir {
     return much && much * this.waves.lee(x, z, y, time, strength);
   }
 
+  /** How bumpy the land makes the air, 0 to 1: behind tops and in narrow passes. wind = the wind as the land has shaped it. */
+  land(x: number, z: number, y: number, wind: Air, time: number, strength: number): number {
+    const { near, pass } = CFG.roughAir, above = y - this.relief.ground(x, z), narrow = above > near[0] ? this.relief.pass(x, z, y) : 0;
+    return Math.max(this.lee(x, z, y, above, time, strength), narrow && narrow * pass.most * smooth(near[0], near[1], above) * smooth(pass.wind[0], pass.wind[1], Math.hypot(wind.x, wind.z)));
+  }
+
+  /** How much faster the air sinks here because of a gust behind a steep slope, m/s, 0 or less. rise = how fast it rises or sinks without. */
+  gust(x: number, z: number, y: number, wind: Air, rise: number, time: number): number {
+    const { near, gusts: { most, spill, size, seconds, edge } } = CFG.roughAir, much = smooth(near[0], near[1], y - this.relief.ground(x, z)) * smooth(spill[0], spill[1], this.relief.spill(wind, x, z, y));
+    return much && much * smooth(edge[0], edge[1], this.noise(x / size + 11.3, z / size + time / seconds)) * Math.min(0, -most - rise);
+  }
+
   /** How bumpy the air is, 0 to 1, whatever makes it so. */
-  much(x: number, z: number, y: number, above: number, time: number, strength: number): number {
-    const { ends } = CFG.roughAir.drafts, storm = CFG.roughAir.bumps.storm * this.storm(strength) * this.clear(above) * (1 - smooth(ends[0], ends[1], y));
-    return Math.max(storm, this.lee(x, z, y, above, time, strength));
+  much(x: number, z: number, y: number, wind: Air, time: number, strength: number): number {
+    const { ends } = CFG.roughAir.drafts, storm = CFG.roughAir.bumps.storm * this.storm(strength) * this.clear(y - this.relief.ground(x, z)) * (1 - smooth(ends[0], ends[1], y));
+    return Math.max(storm, this.land(x, z, y, wind, time, strength));
   }
 
   /** The bumps at a place where the air is so rough: how much faster than the wind it moves to the sides and up, m/s. On average nothing. */

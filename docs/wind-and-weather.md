@@ -19,7 +19,8 @@ The one place that says how wind and weather behave, for development and for eve
 | Sun lift | near slopes facing the sun | clear days, most in the early afternoon | Sunny slopes lift you, dry ones most, snowy ones hardly at all. Large birds circle there. |
 | Mountain waves | far above the highest tops | when strong wind blows over them | High above a tall mountain in strong wind the air rises, higher than your burner can take you. |
 | Storm updrafts | well above the ground | storms | Storms lift you in wide updrafts. Between them the air sinks, more gently. |
-| Rough air | well above the ground | in storms, and behind tall mountains in strong wind | The air shakes the balloon. Go lower, or away from the mountain, and it is calm again. |
+| Rough air | well above the ground | in storms, and in strong wind behind mountain tops and in narrow passes | The air shakes the balloon. Go lower, or away from the mountain, and it is calm again. |
+| Sinking gusts | behind steep slopes | now and then, in strong wind | Behind steep slopes the air can suddenly drop for a few seconds. Cross them with height to spare. |
 | Kind of ground | low above forests, heath and tops | always | Forests slow the wind low above them. Over open heath and on mountain tops it blows harder. |
 | Turning winds | everywhere | always, slowly | The winds turn slowly through the day. If none blows your way, land and wait a while. |
 | Calm near the ground | lowest metres | always | Close to the ground the wind is weak. That makes landing gentle. |
@@ -36,7 +37,7 @@ The one place that says how wind and weather behave, for development and for eve
 3. Slopes make this wind rise or sink. Sun lift is added on top.
 4. Close to the ground all of it gets weaker, and on tops all of it gets stronger.
 5. Low above trees the level wind is slower, and low above open land faster.
-6. High above tall mountains, mountain waves are added on top. So are storm updrafts and the bumps of rough air, both away from the ground.
+6. High above tall mountains, mountain waves are added on top. So are storm updrafts, the bumps of rough air and sinking gusts, all away from the ground.
 7. Inside a wind river, the river replaces all of it, softly towards its edges.
 
 Everything that shows wind reads `windAt()`, never one effect alone. Only the circling birds pick their places by sun lift.
@@ -45,7 +46,7 @@ The wind can also be heard: louder and higher the faster it blows (`sound.windSp
 
 The balloon eases towards the wind around it (`flight.windGrip`), and rising or sinking air carries it up or down.
 
-Pale ribbons run along the way the air takes (`airPaths`). Short ones show the free wind above and below the balloon, each at its own height, and also the wind inside a wind river. Where the land shapes the wind they are long and show from farther away: up a slope and down behind it, up from sunny ground, along a valley, over windy tops, in mountain waves, in storm updrafts and in the rough air behind mountains, stronger where the effect is stronger. A sheltered valley is too calm for any. Wind rivers have ribbons of the same look, but longer, thicker and in bundles, seen from as far as the land (`riverView`). The colour of the ribbons is always the same and says nothing about the effect. Code: `src/render/airPaths.ts`, `landEffect()` in `src/sim/effects.ts`.
+Pale ribbons run along the way the air takes (`airPaths`). Short ones show the free wind above and below the balloon, each at its own height, and also the wind inside a wind river. Where the land shapes the wind they are long and show from farther away: up a slope and down behind it, up from sunny ground, along a valley, over windy tops, in mountain waves, in storm updrafts, and in the rough air and sinking gusts of the mountains, stronger where the effect is stronger. A sheltered valley is too calm for any. Wind rivers have ribbons of the same look, but longer, thicker and in bundles, seen from as far as the land (`riverView`). The colour of the ribbons is always the same and says nothing about the effect. Code: `src/render/airPaths.ts`, `landEffect()` in `src/sim/effects.ts`.
 
 - **Player:** Short ribbons show the free wind. Long ones show where the land bends it: where they climb, the air will lift you.
 
@@ -66,6 +67,7 @@ The bold line under the wind rows names what shapes the wind at the balloon now.
 | Mountain wave | Strong wind over a high top makes the air rise far above it, or sink behind it. |
 | Storm updraft, storm downdraft | A storm makes the air rise in wide places, or sink between them. |
 | Rough air | Bumps: the wind around the balloon changes every few seconds. |
+| Sinking gust | Behind a steep slope the air drops for a few seconds. |
 | Slowed by trees | A forest below slows the wind. |
 | Open land | Nothing on the heath below holds the wind, so it is faster. |
 | Windy top | A hill or mountain top is close below, where the wind is faster. |
@@ -153,11 +155,23 @@ The bold line under the wind rows names what shapes the wind at the balloon now.
 
 ## Rough air
 
-- **Rule:** small bumps push the balloon to all sides, up and down for a few seconds each, and even out over time (`roughAir.bumps`). The air is rough in storms, and behind high tops, below their mountain wave, when strong wind blows over them (`roughAir.lee`): the stronger the wind, the rougher. Before a top and in the wave above it, it is smooth. Near the ground (`roughAir.low`) and in wind rivers there are no bumps, so landing is as gentle as ever. They cost calm and a little height, never the flight.
-- **Seen by:** ribbons that wind up and down behind a mountain, the basket and envelope that swing, the changing sound of the wind, and the name in the wind panel.
-- **Player:** In storms and behind tall mountains the air is rough. Low down it is calmer.
+- **Rule:** small bumps push the balloon to all sides, up and down for a few seconds each, and even out over time (`roughAir.bumps`). The air is rough in three places:
+  - in storms, everywhere;
+  - behind mountain tops, around their height, when the wind blows over them (`roughAir.lee`). It can be felt on usual days, and storms make it worst. Lower tops do it less;
+  - in narrow passes, where the wind is squeezed (`roughAir.pass`).
+- **Smooth:** the windward side of a top and the mountain wave above it, outside storms. Near the ground (`roughAir.low`, `roughAir.near`) and in wind rivers there are never bumps, so landing is as gentle as ever. They cost calm and a little height, never the flight.
+- **Seen by:** ribbons that wind up and down behind a mountain and in a pass, the basket and envelope that swing, the changing sound of the wind, and the name in the wind panel.
+- **Player:** In storms, behind mountain tops and in narrow passes the air is rough. Low down it is calmer.
 - **Use:** pass a tall mountain well above it, on its windward side or low in the valley. In a storm, fly low or land and wait.
-- **Code:** `src/sim/roughAir.ts`, `lee()` in `src/sim/waves.ts`
+- **Code:** `src/sim/roughAir.ts`, `lee()` in `src/sim/waves.ts`, `pass()` in `src/sim/relief.ts`
+
+## Sinking gusts
+
+- **Rule:** where wind runs down a steep slope, the usual slope sink now and then grows for a few seconds, up to `roughAir.gusts.most`. The stronger the wind and the steeper the slope, the surer (`roughAir.gusts.spill`). They reach as high as slope lift, and never the lowest metres (`roughAir.near`), so they cost height but do not press a balloon onto the ground.
+- **Seen by:** long ribbons that dip steeply behind a slope, "Air sinking" and the name in the wind panel, and the level mark on the burner knob, which jumps up.
+- **Player:** Behind steep slopes the air can suddenly drop for a few seconds. Cross them with height to spare.
+- **Use:** heat before the far side, and give a full blast when the air drops. It is soon over.
+- **Code:** `gust()` in `src/sim/roughAir.ts`, `spill()` in `src/sim/relief.ts`
 
 ## Thin air
 

@@ -6,7 +6,7 @@
  *   relief.ts      what the land does to it: valleys, passes, slope lift, and sun lift with sun.ts
  *   groundAir.ts   what kind of ground lies below: how far the sun warms it, and how it slows the low wind. Each biome's own is `air` in biomes.ts
  *   waves.ts       mountain waves, high above the highest tops
- *   roughAir.ts    storm updrafts, and bumps in storms and behind high tops
+ *   roughAir.ts    storm updrafts, bumps in storms, behind tops and in passes, and sinking gusts behind steep slopes
  *   rivers.ts      wind rivers
  *   simulation.ts  windAt() puts all of these together, and groundCalm()
  *   flight.ts      thin air
@@ -151,8 +151,25 @@ export const AIR = {
     },
     /** Small bumps: most to the sides and up or down, m/s. storm = how rough storms are next to the worst air behind a mountain. */
     bumps: { side: 4, up: 2, size: 70, tilt: 90, seconds: 6, storm: 0.6 },
-    /** Behind high tops, in the wind that makes waves above them: middle and half the length, half the width, and metres above the top: none, full, full, none. */
-    lee: { at: 450, long: 500, wide: 450, high: [-120, -50, 50, 130] as const },
+    /**
+     * Behind mountain tops. least = height of the lowest top that does it, which has the share `low` of what one as high as waves.least has.
+     * wind = free wind at the top, m/s, from which it begins and with which it is worst. Then the middle and half the length, half the width,
+     * and metres above the top: none, full, full, none.
+     */
+    lee: { least: 100, low: 0.3, wind: [5, 16] as const, at: 450, long: 500, wide: 450, high: [-120, -50, 50, 130] as const },
+    /** Like low, for what happens close to the land: in passes and behind steep slopes. */
+    near: [40, 75] as const,
+    /** Narrow passes: how rough at most, and the wind in them, m/s, from which it begins and with which it is worst. */
+    pass: { most: 0.9, wind: [3.5, 10] as const },
+    /** Now and then the air behind a steep slope drops as fast as this, m/s, in place of the usual slope sink. */
+    gusts: {
+      most: 3,
+      /** How fast the wind runs down the slope, m/s, from which there are any, and with which they are full. */
+      spill: [1.2, 3.5] as const,
+      size: 320, seconds: 14,
+      /** Of the noise: the higher the first, the rarer. */
+      edge: [0.02, 0.3] as const,
+    },
   },
   /** Wind rivers: narrow, fast streams at a certain height. Lengths in metres. */
   rivers: {
@@ -295,6 +312,7 @@ export const WIND_EFFECTS = {
   updraft: 'Storm updraft',
   downdraft: 'Storm downdraft',
   rough: 'Rough air',
+  gust: 'Sinking gust',
   forest: 'Slowed by trees',
   open: 'Open land',
   top: 'Windy top',

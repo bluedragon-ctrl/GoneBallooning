@@ -1,9 +1,12 @@
 import { expect, test } from 'vitest';
 import { CFG } from '../src/config';
 import { WEATHER, type WeatherId } from '../src/data/windAndWeather';
-import { windEffects } from '../src/sim/effects';
+import { FELT, windEffects } from '../src/sim/effects';
 import { newBalloon, stepFlight } from '../src/sim/flight';
+import type { Peaks } from '../src/sim/peaks';
 import { Simulation } from '../src/sim/simulation';
+import { Waves } from '../src/sim/waves';
+import type { Wind } from '../src/sim/wind';
 
 const R = CFG.roughAir, HIGH = 440;
 const world = (weather: WeatherId, seed = 'a1') => {
@@ -74,6 +77,67 @@ test('the air is rough behind high tops in strong wind and smooth before them', 
   expect(behind.length).toBeGreaterThan(5);
   expect(mean(behind)).toBeGreaterThan(0.5);
   expect(mean(before)).toBeLessThan(0.5 * mean(behind)); // a neighbour's rough air can reach there
+});
+
+/** Places around mountain tops, with the wind there as the land shapes it. */
+const inMountains = (s: Simulation, see: (x: number, z: number, ground: number, wind: (y: number) => { x: number; y: number; z: number }) => void) => {
+  for (const p of tops(s)) for (let k = 0; k < 144; k++) {
+    const x = p.x + ((k % 12) - 6) * 80, z = p.z + (Math.floor(k / 12) - 6) * 80;
+    see(x, z, s.relief.ground(x, z), (y) => {
+      const w = { x: 0, y: 0, z: 0 };
+      s.wind.at(x, z, y, s.time, s.weather.wind, w);
+      return s.relief.shape(w, x, z, y, s.sun);
+    });
+  }
+};
+
+test('on a clear day the air behind high tops can be felt, and lower tops do it less', () => {
+  const s = world('clear'), w = { x: 0, z: 0 }, much: number[] = [];
+  for (const p of tops(s)) {
+    s.wind.at(p.x, p.z, p.h, s.time, 1, w);
+    const v = Math.hypot(w.x, w.z);
+    much.push(s.roughAir.lee(p.x + (w.x / v) * R.lee.at, p.z + (w.z / v) * R.lee.at, p.h, 500, s.time, 1));
+  }
+  expect(much.sort((a, b) => a - b)[much.length >> 1]).toBeGreaterThan(0.25);
+  const blow = { at: (_x: number, _z: number, _y: number, _t: number, speed: number, out: { x: number; z: number }) => Object.assign(out, { x: speed, z: 0 }) } as unknown as Wind;
+  const behind = (h: number) => new Waves({ in: (i: number, j: number) => (i || j ? null : { x: 0, z: 0, h, white: 0, luck: 0 }) } as unknown as Peaks, blow).lee(R.lee.at, 0, h, 0, 20);
+  expect(behind(200)).toBeCloseTo(1);
+  expect(behind(120)).toBeGreaterThan(0.2);
+  expect(behind(120)).toBeLessThan(0.7);
+  expect(behind(R.lee.least - 1)).toBe(0);
+});
+
+test('narrow passes are rough in the wind, but not low down', () => {
+  const s = world('storm');
+  let narrow = 0, rough = 0;
+  inMountains(s, (x, z, ground, wind) => {
+    expect(s.roughAir.land(x, z, ground + R.near[0], wind(ground + R.near[0]), s.time, s.weather.wind)).toBe(0);
+    const y = ground + R.near[1], w = wind(y);
+    if (s.relief.pass(x, z, y) < 0.5 || Math.hypot(w.x, w.z) < R.pass.wind[1]) return;
+    narrow++;
+    if (s.roughAir.land(x, z, y, w, s.time, s.weather.wind) > 0.44) rough++;
+  });
+  expect(narrow).toBeGreaterThan(5);
+  expect(rough).toBe(narrow);
+});
+
+test('sinking gusts come now and then, only where wind runs down a slope, and never near the ground', () => {
+  const s = world('cloudy');
+  let steep = 0, gusts = 0, most = 0;
+  inMountains(s, (x, z, ground, wind) => {
+    const low = ground + R.near[0], y = ground + 80, w = wind(y), extra = s.roughAir.gust(x, z, y, w, w.y, s.time);
+    expect(Math.abs(s.roughAir.gust(x, z, low, wind(low), 0, s.time))).toBe(0);
+    expect(extra).toBeLessThanOrEqual(0);
+    if (extra < 0) expect(s.relief.spill(w, x, z, y)).toBeGreaterThan(R.gusts.spill[0]);
+    if (extra < 0) expect(w.y + extra).toBeGreaterThanOrEqual(-R.gusts.most - 1e-9);
+    if (s.relief.spill(w, x, z, y) < R.gusts.spill[1]) return;
+    steep++;
+    if (extra < -FELT) gusts++;
+    most = Math.min(most, w.y + extra);
+  });
+  expect(gusts / steep).toBeGreaterThan(0.08);
+  expect(gusts / steep).toBeLessThan(0.6);
+  expect(most).toBeLessThan(-0.85 * R.gusts.most);
 });
 
 test('the wind panel names updrafts, sinking air and rough air', () => {

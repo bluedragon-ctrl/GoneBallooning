@@ -96,7 +96,7 @@ export class Simulation {
     this.nightSky = new NightSky(stream('night sky'));
     this.peaks = new Peaks(this.land, stream('peaks'));
     this.waves = new Waves(this.peaks, this.wind);
-    this.roughAir = new RoughAir(createNoise(stream('rough air').rng()), this.waves);
+    this.roughAir = new RoughAir(createNoise(stream('rough air').rng()), this.waves, this.relief);
     this.mountainAir = new MountainAir(stream('mountain air'));
     this.marshAir = new MarshAir(stream('marsh air'));
 
@@ -164,9 +164,15 @@ export class Simulation {
     return this.roughAir.draft(x, z, y, y - this.relief.ground(x, z), this.time, this.weather.wind);
   }
 
-  /** How bumpy the air is, 0 to 1. */
-  roughness(x: number, z: number, y: number): number {
-    return this.roughAir.much(x, z, y, y - this.relief.ground(x, z), this.time, this.weather.wind);
+  /** How bumpy the air is, 0 to 1. wind = the wind there as the land has shaped it, if it is known already. */
+  roughness(x: number, z: number, y: number, wind = this.shaped(x, z, y, { x: 0, y: 0, z: 0 })): number {
+    return this.roughAir.much(x, z, y, wind, this.time, this.weather.wind);
+  }
+
+  /** The free wind, turned, sped up and lifted by valleys and slopes. */
+  private shaped(x: number, z: number, y: number, out: Air): Air {
+    this.wind.at(x, z, y, this.time, this.weather.wind, out);
+    return this.relief.shape(out, x, z, y, this.sun);
   }
 
   /** The wind at a place, bent by the land; inside a wind river, the river. Without `high` it leaves out mountain waves and rough air: for things far away that only drift, because looking for new tops takes a moment. */
@@ -177,17 +183,17 @@ export class Simulation {
   /** The same as if there were no wind rivers. */
   landWind(x: number, z: number, y: number, out: Air, high = true): Air {
     const { relief } = this;
-    this.wind.at(x, z, y, this.time, this.weather.wind, out);
-    relief.shape(out, x, z, y, this.sun);
+    this.shaped(x, z, y, out);
     // what grows on the ground slows only the level wind, so slopes under a forest lift as well as others
     const all = this.groundShare(x, z, y), level = all * relief.overGround(x, z, y);
+    const rough = high ? this.roughness(x, z, y, out) : 0, gust = high ? this.roughAir.gust(x, z, y, out, out.y * all, this.time) : 0;
     out.x *= level;
     out.y *= all;
     out.z *= level;
     if (!high) return out;
-    const b = this.roughAir.bump(x, z, y, this.time, this.roughness(x, z, y), this.bump);
+    const b = this.roughAir.bump(x, z, y, this.time, rough, this.bump);
     out.x += b.x;
-    out.y += this.waveLift(x, z, y) + this.stormLift(x, z, y) + b.y;
+    out.y += this.waveLift(x, z, y) + this.stormLift(x, z, y) + gust + b.y;
     out.z += b.z;
     return out;
   }

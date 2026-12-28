@@ -22,7 +22,7 @@ import type { Simulation } from '../sim/simulation';
 import { weatherStateOf } from '../sim/weather';
 import { Pointer } from './pointer';
 
-const BESIDE = 'Beside a wind river', INSIDE = 'In a wind river', SUNNY = 'Sunny slope, 14:00', LIGHTS = 'Northern lights', FALL = 'Waterfall', HIGH_FALL = 'Very high waterfall', PLUMES = 'Snow plumes', SEA = 'Sea of mist', GLOWING = 'Glowing peaks', CAP = 'Cloud cap', WAVE = 'Mountain wave', UPDRAFT = 'Storm updraft', ROUGH = 'Rough air', RINGS = 'Shadow on the mist', TARN = 'Mountain lake', GREEN = 'Green mist', EAGLE = 'Fishing eagle';
+const BESIDE = 'Beside a wind river', INSIDE = 'In a wind river', SUNNY = 'Sunny slope, 14:00', LIGHTS = 'Northern lights', FALL = 'Waterfall', HIGH_FALL = 'Very high waterfall', PLUMES = 'Snow plumes', SEA = 'Sea of mist', GLOWING = 'Glowing peaks', CAP = 'Cloud cap', WAVE = 'Mountain wave', UPDRAFT = 'Storm updraft', ROUGH = 'Rough air', PASS = 'Rough narrow pass', GUST = 'Sinking gust', RINGS = 'Shadow on the mist', TARN = 'Mountain lake', GREEN = 'Green mist', EAGLE = 'Fishing eagle';
 
 const MOUNTAINS = BIOMES.findIndex((b) => b.name === 'Mountains');
 
@@ -46,7 +46,7 @@ export function createDebug(sim: Simulation, view: WorldView, stage: Stage, stat
   box.className = 'hud card';
   const options = (names: string[]) => names.map((n) => `<option>${n}</option>`).join('');
   box.innerHTML = `<h2>Debug</h2>
-    <label>Go to<select id="d-place"><option value="">…</option>${options([...BIOMES, ...SITES].map((b) => b.name).concat('Lake', 'River', 'Stream', BESIDE, INSIDE, SUNNY, LIGHTS, FALL, HIGH_FALL, TARN, SEA, RINGS, GLOWING, PLUMES, CAP, WAVE, ROUGH, UPDRAFT, GREEN))}</select></label>
+    <label>Go to<select id="d-place"><option value="">…</option>${options([...BIOMES, ...SITES].map((b) => b.name).concat('Lake', 'River', 'Stream', BESIDE, INSIDE, SUNNY, LIGHTS, FALL, HIGH_FALL, TARN, SEA, RINGS, GLOWING, PLUMES, CAP, WAVE, ROUGH, PASS, GUST, UPDRAFT, GREEN))}</select></label>
     <label>Landmark<select id="d-landmark"><option value="">…</option>${Object.entries(LANDMARKS).map(([id, k]) => `<option value="${id}">${k.name} (${k.rarity})</option>`).join('')}</select></label>
     <label>Animals<select id="d-animals"><option value="">…</option>${options([...GIANTS.map((g) => SPECIES[g.id].name), ...Object.values(HERDS).flat().map((h) => h.name), ...SHORE_HERDS.map((k) => k.name)].filter((n, i, all) => all.indexOf(n) === i).concat(LODGES.beavers.name, EAGLE, SCHOOLS.map((k) => k.name)))}</select></label>
     <label>Night sky<select id="d-sky"><option value="">…</option>${options(['Moon', 'Comet', 'Great comet', 'Many shooting stars', ...sim.nightSky.planets.map((p) => PLANETS[p.id].name), ...sim.nightSky.sights.map((s) => SIGHTS[s.id].name)])}</select></label>
@@ -223,6 +223,22 @@ export function createDebug(sim: Simulation, view: WorldView, stage: Stage, stat
   const goTo = (name: string) => {
     const { x, z } = sim.balloon;
     if ([PLUMES, SEA, GLOWING, CAP, WAVE, ROUGH, RINGS].includes(name)) return goToPeaks(name);
+    if (name === PASS || name === GUST) {
+      // a little upwind of the best place around the tops nearby
+      setWeather('cloudy');
+      const w = { x: 0, y: 0, z: 0 }, still = { x: 1, z: 0, power: 0 }, { cell } = CFG.peaks, i0 = Math.floor(x / cell), j0 = Math.floor(z / cell), found = { much: 0, x: 0, y: 0, z: 0 };
+      for (let i = -12; i <= 12; i++) for (let j = -12; j <= 12; j++) if (sim.peaks.in(i0 + i, j0 + j)) for (let k = 0; k < 64; k++) {
+        const px = (i0 + i + (k % 8) / 8) * cell, pz = (j0 + j + Math.floor(k / 8) / 8) * cell, py = sim.relief.ground(px, pz) + 80;
+        if (sim.rivers.at(px, pz, py)) continue;
+        sim.wind.at(px, pz, py, sim.time, sim.weather.wind, w);
+        sim.relief.shape(w, px, pz, py, still);
+        const much = name === GUST ? -sim.roughAir.gust(px, pz, py, w, w.y, sim.time) : sim.relief.pass(px, pz, py) * sim.roughAir.land(px, pz, py, w, sim.time, sim.weather.wind);
+        if (much > found.much) Object.assign(found, { much, x: px - 3 * w.x, y: py, z: pz - 3 * w.z });
+      }
+      if (!found.much) return;
+      sim.teleport(found.x, found.z, Math.max(50, found.y - sim.land.surface(found.x, found.z)));
+      return view.settle();
+    }
     if (name === UPDRAFT) {
       setWeather('storm');
       const y = CFG.flight.thinAir.high - 10, best = Array.from({ length: 1600 }, (_, i) => [x + ((i % 40) - 20) * 60, z + (Math.floor(i / 40) - 20) * 60] as const).map((p) => ({ p, rise: sim.stormLift(...p, y) })).sort((a, b) => b.rise - a.rise)[0].p;
