@@ -66,5 +66,5 @@ export class Refresh {
   }
 }
 
-/** Clouds and the ribbons of wind rivers are equally see-through. */
+/** How solid clouds look. */
 export const airOpacity = (daylight: number) => mix(0.28, 0.36, daylight);

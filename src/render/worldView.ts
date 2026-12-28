@@ -210,7 +210,7 @@ export class WorldView {
     this.weather.update(f, rig.eye, stage.camera, sky);
     this.airPaths.update(f, rig.eye);
     this.drift.update(f);
-    this.rivers.update(f, rig.eye, sky);
+    this.rivers.update(f, rig.eye);
     this.frost.update(f, rig, stage.camera, sky);
     sky.shadowsReach(closerIn(f));
     this.chunks.cull(stage.camera, closerIn(f));

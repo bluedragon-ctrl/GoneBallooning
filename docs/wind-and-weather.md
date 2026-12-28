@@ -20,7 +20,7 @@ The one place that says how wind and weather behave, for development and for eve
 | Kind of ground | low above forests, heath and tops | always | Forests slow the wind low above them. Over open heath and on mountain tops it blows harder. |
 | Turning winds | everywhere | always, slowly | The winds turn slowly through the day. If none blows your way, land and wait a while. |
 | Calm near the ground | lowest metres | always | Close to the ground the wind is weak. That makes landing gentle. |
-| Wind rivers | narrow streams high up | always, always in the same place | Bundles of blue-green ribbons are fast wind. Match their height to ride along. |
+| Wind rivers | narrow streams high up | always, always in the same place | Bundles of long, thick ribbons are fast wind. Match their height to ride along. |
 | Thin air | high up | always | High up the air is cold and thin, and the burner gets weaker. |
 | Weather | everywhere | changes every few minutes | Storms blow harder, mist is slow, and clouds weaken the sun's lift. |
 
@@ -41,7 +41,7 @@ The wind can also be heard: louder and higher the faster it blows (`sound.windSp
 
 The balloon eases towards the wind around it (`flight.windGrip`), and rising or sinking air carries it up or down.
 
-Pale ribbons run along the way the air takes (`airPaths`). Short ones show the free wind above and below the balloon, each at its own height, and also the wind inside a wind river. Where the land shapes the wind they are long and show from farther away: up a slope and down behind it, up from sunny ground, along a valley, and over windy tops, stronger where the effect is stronger. A sheltered valley is too calm for any. Wind rivers have ribbons of their own. The colour of the ribbons is always the same and says nothing about the effect. Code: `src/render/airPaths.ts`, `landEffect()` in `src/sim/effects.ts`.
+Pale ribbons run along the way the air takes (`airPaths`). Short ones show the free wind above and below the balloon, each at its own height, and also the wind inside a wind river. Where the land shapes the wind they are long and show from farther away: up a slope and down behind it, up from sunny ground, along a valley, and over windy tops, stronger where the effect is stronger. A sheltered valley is too calm for any. Wind rivers have ribbons of the same look, but longer, thicker and in bundles, seen from as far as the land (`riverView`). The colour of the ribbons is always the same and says nothing about the effect. Code: `src/render/airPaths.ts`, `landEffect()` in `src/sim/effects.ts`.
 
 - **Player:** Short ribbons show the free wind. Long ones show where the land bends it: where they climb, the air will lift you.
 
@@ -139,7 +139,7 @@ The bold line under the wind rows names what shapes the wind at the balloon now.
 - **Rule:** narrow streams of about `rivers.speed`, fixed in place by the seed. They never end or loop. Two sets cross each other at different heights (`rivers.heights`), and both rise over mountains. Neighbours in one set flow in opposite directions.
 - **Holding on:** air drifts towards the middle (`rivers.pull`), so a river keeps the balloon in sideways. Only height decides whether it stays in.
 - **Weather:** rivers feel the weather's wind factor only partly (`rivers.weather`).
-- **Seen by:** pale ribbons, and gaps in the clouds. The wind panel does not mark them: the player finds a river by its ribbons.
+- **Seen by:** bundles of long, thick, pale ribbons around an open middle, and gaps in the clouds. The wind panel does not mark them: the player finds a river by its ribbons.
 - **Use:** drift in at the right height, follow its rises and falls, and climb or sink to leave.
 - **Code:** `src/sim/rivers.ts`, `src/render/riverView.ts`
 

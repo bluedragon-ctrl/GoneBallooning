@@ -11,7 +11,7 @@ const KNOTS = 33, LONG = 14;
 /** Corners of one piece: a lit and a shaded half, two triangles each. */
 const CORNERS = 12;
 /** The shaded half keeps ribbons visible over snow and bright rock. */
-const LIT = [1, 1, 1] as const, SHADED = [0.6, 0.7, 0.78] as const;
+export const LIT = [1, 1, 1] as const, SHADED = [0.6, 0.7, 0.78] as const;
 /** The land counts as shaping the wind from this strength on. */
 const FELT = 0.15;
 /** Ribbons this close to the eye are hidden, metres: they would cross the whole picture. */
