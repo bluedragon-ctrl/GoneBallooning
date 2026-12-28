@@ -225,7 +225,7 @@ The bold line under the wind rows names what shapes the wind at the balloon now.
 
 ## Planned
 
-Ideas for the steps in [backlog.md](backlog.md). Details are decided when each step begins.
+Ideas for the steps in [backlog.md](backlog.md). Details are decided when each step begins. The goal for all wind, compared with what is built, is in [wind-bible.md](wind-bible.md), a draft.
 
 - **Daily wind rhythm (step 7).** From evening to early morning, cold air slides down slopes and flows out along valleys, often against the wind above. Flying out at one height and back at another returns the balloon to where it began ("the box"). By day the valley wind turns and blows uphill. Near the ground, dawn and dusk are calm and midday is lively.
 - **Weather that changes the flight (step 8).** Among others, gusts that spread out ahead of a storm.
