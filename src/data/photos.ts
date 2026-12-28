@@ -29,8 +29,8 @@ export const RATING = {
   striking: { middle: 1, rare: 0.6, animal: 0.3, sky: { moon: 1.1, aurora: 1.4, sight: 1.5, planet: 1.5, comet: 1.6, shooting: 1.9 } },
   /** A photo remembers this many at most. */
   most: 8,
-  /** Sights of the night sky: how clearly stars or the moon must show, 0 to 1; how strong the northern lights and a comet must be; how close the camera must show a planet, and other sights as a share of their best zoom. */
-  sky: { clear: 0.35, aurora: 0.12, comet: 0.25, planet: 3.5, sight: 0.5 },
+  /** Sights of the night sky: how clearly stars or the moon must show, 0 to 1; how strong the northern lights and a comet must be; how close the camera must show a planet, and other sights as a share of their best zoom; how much of a constellation must be in the picture, as a share of its width. */
+  sky: { clear: 0.35, aurora: 0.12, comet: 0.25, planet: 3.5, sight: 0.5, figure: 0.75 },
 } as const;
 
 /** Length and height of each kind of model at size 1, metres. Giants in the water and those that wind along show less of themselves. tests/recognise.test.ts compares them with the models. */

@@ -3,6 +3,7 @@ import { describe, expect, test } from 'vitest';
 import { CFG } from '../src/config';
 import { SPECIES } from '../src/data/animals';
 import { LANDMARKS, type LandmarkId } from '../src/data/landmarks';
+import { SIGHTS } from '../src/data/nightSky';
 import { BODIES, subjectName, YOUNG, type Subject } from '../src/data/photos';
 import { buildAnimal } from '../src/render/animals/models';
 import { photoCamera, slopeAt } from '../src/render/photo';
@@ -12,7 +13,7 @@ import { nightAt } from '../src/sim/aurora';
 import { recognise, shapeOf, type Shot } from '../src/sim/recognise';
 import { Simulation } from '../src/sim/simulation';
 import { skyWay } from '../src/sim/sun';
-import { nextTimeAt } from '../src/sim/time';
+import { DAY_SECONDS, nextTimeAt } from '../src/sim/time';
 import { subjectWords } from '../src/ui/words';
 
 const sim = new Simulation('photos'), b = sim.balloon, fog = { near: 2000, far: 2400 };
@@ -163,6 +164,21 @@ test('sizes of animals and landmarks are those of the models', () => {
     expect(parts.length, id).toBeGreaterThan(0);
     expect(long, id).toBeGreaterThan(1);
     expect(high, id).toBeGreaterThanOrEqual(heightOf(id));
+  }
+});
+
+test('a constellation is named only when it is in the picture as a whole', () => {
+  sim.wildlife.herds.clear();
+  const eye = { x: b.x, y: sim.land.surface(b.x, b.z) + 300, z: b.z }, at = { x: 0, y: 0, z: 0 }, figures = sim.nightSky.sights.filter((s) => SIGHTS[s.id].kind === 'figure');
+  expect(figures.length).toBeGreaterThan(0);
+  for (const s of figures) {
+    sim.time = nextTimeAt(0, 23);
+    for (let day = 0; day < 12 && sim.nightSky.wayTo(s, sim.time, at).y < 0.4; day++) sim.time += DAY_SECONDS;
+    const { x, y, z } = sim.nightSky.wayTo(s, sim.time, at), to = { x: eye.x + x, y: eye.y + y, z: eye.z + z };
+    const named = (zoom: number, turn = 0) => { const shot = shotAt(eye, to, zoom, { stars: 1 }); return recognise(sim, { ...shot, yaw: shot.yaw + turn }).some((o) => o.id === s.id); };
+    expect(named(2), s.id).toBe(true);
+    expect(named(5), s.id).toBe(false);
+    expect(named(2, 0.35), s.id).toBe(false);
   }
 });
 

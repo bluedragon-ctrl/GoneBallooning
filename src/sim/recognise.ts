@@ -190,6 +190,14 @@ function* sky(sim: Simulation, shot: Shot, eye: Eye): Generator<Seen> {
     if (way.y < 0.03 || !p || Math.abs(p.x) > 0.95 || Math.abs(p.y) > 0.95 || toFirst(sim, shot.eye, way, CFG.world.view) !== null) return;
     yield { subject: { kind: 'sky', id }, fills: 0, score: weight + 0.5 * (1 - Math.min(1, Math.hypot(p.x, p.y))) };
   }
+  /** Nobody could tell a constellation from a few of its stars. */
+  const whole = ({ x, y, z }: Point, wide: number) => {
+    const reach = Math.tan((S.figure * wide * Math.PI) / 180), flat = Math.hypot(x, z);
+    return [[1, 0], [-1, 0], [0, 1], [0, -1]].every(([side, up]) => { // to its right, its left, above and below
+      const p = eye({ x: x + reach * ((-z / flat) * side - (x / flat) * y * up), y: y + reach * flat * up, z: z + reach * ((x / flat) * side - (z / flat) * y * up) });
+      return p && Math.abs(p.x) <= 1 && Math.abs(p.y) <= 1;
+    });
+  };
   if (shot.moon > S.clear) yield* sight('moon', skyWay(hour, at), W.moon);
   if (shot.stars < S.clear) return;
   const comet = night.cometOf(nightAt(time)), streak = night.shootingAt(time);
@@ -199,7 +207,7 @@ function* sky(sim: Simulation, shot: Shot, eye: Eye): Generator<Seen> {
     yield* sight('shooting', { x: x / l, y: y / l, z: z / l }, W.shooting);
   }
   if (shot.zoom >= S.planet) for (const p of night.planets) yield* sight(p.id, night.wayTo(night.planetAt(p, time), time, at), W.planet);
-  for (const s of night.sights) if (shot.zoom >= S.sight * SIGHTS[s.id].zoom) yield* sight(s.id, night.wayTo(s, time, at), W.sight);
+  for (const s of night.sights) if (shot.zoom >= S.sight * SIGHTS[s.id].zoom && (SIGHTS[s.id].kind !== 'figure' || whole(night.wayTo(s, time, at), SIGHTS[s.id].wide))) yield* sight(s.id, night.wayTo(s, time, at), W.sight);
   // they hang in the north; any part of them in the picture will do
   if (shot.lights > S.aurora) for (const [compass, up] of [[-0.9, 0.2], [-0.45, 0.25], [0, 0.2], [0.45, 0.25], [0.9, 0.2], [-0.4, 0.5], [0.4, 0.5]]) yield* sight('aurora', direction(compass, up, at), W.aurora);
 }
