@@ -88,7 +88,7 @@
   <button id="album-button" type="button" aria-label="Album" title="Album"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3.500h13.500V16H7ZM4 7.500V19.500H17M7 13l4-4 3.500 3.500 2-2 4 3.500"/></svg></button>
   <button id="shutter" type="button" aria-label="Take a photo" title="Take a photo (X)"></button>
 </div>
-<button class="hud" id="print" type="button" aria-label="Open this photo" hidden><img alt=""></button>
+<button class="hud" id="print" type="button" title="Open this photo" hidden><img alt=""><span></span></button>
 <div class="hud card gone" id="msg" role="status"></div>
 <dialog id="worlds" class="card">
   <form method="dialog">
@@ -115,8 +115,7 @@
       <p>The album keeps your newest 100 photos and all favourites. They lie in this browser only, so save the best ones as files.</p>
     </div>
     <div id="photo-one" hidden>
-      <img id="photo-large" alt="">
-      <p><b id="photo-title"></b><br><span id="photo-world"></span></p>
+      <figure class="polaroid"><img id="photo-large" alt=""><figcaption><b id="photo-title"></b><span id="photo-world"></span></figcaption></figure>
       <div class="buttons">
         <button id="photo-newer" type="button" aria-label="Newer photo" title="Newer photo (←)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
         <button id="photo-older" type="button" aria-label="Older photo" title="Older photo (→)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>

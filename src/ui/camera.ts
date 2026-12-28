@@ -80,13 +80,14 @@ export class CameraScreen {
     $('blink').animate([{ opacity: 0 }, { opacity: 0.85, offset: 0.3 }, { opacity: 0 }], 220);
     const { picture, thumb } = await develop(await pixels), photo = await album.add({ ...about, thumb }, picture);
     if (!photo) this.messages.flash('This browser has no room for the photo. Press the small picture to save it as a file.', PRINT_SECONDS * 2);
-    this.print(thumb, photo ? PRINT_SECONDS : PRINT_SECONDS * 2, photo ? () => void album.show(photo.id) : () => album.toFile(about, picture));
+    this.print(thumb, about.place, photo ? PRINT_SECONDS : PRINT_SECONDS * 2, photo ? () => void album.show(photo.id) : () => album.toFile(about, picture));
   }
 
-  private print(picture: Blob, seconds: number, open: () => void): void {
+  private print(picture: Blob, place: string, seconds: number, open: () => void): void {
     const print = $('print'), image = print.querySelector('img')!;
     URL.revokeObjectURL(this.url);
     image.src = this.url = URL.createObjectURL(picture);
+    print.querySelector('span')!.textContent = place;
     print.onclick = () => {
       print.blur();
       this.left = 0;
