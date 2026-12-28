@@ -14,8 +14,8 @@ const CALMED = 0.75;
 const GROUND = [0.8, 1.1] as const;
 /** And tops do from here on. */
 const ON_TOP = 0.4;
-/** The night or day wind has the say in a valley from this share on, and is still below this part of its strength. */
-const DAILY = 0.5, STILL = 0.25;
+/** The night or day wind has the say in a valley from the first share on, and is told apart from that of the slopes from the second. */
+const DAILY = 0.5, IN_VALLEY = 0.05;
 const NO_SUN: Sun = { x: 1, z: 0, power: 0 };
 /** The air is called rough from here on. */
 const BUMPY = 0.1;
@@ -29,10 +29,9 @@ export function windEffects(sim: Simulation, x: number, z: number, y: number): W
   sim.relief.shape(Object.assign(shaped, free), x, z, y, NO_SUN);
   sim.addDaily(Object.assign(now, shaped), x, z, y);
   const before = Math.hypot(free.x, free.z), after = Math.hypot(shaped.x, shaped.z);
-  const { daily } = sim, inValley = sim.relief.daily(x, z, y, daily, sim.weather.wind) > DAILY;
-  if (inValley && Math.abs(daily.valley) < STILL) out.push('sheltered'); // the still hours between night and day wind
-  else if (inValley || Math.hypot(now.x - shaped.x, now.z - shaped.z) > Math.max(0.8, 0.2 * after)) {
-    out.push((inValley ? daily.valley : daily.slope) > 0 ? 'nightWind' : 'dayWind');
+  const { daily } = sim, much = sim.relief.daily(x, z, y, daily, sim.weather.wind), inValley = much > DAILY;
+  if (inValley || Math.hypot(now.x - shaped.x, now.z - shaped.z) > Math.max(0.8, 0.2 * after)) {
+    out.push((much > IN_VALLEY ? daily.valley : daily.slope) > 0 ? 'nightWind' : 'dayWind');
     if (inValley && sim.relief.pass(x, z, y) > DAILY) out.push('pass');
   } else if (Math.hypot(shaped.x - free.x, shaped.z - free.z) > Math.max(0.8, 0.2 * before))
     out.push(after > 1.15 * before ? 'pass' : after < 0.6 * before ? 'sheltered' : 'valley');
@@ -70,7 +69,7 @@ export function landEffect(sim: Simulation, x: number, z: number, y: number): nu
   const lifts = shaped.y * left + sim.waveLift(x, z, y) + sim.stormLift(x, z, y) + sim.roughAir.gust(x, z, y, shaped, shaped.y * left, sim.time);
   const rough = sim.roughAir.land(x, z, y, now, sim.time, sim.weather.wind);
   // night and day wind show also where they happen to blow like the free wind
-  const daily = smooth(DAILY, 1, sim.relief.daily(x, z, y, sim.daily, sim.weather.wind)) * Math.abs(sim.daily.valley);
+  const daily = smooth(DAILY, 1, sim.relief.daily(x, z, y, sim.daily, sim.weather.wind));
   return Math.max(
     smooth(rise[0], rise[1], Math.abs(lifts + sim.roughAir.bump(x, z, y, sim.time, rough, bump).y)),
     rough,

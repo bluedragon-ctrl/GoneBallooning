@@ -3,7 +3,7 @@ import { smooth } from './math';
 
 /** Night and day wind as the hour makes them, under a clear sky. */
 export interface DailyWind {
-  /** Wind along valleys: 1 = the full night wind down the valley, -1 = the full day wind up it. */
+  /** Wind along valleys: 1 = the full night wind down the valley, -1 = the full day wind up it. Between them, this is the share of it next to the usual wind of the valley. */
   valley: number;
   /** The same on slopes, which turn earlier. */
   slope: number;

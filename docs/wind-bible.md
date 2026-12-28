@@ -38,27 +38,28 @@ Rules for every effect:
 | Sun lift | built | sunny slopes by day | climbing for free in the afternoon |
 | Mountain waves | built | far above high tops | great heights |
 | Forest, open land, windy tops | built | low above the ground | slowing down or speeding up |
-| Calm near the ground | partly | lowest 15 m | gentle landings; does not change with the hour yet |
+| Calm near the ground | built | lowest 15 m | gentle landings, the same at every hour |
 | Storm updrafts, rough air, sinking gusts | built | storms, behind tops, passes, steep slopes | height in storms, and respect for mountains |
 | Night wind | built | slopes and valleys, night to early morning | flying out low and back higher up |
-| Day wind | built | slopes and valleys, late morning to late afternoon | flying into the mountains |
-| **Calm dawn and dusk, lively midday** | planned, step 7 | low, everywhere | the best hours to land, and a reason to care about the hour |
-| **Gust front** | planned, step 8 | low, just before a storm | a warning, and one last fast ride |
-| Lake breeze, night jet | idea | shores; plains at night | see "Ideas" |
+| Day wind | built | slopes and valleys, late morning to late afternoon | help on the way into the mountains |
+| **Day and night over flat land** | planned, step 7 | low, and at about 100 to 200 m | by day travel low, at night go up to travel or stay low to drift slowly |
+| **Lake breeze** | planned, step 7 | shores of large lakes | onto the land by day, out over the lake at night |
+| **Gust front** | planned, step 8 | low, just before a storm | a warning |
 
 ## One day in the air
 
 What a player should meet on a clear day. One game hour is 50 seconds, so a whole day takes 20 minutes. Hours of the planned parts are where tuning begins.
 
-| Hours | Low in valleys and on slopes | Low over flat land | Higher up | Today |
-|---|---|---|---|---|
-| 5 to 8, dawn | night wind still flows down the valley, and ends | calm | layers | flat land: no difference to noon |
-| 8 to 11, morning | still for a while, then the wind turns | wakes up | layers; first sun lift on east slopes | flat land: only the sun lift |
-| 11 to 17, day | day wind blows up the valley | lively, soft gusts | layers; most sun lift | flat land: only the sun lift |
-| 17 to 20, evening | still for a while, then the wind turns | grows calm | layers; sun lift ends | flat land: only the sun lift |
-| 20 to 5, night | night wind flows down the valley | calm | layers | flat land: no difference to noon |
+The rule behind it: **the hour changes where the wind blows and at which height it is fast. It never switches the wind off.** By day the land pulls the wind in, at night it lets it go. That holds for valleys and shores.
 
-**The gap in one line:** valleys and slopes know the hour, flat land does not yet.
+| Hours | Valleys and slopes (built) | Shores of large lakes (planned) | Flat land (planned) | Higher up |
+|---|---|---|---|---|
+| 21 to 7, night | night wind flows down the valley | light wind out over the lake | low wind a little slower, faster at 100 to 200 m | layers |
+| 7 to 11, morning | the usual wind comes back, then turns up the valley | the usual wind, then onto the land | low wind picks up | layers; first sun lift on east slopes |
+| 11 to 17, day | day wind blows up the valley | from the lake onto the shore | low wind faster, with soft gusts | layers; most sun lift |
+| 17 to 21, evening | the usual wind comes back, then turns down the valley | the usual wind, then out over the lake | low wind eases, the one above picks up | layers; sun lift ends |
+
+**The gap in one line:** valleys and slopes know the hour, shores and flat land do not yet.
 
 # The winds as they are today
 
@@ -68,7 +69,7 @@ What a player should meet on a clear day. One game hour is 50 seconds, so a whol
 |---|---|---|---|
 | Wind layers | everywhere | always | Every height has its own wind. Choose a height to choose a direction. |
 | Along the valley | low in valleys | always | Low down, the wind follows the valley. Narrow passes are fast. |
-| Night and day wind | valleys and slopes, mostly in the mountains | clear days and nights | On clear nights the air flows down the valleys, by day it blows up them. In between it is still. |
+| Night and day wind | valleys and slopes, mostly in the mountains | clear days and nights | On clear nights the air flows down the valleys, by day it blows up them. Morning and evening it turns round. |
 | Slope lift | near slopes | when wind blows at them | Air rises where wind meets a slope and sinks behind it. |
 | Sun lift | near slopes facing the sun | clear days, most in the early afternoon | Sunny slopes lift you, dry ones most, snowy ones hardly at all. Large birds circle there. |
 | Mountain waves | far above the highest tops | when strong wind blows over them | High above a tall mountain in strong wind the air rises, higher than your burner can take you. |
@@ -88,7 +89,7 @@ What a player should meet on a clear day. One game hour is 50 seconds, so a whol
 1. The free wind of the layers, times the weather's wind factor.
 2. A valley turns it, and speeds it up or calms it.
 3. Slopes make this wind rise or sink. Sun lift is added on top.
-4. Night or day wind takes the place of the level wind in valleys, and is added on open slopes.
+4. Night or day wind takes the place of the level wind in valleys, as far as the hour and the weather allow, and is added on open slopes.
 5. Close to the ground all of it gets weaker, and on tops all of it gets stronger.
 6. Low above trees the level wind is slower, and low above open land faster.
 7. High above tall mountains, mountain waves are added on top. So are storm updrafts, the bumps of rough air and sinking gusts, all away from the ground.
@@ -117,7 +118,7 @@ The bold line under the wind rows names what shapes the wind at the balloon now.
 | Day wind | Air blows up the valley or slope towards the warm mountains. |
 | Along the valley | A valley turns the wind along itself. |
 | Narrow pass | A valley turns the wind and makes it faster. |
-| Sheltered valley | The wind blows across the valley, or night and day wind are just changing places, so it is weak down here. |
+| Sheltered valley | The wind blows across the valley, so it is weak down here. |
 | Slope lift, slope sink | Wind blows up a slope, or down behind one. |
 | Sun lift | A sunny slope warms the air, and it rises. |
 | Mountain wave | Strong wind over a high top makes the air rise far above it, or sink behind it. |
@@ -155,15 +156,15 @@ The bold line under the wind rows names what shapes the wind at the balloon now.
 
 - **Night:** once the sun is gone, the air on the slopes cools, becomes heavy, gathers in the valleys and flows out towards low land (`dailyWind.night`).
 - **Day:** the sun warms the slopes and the valley breathes in: the wind blows up the valley (`dailyWind.day`). It is a little weaker than the night wind but reaches higher (`dailyWind.valleys.day`, `higher`).
-- **Between them** the valley is still, about an hour each time. Slopes turn a little before the valleys (`dailyWind.slopes.earlier`).
-- **In valleys** it takes the place of the wind that the valley has turned, at all hours, also the still ones. So on a clear night it always flows down, whatever blows above. It is stronger in deep valleys and in passes, and reaches as high as the valley is deep, at least `dailyWind.valleys.reaches`.
+- **Between them** the clock never takes the wind away: as one fades, the wind of "Along the valley" comes back in its place, and gives way again as the next one grows. Where it blows against the daily wind, it is weak for a moment while it turns round. A valley can still be sheltered then, where the free wind blows straight across it. Slopes turn a little before the valleys (`dailyWind.slopes.earlier`).
+- **In valleys** it takes the place of the wind that the valley has turned. So on a clear night it always flows down, whatever blows above. It is stronger in deep valleys and in passes, and reaches as high as the valley is deep, at least `dailyWind.valleys.reaches`.
 - **Which end is down:** the lowest ground some way off in both directions decides, and the lie of the land farther out, mostly along rivers, which all lie at height 0 (`dailyWind.valleys.floor`, `lie`, `drop`). Where neither end is lower there is no daily wind, and it fades out where its way turns round.
 - **On open slopes** it is a light wind on top of the free one, down at night and up by day (`dailyWind.slopes`).
 - **Level only:** it never rises or sinks, and slope lift and sinking gusts come from the wind without it, so nothing counts twice and nothing presses a balloon onto the ground at night.
-- **Weather:** clouds halve it, rain nearly stops it, and storms have none (`dailyWind.weather`). It then follows the free wind as described in "Along the valley".
+- **Weather:** clouds halve it, rain nearly stops it, and storms have none (`dailyWind.weather`). Mist does not weaken it. It then follows the free wind as described in "Along the valley".
 - **Seen by:** long ribbons along the valley, the low rows and the bold line of the wind panel, smoke that lies down the valley under clouds that go another way, plants and water.
-- **Player:** On clear nights the air flows down the valleys, by day it blows up them. In between it is still.
-- **Use, "the box":** drop into the valley and drift out, climb, and come back on a layer above. By day the valley takes you into the mountains.
+- **Player:** On clear nights the air flows down the valleys, by day it blows up them. Morning and evening it turns round.
+- **Use, "the box":** drop into the valley and drift out, climb, and come back on a layer above. By day the valley helps you on into the mountains.
 - **How well it carries:** in six worlds, about 8 of 10 drifts of 5 minutes, 30 m above a good valley, ended lower than they began. Half of them came about 500 m far, one in ten more than 1.2 km; many valleys are short and end in open land.
 - **To try it:** "Night wind" and "Day wind" in the debug panel's list of places.
 - **Code:** `src/sim/dailyWind.ts` for the hours, `addDaily()` and `down()` in `src/sim/relief.ts`
@@ -257,18 +258,21 @@ The bold line under the wind rows names what shapes the wind at the balloon now.
 
 # What is still to come
 
-## No windless hours in valleys (planned)
+## Day and night over flat land (step 7)
 
-- **Today:** while night and day wind change places, the valley is still. The wind is gone for one game hour and below a quarter of its strength for about three, twice a day.
-- **Wanted:** no regular time without wind. As the daily wind fades, the wind of "Along the valley" comes back in its place, and gives way again as the next daily wind grows.
-- **Stays:** a valley can still be sheltered where the free wind blows straight across it. That comes from the place and the wind, not from the clock.
+- **Today:** the same at every hour, but for sun lift.
+- **Day:** the sun stirs the air, so the low wind is livelier: about 1.2 times as fast, with soft gusts.
+- **Night:** the low wind is a little slower, about 0.8 times, and the wind at about 100 to 200 m is faster, about 1.25 times. Wind rivers stay much faster.
+- **Weather:** clouds weaken it, rain nearly stops it, and storms have none, as for night and day wind.
+- **Limit:** it changes only the speed of the level wind, never its direction. The lowest metres stay as gentle as today, and nothing bumps up or down there. In valleys, night and day wind have the say, and it does not weaken them.
+- **Player:** By day the low wind is lively. At night it is slower, and faster higher up.
 
-## Calm hours and lively midday (step 7)
+## Lake breeze (step 7)
 
-- **Today:** the same at every hour, see "Calm near the ground" above.
-- **Wanted:** around dawn and dusk the calm is deeper and reaches higher, up to about 40 m. Around midday it is thin, and the low wind comes in soft gusts.
-- **Limit:** the gusts change only the speed of the level wind. The lowest metres stay as gentle as today, and nothing bumps up or down there.
-- **Player:** Early and late the air near the ground is still. These are the best hours to land.
+- **Day:** the land gets warmer than the water, and a light wind blows from large lakes onto the shore. **Night:** it blows back out over the lake.
+- **Strength:** 2 to 3 m/s, up to about 100 m high, fading out about 500 m from the shore. Only at large lakes.
+- **Between them** the usual wind comes back, as in valleys. Weather acts on it as on night and day wind.
+- **Player:** By day the wind blows from large lakes onto the land, at night back out.
 
 ## Weather and wind (step 8)
 
@@ -276,13 +280,13 @@ The wind follows a change of the weather more slowly than the sky does (`weather
 
 | Weather | Today | Wanted |
 |---|---|---|
-| Clear | normal wind, full night and day wind | also calm hours and lively midday |
-| Cloudy | 1.15 times the wind, less sun lift, half the night and day wind | also weaker calm hours and midday |
+| Clear | normal wind, full night and day wind | also day and night over flat land and the lake breeze |
+| Cloudy | 1.15 times the wind, less sun lift, half the night and day wind | also half of day and night over flat land and of the lake breeze |
 | Rain, snow | 1.25 times, almost no sun lift, night or day wind | steady wind |
 | Storm | 1.75 times, no sun lift, night or day wind, updrafts, rough air | also a gust front that announces it |
-| Mist | 0.55 times, much less sun lift | very still; good as it is |
+| Mist | 0.55 times, much less sun lift, full night and day wind | good as it is: mist is mostly a sight |
 
-- **Gust front:** about half a minute before a storm, one band of strong, cold wind passes low over the land. It comes from one side, is seen first as dark water, bending plants and flying leaves, and lasts 20 to 30 seconds. It is level wind only, fades close to the ground, and can be avoided by climbing or landing.
+- **Gust front:** about a minute before a storm, one band of strong, cold wind passes low over the land. It comes from one side, is seen first as dark water, bending plants and flying leaves, and lasts 20 to 30 seconds. It is level wind only, fades close to the ground, and can be avoided by climbing or landing.
 - **Player:** When the grass bends in a line far off, a storm is behind it.
 
 ## Which wind will win
@@ -290,10 +294,10 @@ The wind follows a change of the weather more slowly than the sky does (`weather
 The order in "How they combine" above, with the planned parts in **bold**:
 
 1. The free wind of the layers, times the weather.
-2. The valley turns it. Night or day wind takes its place, as strongly as the weather allows.
+2. The valley turns it. Night or day wind takes its place, as strongly as the hour and the weather allow. **At large lakes the lake breeze does the same.**
 3. Slopes make it rise or sink, and sun lift is added. Slopes use the wind without the daily wind, so nothing counts twice.
 4. **A gust front is added.**
-5. The ground calms it, **more or less by the hour**; tops, forests and open land change it.
+5. The ground calms it; tops, forests and open land change it, **and over flat land the hour**.
 6. Waves, storm updrafts, rough air and sinking gusts are added, away from the ground.
 7. Inside a wind river, the river replaces everything.
 
@@ -303,7 +307,7 @@ Measured on 30,000 places in six worlds, each 30 by 30 km.
 
 | Finding | Meaning for the goal |
 |---|---|
-| Valleys cover about 15 % of the land: 46 % of the Mountains, 12 % of the Snowfield, 9 % of the Meadow, and only 2 to 8 % elsewhere. | Night and day wind are a feature of the **mountains**. Elsewhere only the calm hours can be felt. The night jet is an idea for more, see "Ideas". |
+| Valleys cover about 15 % of the land: 46 % of the Mountains, 12 % of the Snowfield, 9 % of the Meadow, and only 2 to 8 % elsewhere. | Night and day wind are a feature of the **mountains**. Elsewhere day and night over flat land and the lake breeze have to show the hour. |
 | Half of all valleys are less than 28 m deep. Channelled wind there is full only up to about 20 m and gone at about 60 m, while the lowest 15 m are calmed. | Too thin to fly in. Done: the daily wind has a height of its own, at least 50 m and more in deep valleys. |
 | The game knew which way a valley runs, but not which end is **down**. | Done. Over 600 m the floor drops 24 m in half of all valleys, which is clear enough. In 13 % it drops less than 3 m, mostly because all rivers lie at height 0. There, the lie of the land farther around decides, or there is no daily wind. |
 | The way of a valley wind can flip where two valleys meet or at a pass. | Done: at such places the daily wind fades to nothing instead of jumping. |
@@ -315,10 +319,11 @@ None of this changes what a seed generates, so existing worlds stay as they are.
 ## Decided by the user
 
 - Not every direction has to be in reach at any time. Waiting for another wind or better weather is part of the game.
-- No regular windless hours: the clock alone never takes the wind away. This is newer than the calm dawn and dusk below, so step 7 needs another look before it is built.
-- Flat land feels the hour too, by the calm dawn and dusk and the lively midday.
+- No regular windless hours: the clock alone never takes the wind away. The calm dawn and dusk planned earlier are dropped.
+- The hour changes where the wind blows and at which height it is fast, see "One day in the air". Flat land and shores feel it too.
+- Mist does not weaken any wind but by its own wind factor. It is mostly a sight.
 - On clear, calm nights the night wind always flows down the valley, whatever blows above, so the player can plan on it.
-- Midday brings soft gusts that change only the speed of the wind. Landing stays as gentle as today.
+- The day brings soft gusts over flat land that change only the speed of the wind. Landing stays as gentle as today.
 - Names in the wind panel: "Night wind", "Day wind", and "Along the valley" for what was called "Valley wind".
 - A gust front comes before a storm, built after step 7.
 
@@ -326,15 +331,8 @@ None of this changes what a seed generates, so existing worlds stay as they are.
 
 Each part is flown and approved before the next.
 
-1. Night and day wind in valleys and on slopes, with the panel names, ribbons and player hints: built, to be flown by the user.
-2. **No windless hours in valleys.**
-3. **Calm dawn and dusk, lively midday,** once the user has decided what is left of the calm.
+1. Night and day wind in valleys and on slopes, with the usual wind between them: built, to be flown by the user.
+2. **Day and night over flat land.**
+3. **Lake breeze.**
 4. **Mist that drifts out of the valleys** at dawn, as the sign of the night wind.
 5. **Gust front,** which ends step 8.
-
-## Ideas
-
-In no plan. Both are real winds; neither is needed for step 7.
-
-- **Night jet.** On clear nights the low air over plains goes still, and the wind just above it, at about 100 to 200 m, gets faster. It would give flat land a night of its own.
-- **Lake breeze.** By day the low wind blows from large lakes onto the shore, at night back out.

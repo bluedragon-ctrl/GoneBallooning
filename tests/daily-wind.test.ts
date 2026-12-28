@@ -13,7 +13,7 @@ const walls = (z: number) => Math.min(70, 70 * (z / 140) ** 2);
 /** The wind that a free wind becomes at a place, at an hour. */
 const blow = (r: Relief, hour: number, x: number, z: number, y: number, strength = 1) => r.addDaily({ x, y: 1.5, z }, 0, 0, y, at(hour), strength);
 
-test('the hours: down at night, up by day, still in between, slopes first', () => {
+test('the hours: down at night, up by day, neither in between, slopes first', () => {
   for (const h of [23.5, 0, 3, 5.9]) expect(at(h).valley).toBe(1);
   for (const h of [13, 14.5, 16]) expect(at(h).valley).toBe(-1);
   for (const h of [9, 9.5, 10, 19, 19.5, 20]) expect(at(h).valley).toBeCloseTo(0);
@@ -24,14 +24,27 @@ test('the hours: down at night, up by day, still in between, slopes first', () =
 test('a clear night flows down the valley whatever blows above, the day blows up it, and neither rises or sinks', () => {
   const r = over((x, z) => 200 - 0.05 * x + walls(z)); // falls towards +x
   for (const [x, z] of [[8, 0], [-8, 0], [0, 8], [-5, -5]]) {
-    const night = blow(r, 2, x, z, 230), day = blow(r, 14, x, z, 230), still = blow(r, 9.5, x, z, 230);
+    const night = blow(r, 2, x, z, 230), day = blow(r, 14, x, z, 230);
     expect(night.x).toBeGreaterThan(3);
     expect(day.x).toBeLessThan(-2.5);
     expect(-day.x).toBeLessThan(night.x);
-    expect(Math.hypot(still.x, still.z)).toBeLessThan(1);
     expect([night.y, day.y]).toEqual([1.5, 1.5]);
   }
   expect(blow(r, 2, -8, 0, 420)).toMatchObject({ x: -8, z: 0 }); // the way back, higher up
+});
+
+test('between night and day the usual wind of the valley comes back, so the clock never takes the wind away', () => {
+  const r = over((x, z) => 200 - 0.05 * x + walls(z));
+  for (const h of [9, 9.5, 10, 19.5]) expect(blow(r, h, 6, 2, 230)).toMatchObject({ x: 6, z: 2 });
+  // it may only be weak for a moment, where it has to turn round; one game hour is 50 seconds
+  for (const x of [6, -6]) {
+    let weak = 0;
+    for (let h = 0; h < 24; h += 0.02) if (Math.hypot(blow(r, h, x, 0, 230).x) < 1) weak += 0.02;
+    expect(weak).toBeLessThan(1.5);
+  }
+  // half gone, the night wind has half the say
+  const full = blow(r, 2, 6, 0, 230).x;
+  expect(blow(r, 7.5, 6, 0, 230).x).toBeCloseTo((full + 6) / 2, 1);
 });
 
 test('a valley with no lower end has none, and at a pass it fades out', () => {

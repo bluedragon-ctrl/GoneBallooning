@@ -52,13 +52,13 @@ export class Relief {
     return air;
   }
 
-  /** How far the night and day wind takes the place of the wind at a place, 0 to 1. The place has to lie in a valley with one end lower than the other. */
+  /** How far the night and day wind takes the place of the wind at a place at this hour, 0 to 1: less while it begins and fades, nothing between the two. The place has to lie in a valley with one end lower than the other. */
   daily(x: number, z: number, y: number, now: DailyWind, strength: number): number {
     const at = this.at(x, z), { reaches, higher, ends } = CFG.dailyWind.valleys, top = Math.max(reaches, at[5]) * mix(1, higher, now.day);
-    return Math.min(1, Math.hypot(at[10], at[11])) * (1 - smooth(top, ends * top, y - at[0])) * dailyShare(strength);
+    return Math.min(1, Math.hypot(at[10], at[11])) * (1 - smooth(top, ends * top, y - at[0])) * dailyShare(strength) * Math.abs(now.valley);
   }
 
-  /** Adds the night or day wind to what shape() made. In valleys it replaces the level wind, also in the still hours between the two; on open slopes it comes on top. Rising and sinking air stays as it is. */
+  /** Adds the night or day wind to what shape() made. In valleys it replaces the level wind, which comes back in the hours between the two, so that the clock never takes the wind away; on open slopes it comes on top. Rising and sinking air stays as it is. */
   addDaily(air: Air, x: number, z: number, y: number, now: DailyWind, strength: number): Air {
     const at = this.at(x, z), { valleys: V, slopes: S } = CFG.dailyWind, k = this.daily(x, z, y, now, strength);
     const slope = Math.hypot(at[1], at[2]);
@@ -68,7 +68,7 @@ export class Relief {
       air.z -= at[2] * v;
     }
     if (k > 0.001) {
-      const v = (now.valley * (now.valley < 0 ? V.day : 1) * mix(V.speed[0], V.speed[1], smooth(V.depth[0], V.depth[1], at[5])) * (1 + CFG.relief.pass * at[6])) / Math.hypot(at[10], at[11]);
+      const v = ((now.valley < 0 ? -V.day : 1) * mix(V.speed[0], V.speed[1], smooth(V.depth[0], V.depth[1], at[5])) * (1 + CFG.relief.pass * at[6])) / Math.hypot(at[10], at[11]);
       air.x = mix(air.x, at[10] * v, k);
       air.z = mix(air.z, at[11] * v, k);
     }
