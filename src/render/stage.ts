@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { CFG } from '../config';
 import { FIELD } from './glass';
+import { installCloudShadows } from './cloudShadows';
 import { installHaze } from './haze';
 import { installSoftShadows } from './softShadows';
 
@@ -41,6 +42,7 @@ export function createStage(canvas: HTMLCanvasElement): Stage {
   renderer.shadowMap.enabled = true;
   installSoftShadows();
   installHaze();
+  installCloudShadows();
   const scene = new THREE.Scene(), fog = new THREE.Fog('#ffd9a6', 200, 1000);
   scene.fog = fog;
   scene.matrixAutoUpdate = false; // it never moves, and would have the place of everything in it worked out again every frame

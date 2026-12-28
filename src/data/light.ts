@@ -6,6 +6,7 @@
  *   sim/daylight.ts       how much of the day it is, for lamps and for small animals
  *   render/sky.ts         sky, sun, and the light of sun and moon on the land
  *   render/nightSky/      stars, moon, planets and all else in the night sky; its settings are in nightSky.ts
+ *   render/cloudShadows.ts   shadows of clouds on the land
  *   render/haze.ts        the glow around the sun, and the pink light on high ground
  *   render/landmarkView.ts, animalView.ts, wisps.ts, marshView.ts, balloonView.ts   lights at night
  *   render/fallsView.ts   rainbows in spray
@@ -64,6 +65,22 @@ export const DAYLIGHT = {
 
 /** What the darkest clouds take away, as shares: colour of the sky, sunlight, soft light and stars. */
 export const CLOUDS_TAKE = { colour: 0.85, sun: 0.85, soft: 0.22, stars: 0.95 };
+
+/** Shadows of clouds on the land. */
+export const CLOUD_SHADOW = {
+  /** Share of the sunlight they take at most. The soft light stays, so they are never black. */
+  takes: 0.75,
+  /** They are so many times as wide as the clouds, which are drawn small. At their true size they would be specks. */
+  wider: 2.8,
+  /** Metres over which their edges fade, to each side. */
+  soft: 28,
+  /** Height of the sun or moon, 0 to 1, from which they show, and from which they are full. Lower light would throw them too far from their clouds. */
+  low: [0.22, 0.45],
+  /** Heights above water level between which they end: where the clouds are. */
+  above: [190, 330],
+  /** Painted anew once in so many frames. */
+  every: 3,
+} as const;
 
 /** Glow in the sky and the haze around the sun, and around the moon. */
 export const SKY_GLOW = { sun: 0.9, moon: 0.16 };
