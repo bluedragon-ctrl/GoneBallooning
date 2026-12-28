@@ -29,7 +29,7 @@ button.main{background:var(--red);color:#fff}
 #print small:empty{display:none}
 #print img{display:block;width:168px;height:112px}
 :is(#camera,#shoot,#print)[hidden]{display:none}
-.photographing :is(#cam,#save,#world,#settings-button,#landing,#landing-button){display:none!important}
+html:not(.touch).photographing #cam,.photographing :is(#save,#world,#settings-button,#landing,#landing-button){display:none!important}
 #info{left:14px;top:14px;width:176px}
 #alt{font-size:36px;line-height:1;font-weight:700;font-variant-numeric:tabular-nums}
 #info p{margin:4px 0 0;font-variant-numeric:tabular-nums}
@@ -205,7 +205,6 @@ html:not(.touch) .touch-only,.touch .keys-only,.touch #burner,.touch #save,.touc
 #holds [aria-pressed=true]{background:var(--ink);color:var(--cream)}
 #holds button[hidden]{display:none}
 #holds svg{width:32px;height:32px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
-#burn:active{background:#ffb52e}
 #vent:active{background:#9fd0d2}
 #lever{position:relative;width:48px;height:200px;padding:0;overflow:hidden;pointer-events:auto;touch-action:none;--way:calc(100% - 32px)}
 #lever div{position:absolute;left:0;right:0}
@@ -217,7 +216,7 @@ html:not(.touch) .touch-only,.touch .keys-only,.touch #burner,.touch #save,.touc
 .touch #landing{left:var(--left);bottom:calc(var(--bottom) + 108px);width:min(270px,calc(100% - var(--left) - var(--right) - 128px));max-height:calc(100% - var(--top) - var(--bottom) - 292px)}
 @media(min-width:761px){html:not(.touch) #tools:has(#landing-button:not([hidden]))~#msg{max-width:min(560px,calc(100% - 570px))}}
 @media(orientation:portrait){.touch #compass{left:var(--left);top:calc(var(--top) + 98px)}}
-@media(max-width:350px){.touch #msg{bottom:calc(var(--bottom) + 109px)}}
+@media(max-width:407px){.touch:not(.photographing) #msg{bottom:calc(var(--bottom) + 109px)}} /* the buttons take two rows there */
 @media(orientation:landscape) and (max-height:560px){.touch #wind{right:calc(var(--right) + 128px)}}
 @media(orientation:landscape) and (min-width:560px){.touch #msg{left:calc(var(--left) + 213px);bottom:var(--bottom)}}
 @media(orientation:landscape) and (max-height:340px){.touch{--row:21px}}
@@ -227,7 +226,6 @@ html:not(.touch) .touch-only,.touch .keys-only,.touch #burner,.touch #save,.touc
 .touch #print{left:var(--left);right:auto;bottom:calc(var(--bottom) + 128px)}
 .touch #print img{width:120px;height:80px}
 @media(orientation:landscape){.touch.photographing{#compass{left:var(--left);top:calc(var(--top) + 98px)}#tools{max-width:110px}}.touch #print{bottom:calc(var(--bottom) + 56px)}}
-@media(orientation:landscape){.touch #journal-button{position:absolute;right:76px;top:66px}}
 /* The landing screen on phones: notices move out of its way. */
 @media(orientation:portrait){.touch:has(#landing:not([hidden])) #msg{z-index:3;left:calc(var(--left) + 80px);right:var(--right);top:calc(var(--top) + 98px);bottom:auto}}
 @media(orientation:landscape){.touch #landing{bottom:calc(var(--bottom) + 56px);max-height:calc(100% - var(--top) - var(--bottom) - 150px)}.touch:has(#landing:not([hidden])) #msg{left:calc(var(--left) + 284px)}}

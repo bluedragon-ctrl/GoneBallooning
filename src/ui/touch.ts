@@ -40,14 +40,13 @@ export class TouchLayout {
 /** Height of the slider's thumb, px, as in style.css. */
 const THUMB = 32;
 
-/** The burner slider, the buttons to hold, and the anchor. They do what the keys do. */
+/** The burner slider, the button to let out heat, and the anchor. They do what the keys do. */
 export class TouchControls {
   /** Where the finger holds the thumb, 0 to 1. */
   private finger: number | null = null;
   private readonly awake = new Awake();
 
   constructor(private readonly sim: Simulation, private readonly input: Input, private readonly layout: TouchLayout, anchor: () => void) {
-    input.hold($('burn'), 'Space');
     input.hold($('vent'), 'ShiftLeft');
     $('anchor').onclick = anchor;
     this.slider($('lever'));
