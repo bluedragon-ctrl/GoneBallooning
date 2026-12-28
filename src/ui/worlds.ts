@@ -1,7 +1,7 @@
 import { normalizeSeed, randomSeed } from '../sim/random';
 import { parseSave, toSave, type SaveData } from '../sim/save';
 import type { Simulation } from '../sim/simulation';
-import { $ } from './dom';
+import { $, download, fileName } from './dom';
 import { chooseWorld, type Autosave, type Opening, type SaveStore } from './saves';
 
 const addressOf = (seed: string) => {
@@ -23,14 +23,6 @@ export function openWorld(store: SaveStore): Opening {
 function openJourney(save: SaveData): void {
   history.replaceState({ journey: JSON.stringify(save) }, '', addressOf(save.seed));
   location.reload();
-}
-
-function download(save: SaveData): void {
-  const a = document.createElement('a'), url = URL.createObjectURL(new Blob([JSON.stringify(save, null, 2)], { type: 'application/json' }));
-  a.href = url;
-  a.download = `gone-ballooning-${save.seed.replace(/[^\p{L}\p{N}]+/gu, '-')}.json`;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }
 
 /** The dialog for changing worlds and for journeys in files. */
@@ -75,7 +67,8 @@ export function setUpWorlds(sim: Simulation, store: SaveStore, autosave: Autosav
     openJourney(save);
   };
   $('save-file').onclick = () => {
-    download(toSave(sim));
+    const save = toSave(sim);
+    download(new Blob([JSON.stringify(save, null, 2)], { type: 'application/json' }), fileName(save.seed, 'json'));
     tell('Saved to your downloads.');
   };
   $('load-file').onclick = () => file.click();

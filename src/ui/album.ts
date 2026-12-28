@@ -1,0 +1,142 @@
+import { dayAt } from '../sim/time';
+import { $, download, fileName } from './dom';
+import type { NewPhoto, Photo, PhotoStore } from './photos';
+
+const caption = (p: Pick<Photo, 'place' | 'time' | 'sky'>) => `${p.place}, day ${dayAt(p.time) + 1}, ${p.sky}`;
+
+/** The window with the photos of all worlds: small ones to choose from, or one large. */
+export class Album {
+  private photos: Photo[] = [];
+  private urls: string[] = [];
+  /** The one shown large. */
+  private open: { photo: Photo; picture: Blob | null } | null = null;
+  /** The button to delete has been pressed once. */
+  private sure = false;
+
+  constructor(private readonly store: PhotoStore, private readonly onOpen: () => void) {
+    const dialog = $<HTMLDialogElement>('album');
+    $('photo-back').onclick = () => this.list();
+    $('photo-newer').onclick = () => void this.step(-1);
+    $('photo-older').onclick = () => void this.step(1);
+    $('photo-save').onclick = () => {
+      if (this.open?.picture) this.toFile(this.open.photo, this.open.picture);
+    };
+    $('photo-favourite').onclick = () => void this.favour();
+    $('photo-delete').onclick = () => void this.remove();
+    dialog.addEventListener('keydown', (e) => {
+      if (this.open && (e.code === 'ArrowLeft' || e.code === 'ArrowRight')) void this.step(e.code === 'ArrowLeft' ? -1 : 1);
+    });
+    dialog.onclose = () => {
+      this.open = null;
+      this.photos = [];
+      $('photo-list').replaceChildren();
+      $<HTMLImageElement>('photo-large').removeAttribute('src');
+      this.forget();
+    };
+  }
+
+  add(photo: NewPhoto, picture: Blob): Promise<Photo | null> {
+    return this.store.add(photo, picture);
+  }
+
+  toFile(photo: Pick<Photo, 'place' | 'time' | 'sky'>, picture: Blob): void {
+    download(picture, fileName(caption(photo), 'jpg'));
+  }
+
+  /** Opens the window, with this photo large if one is named. */
+  async show(id?: number): Promise<void> {
+    const dialog = $<HTMLDialogElement>('album');
+    if (dialog.open) return;
+    this.onOpen();
+    $('photo-one').hidden = $('photo-all').hidden = true;
+    dialog.showModal();
+    this.photos = await this.store.list();
+    if (!dialog.open) return; // closed again already
+    const photo = this.photos.find((p) => p.id === id);
+    if (photo) await this.enlarge(photo);
+    else this.list();
+  }
+
+  private list(): void {
+    this.open = null;
+    this.forget();
+    $('photo-one').hidden = true;
+    $('photo-all').hidden = false;
+    $('photo-none').hidden = this.photos.length > 0;
+    $('photo-list').replaceChildren(...this.photos.map((photo) => {
+      const b = document.createElement('button'), image = document.createElement('img');
+      b.type = 'button';
+      b.ariaLabel = b.title = caption(photo);
+      b.classList.toggle('favourite', photo.favourite);
+      image.alt = '';
+      image.src = this.url(photo.thumb);
+      b.append(image);
+      b.onclick = () => void this.enlarge(photo);
+      return b;
+    }));
+  }
+
+  private async enlarge(photo: Photo): Promise<void> {
+    const open = { photo, picture: null as Blob | null }, at = this.photos.indexOf(photo);
+    this.open = open;
+    this.forget();
+    $('photo-all').hidden = true;
+    $('photo-one').hidden = false;
+    $<HTMLImageElement>('photo-large').src = this.url(photo.thumb); // until the large one is there
+    $<HTMLImageElement>('photo-large').alt = $('photo-title').textContent = caption(photo);
+    $('photo-world').textContent = `World ${photo.seed}`;
+    $<HTMLButtonElement>('photo-newer').disabled = at <= 0;
+    $<HTMLButtonElement>('photo-older').disabled = at >= this.photos.length - 1;
+    $<HTMLButtonElement>('photo-save').disabled = true;
+    this.buttons();
+    const picture = await this.store.picture(photo.id);
+    if (this.open !== open || !picture) return;
+    open.picture = picture;
+    $<HTMLButtonElement>('photo-save').disabled = false;
+    $<HTMLImageElement>('photo-large').src = this.url(picture);
+  }
+
+  private buttons(sure = false): void {
+    const favourite = this.open!.photo.favourite, heart = $('photo-favourite');
+    this.sure = sure;
+    heart.ariaPressed = String(favourite);
+    heart.ariaLabel = heart.title = favourite ? 'No longer a favourite' : 'Favourite: the album never lets it go';
+    $('photo-delete').textContent = sure ? 'Really delete?' : 'Delete';
+    $('photo-delete').classList.toggle('main', sure);
+  }
+
+  private async step(by: number): Promise<void> {
+    const next = this.open && this.photos[this.photos.indexOf(this.open.photo) + by];
+    if (next) await this.enlarge(next);
+  }
+
+  private async favour(): Promise<void> {
+    const { open } = this;
+    if (!open || !(await this.store.favour(open.photo.id, !open.photo.favourite))) return;
+    open.photo.favourite = !open.photo.favourite;
+    if (this.open === open) this.buttons();
+  }
+
+  private async remove(): Promise<void> {
+    const { open, photos } = this;
+    if (!open) return;
+    if (!this.sure) return this.buttons(true);
+    if (!(await this.store.remove(open.photo.id))) return;
+    const at = photos.indexOf(open.photo);
+    if (at >= 0) photos.splice(at, 1);
+    if (this.open !== open) return;
+    const next = photos[at] ?? photos[at - 1];
+    if (next) await this.enlarge(next);
+    else this.list();
+  }
+
+  private url(picture: Blob): string {
+    const url = URL.createObjectURL(picture);
+    this.urls.push(url);
+    return url;
+  }
+
+  private forget(): void {
+    for (const url of this.urls.splice(0)) URL.revokeObjectURL(url);
+  }
+}

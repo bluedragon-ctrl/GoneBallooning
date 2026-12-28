@@ -37,8 +37,10 @@ export class Voices {
   private readonly waterTone: BiquadFilterNode;
   private readonly frogs: GainNode;
 
+  private readonly noise: AudioBuffer;
+
   constructor(private readonly ctx: BaseAudioContext) {
-    const S = CFG.sound, noise = ctx.createBuffer(2, NOISE_SECONDS * ctx.sampleRate, ctx.sampleRate);
+    const S = CFG.sound, noise = this.noise = ctx.createBuffer(2, NOISE_SECONDS * ctx.sampleRate, ctx.sampleRate);
     for (let c = 0; c < 2; c++) { // two different channels sound wide
       const data = noise.getChannelData(c);
       for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
@@ -82,6 +84,19 @@ export class Voices {
     croaks.buffer = chorus;
     croaks.start();
     croaks.connect(filter('lowpass', 2600, 0.3)).connect(gain(S.frogs.loud)).connect(this.frogs).connect(this.out);
+  }
+
+  /** The click of the camera: two short ticks, the second a little deeper. */
+  shutter(at = this.ctx.currentTime): void {
+    const { ctx, noise } = this;
+    for (const [after, frequency, loud] of [[0, 2600, 1], [0.075, 1700, 0.7]]) {
+      const start = at + after, tick = new AudioBufferSourceNode(ctx, { buffer: noise }), tone = new BiquadFilterNode(ctx, { type: 'bandpass', frequency, Q: 1.2 }), gain = new GainNode(ctx, { gain: 0 });
+      gain.gain.setValueAtTime(0, start);
+      gain.gain.linearRampToValueAtTime(CFG.sound.shutter * loud, start + 0.002);
+      gain.gain.exponentialRampToValueAtTime(0.001, start + 0.045);
+      tick.connect(tone).connect(gain).connect(this.out);
+      tick.start(start, 1 + after, 0.06);
+    }
   }
 
   /** Glides there, so nothing clicks. */
