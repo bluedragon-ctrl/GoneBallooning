@@ -26,6 +26,7 @@ import { Shores } from './shores';
 import { snowShare } from './snow';
 import { findStart, type Start } from './start';
 import { sunAt, type Sun } from './sun';
+import { dailyWindAt, type DailyWind } from './dailyWind';
 import { hourAt } from './time';
 import { endTrip, newTrip, stepTrip, type Trip } from './trip';
 import { blendWeather, WeatherPlan, weatherStateOf } from './weather';
@@ -79,6 +80,8 @@ export class Simulation {
   private steps = 0;
   private readonly bump: Air = { x: 0, y: 0, z: 0 };
   private readonly sunNow: Sun = { x: 0, z: 0, power: 0 };
+  private readonly dailyNow: DailyWind = { valley: 0, slope: 0, day: 0 };
+  private dailyTime = NaN;
   private sunTime = NaN;
   private sunDark = NaN;
   private snowNow = 0;
@@ -148,6 +151,15 @@ export class Simulation {
     return this.sunNow;
   }
 
+  /** Night and day wind at this hour. One reused object. */
+  get daily(): Readonly<DailyWind> {
+    if (this.time !== this.dailyTime) {
+      dailyWindAt(this.hour, this.dailyNow);
+      this.dailyTime = this.time;
+    }
+    return this.dailyNow;
+  }
+
   /** Share of what falls at the balloon that is snow, 0 to 1. The rest is rain. */
   get snow(): number {
     const { x, z } = this.balloon;
@@ -175,7 +187,7 @@ export class Simulation {
   }
 
   /** How bumpy the air is, 0 to 1. wind = the wind there as the land has shaped it, if it is known already. */
-  roughness(x: number, z: number, y: number, wind = this.shaped(x, z, y, { x: 0, y: 0, z: 0 })): number {
+  roughness(x: number, z: number, y: number, wind = this.addDaily(this.shaped(x, z, y, { x: 0, y: 0, z: 0 }), x, z, y)): number {
     return this.roughAir.much(x, z, y, wind, this.time, this.weather.wind);
   }
 
@@ -183,6 +195,11 @@ export class Simulation {
   private shaped(x: number, z: number, y: number, out: Air): Air {
     this.wind.at(x, z, y, this.time, this.weather.wind, out);
     return this.relief.shape(out, x, z, y, this.sun);
+  }
+
+  /** Changes a wind that the land has shaped by the night or day wind. */
+  addDaily(wind: Air, x: number, z: number, y: number): Air {
+    return this.relief.addDaily(wind, x, z, y, this.daily, this.weather.wind);
   }
 
   /** The wind at a place, bent by the land; inside a wind river, the river. Without `high` it leaves out mountain waves and rough air: for things far away that only drift, because looking for new tops takes a moment. */
@@ -196,7 +213,10 @@ export class Simulation {
     this.shaped(x, z, y, out);
     // what grows on the ground slows only the level wind, so slopes under a forest lift as well as others
     const all = this.groundShare(x, z, y), level = all * relief.overGround(x, z, y);
-    const rough = high ? this.roughness(x, z, y, out) : 0, gust = high ? this.roughAir.gust(x, z, y, out, out.y * all, this.time) : 0;
+    // gusts come from the wind over the slope, before the night wind that slides down it
+    const gust = high ? this.roughAir.gust(x, z, y, out, out.y * all, this.time) : 0;
+    this.addDaily(out, x, z, y);
+    const rough = high ? this.roughness(x, z, y, out) : 0;
     out.x *= level;
     out.y *= all;
     out.z *= level;

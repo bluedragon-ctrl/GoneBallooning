@@ -1,0 +1,88 @@
+import { expect, test } from 'vitest';
+import { WEATHER } from '../src/data/windAndWeather';
+import { dailyShare, dailyWindAt } from '../src/sim/dailyWind';
+import { windEffects } from '../src/sim/effects';
+import type { Land } from '../src/sim/land';
+import { Relief } from '../src/sim/relief';
+import { Simulation } from '../src/sim/simulation';
+import { nextTimeAt } from '../src/sim/time';
+
+const over = (h: (x: number, z: number) => number) => new Relief({ surface: h } as unknown as Land);
+const at = (hour: number) => dailyWindAt(hour, { valley: 0, slope: 0, day: 0 });
+const walls = (z: number) => Math.min(70, 70 * (z / 140) ** 2);
+/** The wind that a free wind becomes at a place, at an hour. */
+const blow = (r: Relief, hour: number, x: number, z: number, y: number, strength = 1) => r.addDaily({ x, y: 1.5, z }, 0, 0, y, at(hour), strength);
+
+test('the hours: down at night, up by day, still in between, slopes first', () => {
+  for (const h of [23.5, 0, 3, 5.9]) expect(at(h).valley).toBe(1);
+  for (const h of [13, 14.5, 16]) expect(at(h).valley).toBe(-1);
+  for (const h of [9, 9.5, 10, 19, 19.5, 20]) expect(at(h).valley).toBeCloseTo(0);
+  expect(at(20.5).slope).toBeGreaterThan(at(20.5).valley);
+  for (let h = 0; h < 24; h += 0.05) for (const k of ['valley', 'slope', 'day'] as const) expect(Math.abs(at((h + 0.05) % 24)[k] - at(h)[k])).toBeLessThan(0.05);
+});
+
+test('a clear night flows down the valley whatever blows above, the day blows up it, and neither rises or sinks', () => {
+  const r = over((x, z) => 200 - 0.05 * x + walls(z)); // falls towards +x
+  for (const [x, z] of [[8, 0], [-8, 0], [0, 8], [-5, -5]]) {
+    const night = blow(r, 2, x, z, 230), day = blow(r, 14, x, z, 230), still = blow(r, 9.5, x, z, 230);
+    expect(night.x).toBeGreaterThan(3);
+    expect(day.x).toBeLessThan(-2.5);
+    expect(-day.x).toBeLessThan(night.x);
+    expect(Math.hypot(still.x, still.z)).toBeLessThan(1);
+    expect([night.y, day.y]).toEqual([1.5, 1.5]);
+  }
+  expect(blow(r, 2, -8, 0, 420)).toMatchObject({ x: -8, z: 0 }); // the way back, higher up
+});
+
+test('a valley with no lower end has none, and at a pass it fades out', () => {
+  expect(blow(over((_, z) => 200 + walls(z)), 2, -6, 0, 230).x).toBeCloseTo(-6);
+  const pass = over((x, z) => 200 - 0.08 * Math.abs(x) + walls(z)), out = (x: number) => pass.addDaily({ x: 0, y: 0, z: 0 }, x, 0, 240 - 0.08 * Math.abs(x), at(2), 1).x;
+  expect(out(400)).toBeGreaterThan(3);
+  expect(out(-400)).toBeLessThan(-3);
+  expect(Math.abs(out(0))).toBeLessThan(0.5);
+});
+
+test('on open slopes it is a light wind on top of the free one', () => {
+  const r = over((x) => 500 - 0.3 * x);
+  expect(blow(r, 2, 5, 0, 515).x).toBeCloseTo(7);
+  expect(blow(r, 14, 5, 0, 515).x).toBeCloseTo(3);
+  expect(blow(r, 2, 5, 0, 600).x).toBe(5);
+});
+
+test('clouds weaken it, rain nearly stops it, storms have none', () => {
+  expect(dailyShare(WEATHER.clear.wind)).toBe(1);
+  expect(dailyShare(WEATHER.cloudy.wind)).toBeCloseTo(0.5);
+  expect(dailyShare(WEATHER.rain.wind)).toBeLessThan(0.1);
+  expect(dailyShare(WEATHER.storm.wind)).toBe(0);
+});
+
+test('in a real world the night wind is found in valleys, carries downhill, is named, and changes smoothly', () => {
+  const s = new Simulation(11), w = { x: 0, y: 0, z: 0 }, night = nextTimeAt(0, 23);
+  let found = 0, lower = 0, named = 0, jump = 0;
+  s.time = night;
+  for (let i = 0; i < 8000 && found < 120; i++) {
+    const x0 = (i % 90) * 211 - 9500, z0 = Math.floor(i / 90) * 211 - 9500, g = s.land.surface(x0, z0);
+    if (s.relief.daily(x0, z0, g + 30, s.daily, 1) < 0.6) continue;
+    found++;
+    const effects = windEffects(s, x0, z0, g + 30);
+    if (effects.includes('nightWind') || effects.includes('river')) named++;
+    let x = x0, z = z0;
+    for (let t = 0; t < 180; t += 2) {
+      s.time = night + t;
+      s.relief.addDaily(Object.assign(w, { x: 0, y: 0, z: 0 }), x, z, s.land.surface(x, z) + 30, s.daily, 1);
+      const { x: vx, z: vz } = w;
+      x += vx * 2;
+      z += vz * 2;
+      s.relief.addDaily(Object.assign(w, { x: 0, y: 0, z: 0 }), x0 + t, z0, g + 30, s.daily, 1);
+      const old = { ...w };
+      s.relief.addDaily(Object.assign(w, { x: 0, y: 0, z: 0 }), x0 + t + 2, z0, g + 30, s.daily, 1);
+      jump = Math.max(jump, Math.hypot(w.x - old.x, w.z - old.z));
+    }
+    s.time = night;
+    if (s.land.surface(x, z) < g + 1) lower++;
+  }
+  expect(found).toBe(120);
+  expect(named).toBe(found);
+  expect(lower / found).toBeGreaterThan(0.8);
+  expect(jump).toBeLessThan(1);
+});
