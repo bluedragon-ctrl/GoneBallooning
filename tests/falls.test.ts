@@ -38,6 +38,20 @@ test('water never runs uphill, lies in its bed, and ends in a river or lake', ()
   }
 });
 
+test('no bank dams the water where a stream runs out into its river or lake', () => {
+  let open = 0;
+  for (const { s, c } of all) {
+    const [before, last] = c.steps.slice(-2), ahead = Math.atan2(last.z - before.z, last.x - before.x);
+    for (let a = -1.5; a <= 1.5; a += 0.25) for (let d = 0; d < last.half + 12; d += 2) {
+      const x = last.x + Math.cos(ahead + a) * d, z = last.z + Math.sin(ahead + a) * d;
+      if (s.land.bare.at(x, z).h > -0.2) continue;
+      open++;
+      expect(s.land.ground(x, z), `${s.seed} ${x} ${z}`).toBeLessThan(0);
+    }
+  }
+  expect(open).toBeGreaterThan(all.length * 20);
+});
+
 test('the shore of a mountain lake is higher than its water, but for the outlet', () => {
   let open = 0;
   for (const { s, t, c } of lakes) {

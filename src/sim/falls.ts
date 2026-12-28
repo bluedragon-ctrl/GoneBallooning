@@ -223,10 +223,12 @@ export class Falls {
       if (off > G.valley) continue;
       // a bank where the land beside is lower, walls where it is higher; the valley fades out with the distance
       const bank = y + 0.9 - 0.7 * Math.max(0, off - 7), wall = y + 0.9 + G.walls * Math.max(0, off - 1);
-      if (off > 0) l.h = Math.min(Math.max(l.h, bank), wall);
+      // only water above that of the river or lake needs ground to hold it: farther out, a bank would be a dam
+      const held = smooth(0, 0.4, y), raised = (to: number) => l.h + held * Math.max(0, to - l.h);
+      if (off > 0) l.h = Math.min(raised(bank), wall);
       else {
         l.h = Math.min(l.h, y - 0.9 * smooth(0, -2, off));
-        l.h = Math.max(l.h, y - 0.9);
+        l.h = raised(y - 0.9);
       }
       if (off < 1 && y > 0.2) l.water = y;
       if (Math.abs(l.h - was) > 1.5 || off < 2) l.carved = true;

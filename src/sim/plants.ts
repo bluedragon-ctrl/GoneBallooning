@@ -115,7 +115,7 @@ export class Plants {
       if (!this.land.nearBanks(x, z, 0)) continue;
       const l = this.land.at(x, z), y = l.h;
       if (y < low || y > high || l.carved || l.site.some((v) => v > 0.3) || pick > (big ? Math.max(l.rock, 0.3 * l.gravel) : l.reeds)) continue;
-      if (built.length && this.landmarks!.covers(x, z, built)) continue;
+      if (this.land.falls.near(x, z, 0) || (built.length && this.landmarks!.covers(x, z, built))) continue; // open water where a stream comes in
       out.push(big ? { kind: 'boulder', lx, y, lz, size: mix(0.4, 2, size * size), turn, tint: '#ffffff' } : { kind: 'reedBed', lx, y, lz, size: mix(0.8, 1.35, size), turn, tint: REEDS[Math.floor(tint * REEDS.length)] });
     }
   }
