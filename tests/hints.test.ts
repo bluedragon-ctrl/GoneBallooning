@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import { Simulation } from '../src/sim/simulation';
-import { firstFlightHints, thinAirHint } from '../src/ui/hints';
+import { firstFlightHints, thinAirHint, wetHint } from '../src/ui/hints';
 
 function setUp(told: string | null = null, on = false) {
   const sim = new Simulation('hints'), kept: Record<string, string> = {};
@@ -71,5 +71,19 @@ test('thin air is explained once, when the burner is clearly weaker', () => {
   tick();
   tick();
   thinAirHint(sim, messages, store)();
+  expect(told).toHaveLength(1);
+});
+
+test('a wet balloon is explained once', () => {
+  const { balloon } = new Simulation('wet'), told: string[] = [], kept: Record<string, string> = {};
+  const messages = { flashing: false, flash: (t: string) => { told.push(t); } };
+  const store = { setting: (k: string) => kept[k] ?? null, keepSetting: (k: string, v: string) => { kept[k] = v; } };
+  const sim = { balloon } as Simulation, tick = wetHint(sim, messages, store);
+  tick();
+  expect(told).toEqual([]);
+  balloon.load = 0.1;
+  tick();
+  tick();
+  wetHint(sim, messages, store)();
   expect(told).toHaveLength(1);
 });

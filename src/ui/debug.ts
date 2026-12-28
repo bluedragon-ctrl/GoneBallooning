@@ -151,7 +151,6 @@ export function createDebug(sim: Simulation, view: WorldView, stage: Stage, stat
     view.rig.showBalloon(Math.atan2(-w.x, -w.z));
     view.settle();
   };
-  /** Low at the shore of a large lake with a full breeze, looking the way it blows. */
   /** To the time shortly before the next storm by day, low over this place. The gust front then arrives within a minute. */
   const goToFront = () => {
     const { before, seen } = CFG.gustFront, { x, z } = sim.balloon;
@@ -164,6 +163,7 @@ export function createDebug(sim: Simulation, view: WorldView, stage: Stage, stat
       return arrive(x, z, 45);
     }
   };
+  /** Low at the shore of a large lake with a full breeze, looking the way it blows. */
   const goToBreeze = () => {
     setWeather('clear');
     Object.assign(sim.weather, weatherStateOf('clear'));

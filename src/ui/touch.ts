@@ -90,7 +90,7 @@ export class TouchControls {
     $('lever-thumb').style.bottom = place(this.finger ?? this.input.wanted ?? b.lever);
     $('lever-fire').style.height = full ? '100%' : middle(b.lever);
     $('lever-fire').classList.toggle('full', full);
-    $('lever-level').style.bottom = middle(levelLever(b.y, windHere.y));
+    $('lever-level').style.bottom = middle(levelLever(b.y, windHere.y, b.load));
     $('lever').ariaValueNow = String(Math.round(b.lever * 100));
     const anchor = $('anchor');
     anchor.hidden = !b.landed && !b.anchored;

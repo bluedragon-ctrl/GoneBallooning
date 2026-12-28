@@ -1,7 +1,7 @@
 import { CFG } from '../config';
-import { WIND_EFFECTS } from '../data/windAndWeather';
+import { WET, WIND_EFFECTS } from '../data/windAndWeather';
 import type { CameraRig, View } from '../render/cameraRig';
-import { FELT, windEffects } from '../sim/effects';
+import { FELT, isWet, windEffects } from '../sim/effects';
 import { levelLever } from '../sim/flight';
 import { TAU } from '../sim/math';
 import type { Simulation } from '../sim/simulation';
@@ -41,7 +41,7 @@ export class Hud {
     $('knob').setAttribute('transform', turn(b.lever));
     $('fire').setAttribute('stroke-dasharray', `${(full ? 1 : b.lever).toFixed(3)} 2`);
     $('fire').classList.toggle('full', full);
-    $('level').setAttribute('transform', turn(levelLever(b.y, this.sim.windHere.y)));
+    $('level').setAttribute('transform', turn(levelLever(b.y, this.sim.windHere.y, b.load)));
   }
 
   /** Turns with the view like the wind arrows: up is where the player looks. The letters stay upright. */
@@ -79,7 +79,9 @@ export class Hud {
     this.wait = 0.15;
     const { sim, rig, w } = this, { land, balloon: b } = sim, speed = Math.hypot(b.vx, b.vz), ground = land.surface(b.x, b.z);
     text('alt', Math.max(0, Math.round(b.y - ground)) + ' m');
-    text('effect', windEffects(sim, b.x, b.z, b.y).map((e, i) => (i ? WIND_EFFECTS[e].toLowerCase() : WIND_EFFECTS[e])).join(', '));
+    const names: string[] = windEffects(sim, b.x, b.z, b.y).map((e) => WIND_EFFECTS[e]);
+    if (isWet(b)) names.push(WET);
+    text('effect', names.map((n, i) => (i ? n.toLowerCase() : n)).join(', '));
     const { windHere } = sim, rise = windHere.y, blow = Math.hypot(windHere.x, windHere.z);
     text('now-speed', `${Math.round(blow * 3.6)} km/h`);
     text('now-heading', blow < 0.5 ? 'calm' : `to ${heading(windHere.x, windHere.z)}`);

@@ -115,6 +115,8 @@ The top of the panel shows the wind at the balloon: its speed and where it blows
 
 The bold line under the wind rows names what shapes the wind at the balloon now. Several can apply at once. Weak lifts that are only felt together go by the name of the strongest one. The names are in `src/data/windAndWeather.ts`, and `src/sim/effects.ts` decides which apply.
 
+While rain or snow on the balloon is felt, "wet" stands after them. It is not wind, see "Wet balloon" in [weather.md](weather.md).
+
 | Name | Meaning |
 |---|---|
 | Free wind | Only the wind layer of this height. |

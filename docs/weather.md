@@ -1,6 +1,6 @@
 # Weather and the sights of the air: the rules
 
-How weather, mist, thin air and the sights in the air behave, for development and for everything the player is told. **All wind is in [wind-bible.md](wind-bible.md),** also what the weather does to it. Here wind is only named where a sight needs it or shows it.
+How weather, mist, thin air, the wet balloon and the sights in the air behave, for development and for everything the player is told. **All wind is in [wind-bible.md](wind-bible.md),** also what the weather does to it. Here wind is only named where a sight needs it or shows it.
 
 **How to keep it true**
 
@@ -11,7 +11,7 @@ How weather, mist, thin air and the sights in the air behave, for development an
 ## Weather
 
 - **Rule:** the seed decides the weather and its order. Each kind lasts for a time within `weather.minutes` and blends into the next.
-- **Effect on flight:** only through the wind and sun lift, see [wind-bible.md](wind-bible.md).
+- **Effect on flight:** through the wind and sun lift, see [wind-bible.md](wind-bible.md), and through rain and snow on the balloon, see "Wet balloon".
 - **Other effects:** cloud cover, viewing distance and rain. Rain falls as snow in cold land and wherever the land below is white, such as on high mountains, with the same effect on flight. On the way there, rain and snow fall mixed. See `src/sim/snow.ts`.
 
 | Kind | View |
@@ -37,8 +37,19 @@ How weather, mist, thin air and the sights in the air behave, for development an
 
 ## Thin air
 
-- **Rule:** the burner has its full strength up to `flight.thinAir.from`, measured from water level. Above that it weakens steadily, to `flight.thinAir.left` at `flight.thinAir.high`. Around there even a full blast climbs no further. The height meant for flying ends at the top wind layer; the stretch above it is margin. Only rising air carries the balloon higher, about 14 m for each m/s: mountain waves and storm updrafts do. `flight.ceiling` is a safety net above all rising air, which nobody meets. Unlike all other effects it acts on the burner, not on the wind.
+- **Rule:** the burner has its full strength up to `flight.thinAir.from`, measured from water level. Above that it weakens steadily, to `flight.thinAir.left` at `flight.thinAir.high`. Around there even a full blast climbs no further. The height meant for flying ends at the top wind layer; the stretch above it is margin. Only rising air carries the balloon higher, about 14 m for each m/s: mountain waves and storm updrafts do. `flight.ceiling` is a safety net above all rising air, which nobody meets. Like the wet balloon, and unlike all other effects, it acts on the burner, not on the wind.
 - **Seen by:** the level mark on the burner knob, which moves towards full the higher the balloon is, a message the first time, and frost. Ice grows slowly from the corners of the picture from `frost.from` on, and is full at `flight.thinAir.high`. It melts on the way down, and a blast of the burner melts some of it for a moment. It is thinner outside the basket, and only a sight: it changes nothing in flight.
 - **Use:** climb high for wide, fast winds and a far view, also above the clouds. Staying there takes a strong burner, and a sinking balloon is slow to catch.
 - **Code:** `burnerStrength()` in `src/sim/flight.ts`, `src/render/frostView.ts`
 - **Player:** High up the air is cold and thin, and the burner gets weaker.
+
+## Wet balloon
+
+- **Rule:** rain and snow collect on the balloon, which then needs more heat. Within about a minute (`flight.wetBalloon.seconds`) they take a tenth of the burner's strength (`flight.wetBalloon.takes`), on top of what thin air takes. When the weather clears, the balloon dries as fast. Rain, snow and both kinds of storm do the same (all decided by the user).
+- **Near the ground** it fades out (`flight.wetBalloon.above`), so a balloon left alone settles lower but never lands because of it.
+- **Seen by:** the level mark on the burner knob, a message the first time, and "wet" in the wind panel, after the names of the wind.
+- **Use:** turn the burner up a little, or let the balloon sink to a lower wind. In rain even a full blast does not climb as high as usual, but the top wind layer stays in reach.
+- **Real life:** a thin film of water on the envelope weighs about a tenth of what a balloon lifts, so real pilots do not fly in rain. Snow is usually milder, because it melts on the hot fabric.
+- **Not saved:** a loaded flight begins as wet as its weather makes it.
+- **Code:** `collect()` in `src/sim/simulation.ts`, `burnerStrength()` in `src/sim/flight.ts`, `isWet()` in `src/sim/effects.ts`
+- **Player:** Rain and snow make the balloon wet, and it needs more heat to stay up. Turn the burner up a little until it is dry again.

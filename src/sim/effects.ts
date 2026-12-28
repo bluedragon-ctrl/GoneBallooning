@@ -1,5 +1,6 @@
 import { CFG } from '../config';
 import type { WindEffect } from '../data/windAndWeather';
+import type { Balloon } from './flight';
 import { smooth } from './math';
 import type { Air } from './relief';
 import { IN_RIVER } from './rivers';
@@ -60,6 +61,9 @@ export function windEffects(sim: Simulation, x: number, z: number, y: number): W
   else if (over > GROUND[1]) out.push('open');
   return out.length ? out : ['free'];
 }
+
+/** Rain or snow on the balloon is felt: it takes at least a third of what it can from the burner. */
+export const isWet = (b: Balloon) => b.load >= CFG.flight.wetBalloon.takes / 3;
 
 /** How strongly the land shapes the wind at a place, 0 to 1: rising and sinking air, mountain waves, storm updrafts, rough air and gusts in the mountains, valleys and passes, night and day wind, the breeze at lakes, a gust front, and windy tops. What grows on the ground and how fast the hour makes the wind do not count, or a whole forest or day would be full of it. 0 in the free wind, and in wind rivers, which have ribbons of their own. */
 export function landEffect(sim: Simulation, x: number, z: number, y: number): number {

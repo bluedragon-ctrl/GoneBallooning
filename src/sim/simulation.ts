@@ -10,7 +10,7 @@ import { Fishes } from './fish';
 import { groundAirAt } from './groundAir';
 import { GustFront } from './gustFront';
 import { GiantLilies } from './lilies';
-import { mix, smooth } from './math';
+import { clamp, mix, smooth } from './math';
 import { createNoise, type Noise } from './noise';
 import { Obstacles, stopAtFall } from './obstacles';
 import { MarshAir } from './marshAir';
@@ -82,6 +82,8 @@ export class Simulation {
   readonly ground: Ground;
   private readonly plan: WeatherPlan;
   private steps = 0;
+  /** How much rain or snow lies on the balloon, 0 to 1. Not saved: it begins as the weather is. */
+  private covered = 0;
   private readonly bump: Air = { x: 0, y: 0, z: 0 };
   private readonly sunNow: Sun = { x: 0, z: 0, power: 0 };
   private readonly gusts: Noise;
@@ -128,6 +130,7 @@ export class Simulation {
       Object.assign(this.weather, save.weather);
       Object.assign(this.balloon, save.balloon);
       this.trip = { ...save.trip };
+      this.collect(Infinity);
     } else {
       // a first herd in view of the starting place
       const s = Math.sin(start.yaw), c = Math.cos(start.yaw);
@@ -287,6 +290,7 @@ export class Simulation {
     this.time += dt;
     blendWeather(this.weather, this.weatherId, dt);
     this.gustFront.update(this.time, this.nextStorm(), b);
+    this.collect(dt);
     stepFlight(b, input, this.windAt(b.x, b.z, b.y, this.windHere), this.ground, dt);
     stepTrip(this.trip, b, this.rivers.at(b.x, b.z, b.y) > IN_RIVER, dt);
     if (this.steps++ % 15 === 0) this.wildlife.populate(b, this.moment);
@@ -300,6 +304,7 @@ export class Simulation {
     blendWeather(this.weather, this.weatherId, dt);
     Object.assign(b, { vx: 0, vy: 0, vz: 0, power: 0, venting: false });
     this.gustFront.update(until, this.nextStorm(), b);
+    this.collect(dt);
     endTrip(this.trip);
     this.windAt(b.x, b.z, b.y, this.windHere);
     if (this.steps++ % 15 === 0) {
@@ -307,6 +312,13 @@ export class Simulation {
       this.wildlife.populate(b, this.moment);
     }
     this.wildlife.step(b, CFG.step);
+  }
+
+  /** Rain and snow gather on the balloon, or it dries, and the burner feels it well above the ground. */
+  private collect(dt: number): void {
+    const { takes, seconds, above, rain } = CFG.flight.wetBalloon, b = this.balloon, most = dt / seconds;
+    this.covered += clamp(smooth(rain[0], rain[1], this.weather.wet) - this.covered, -most, most);
+    b.load = this.covered && takes * this.covered * smooth(above[0], above[1], b.y - this.relief.ground(b.x, b.z));
   }
 
   /** For the debug panel. */
@@ -320,6 +332,6 @@ export class Simulation {
   }
 
   private levelLever(): void {
-    this.balloon.lever = levelLever(this.balloon.y);
+    this.balloon.lever = levelLever(this.balloon.y, 0, this.balloon.load);
   }
 }
