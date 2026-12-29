@@ -105,3 +105,18 @@ export function redKite(): Part[] {
     ]),
   ];
 }
+
+/** Snow petrel, wings 4.8 m: small and all white, with slim pointed wings, a wedge of a tail, black eyes and a short black bill. */
+export function snowPetrel(): Part[] {
+  const white = '#ffffff', shade = '#d5dfeb', black = '#1c1b22';
+  return [
+    tube([[-0.65, 0, 0.08], [-0.25, -0.02, 0.23], [0.25, 0, 0.25], [0.6, 0.05, 0.15]], white, 6),
+    round(0.19, white, [0.74, 0.09, 0], [1.1, 1, 0.95]), tube([[0.88, 0.08, 0.075], [1.05, 0.05, 0.05], [1.1, -0.03, 0.012]], black, 4),
+    ...both((s) => [
+      bead(0.05, black, [0.85, 0.14, s * 0.15]),
+      wing(s, [[0.12, 0.36, -0.42, 0.04], [0.9, 0.55, -0.2, 0.2], [1.6, 0.26, -0.3, 0.24], [2.4, -0.55, -0.66, 0.2]], white),
+      wing(s, [[0.15, -0.12, -0.43, 0.02], [0.9, 0.02, -0.22, 0.18], [1.6, -0.1, -0.31, 0.22]], shade),
+      wing(s, [[0, -0.55, -1.4, 0.01], [0.22, -0.55, -1.18, 0.01], [0.4, -0.6, -0.96, 0.01]], white),
+    ]),
+  ];
+}

@@ -21,8 +21,8 @@ const birds = (kind: A.SmallBird, title: string) => {
 /** Turns a bird flat to the camera, head up: its back (from above) or its belly (from below). */
 const plan = (o: THREE.Object3D, above: boolean) => o.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, 0, above ? 1 : -1), new THREE.Vector3(above ? 1 : -1, 0, 0)));
 /** A bird on still wings seen from the ground, from above, and on its way, with a person for scale. */
-const soarer = (title: string, make: () => Part[]) => () => {
-  const s = new Sheet('Draft: ' + title).shadows(30).plants('tuft', 2600, 60, GRASS), bird = () => solid(merge(make()));
+const soarer = (title: string, make: () => Part[], snow = false) => () => {
+  const s = snow ? new Sheet('Draft: ' + title, false, undefined, 400, 100, ['#eef3f7', '#e3ebf2', '#f7f9fb']).shadows(30) : new Sheet('Draft: ' + title).shadows(30).plants('tuft', 2600, 60, GRASS), bird = () => solid(merge(make()));
   const flat = (x: number, above: boolean, label: string) => plan(s.add(bird(), x, 0, 0, label, 13, 8.2), above);
   flat(-11.5, false, 'From below'); flat(0, true, 'From above');
   const side = s.add(bird(), 11.5, 0, -0.75, 'On the way', 13, 6.8); side.rotation.x = 0.2;
@@ -33,7 +33,7 @@ const soarer = (title: string, make: () => Part[]) => () => {
 const together = () => {
   const s = new Sheet('Drafts beside the birds in the game, all seen from below').shadows(30).plants('tuft', 2600, 60, GRASS);
   const put = (make: () => Part[], x: number, up: number, label: string) => plan(s.add(solid(merge(make())), x, 0, 0, label, up, up - 4.4), false);
-  put(A.albatross, -12, 17, 'Albatross'); put(A.beardedVulture, 0, 17, 'Bearded vulture'); put(A.redKite, 11, 17, 'Red kite');
+  put(A.albatross, -14, 17, 'Albatross'); put(A.beardedVulture, -3, 17, 'Bearded vulture'); put(A.redKite, 6, 17, 'Red kite'); put(A.snowPetrel, 13.5, 17, 'Snow petrel');
   put(eagle, -6, 6.5, 'Golden eagle (in the game)'); put(buzzard, 6, 6.5, 'Buzzard (in the game)');
   return s.look([0, 10, 48], [0, 10.5, 0], 36);
 };
@@ -42,6 +42,7 @@ const sheets: Record<string, () => Sheet> = {
   'soar-albatross': soarer('Wandering albatross', A.albatross),
   'soar-vulture': soarer('Bearded vulture', A.beardedVulture),
   'soar-kite': soarer('Red kite', A.redKite),
+  'soar-petrel': soarer('Snow petrel', A.snowPetrel, true),
   'lapwing': () => birds(A.LAPWING, 'Draft: Lapwing'),
   'petal-dragon': () => {
     const s = new Sheet('Draft: Petal dragon').shadows(34).plants('tuft', 3000, 70, GRASS).plants('bloom', 500, 70, FLOWERS);
