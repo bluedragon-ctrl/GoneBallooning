@@ -5,6 +5,7 @@ import { northOf } from '../sim/aurora';
 import { mix, smooth, TAU } from '../sim/math';
 import { mulberry } from '../sim/random';
 import type { Simulation } from '../sim/simulation';
+import { dither, DITHERED } from './dither';
 import type { Frame } from './frame';
 import type { Sky } from './sky';
 import { SKY_RADIUS } from './stage';
@@ -52,7 +53,7 @@ function curtains(): THREE.BufferGeometry {
 
 /** Northern lights in the night sky, and their light on the land. When and where they show is in sim/aurora.ts. */
 export class AuroraView {
-  private readonly uniforms = { moved: { value: new THREE.Vector4() }, power: { value: 0 }, away: { value: 1 } };
+  private readonly uniforms = { moved: { value: new THREE.Vector4() }, power: { value: 0 }, away: { value: 1 }, ditherBy: { value: dither } };
   private readonly mesh: THREE.Mesh;
   /** Strength shown now. It follows the land below slowly. */
   private shown = NaN;
@@ -71,12 +72,12 @@ export class AuroraView {
           light = look.y * (.8 + .2 * sin(moved.w + look.z)) * smoothstep(.02, .13, to.y);
           gl_Position = projectionMatrix * modelViewMatrix * vec4(to * ${(SKY_RADIUS * 0.96).toFixed(1)}, 1.);
         }`,
-      fragmentShader: `uniform float power; varying float v, light;
+      fragmentShader: `uniform float power; varying float v, light; ${DITHERED}
         void main() {
           vec3 c = mix(vec3(.25, 1., .55), vec3(.2, .75, .75), smoothstep(.1, .45, v));
           c = mix(c, vec3(.62, .32, .9), smoothstep(.35, .8, v));
           float shine = smoothstep(0., .07, v) * mix(exp(-v * 3.2), 1. - v, .3) * (1. - smoothstep(.75, 1., v));
-          gl_FragColor = vec4(c * shine * light * power, 1.);
+          gl_FragColor = vec4(dithered(c * shine * light * power), 1.);
         }`,
     }));
     this.mesh.renderOrder = -7.5; // in front of the stars, behind the moon

@@ -5,6 +5,7 @@ import type { WeatherState } from '../data/windAndWeather';
 import { mod, smooth } from '../sim/math';
 import { peakGlow } from '../sim/daylight';
 import { SOUTH } from '../sim/sun';
+import { dither, DITHERED } from './dither';
 import { groundMist, SPAN } from './groundMist';
 
 /**
@@ -62,7 +63,7 @@ uniform vec4 hazeEye; // the same at the camera
 uniform vec3 hazeSun, hazeGlow, hazePeakSun, hazePeakGlow;
 uniform vec4 hazeMist, hazeGreen, hazeHut;
 uniform vec2 hazeOrigin, hazeDrift;
-${GLOW}
+${DITHERED}${GLOW}
 // Uneven mist, 0 to 1, in banks that repeat only where the map of the mist does.
 float bankSpot( vec2 cell, float cells ) { vec3 p = fract( vec3( mod( cell, cells ).xyx ) * .1031 ); p += dot( p, p.yzx + 33.33 ); return fract( ( p.x + p.y ) * p.z ); }
 float bankNoise( vec2 at, float cells ) {
@@ -115,7 +116,7 @@ float mist = low.a;
   gl_FragColor.rgb *= ( 1. - mist ) * ( 1. + 3. * greenShare * mist ) * ( 1. - fogFactor ); // light is added to the picture, so haze can only take from it; green mist takes less, or the lantern beast would be lost in it
 #else
   vec3 haze = glowAround( normalize( vFogWay ), hazeSun, hazeGlow );
-  gl_FragColor.rgb = mix( mix( gl_FragColor.rgb, low.rgb + haze, mist ), fogColor + haze, fogFactor );
+  gl_FragColor.rgb = dithered( mix( mix( gl_FragColor.rgb, low.rgb + haze, mist ), fogColor + haze, fogFactor ) );
 #endif`),
   };
 }
@@ -124,7 +125,7 @@ float mist = low.a;
 export function installHaze(): void {
   Object.assign(THREE.ShaderChunk, withHaze(THREE.ShaderChunk));
   for (const shader of Object.values(THREE.ShaderLib)) {
-    if ('fogColor' in shader.uniforms) Object.assign(shader.uniforms, { hazeSun: { value: air.sun }, hazeGlow: { value: air.glow }, hazeMist: { value: air.mist }, hazePeakSun: { value: air.peakSun }, hazePeakGlow: { value: air.peakGlow }, hazeGround: { value: groundMist.map }, hazeOrigin: { value: groundMist.origin }, hazeEye: { value: groundMist.eye }, hazeGreen: { value: air.green }, hazeHut: { value: air.hut }, hazeDrift: { value: air.drift } });
+    if ('fogColor' in shader.uniforms) Object.assign(shader.uniforms, { hazeSun: { value: air.sun }, hazeGlow: { value: air.glow }, hazeMist: { value: air.mist }, hazePeakSun: { value: air.peakSun }, hazePeakGlow: { value: air.peakGlow }, hazeGround: { value: groundMist.map }, hazeOrigin: { value: groundMist.origin }, hazeEye: { value: groundMist.eye }, hazeGreen: { value: air.green }, hazeHut: { value: air.hut }, hazeDrift: { value: air.drift }, ditherBy: { value: dither } });
   }
 }
 

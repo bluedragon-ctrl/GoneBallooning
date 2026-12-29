@@ -34,6 +34,8 @@ const W = CFG.world, DISTANCES: { name: string; about: string; least: number; mo
   { name: 'Middle land', about: 'From the balloon. Middle ground and the mid model of trees end here.', least: 200, most: 1500, get: () => W.mid, set: (v) => { W.mid = v; } },
 ];
 
+const TOUCHES: Record<keyof WorldView['touches'], string> = { dither: 'Smooth shades (dithering)', flare: 'Sun flare', beams: 'Sunbeams' };
+
 export interface DebugState {
   /** Simulation steps per normal step. */
   speed: number;
@@ -55,6 +57,7 @@ export function createDebug(sim: Simulation, view: WorldView, stage: Stage, stat
     <label class="check"><input id="d-layers" type="checkbox">Show wind layers</label>
     <label class="check"><input id="d-pointer" type="checkbox">Distance at the cursor</label>
     <label class="check"><input id="d-follow" type="checkbox" checked>Looking glass follows</label>
+    ${Object.entries(TOUCHES).map(([id, name]) => `<label class="check"><input data-touch="${id}" type="checkbox" checked>${name}</label>`).join('\n    ')}
     <details><summary>Detail distances</summary>${DISTANCES.map(({ name, about, least, most }, i) => `<label title="${about}"><span>${name} <b></b></span><input data-distance="${i}" type="range" min="${least}" max="${most}" step="10"></label>`).join('')}<button id="d-distances" type="button">Reset distances</button></details>
     <div>F fast, T +2 hours, N weather</div><pre></pre>`;
   document.body.append(box);
@@ -420,6 +423,7 @@ export function createDebug(sim: Simulation, view: WorldView, stage: Stage, stat
   layers.onchange = () => layers.blur();
   const follow = get<HTMLInputElement>('d-follow');
   follow.onchange = () => { view.rig.glass.follow(follow.checked); follow.blur(); };
+  for (const input of box.querySelectorAll<HTMLInputElement>('[data-touch]')) input.onchange = () => { view.touches[input.dataset.touch as keyof typeof TOUCHES] = input.checked; input.blur(); };
   pointer.onchange = () => pointer.blur();
   press.KeyT = () => { if (!box.hidden) sim.time = nextTimeAt(sim.time, (sim.hour + 2) % 24); };
   press.KeyN = () => {

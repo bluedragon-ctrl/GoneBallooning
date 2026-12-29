@@ -10,6 +10,7 @@ import { airOpacity, type Frame } from './frame';
 import { merge, part, type Triple } from './geometry';
 import { Puffs } from './puffs';
 import type { Sky } from './sky';
+import { passes } from './sunFlare';
 
 /** Clouds fill a square this far to each side, with 16 of them per square km. A shorter view keeps fewer, equally dense. */
 const MOST = CFG.world.view, CLOUDS = Math.round((MOST / 500) ** 2 * 16), SHAPES = 5;
@@ -24,14 +25,16 @@ const FRESH = 8;
 const AXES = [['x', 'z'], ['z', 'x']] as const;
 const random = mulberry(13), between = (a: number, b: number) => a + random() * (b - a);
 
-interface Cloud {
-  puffs: Puffs;
-  balls: readonly Ball[];
+export interface Cloud {
+  readonly puffs: Puffs;
+  readonly balls: readonly Ball[];
   x: number;
   y: number;
   z: number;
   size: number;
   shown: number;
+  /** Size as it was last drawn, 0 while it is not. */
+  drawn: number;
   /** Appears once the cloud cover is above this. */
   at: number;
   /** How early it turns dark in bad weather, 0 to 1. */
@@ -53,7 +56,7 @@ export class WeatherView {
   private readonly fair = new THREE.Color(CLOUD_COLORS.fair);
   private readonly storm = new THREE.Color(CLOUD_COLORS.storm);
   private readonly color = new THREE.Color();
-  private readonly clouds: Cloud[] = [];
+  readonly clouds: Cloud[] = [];
   private readonly place = new THREE.Matrix4();
   private readonly size = new THREE.Vector3();
   private readonly seeds = Float32Array.from({ length: DROPS * 3 }, Math.random);
@@ -81,7 +84,7 @@ export class WeatherView {
     }
     for (let i = 0; i < CLOUDS; i++) {
       const at = (i + 0.5) / CLOUDS;
-      this.clouds.push({ puffs: this.shapes[i % SHAPES], balls: outlines[i % SHAPES], x: sim.balloon.x + between(-MOST, MOST), z: sim.balloon.z + between(-MOST, MOST), y: between(190, 330), size: between(1.5, 4.2), shown: at < sim.weather.cover ? 1 : 0, at, heavy: random(), wx: 0, wz: 0, whole: 1, moved: true });
+      this.clouds.push({ puffs: this.shapes[i % SHAPES], balls: outlines[i % SHAPES], x: sim.balloon.x + between(-MOST, MOST), z: sim.balloon.z + between(-MOST, MOST), y: between(190, 330), size: between(1.5, 4.2), shown: at < sim.weather.cover ? 1 : 0, drawn: 0, at, heavy: random(), wx: 0, wz: 0, whole: 1, moved: true });
     }
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(this.pos, 3));
@@ -101,6 +104,7 @@ export class WeatherView {
     if (R !== this.reach) {
       this.reach = R;
       for (const c of this.clouds) {
+        c.drawn = 0;
         c.x = f.x + between(-R, R);
         c.z = f.z + between(-R, R);
         c.moved = true;
@@ -109,6 +113,7 @@ export class WeatherView {
     for (let i = 0; i < CLOUDS; i++) {
       if (Math.floor(i * share) === Math.floor((i + 1) * share)) continue; // evenly among those of light and of full cover
       const c = this.clouds[i];
+      c.drawn = 0;
       c.shown += ((c.at < cover ? 1 : 0) - c.shown) * Math.min(1, f.gameDt * 0.4);
       if (c.at >= cover && c.shown < 0.01) {
         c.moved = true; // a hidden cloud needs no wind until it shows again
@@ -133,6 +138,7 @@ export class WeatherView {
       // wind rivers tear clouds apart, so the way along them stays clear
       const s = c.size * c.shown * c.whole * fade(Math.hypot(rx, rz), R, 0.82);
       if (s < 0.05) continue;
+      c.drawn = s;
       place.makeRotationY(-Math.atan2(c.wz, c.wx)).scale(this.size.setScalar(s)).setPosition(f.x + rx - f.origin.x, c.y, f.z + rz - f.origin.z);
       if (shade) {
         const v = Math.hypot(c.wx, c.wz) || 1;
@@ -145,6 +151,13 @@ export class WeatherView {
     for (const p of this.shapes) p.finish();
     if (shade) shadows.finish();
     this.fall(f, eye, camera, sky);
+  }
+
+  /** The share of light from far away that clouds leave on its way to the eye. */
+  lightThrough(eye: THREE.Vector3, way: THREE.Vector3): number {
+    let left = 1;
+    for (const { x, y, z, drawn } of this.clouds) if (drawn) left *= mix(1 - this.cloudMaterial.opacity, 1, smooth(0.6, 1, passes(eye, way, x, y, z, 11 * drawn, 4.5 * drawn))); // they are longer than wide, which this leaves out
+    return left ** 2; // light passes the front and the back of a cloud
   }
 
   private fall(f: Frame, eye: THREE.Vector3, camera: THREE.Camera, sky: Sky): void {

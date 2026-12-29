@@ -10,6 +10,9 @@
  *   render/haze.ts        the glow around the sun, and the pink light on high ground
  *   render/landmarkView.ts, animalView.ts, wisps.ts, marshView.ts, balloonView.ts   lights at night
  *   render/fallsView.ts   rainbows in spray
+ *   render/sunFlare.ts    glare and spots when the sun is in the picture
+ *   render/sunbeams.ts    sunbeams through gaps in the clouds
+ *   render/dither.ts      fine noise against steps between shades
  *   render/auroraView.ts  northern lights; when they show is in windAndWeather.ts
  * Fire of every kind and its light are in fires.ts. Colours of single lights are with their landmark or animal: `glow`, `glows`. Shadows are quality steps, CFG.shadows.
  */
@@ -123,6 +126,43 @@ export const GREEN_MIST = { r: 0.24, g: 0.4, b: 0.28 };
 
 /** Rainbow in the spray of a waterfall. Height of the sun, 0 to 1: it shows from the first on, is full between the middle two, and is gone at the last. far = metres. */
 export const RAINBOW = { power: 0.2, sun: [0.04, 0.16, 0.6, 0.78], far: 420 } as const;
+
+/** Glare when the sun is in the picture, and spots on the line from it through the middle. Sizes are in half heights of the picture; along: 0 = at the sun, 1 = the middle, 2 = as far beyond it. */
+export const SUN_FLARE = {
+  glare: { size: 1.3, power: 0.26 },
+  spots: [
+    { along: 0.55, size: 0.05, power: 0.09, color: '#ffd9a0' },
+    { along: 0.8, size: 0.1, power: 0.045, color: '#ffb48a' },
+    { along: 1.3, size: 0.035, power: 0.1, color: '#a8e0c8' },
+    { along: 1.55, size: 0.17, power: 0.04, color: '#9cc4f0' },
+    { along: 1.95, size: 0.075, power: 0.06, color: '#d0a8e8' },
+  ],
+  /** What a high sun takes from it, as a share. */
+  highTakes: 0.6,
+  /** How slowly it follows when something moves in front of the sun. */
+  seconds: 0.18,
+} as const;
+
+/** Sunbeams through gaps between clouds. Lengths in metres; beside and wide are times the size of the cloud, `far` is where they end. */
+export const SUNBEAMS = {
+  power: 0.55,
+  /** One cloud in so many has a gap beside it, and so many beams at most. */
+  every: 4, most: 40,
+  far: 1900, long: 1000,
+  beside: 13, wide: [6, 12],
+  /** They show from the first value on, are full between the middle two, and gone at the last. */
+  cover: [0.35, 0.55, 0.8, 0.98],
+  dark: [0.06, 0.2, 0.35, 0.55],
+  /** Height of the sun, 0 to 1: they show from the first on and are full at the second; between the other two a high sun takes the share highTakes. */
+  sun: [0.08, 0.22, 0.5, 0.9], highTakes: 0.5,
+  /** Strength with the sun behind you, as a share. */
+  behind: 0.15,
+  /** How fast gaps open and close. */
+  pace: 0.12,
+} as const;
+
+/** Strength of the noise that hides steps between shades: one step of a screen's colours. */
+export const DITHER = 1 / 255;
 
 /** Clouds, smoke and spray let light through: the share of the horizon's colour they show even in the shade. */
 export const LIT_THROUGH = { cloud: 0.36, smoke: 0.5, spray: 0.35 };
