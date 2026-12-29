@@ -17,6 +17,8 @@ export interface Scene {
   falls?: readonly { high: number; away: number }[];
   /** Share of marsh around the ear, 0 to 1, metres above it, the hour, how damp the last rain has left it, 0 to 1, and the rain now. */
   frogs?: { marsh: number; above: number; hour: number; damp: number; rain: number };
+  /** How hard it rains or snows, 0 to 1, and the share of that which is snow. */
+  rain?: { wet: number; snow: number };
 }
 
 /** What should be heard. Loudness is 1 for a strong sound (gusts go above it), tones are in Hz. */
@@ -29,6 +31,9 @@ export interface Levels {
   water: number;
   waterTone: number;
   frogs: number;
+  /** Rain all around, and on the balloon. */
+  rain: number;
+  patter: number;
 }
 
 function frogsOf({ marsh, above, hour, damp, rain }: NonNullable<Scene['frogs']>): number {
@@ -37,8 +42,9 @@ function frogsOf({ marsh, above, hour, damp, rain }: NonNullable<Scene['frogs']>
   return (marsh * awake * (1 - smooth(0.6 * high, high, above))) / (1 + (Math.max(0, above) / reach) ** 2);
 }
 
-export function levelsOf({ power, venting, away, speed, gust, falls = [], frogs }: Scene): Levels {
+export function levelsOf({ power, venting, away, speed, gust, falls = [], frogs, rain }: Scene): Levels {
   const S = CFG.sound, blow = 1 - Math.exp(-speed / S.windSpeed), near = 1 / (1 + away / S.burnerReach);
+  const pours = rain ? smooth(0.04, 0.2, rain.wet) * rain.wet ** 1.5 * (1 - rain.snow) : 0;
   let water = 0, deep = 0;
   for (const { high, away } of falls) {
     const loud = Math.min(1, high / S.falls.high) ** 0.5 / (1 + (away / S.falls.reach) ** 2);
@@ -54,6 +60,8 @@ export function levelsOf({ power, venting, away, speed, gust, falls = [], frogs 
     water,
     waterTone: mix(450, 1500, deep), // from afar only the deep part arrives
     frogs: frogs ? frogsOf(frogs) : 0,
+    rain: pours,
+    patter: pours / (1 + (away / S.rain.reach) ** 2),
   };
 }
 

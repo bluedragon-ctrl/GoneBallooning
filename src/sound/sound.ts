@@ -64,12 +64,15 @@ export class Sound {
       gust: gustAt(this.t),
       falls: this.falls(),
       frogs: this.frogs(),
+      rain: sim.weather.wet > 0.04 ? { wet: sim.weather.wet, snow: sim.snow } : undefined,
     });
     // squared, because ears hear loudness that way
     l.burner *= settings.burner ** 2;
     l.vent *= settings.burner ** 2;
     l.wind *= settings.wind ** 2;
     l.water *= settings.wind ** 2;
+    l.rain *= settings.wind ** 2;
+    l.patter *= settings.wind ** 2;
     l.frogs *= settings.animals ** 2;
     voices.set(l);
     if (steady) this.thunder(voices);

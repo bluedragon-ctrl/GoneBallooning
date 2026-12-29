@@ -52,3 +52,13 @@ test('gusts come now and then, at uneven intervals, and never jump', () => {
   expect(peaks.length).toBeLessThan(110);
   expect(Math.max(...gaps) / Math.min(...gaps)).toBeGreaterThan(2);
 });
+
+test('rain is heard, on the balloon most of all from the basket, and snow is silent', () => {
+  const rain = (wet: number, snow = 0, away = 2) => hear({ rain: { wet, snow }, away });
+  expect(hear({})).toMatchObject({ rain: 0, patter: 0 });
+  expect(rain(1).rain).toBeGreaterThan(1.3 * rain(0.7).rain);
+  expect(rain(1, 1)).toMatchObject({ rain: 0, patter: 0 });
+  expect(rain(1, 0.5).patter).toBeLessThan(rain(1).patter);
+  expect(rain(1, 0, 34).patter).toBeLessThan(0.2 * rain(1).patter);
+  expect(rain(1, 0, 34).rain).toBe(rain(1).rain);
+});

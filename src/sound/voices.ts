@@ -26,6 +26,22 @@ export function frogChorus(rate: number): [left: Float32Array<ArrayBuffer>, righ
   return [left, right];
 }
 
+/** Drops on cloth, seconds, and how many fall in each. It runs on without a seam. */
+const PATTER_SECONDS = 7, DROPS = 110;
+/** Each drop is a short, dull tap: a low tone that dies at once, with a little noise. Most are soft, a few are heavy. */
+export function patter(rate: number): [left: Float32Array<ArrayBuffer>, right: Float32Array<ArrayBuffer>] {
+  const n = Math.floor(PATTER_SECONDS * rate), left = new Float32Array(n), right = new Float32Array(n), r = mulberry(41);
+  for (let k = 0; k < PATTER_SECONDS * DROPS; k++) {
+    const from = Math.floor(r() * n), heavy = r() ** 5, turn = (2 * Math.PI * mix(1500, 380, heavy ** 0.5) * mix(0.75, 1.3, r())) / rate, dies = rate * mix(0.004, 0.014, heavy), side = r(), loud = mix(0.1, 0.75, heavy), count = Math.floor(4.5 * dies), less = Math.exp(-1 / dies), l = Math.sqrt(1 - side), q = Math.sqrt(side);
+    for (let i = 0, now = loud; i < count; i++, now *= less) {
+      const v = now * Math.min(1, i / (0.0008 * rate)) * (0.7 * Math.sin(turn * i) + 0.5 * (2 * r() - 1)), j = (from + i) % n;
+      left[j] += v * l;
+      right[j] += v * q;
+    }
+  }
+  return [left, right];
+}
+
 /** How loud thunder is over its length, from 0 to about 1: rolls that overlap, each weaker than the one before. Close by it begins hard, far away it swells. */
 export function thunderRolls(close: number, own: number, long: number): Float32Array<ArrayBuffer> {
   const r = mulberry(Math.floor(own * 1e6)), n = Math.ceil(long * 40), out = new Float32Array(n), rolls = 5 + Math.floor(4 * r());
@@ -39,7 +55,7 @@ export function thunderRolls(close: number, own: number, long: number): Float32A
   return out.map((v, i) => v * (1 - smooth(0.7, 1, i / (n - 1))) * (i ? 1 : 0));
 }
 
-/** Burner, vent, wind and waterfalls, all made from the same loop of noise, and frogs. Works live and in an OfflineAudioContext. */
+/** Burner, vent, wind, waterfalls and the rush of rain, all made from the same loop of noise, frogs, and rain on the balloon. Works live and in an OfflineAudioContext. */
 export class Voices {
   readonly out: GainNode;
   private readonly burner: GainNode;
@@ -50,6 +66,8 @@ export class Voices {
   private readonly water: GainNode;
   private readonly waterTone: BiquadFilterNode;
   private readonly frogs: GainNode;
+  private readonly rain: GainNode;
+  private readonly patter: GainNode;
 
   private readonly noise: AudioBuffer;
 
@@ -93,11 +111,20 @@ export class Voices {
     source(4.2).connect(this.waterTone).connect(filter('highpass', 160, 0.4)).connect(gain(S.water)).connect(this.water).connect(this.out);
 
     this.frogs = gain(0);
-    const chorus = ctx.createBuffer(2, Math.floor(FROG_SECONDS * ctx.sampleRate), ctx.sampleRate), croaks = new AudioBufferSourceNode(ctx, { loop: true });
-    frogChorus(ctx.sampleRate).forEach((side, c) => chorus.copyToChannel(side, c));
-    croaks.buffer = chorus;
-    croaks.start();
-    croaks.connect(filter('lowpass', 2600, 0.3)).connect(gain(S.frogs.loud)).connect(this.frogs).connect(this.out);
+    const loop = (sides: readonly Float32Array<ArrayBuffer>[]) => {
+      const buffer = ctx.createBuffer(2, sides[0].length, ctx.sampleRate), s = new AudioBufferSourceNode(ctx, { loop: true });
+      sides.forEach((side, c) => buffer.copyToChannel(side, c));
+      s.buffer = buffer;
+      s.start();
+      return s;
+    };
+    loop(frogChorus(ctx.sampleRate)).connect(filter('lowpass', 2600, 0.3)).connect(gain(S.frogs.loud)).connect(this.frogs).connect(this.out);
+
+    // rain: an even, soft rush from all around, and drops on the cloth
+    this.rain = gain(0);
+    source(0.9).connect(filter('highpass', 700, 0.3)).connect(filter('lowpass', 4200, 0.3)).connect(gain(S.rain.rush)).connect(this.rain).connect(this.out);
+    this.patter = gain(0);
+    loop(patter(ctx.sampleRate)).connect(filter('lowpass', 2800, 0.3)).connect(gain(S.rain.patter)).connect(this.patter).connect(this.out);
   }
 
   /** The click of the camera: two short ticks, the second a little deeper. */
@@ -150,5 +177,7 @@ export class Voices {
     this.water.gain.setTargetAtTime(l.water, at, 0.4);
     this.waterTone.frequency.setTargetAtTime(l.waterTone, at, 0.4);
     this.frogs.gain.setTargetAtTime(l.frogs, at, 0.8);
+    this.rain.gain.setTargetAtTime(l.rain, at, 0.8);
+    this.patter.gain.setTargetAtTime(l.patter, at, 0.4);
   }
 }
