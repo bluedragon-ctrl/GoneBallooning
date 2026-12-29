@@ -90,6 +90,11 @@ Done when filling the journal makes the player want to fly on.
 - [x] **Storm and rain from afar.** Distant lightning: the sky and the soft light brighten briefly, stronger in one direction; soft, rare, and with a setting to turn it off, because flashes can harm some people. Rain curtains: a few large, faint sheets under dark clouds. Built; the user finds it fine for now: rain that is on its way, that has just passed, or that passes far off; soft lightning in storms, for over a minute before and after them on their side of the sky, and in some far showers. Thunder for all of it, close and far, at the user's wish and approved by ear. Rain around the balloon is heard too, as a rush and as drops on the cloth, approved by ear.
 - [x] **Snow over snowy land,** at the user's wish: wherever the land below is white, it snows instead of raining, with a gradual change between the two.
 - [x] **More frost,** besides the frost at the edges of the picture high up: built together with the look of the wet balloon.
+- [ ] **Living animals,** moved here from after 1.0 at the user's wish: animals that go about by themselves, driven by data, in steps agreed with the user. Reasons to go stay after 1.0.
+  - [x] Herds travel: they graze for a while, then the first animal leads them to another place in the same land, each species in its own way. The young stay near a grown one, and who strays comes back.
+  - [x] Animals bound to a place: ground squirrels and marmots stand guard in turn, vanish in their burrows and come up from another one; otters, beavers and seals swim out, dive and come back, one or two at a time, while seal pups stay ashore; vipers lie still and crawl to another place now and then. The looking glass keeps hold of one that goes under.
+  - [ ] Birds that can fly go from place to place through the air: geese, ducks and pelicans rise together and come down on other water, and return to their roosts in the evening.
+  - [ ] Birds that cannot fly yet: cranes, white crane, storks, grey heron and swans get wings to fly with, as pictures first, and then do the same.
 
 Done when morning, noon, night and storm each fly differently, and none of them ends a flight.
 
@@ -109,12 +114,7 @@ Done when a stranger can play for an hour without problems.
 Moved here from phases 3 and 4, at the user's wish.
 
 - [ ] **Villages,** as small biomes. They look lived in before any people exist: chimney smoke in the morning, windows lit at dusk that go out one by one, washing on lines, turning windmills. Fires are ready in `src/data/fires.ts`: torches, campfires and bonfires whose flames bend in the wind. They change what a seed generates, so existing worlds need a thought then.
-- [ ] **Living animals:** the rest of the species system, driven by data, in steps agreed with the user:
-  - [x] Herds travel: they graze for a while, then the first animal leads them to another place in the same land, each species in its own way. The young stay near a grown one, and who strays comes back.
-  - [ ] Reasons to go: herds go to water at dusk and lie down at night (new poses, as pictures first), and rain sends them under trees. Shyness by species.
-  - [ ] Animals bound to a place get a life of their own around it: ground squirrels and marmots go between burrows, stand guard and vanish in turn; otters, beavers and seals swim out and come back; vipers crawl between places to lie in the sun.
-  - [ ] Birds that can fly go from place to place through the air: geese, ducks and pelicans rise together and come down on other water, and return to their roosts in the evening.
-  - [ ] Birds that cannot fly yet: cranes, white crane, storks, grey heron and swans get wings to fly with, as pictures first, and then do the same.
+- [ ] **Living animals, reasons to go:** herds go to water at dusk and lie down at night (new poses, as pictures first), and rain sends them under trees. Shyness by species. The other steps come before 1.0, see phase 6.
 - [ ] **Very rare animals** that belong to no single biome, some of them fantasy. Idea with a draft in `preview/`: a petal dragon drifting on the wind.
 - [ ] **Small surprises,** at the user's wish: geese that fly beside the basket for a while, a small bird that rests on its rim, a flock bursting from a tree. Built: fish rings, and the long neck of the lakes.
 

@@ -195,12 +195,9 @@ describe('animals of the shores', () => {
       expect(s.land.footing(a.x, a.z)).toBeLessThan(-0.6);
     }
     over(s, all[0], 500, 60);
-    run(s, 60);
-    for (const a of all) {
-      expect(a.up).toBe(0);
-      expect(Math.hypot(a.x - a.homeX, a.z - a.homeZ)).toBeLessThan(12);
-      expect(s.land.footing(a.x, a.z)).toBeGreaterThan(-0.4);
-    }
+    const back = new Set<object>();
+    run(s, 60, () => { for (const a of all) if (a.up === 0 && Math.hypot(a.x - a.homeX, a.z - a.homeZ) < 0.5 && s.land.footing(a.x, a.z) > -0.4) back.add(a); });
+    expect(back.size).toBe(all.length);
   });
   test('beavers come out of their lodge in the evening, which stands in the shallows and keeps the balloon out', () => {
     const s = new Simulation('3'), [l] = s.shores.lodges(0, 0, 6000), beavers = () => [...s.wildlife.herds].filter((h) => h.all[0].id === 'beaver');

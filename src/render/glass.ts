@@ -187,8 +187,8 @@ export class Glass {
     Object.assign(this.off, { x: this.held.x - m.x, y: this.held.y - m.y, z: this.held.z - m.z });
   }
 
+  /** Also while it is in its burrow or under water: the glass waits for it. */
   private here(a: Animal): boolean {
-    if (a.up <= -1) return false;
     for (const h of this.sim.wildlife.herds) if (h.all.includes(a)) return true;
     return false;
   }

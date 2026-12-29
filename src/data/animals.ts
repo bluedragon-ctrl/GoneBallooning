@@ -41,6 +41,8 @@ export interface Species {
   deep?: number;
   /** How its herds move from place to place, if they do. The first animal of a herd decides for all. */
   travels?: Travels;
+  /** What it does around the place it is bound to: its burrow, or its part of the shore. */
+  outings?: Outings;
   /** Now and then the whole herd gallops, without being scared. */
   gallops?: boolean;
   /** Does not flee, only steps aside when the balloon is about to touch it. */
@@ -68,6 +70,22 @@ export interface Travels {
   dashes?: readonly [number, number];
   /** Keeps to where water and land meet. */
   shore?: boolean;
+  /** Lies still while it stays. */
+  still?: boolean;
+}
+
+/** Bound to a place, it goes into its burrow or the water now and then. How: src/sim/outings.ts. */
+export interface Outings {
+  /** Least and most seconds from one outing to the next. */
+  every: readonly [number, number];
+  /** Seconds it stays in the burrow, or under water where it comes up. */
+  stays: readonly [number, number];
+  /** Those with a burrow: seconds it stands guard. */
+  guards?: readonly [number, number];
+  /** Those that dive: how far it swims out, metres, how fast, and how many places it swims to. */
+  far?: number;
+  swims?: number;
+  dives?: readonly [number, number];
 }
 
 /** Share of the herds that are on their way when they are first met. */
@@ -80,6 +98,8 @@ const TOGETHER: Travels = { stays: USUAL, far: [80, 250], pace: 1.15, gap: 3.6 }
 const PROWL: Travels = { stays: OFTEN, far: [150, 340], pace: 1.7, file: true, gap: 3.2 };
 const STROLL: Travels = { stays: USUAL, far: [25, 70], gap: 2.2 };
 const AFLOAT: Travels = { stays: OFTEN, far: [40, 140], gap: 1.9, shore: true };
+
+const BURROW: Outings = { every: [15, 50], stays: [6, 20], guards: [14, 35] };
 
 /** Grown animals of one kind differ this much. Giants, vipers and the one-of-a-kind animals do not. */
 const SIZES = [0.92, 1.08] as const;
@@ -104,8 +124,8 @@ const duck = { body: 'duck', size: 1, sizes: SIZES, swims: true, lowest: -0.3, w
 
 const goose = { body: 'goose', size: 1, sizes: SIZES, lowest: 0.15, walk: 0.7, run: 13, flies: { high: 24, shy: 55, below: 40, flock: true, beats: 12 }, travels: { ...AFLOAT, stays: USUAL, far: [25, 80] } } as const;
 const swan = { body: 'swan', size: 1, sizes: SIZES, swims: true, lowest: -0.45, walk: 0.7, run: 2.8, travels: { ...AFLOAT, file: true, gap: 2.4 } } as const;
-const otter = { body: 'otter', size: 1.1, sizes: SIZES, lowest: 0.1, walk: 1.3, run: 6, dives: { shy: 34, below: 28 } } as const;
-const seal = { body: 'seal', sizes: SIZES, lowest: 0.1, walk: 0.5, run: 3.4, dives: { shy: 36, below: 28 } } as const;
+const otter = { body: 'otter', size: 1.1, sizes: SIZES, lowest: 0.1, walk: 1.3, run: 6, dives: { shy: 34, below: 28 }, outings: { every: [20, 60], stays: [1, 4], far: 18, swims: 2, dives: [2, 5] } } as const;
+const seal = { body: 'seal', sizes: SIZES, lowest: 0.1, walk: 0.5, run: 3.4, dives: { shy: 36, below: 28 }, outings: { every: [40, 110], stays: [2, 7], far: 24, swims: 2.2, dives: [2, 5] } } as const;
 
 const chamois = { body: 'chamois', sizes: SIZES, lowest: 0.7, walk: 1.3, run: 10, travels: ONE_BY_ONE } as const;
 const ibex = { body: 'ibex', sizes: SIZES, lowest: 0.7, walk: 1.1, run: 8, travels: ONE_BY_ONE } as const;
@@ -164,10 +184,10 @@ export const SPECIES: Readonly<Record<string, Species>> = {
   cowCalf: { ...cattle, name: 'Long-haired calf', colors: { coat: '#cf8a4e', dark: '#b06d38', light: '#e2a566' }, size: 0.6, marked: true },
   blackcock: { ...grouse, name: 'Black grouse' },
   greyhen: { ...grouse, name: 'Black grouse hen', colors: { coat: '#8e6748', breast: '#b08a62', wings: '#77543a' }, marked: true },
-  squirrel: { name: 'Ground squirrel', body: 'squirrel', size: 1, sizes: SIZES, lowest: 0.9, walk: 1.1, run: 7, digs: { shy: 38, below: 30 } },
+  squirrel: { name: 'Ground squirrel', body: 'squirrel', size: 1, sizes: SIZES, lowest: 0.9, walk: 1.1, run: 7, digs: { shy: 38, below: 30 }, outings: BURROW },
   pooka: { name: 'Pooka', body: 'pooka', size: 1, glows: '#ffb530', eyeLight: 0.42, lowest: 0.7, walk: 1.5, run: 13 },
   bustard: { name: 'Great bustard', body: 'bustard', size: 1, sizes: SIZES, lowest: 0.7, walk: 0.8, run: 13, flies: { high: 14, shy: 48, below: 36 }, travels: STROLL },
-  viper: { name: 'Steppe viper', body: 'viper', size: 1, lowest: 0.7, walk: 0.7, run: 2.6 },
+  viper: { name: 'Steppe viper', body: 'viper', size: 1, lowest: 0.7, walk: 0.7, run: 2.6, travels: { stays: OFTEN, far: [10, 35], pace: 1.3, gap: 3, still: true } },
   windHorse: { ...horse, name: 'Wind horse', body: 'windHorse', size: 1.25, sizes: undefined, run: 13 },
   centaur: { ...centaur, name: 'Centaurs', rider: { holds: 'spear', beard: true, short: true }, marked: true },
   centaurArcher: { ...centaur, name: 'Centaur archer', colors: { coat: '#c9b18c', hair: '#6b4028', skin: '#d6a07a', cloth: '#a3503d' }, rider: { holds: 'bow' } },
@@ -188,7 +208,7 @@ export const SPECIES: Readonly<Record<string, Species>> = {
   ibexBuck: { ...ibex, name: 'Ibex buck', size: 1, antlers: true },
   ibexDoe: { ...ibex, name: 'Ibex doe', colors: DOE, size: 0.82 },
   ibexKid: { ...ibex, name: 'Ibex kid', colors: DOE, size: 0.48, marked: true },
-  marmot: { name: 'Marmot', body: 'marmot', size: 1, sizes: SIZES, lowest: 0.9, walk: 0.8, run: 6, digs: { shy: 40, below: 32 } },
+  marmot: { name: 'Marmot', body: 'marmot', size: 1, sizes: SIZES, lowest: 0.9, walk: 0.8, run: 6, digs: { shy: 40, below: 32 }, outings: BURROW },
   griffin: { name: 'Griffin', body: 'griffin', size: 1, lowest: 1.5, walk: 0, run: 14, room: 3.2, top: 5, soars: { round: 34, high: 7 } },
   oldCatfish: { name: 'Old catfish', body: 'giantFish', size: 26, swims: true, deep: 2.6, lowest: -6.5, walk: 1.3, run: 1.3, room: 14, top: -2 },
   giantKoi: { name: 'Giant koi', body: 'giantFish', size: 24, swims: true, deep: 2.6, lowest: -6.5, walk: 1.5, run: 1.5, room: 14, top: -2 },
@@ -200,9 +220,9 @@ export const SPECIES: Readonly<Record<string, Species>> = {
   pelican: { name: 'Pelican', body: 'pelican', size: 1, sizes: SIZES, swims: true, lowest: -0.35, walk: 0.7, run: 12, flies: { high: 20, shy: 48, below: 36, flock: true, beats: 7 }, travels: { ...AFLOAT, gap: 3 } },
   otter: { ...otter, name: 'Otter' },
   otterAfloat: { ...otter, name: 'Otter on its back', swims: true, lowest: -0.6, walk: 0.35 },
-  beaver: { name: 'Beaver', body: 'beaver', size: 1.1, sizes: SIZES, swims: true, lowest: -0.55, walk: 0.8, run: 0.8, dives: { shy: 30, below: 26 } },
+  beaver: { name: 'Beaver', body: 'beaver', size: 1.1, sizes: SIZES, swims: true, lowest: -0.55, walk: 0.8, run: 0.8, dives: { shy: 30, below: 26 }, outings: { every: [15, 45], stays: [3, 14], far: 16, swims: 1.3, dives: [1, 3] } },
   seal: { ...seal, name: 'Seal', size: 1 },
-  sealPup: { ...seal, name: 'Seal pup', colors: { coat: '#f6f3ec', dark: '#e2ddd4', belly: '#ffffff' }, marked: true, size: 0.5 },
+  sealPup: { ...seal, outings: undefined, name: 'Seal pup', colors: { coat: '#f6f3ec', dark: '#e2ddd4', belly: '#ffffff' }, marked: true, size: 0.5 },
   moonHare: { name: 'Moon hare', body: 'hare', colors: { coat: '#6f7fa3' }, size: 5, glows: '#4fc3e8', lowest: 1.5, walk: 3.2, run: 3.2, room: 2, top: 4.5 },
 };
 
