@@ -40,7 +40,7 @@ The whole game without drawing. **Never import three.js or touch the DOM here.**
 - **Flight:** `flight.ts`, with ground, water and the anchor. `obstacles.ts`: trees, rocks and landmarks as the balloon feels them.
 - **Animals:** `animals.ts` for all that can be met, also at shores (places from `shores.ts`). Fish (`fish.ts`), fishing eagles and all sights of the sky follow from the seed and `sim.time` alone and are never saved.
 - **Photos:** `recognise.ts` tells what is in a photo, from the simulation alone, when the shutter is pressed. Decided by the user: 1 to 3 stars by size in the picture, zoom counts; one less if cut off or partly hidden, one more for a special moment; landmarks and giants get the third star only from close by; sights of the night sky have a name but no stars, constellations only when they are in the picture as a whole, single stars never; nothing shows while the player aims.
-- **Sights** that never move the balloon: `aurora.ts`, `marshAir.ts`, `mountainAir.ts`, `nightSky.ts`.
+- **Sights** that never move the balloon: `aurora.ts`, `marshAir.ts`, `mountainAir.ts`, `nightSky.ts`, `showers.ts` (far rain, lightning, rainbows: they have a direction but no place).
 
 ### Drawing: `src/render/`
 
@@ -60,6 +60,7 @@ Draws a `Simulation`, reads it and never changes it. `Frame` carries what module
 - **Haze and mist:** `haze.ts` extends the fog shader of three.js, `softShadows.ts` its shadow shader (high setting). Look at both after updating three.js.
 - **Dithering** (`dither.ts`): new shaders with soft gradients should end with `dithered()`. `WorldView.touches` lets the debug panel switch it, the sun flare and the sunbeams off.
 - **Cloud shadows** (`cloudShadows.ts`): the light shader of three.js is extended too, so every material that the sun lights gets them. Give one the define `NO_CLOUD_SHADOW` to leave it out.
+- **Lightning** (`lightning.ts`): flashes can harm some people. Keep them soft, never more than two in a second, none while the clock runs fast, and all of them behind the one setting.
 - **Water:** its colour is that of its bed, painted in `terrain.ts` and seen through the surface of `water.ts`.
 - **Cost:** drawing is limited by the number of draw calls, not triangles, and most triangles are plants. `farLand` joins all chunks beyond `CFG.world.near` into blocks, `crowd` draws moving models part by part (add new herds and flocks there), `puffs` draws clouds and smoke. Never give one material to both instanced and single meshes (`stage.ts`).
 - **Shadows of plants** come from simpler geometry: `plantMeshes` adds a second mesh on `SHADOW_LAYER`, which only the light sees.

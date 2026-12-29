@@ -19,11 +19,13 @@ export interface Settings {
   /** How far the land is drawn, metres. */
   view: number;
   shadows: Shadows;
+  /** Flashes of lightning. They can harm some people. */
+  lightning: boolean;
 }
 
 export type Changed = <K extends keyof Settings>(name: K, value: Settings[K]) => void;
 
-export const defaults = (): Settings => ({ sound: true, burner: 1, wind: 1, animals: 1, windPanel: true, windTouch: false, debug: false, view: CFG.world.view, shadows: 'medium' });
+export const defaults = (): Settings => ({ sound: true, burner: 1, wind: 1, animals: 1, windPanel: true, windTouch: false, debug: false, view: CFG.world.view, shadows: 'medium', lightning: true });
 
 const LIMITS = { burner: [0, 1], wind: [0, 1], animals: [0, 1], view: [CFG.world.viewLeast, CFG.world.view] } as const;
 
@@ -42,6 +44,7 @@ export function loadSettings(store: SaveStore, base = defaults()): Settings {
     sound: flag('sound', base.sound), burner: number('burner'), wind: number('wind'), animals: number('animals'),
     windPanel: flag('windPanel', base.windPanel), windTouch: flag('windTouch', base.windTouch), debug: flag('debug', base.debug), view: number('view'),
     shadows: Object.hasOwn(CFG.shadows, shadows) ? (shadows as Shadows) : base.shadows,
+    lightning: flag('lightning', base.lightning),
   };
 }
 
@@ -57,7 +60,7 @@ export function setUpSettings(settings: Settings, store: SaveStore, changed: Cha
     changed(name, value);
   };
   const dialog = $<HTMLDialogElement>('settings'), button = $('settings-button');
-  const checks = (['sound', 'windPanel', 'debug'] as const).map((name) => {
+  const checks = (['sound', 'windPanel', 'lightning', 'debug'] as const).map((name) => {
     const box = $<HTMLInputElement>('set-' + name);
     box.onchange = () => set(name, box.checked);
     return () => { box.checked = settings[name]; };

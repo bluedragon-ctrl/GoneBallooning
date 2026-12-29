@@ -14,6 +14,7 @@
  *   simulation.ts  windAt() puts all of these together, and groundCalm()
  *   flight.ts      thin air
  *   weather.ts     which weather comes when, and snow.ts where rain falls as snow
+ *   showers.ts     rain seen from afar, distant lightning, and when a rainbow stands
  *   effects.ts     which effects the wind panel names
  *   mountainAir.ts, peaks.ts, aurora.ts   sights that do not move the balloon
  * Mist and haze are drawn by src/render/: haze.ts (the shader), groundMist.ts (where low mist lies) and mistShadow.ts.
@@ -240,6 +241,35 @@ export const AIR = {
     reaches: [70, 130] as const,
     /** It dies down over the last seconds before the storm, far away by then. */
     fades: 12,
+  },
+  /** Rain and lightning far away, and the rainbow after rain. Only sights. Times in seconds, angles in radians as seen from the balloon. Colours are in light.ts. */
+  showers: {
+    /** Rain that is on its way, and rain that has just passed: how long it is seen, how wide it is and how high its cloud reaches. */
+    coming: { seconds: 80, wide: 1.3, high: [0.13, 0.42] as const },
+    leaving: { seconds: 130, wide: 2.2, high: [0.62, 0.16] as const },
+    /** A shower that passes far off under a cloudy sky, in this share of cloudy spells. It moves on by `moves` while it is seen. */
+    passing: { odds: 0.6, seconds: 100, wide: [0.55, 1] as const, high: [0.15, 0.24] as const, moves: 0.35 },
+    /** After rain has gone: the bow begins, is full, begins to fade, and is gone. */
+    bow: [3, 14, 75, 115] as const,
+    /** Share of mornings on which the shadow on the mist has a white fogbow around it. */
+    fogbow: 0.35,
+  },
+  /** One flash at most in each `slot` seconds, and only in this share of them. A flash rises and fades softly, some with a weaker second one; never more than two in a second. */
+  lightning: {
+    slot: 9,
+    odds: { storm: 0.7, near: 0.5, shower: 0.35 },
+    /** Seconds before and after a storm in which it is seen far away, and its strength next to that in a storm. */
+    around: 80,
+    far: 0.75,
+    /** How far away it is, metres: in a storm, around one from its edge outwards, and in a far shower. Only thunder tells. */
+    away: { storm: [450, 2200] as const, near: [2300, 4300] as const, shower: 3800 },
+    /** Share of passing showers that have some, and its strength there. */
+    thundery: 0.35,
+    shower: 0.5,
+    /** Seconds in which a flash rises and fades; when the second one follows, how strong it is, and in what share of flashes. */
+    rise: 0.09,
+    fades: 0.55,
+    again: { after: 0.55, power: 0.55, odds: 0.4 },
   },
   /** Wind rivers: narrow, fast streams at a certain height. Lengths in metres. */
   rivers: {

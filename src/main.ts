@@ -140,10 +140,12 @@ async function start(screen: OpeningScreen): Promise<void> {
   const sim = new Simulation(opening.seed, opening.save);
   screen.grown(0.2);
   await breath();
-  const askedDebug = new URLSearchParams(location.search).has('debug'), settings = loadSettings(store, { ...defaults(), debug: import.meta.env.DEV });
+  const askedDebug = new URLSearchParams(location.search).has('debug'), calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
+  const settings = loadSettings(store, { ...defaults(), debug: import.meta.env.DEV, lightning: !calm });
   if (askedDebug) settings.debug = true;
-  const calm = matchMedia('(prefers-reduced-motion:reduce)').matches, records = new RecordBook(sim, store), landing = new LandingScreen(sim, records, calm);
+  const records = new RecordBook(sim, store), landing = new LandingScreen(sim, records, calm);
   const view = new WorldView(stage, sim, calm, settings.view, settings.shadows), { rig } = view;
+  view.lightning.on = settings.lightning;
   for (const work = view.opening((share) => screen.grown(0.35 + 0.55 * share)); !work.next().done;) await breath();
   await view.first();
   for (const work = records.older(); !work.next().done;) await breath();
@@ -170,6 +172,7 @@ async function start(screen: OpeningScreen): Promise<void> {
     else if (name === 'windPanel' || name === 'windTouch') showWind();
     else if (name === 'view') view.setReach(settings.view);
     else if (name === 'shadows') view.setShadows(settings.shadows);
+    else if (name === 'lightning') view.lightning.on = settings.lightning;
     else if (name === 'debug') void showDebug();
   }, () => input.release());
   const photos = new PhotoStore(browserDatabase()), album = new Album(photos, records.best, () => input.release());

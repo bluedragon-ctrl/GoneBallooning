@@ -270,7 +270,7 @@ While rain or snow on the balloon is felt, "wet" stands after them. It is not wi
 - **How long:** the band moves faster than the air in it, so it always passes. A low balloon that rides it is carried for about 20 seconds and 250 m, a landed one feels it for about 10 seconds.
 - **Where it is:** weather has no place on the map, so the band is laid out around the balloon when it sets out. Then it runs in a straight line, whatever the balloon does. It is not saved: a loaded journey lays it out again for the same time.
 - **How often:** as often as storms, about one in an hour of flight, sometimes two within ten minutes.
-- **Seen by:** a dark, rough band on the water, seen from as far as the rain allows; trees and grass that turn pale and lean, within some 400 m; flying leaves around the balloon, long ribbons, "Gust front" in the wind panel, and the sound of the wind.
+- **Seen by:** a dark, rough band on the water, seen from as far as the rain allows; trees and grass that turn pale and lean, within some 400 m; flying leaves around the balloon, long ribbons, "Gust front" in the wind panel, and the sound of the wind. Distant lightning flashes on the side it comes from.
 - **Player:** When a dark line runs over the water, or the trees turn pale in a line, a storm is a minute behind. That gust blows hard low down; climb above it or ride it.
 - **Use:** a warning in time to land, or to climb into the updrafts to come.
 - **Code:** `src/sim/gustFront.ts`, `WeatherPlan.nextStorm()`, `frontAt()` in `src/render/sway.ts`, `src/render/frontLeaves.ts`. Debug panel: "Gust front, before a storm".

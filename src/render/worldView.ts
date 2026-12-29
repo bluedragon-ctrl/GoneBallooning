@@ -28,14 +28,17 @@ import { closerIn, type Frame, type Origin } from './frame';
 import { FrostView } from './frostView';
 import { GroundMist } from './groundMist';
 import { LandmarkView } from './landmarkView';
+import { Lightning } from './lightning';
 import { MarshMist } from './marshMist';
 import { MistShadow } from './mistShadow';
 import { PeakView } from './peakView';
 import { photoCamera, picture, SCREEN_TALL, slopeAt } from './photo';
 import { Sky } from './sky';
+import { RainbowView } from './rainbowView';
 import { RiverView } from './riverView';
 import { ShoreView } from './shoreView';
 import { FrontLeaves } from './frontLeaves';
+import { ShowerView } from './showerView';
 import { SnowDrift } from './snowDrift';
 import { Soarers } from './soarers';
 import type { Stage } from './stage';
@@ -58,12 +61,16 @@ export class WorldView {
   readonly origin: Origin = { x: 0, z: 0 };
   /** Finishing touches of the picture, which the debug panel can switch off. */
   readonly touches = { dither: true, flare: true, beams: true };
+  /** Can be switched off in the settings. */
+  readonly lightning: Lightning;
   private readonly sky: Sky;
   private readonly aurora: AuroraView;
   private readonly night: NightSkyView;
   private readonly weather: WeatherView;
   private readonly flare: SunFlare;
   private readonly beams: Sunbeams;
+  private readonly showers: ShowerView;
+  private readonly rainbow: RainbowView;
   private readonly airPaths: AirPaths;
   private readonly drift: SnowDrift;
   private readonly rivers: RiverView;
@@ -112,6 +119,9 @@ export class WorldView {
     this.weather = new WeatherView(scene, sim);
     this.flare = new SunFlare(scene, sim);
     this.beams = new Sunbeams(scene, sim);
+    this.showers = new ShowerView(scene, sim);
+    this.rainbow = new RainbowView(scene, sim);
+    this.lightning = new Lightning(sim);
     this.airPaths = new AirPaths(scene, sim);
     this.drift = new SnowDrift(scene, sim);
     this.rivers = new RiverView(scene, sim);
@@ -220,6 +230,7 @@ export class WorldView {
 
     sky.update(sim.hour, sim.weather, this.seen, sim.nightSky.moonLit(nightAt(sim.time)));
     f.daylight = sky.daylight;
+    sky.lighten(this.lightning.update(dt, f.daylight));
     this.chunks.water.material.color.copy(this.waterBase).lerp(sky.tone.horizon, 0.22);
     this.chunks.water.shade(f, sim.land);
     this.chunks.water.ripple(f, sky.tone.horizon, sim.treetopWind(x, z, this.air));
@@ -252,6 +263,8 @@ export class WorldView {
     this.night.update(f, stage.camera, sky, stage.renderer.domElement.height, rig.view === 'camera' ? 1 : Math.min(1, stage.camera.aspect));
     this.aurora.update(f, stage.camera, sky);
     this.weather.update(f, rig.eye, stage.camera, sky);
+    this.showers.update(f, stage.camera, sky, stage.fog.far, this.lightning.now);
+    this.rainbow.update(f, stage.camera, sky, this.mistShadow.shown);
     this.beams.update(f, sky, this.weather, stage.fog.far, this.touches.beams);
     this.flare.update(f, rig, stage.camera, sky, this.weather, this.touches.flare);
     setDither(this.touches.dither);

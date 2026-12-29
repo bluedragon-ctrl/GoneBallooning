@@ -26,6 +26,11 @@ export class GustFront {
     return this.strength > 0;
   }
 
+  /** The compass angle that the band of a storm blows to. storm = when it begins. */
+  angleOf(storm: number): number {
+    return this.random.cell(Math.round(storm), 0) * TAU;
+  }
+
   /** Moves it on. storm = when the next storm begins, or undefined if the next weather is none. */
   update(time: number, storm: number | undefined, b: { x: number; z: number; vx: number; vz: number }): void {
     const { before, seen, speed, fades } = CFG.gustFront, left = storm === undefined ? Infinity : storm - time;
@@ -36,7 +41,7 @@ export class GustFront {
     }
     // laid out at the beginning, and again after a jump in time
     if (storm !== this.storm || !(Math.abs(time - this.last) < 1)) {
-      const a = this.random.cell(Math.round(storm), 0) * TAU;
+      const a = this.angleOf(storm);
       this.dx = Math.cos(a);
       this.dz = Math.sin(a);
       this.storm = storm;

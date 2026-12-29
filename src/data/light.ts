@@ -10,6 +10,7 @@
  *   render/haze.ts        the glow around the sun, and the pink light on high ground
  *   render/landmarkView.ts, animalView.ts, wisps.ts, marshView.ts, balloonView.ts   lights at night
  *   render/fallsView.ts   rainbows in spray
+ *   render/rainbowView.ts, showerView.ts   rainbow in the sky, and rain far away; when they show is in windAndWeather.ts
  *   render/sunFlare.ts    glare and spots when the sun is in the picture
  *   render/sunbeams.ts    sunbeams through gaps in the clouds
  *   render/dither.ts      fine noise against steps between shades
@@ -126,6 +127,26 @@ export const GREEN_MIST = { r: 0.24, g: 0.4, b: 0.28 };
 
 /** Rainbow in the spray of a waterfall. Height of the sun, 0 to 1: it shows from the first on, is full between the middle two, and is gone at the last. far = metres. */
 export const RAINBOW = { power: 0.2, sun: [0.04, 0.16, 0.6, 0.78], far: 420 } as const;
+
+/** The great bow in the sky opposite the sun: how solid it looks at most, by sun, by moon and in mist. */
+export const SKY_BOW = {
+  sun: 0.3, moon: 0.17, mist: 0.6,
+  /** Degrees around the point opposite the sun: the inner and the outer edge of the colours. */
+  edge: [38.6, 43.2],
+  /** From inside to outside. */
+  bands: ['#9a7fe0', '#5f9cf0', '#62d6a8', '#f6ec7a', '#ffb45e', '#f77a6a'],
+  pale: '#dfe8ff',
+  /** The moon must be lit this much, 0 to 1: from the first on it shows, at the second it is full. */
+  moonLit: [0.55, 0.85],
+  /** Below the horizon drops need room before the ground: it shows where the ground is this many metres away, and is full at the second. */
+  room: [130, 330],
+} as const;
+
+/** Rain far away: how solid its cloud and its rain look, and their colour as a share of the horizon's. Snow is paler. */
+export const FAR_RAIN = { cloud: 0.66, rain: 0.55, tint: [0.5, 0.56, 0.66], snow: [0.82, 0.86, 0.93] } as const;
+
+/** Lightning far away, by night: light added to the sky on its side, on all sides, and to the soft light on the land as a share. By day only `day` of it. */
+export const LIGHTNING = { color: '#c2ccff', side: 0.8, all: 0.09, land: 0.5, day: 0.45 } as const;
 
 /** Glare when the sun is in the picture, and spots on the line from it through the middle. Sizes are in half heights of the picture; along: 0 = at the sun, 1 = the middle, 2 = as far beyond it. */
 export const SUN_FLARE = {
