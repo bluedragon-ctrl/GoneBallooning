@@ -3,6 +3,7 @@ import { FLIES_BY, within, type Species } from '../data/animals';
 import { SHORE } from '../data/shores';
 import type { Animal, Herd, Moment } from './animals';
 import type { Balloon } from './flight';
+import { formation } from './formation';
 import type { Land } from './land';
 import { cellsWithin, circleOf, clamp, mix, TAU, turn } from './math';
 import type { Rng } from './random';
@@ -81,9 +82,10 @@ export class Flights {
     if (!to) return false;
     flock.due = between(flights.every, this.r);
     if (herd.roam) herd.roam.trip = undefined;
+    const places = flights.form === 'wedge' ? formation(herd.all.length, this.r) : undefined;
     herd.all.forEach((a, i) => {
       const rank = Math.ceil(i / 2), left = i % 2 ? 1 : -1, { form, gap } = flights;
-      const [back, side] = form === 'wedge' ? [rank * gap, left * rank * gap * 0.8] : form === 'line' ? [i * gap, i * gap * 0.45] : [gap * (0.8 * i + this.r()), left * gap * (0.4 + 0.35 * rank + 0.5 * this.r())];
+      const [back, side] = places ? [places[i][0] * gap, places[i][1] * gap * 0.8] : form === 'line' ? [i * gap, i * gap * 0.45] : [gap * (0.8 * i + this.r()), left * gap * (0.4 + 0.35 * rank + 0.5 * this.r())];
       a.air = { ...to.spots[i], wait: i ? 0.3 + 0.28 * i + 0.4 * this.r() : 0, y: 0, high: to.high + (i ? 2 * this.r() - 1 : 0), climb: 0, ahead: i ? lead : undefined, back, side };
     });
     return true;

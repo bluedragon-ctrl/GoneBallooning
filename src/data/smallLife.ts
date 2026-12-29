@@ -29,8 +29,16 @@ export const AIR_BIRDS = {
 } as const;
 export type AirBirdId = keyof typeof AIR_BIRDS;
 
-/** Flocks at all heights, each flying the way the wind blows there. air = their own speed, m/s. birds = the least and most in one. cranes = share of the flocks, the others are geese. gap = metres from one bird to the next, back and to the side. beats = of the wings, radians per second. */
-export const FLOCKS = { flocks: 7, birds: [7, 16], far: 480, air: 6, size: 1.25, cranes: 0.45, gap: { goose: [3.2, 2.8], crane: [3.8, 3.6] }, beats: { goose: 9, crane: 5 } } as const;
+/** Flocks at all heights, each flying the way the wind blows there. air = their own speed, m/s. birds = the least and most in one, sizes between them the most common. cranes = share of the flocks, the others are geese. gap = metres from one bird to the next, back and to the side. beats = of the wings, radians per second. */
+export const FLOCKS = { flocks: 7, birds: [3, 24], far: 480, air: 6, size: 1.25, cranes: 0.45, gap: { goose: [3.2, 2.8], crane: [3.8, 3.6] }, beats: { goose: 9, crane: 5 } } as const;
+
+/**
+ * The shape of flocks of geese and cranes, here and on their flights from water to water (src/sim/formation.ts). line = share of
+ * the flocks that are one slanting line, hook = share with only a short second arm; the others are a V. longer and hooked =
+ * share of the followers on the longer arm, least and most, in a V and in a hook. uneven = how far a bird may be from an even
+ * place, in places. sway = metres each moves forth and back and to the side as it flies, rate = radians per second.
+ */
+export const FORMATION = { line: 0.2, hook: 0.25, longer: [0.5, 0.65], hooked: [0.72, 0.85], uneven: 0.4, sway: 0.45, rate: 0.5 } as const;
 
 /** Common buzzards and golden eagles that circle where the air rises. */
 export const SOARERS = {

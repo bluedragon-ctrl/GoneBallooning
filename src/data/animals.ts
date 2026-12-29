@@ -97,7 +97,7 @@ export interface Flights {
   /** Least and most metres it goes, and how high above the highest land on the way. */
   far: readonly [number, number];
   high: readonly [number, number];
-  /** Behind the first one: to both sides, all to one side, or without order; and metres from one bird to the next. */
+  /** Behind the first one: in two arms as geese do (formation.ts), all to one side, or without order; and metres from one bird to the next. */
   form: 'wedge' | 'line' | 'loose';
   gap: number;
   /** Where to, if not to another water with such birds: to land where such herds live, or to any bank. */

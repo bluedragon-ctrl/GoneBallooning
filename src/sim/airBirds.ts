@@ -1,9 +1,10 @@
 import { CFG } from '../config';
 import { BIOMES } from '../data/biomes';
-import { FLOCKS, SOARERS, type AirBirdId } from '../data/smallLife';
+import { FLOCKS, FORMATION, SOARERS, type AirBirdId } from '../data/smallLife';
 import { dayLife, daylightAt, dryness } from './daylight';
+import { formation, type Place } from './formation';
 import { strongest } from './land';
-import { fade, mix, TAU } from './math';
+import { clamp, fade, mix, TAU } from './math';
 import type { Rng } from './random';
 import type { Simulation } from './simulation';
 import { Wanderers } from './wanderers';
@@ -41,6 +42,8 @@ export interface AirGroup { birds: AirBird[]; /** They circle on still wings. */
 const LOWEST = 0.55, HIGHEST = CFG.wind.heights.length - 1, TOP = layerHeight(HIGHEST);
 /** Steps from one look at the wind to the next, and from one search for rising air to the next. */
 const FEELS = 10, SEEKS = 15;
+/** A flock turns this fast at most, radians per second, or the ends of long arms would leap. */
+const TURNS = 0.2;
 /** Places looked at in one search. The best of TRIES is taken, at least so many metres away. */
 const LOOKS = 4, TRIES = 60, NEAR = 120;
 /** Height above the ground where a climb begins, and where lift is judged; speed of the glide back down. */
@@ -61,13 +64,13 @@ export function put(a: AirBird, x: number, y: number, z: number, dir: number, si
   a.size = size;
 }
 
-interface Flock { band: number; group: AirGroup; x: number; y: number; z: number; /** The wind it flies in, and the lowest it may fly here. */ vx: number; vy: number; vz: number; low: number }
+interface Flock { band: number; group: AirGroup; places: Place[]; /** The way it flies, radians from x towards z. */ way: number; x: number; y: number; z: number; /** The wind it flies in, and the lowest it may fly here. */ vx: number; vy: number; vz: number; low: number }
 interface Circle { group: AirGroup; x: number; y: number; z: number; seen: number; stays: boolean; down: boolean; rise: number; ground: number; there: boolean; tries: number; best: number; bx: number; bz: number }
 
 export class AirBirds {
   /** All that are about now. */
   groups: AirGroup[] = [];
-  private readonly flocks: Flock[] = Array.from({ length: FLOCKS.flocks }, (_, band) => ({ band, group: { birds: [], circles: false }, x: Infinity, y: 0, z: 0, vx: 0, vy: 0, vz: 0, low: 0 }));
+  private readonly flocks: Flock[] = Array.from({ length: FLOCKS.flocks }, (_, band) => ({ band, group: { birds: [], circles: false }, places: [], way: 0, x: Infinity, y: 0, z: 0, vx: 0, vy: 0, vz: 0, low: 0 }));
   private readonly circles: Circle[] = Array.from({ length: SOARERS.groups }, () => ({ group: { birds: [], circles: true }, x: 0, y: 0, z: 0, seen: 0, stays: false, down: false, rise: 0, ground: 0, there: false, tries: 0, best: 0, bx: 0, bz: 0 }));
   private readonly w = { x: 0, y: 0, z: 0 };
   private steps = 0;
@@ -106,15 +109,18 @@ export class AirBirds {
       q.vz += (w.z - q.vz) * k;
       q.low = sim.land.surface(q.x + (w.x / speed) * 60, q.z + (w.z / speed) * 60) + 18;
     }
-    const speed = Math.hypot(q.vx, q.vz) || 1, c = q.vx / speed, s = q.vz / speed;
+    const speed = Math.hypot(q.vx, q.vz) || 1, to = Math.atan2(q.vz, q.vx), off = Math.atan2(Math.sin(to - q.way), Math.cos(to - q.way));
+    q.way = isNew ? to : q.way + clamp(off, -TURNS * dt, TURNS * dt);
+    const c = Math.cos(q.way), s = Math.sin(q.way);
     q.x += c * (speed + air) * dt;
     q.z += s * (speed + air) * dt;
     q.y = Math.min(TOP, q.y + q.vy * dt);
     if (q.y < q.low) q.y = Math.min(q.low, q.y + 8 * dt); // over a hill
     const size = FLOCKS.size * this.out * fade(Math.hypot(q.x - b.x, q.z - b.z), far), { birds } = q.group, [behind, beside] = FLOCKS.gap[birds[0].id as 'goose' | 'crane'], dir = Math.atan2(-s, c);
     birds.forEach((a, i) => {
-      const row = Math.ceil(i / 2), back = row * behind, aside = row * beside * (i % 2 ? 1 : -1);
-      put(a, q.x - c * back - s * aside, q.y + 0.4 * Math.sin(sim.time + row), q.z - s * back + c * aside, dir, size);
+      const [rank, out] = q.places[i], t = sim.time * FORMATION.rate + i * 2.4, sway = i ? FORMATION.sway : 0;
+      const back = rank * behind + sway * Math.sin(t), aside = out * beside + sway * Math.sin(1.3 * t + i);
+      put(a, q.x - c * back - s * aside, q.y + 0.4 * Math.sin(sim.time + Math.abs(out)), q.z - s * back + c * aside, dir, size);
     });
     return isNew;
   }
@@ -123,7 +129,8 @@ export class AirBirds {
   private arrive(q: Flock): void {
     const { sim, w, r } = this, { balloon: b } = sim, { flocks, air, far, birds, cranes } = FLOCKS;
     const id = r() < cranes ? 'crane' : 'goose';
-    q.group = { circles: false, birds: Array.from({ length: Math.round(mix(birds[0], birds[1], r())) }, () => newBird(id)) };
+    q.group = { circles: false, birds: Array.from({ length: Math.round(mix(birds[0], birds[1], (r() + r()) / 2)) }, () => newBird(id)) };
+    q.places = formation(q.group.birds.length, r);
     q.y = Math.max(sim.land.surface(b.x, b.z) + 20, layerHeight(mix(LOWEST, HIGHEST, (q.band + r()) / flocks)));
     sim.windAt(b.x, b.z, q.y, w);
     const boost = 1 + air / (Math.hypot(w.x, w.z) || 1), a = Math.atan2(w.z * boost - b.vz, w.x * boost - b.vx), aside = r() * TAU, off = 40 + r() * 130, d = 0.9 * far - off;
