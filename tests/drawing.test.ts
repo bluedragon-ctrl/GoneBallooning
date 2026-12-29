@@ -3,11 +3,12 @@ import { expect, test } from 'vitest';
 import { CFG } from '../src/config';
 import { SPECIES } from '../src/data/animals';
 import { AnimalView } from '../src/render/animalView';
+import * as small from '../src/render/animals/birds';
 import { buildAnimal } from '../src/render/animals/models';
 import { Chunks } from '../src/render/chunks';
 import { Crowd } from '../src/render/crowd';
 import type { Frame } from '../src/render/frame';
-import { part } from '../src/render/geometry';
+import { part, type Part } from '../src/render/geometry';
 import { PLANT_GEOMETRY } from '../src/render/plants/models';
 import { withSoftShadows } from '../src/render/softShadows';
 import { unseen } from '../src/render/unseen';
@@ -265,4 +266,28 @@ test('land built behind the starting screen is drawn once it leaves, and is the 
   const once = build(false), after = build(true);
   expect(after.hidden).toBeLessThan(after.shown);
   expect(after).toEqual({ ...once, hidden: after.hidden });
+});
+
+/** Birds that may have more than 300 facets, and what for. */
+const BIRDS: Readonly<Record<string, readonly [number, string]>> = {
+  capercaillie: [350, 'raised fan'], blackcock: [335, 'tail like a lyre'], cob: [315, 'raised wings'], bustard: [315, 'bars and whiskers'], owl: [345, 'face'],
+};
+test('no bird is much finer or plainer than the others', () => {
+  const inside = (o?: THREE.Object3D) => { let n = 0; o?.traverse((m) => { if (m instanceof THREE.Mesh) n += m.geometry.attributes.position.count / 3; }); return n; };
+  const count = (...parts: Part[][]) => parts.flat().reduce((n, p) => n + p.pos.length / 9, 0);
+  const shown: [string, number][] = [];
+  for (const [id, s] of Object.entries(SPECIES)) if (s.flies || s.body === 'swan') {
+    const m = buildAnimal(id, s);
+    for (const figure of [m.body, m.leap, m.shows]) if (figure) shown.push([id, inside(figure)]);
+  }
+  expect(shown.length).toBeGreaterThan(25);
+  for (const sits of [true, false]) {
+    const o = small.owl(sits), beats = (wing: Part[]) => (sits ? [] : [...wing, ...wing]);
+    shown.push(['owl', count(o.body, o.head, o.eyes, beats(small.owlWing()))], ['jay', count(small.jay(sits), beats(small.jayWing()))], ['raven', count(small.raven(sits), beats(small.ravenWing()))]);
+  }
+  shown.push(['skylark', count(small.skylark(), small.skylarkWing(), small.skylarkWing())], ['eagle', count(small.eagle())], ['buzzard', count(small.buzzard())], ['stork', count(small.storkGliding())]);
+  for (const [id, n] of shown) {
+    expect(n, id).toBeLessThanOrEqual(BIRDS[id]?.[0] ?? 300);
+    expect(n, id).toBeGreaterThanOrEqual(170);
+  }
 });

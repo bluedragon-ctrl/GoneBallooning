@@ -2,7 +2,6 @@ import '../src/render/stage'; // first: it sets how colours work
 import { merge } from '../src/render/geometry';
 import { PLANT_GEOMETRY } from '../src/render/plants/models';
 import * as A from './animals';
-import { compareBirds } from './birdSheet';
 import { person, Sheet, solid } from './sheet';
 
 /*
@@ -17,8 +16,7 @@ const birds = (kind: A.SmallBird, title: string) => {
   s.add(person(), 4.4, 1, 0, 'Person', 0, 2.9);
   return s.look([1, 2.6, 14], [0.8, 2.2, 0]);
 };
-const sheets: Record<string, () => { draw(): string }> = {
-  ...compareBirds,
+const sheets: Record<string, () => Sheet> = {
   'lapwing': () => birds(A.LAPWING, 'Draft: Lapwing'),
   'petal-dragon': () => {
     const s = new Sheet('Draft: Petal dragon').shadows(34).plants('tuft', 3000, 70, GRASS).plants('bloom', 500, 70, FLOWERS);
