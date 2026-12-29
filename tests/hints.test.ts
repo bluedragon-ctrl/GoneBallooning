@@ -43,7 +43,7 @@ test('hints wait while a notice covers them', () => {
   expect(messages.text).toBe(textOf('burner'));
 });
 
-test('an earlier hint takes the place of a later one, which then has the rest of its time', () => {
+test('an urgent hint takes the place of another, which then has the rest of its time', () => {
   const { rig, messages, wait } = setUp();
   wait(8);
   rig.view = 'camera';

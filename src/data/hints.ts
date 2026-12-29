@@ -17,39 +17,14 @@ export interface Hint {
   when(now: { balloon: Balloon; view: View }): boolean;
   /** How long it stays, seconds. */
   seconds: number;
+  /** Takes the place of one that is not urgent, which has the rest of its time afterwards. */
+  urgent?: boolean;
   /** Told again at every visit, not once in this browser. */
   everyVisit?: boolean;
 }
 
-/** Shown at the bottom of the screen, one at a time. An earlier one goes first, and takes the place of a later one for as long as it needs. */
+/** Shown at the bottom of the screen, one at a time, in this order; the journal lists them so too. An urgent one goes first. */
 export const HINTS: readonly Hint[] = [
-  {
-    id: 'camera',
-    text: 'X takes a photo, the wheel zooms. P or Esc puts the camera away.',
-    touch: 'The round button takes a photo, two fingers zoom. The eye puts the camera away.',
-    when: ({ view }) => view === 'camera',
-    seconds: 7,
-  },
-  {
-    id: 'ground',
-    text: 'You are on the ground. Shift lets out heat and settles the balloon, E drops the anchor and shows what is around.',
-    touch: 'You are on the ground. The arrow down lets out heat and settles the balloon, the anchor holds it and shows what is around.',
-    when: ({ balloon }) => balloon.landed && !balloon.anchored,
-    seconds: 8,
-    everyVisit: true,
-  },
-  {
-    id: 'wet',
-    text: 'Rain and snow make the balloon wet. It needs more heat until it is dry again.',
-    when: ({ balloon }) => isWet(balloon),
-    seconds: 8,
-  },
-  {
-    id: 'thinAir',
-    text: 'The air is cold and thin up here. The higher you climb, the weaker the burner.',
-    when: ({ balloon }) => burnerStrength(balloon.y) <= 0.9,
-    seconds: 8,
-  },
   {
     id: 'burner',
     text: 'Hold W to turn the burner up, S to turn it down, or drag the slider. The blue mark keeps you level.',
@@ -70,6 +45,37 @@ export const HINTS: readonly Hint[] = [
     touch: 'To land, sink slowly to a clear spot. The arrow down lets out heat. All hints are in the journal.',
     when: () => true,
     seconds: 14,
+  },
+  {
+    id: 'camera',
+    text: 'X takes a photo, the wheel zooms. P or Esc puts the camera away.',
+    touch: 'The round button takes a photo, two fingers zoom. The eye puts the camera away.',
+    when: ({ view }) => view === 'camera',
+    urgent: true,
+    seconds: 7,
+  },
+  {
+    id: 'ground',
+    text: 'You are on the ground. Shift lets out heat and settles the balloon, E drops the anchor and shows what is around.',
+    touch: 'You are on the ground. The arrow down lets out heat and settles the balloon, the anchor holds it and shows what is around.',
+    when: ({ balloon }) => balloon.landed && !balloon.anchored,
+    urgent: true,
+    seconds: 8,
+    everyVisit: true,
+  },
+  {
+    id: 'wet',
+    text: 'Rain and snow make the balloon wet. It needs more heat until it is dry again.',
+    when: ({ balloon }) => isWet(balloon),
+    urgent: true,
+    seconds: 8,
+  },
+  {
+    id: 'thinAir',
+    text: 'The air is cold and thin up here. The higher you climb, the weaker the burner.',
+    when: ({ balloon }) => burnerStrength(balloon.y) <= 0.9,
+    urgent: true,
+    seconds: 8,
   },
 ];
 

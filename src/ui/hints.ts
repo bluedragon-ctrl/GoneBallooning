@@ -29,7 +29,8 @@ export function hintTeller({ balloon }: Simulation, rig: Pick<CameraRig, 'view'>
       }
     }
     const now = { balloon, view: rig.view };
-    showing = HINTS.find((h) => !told.has(h.id) && (shownFor.has(h) || h.when(now)));
+    const due = HINTS.filter((h) => !told.has(h.id) && (shownFor.has(h) || h.when(now)));
+    showing = due.find((h) => h.urgent) ?? due[0];
     if (showing && !shownFor.has(showing)) shownFor.set(showing, 0);
     const next = showing ? (layout.on && showing.touch) || showing.text : '';
     if (next !== text) messages.keep(text = next);
@@ -47,5 +48,5 @@ function lines(hints: readonly (readonly [text: string, touch?: string])[]): HTM
 }
 
 export const flyingHintLines = () => lines(FLYING_HINTS.map((text) => [text]));
-/** Every hint there is, those of the first flight first. */
+/** Every hint there is. */
 export const allHintLines = () => [...lines(HINTS.map((h) => [h.text, h.touch])), ...flyingHintLines()];
