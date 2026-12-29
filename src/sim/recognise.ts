@@ -138,7 +138,7 @@ function* airBirds(sim: Simulation, shot: Shot, eye: Eye): Generator<Seen> {
     const c = Math.cos(a.dir), s = -Math.sin(a.dir), { seen, off } = look(sim, shot, eye, [[0, 0], [0.35, 0], [-0.35, 0], [0, 0.35], [0, -0.35]].map(([on, aside]) => ({ x: a.x + l * (on * c - aside * s), y: a.y, z: a.z + l * (on * s + aside * c), share: 1 })), 1);
     if (!isSeen(seen, fills)) continue;
     const stars = starsOf(fills, seen, false, false);
-    yield { subject: { kind: 'animal', id: a.id, stars }, fills, score: scoreOf(stars, off, false, true) };
+    yield { subject: { kind: 'animal', id: a.id, stars }, fills, score: scoreOf(stars, off, rarityOf({ kind: 'animal', id: a.id }) !== 'common', true) };
   }
 }
 

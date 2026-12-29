@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { CFG } from '../config';
 import { GIANTS, HERDS, SPECIES, within } from '../data/animals';
 import { LODGES, SHORE, SHORE_HERDS } from '../data/shores';
+import { AIR_BIRDS, WANDERERS } from '../data/smallLife';
 import { SCHOOLS } from '../data/fish';
 import { BIOMES, SITES } from '../data/biomes';
 import { LANDMARKS, type LandmarkId } from '../data/landmarks';
@@ -42,6 +43,8 @@ export interface DebugState {
 }
 
 /** Tools for testing. Loaded in development builds, when switched on in the settings, or with ?debug in the address. */
+const WANDERER_IDS = Object.keys(WANDERERS) as (keyof typeof WANDERERS)[];
+
 export function createDebug(sim: Simulation, view: WorldView, stage: Stage, state: DebugState, press: Record<string, () => void>) {
   const box = document.createElement('div');
   box.id = 'debug';
@@ -50,7 +53,7 @@ export function createDebug(sim: Simulation, view: WorldView, stage: Stage, stat
   box.innerHTML = `<h2>Debug</h2>
     <label>Go to<select id="d-place"><option value="">…</option>${options([...BIOMES, ...SITES].map((b) => b.name).concat('Lake', 'River', 'Stream', BESIDE, INSIDE, SUNNY, NIGHT_WIND, DAY_WIND, BREEZE, FRONT, LIGHTS, FALL, HIGH_FALL, TARN, SEA, RINGS, GLOWING, PLUMES, CAP, WAVE, ROUGH, PASS, GUST, UPDRAFT, GREEN, RAINBOW, HIGH_BOW, MOONBOW, FOGBOW, FAR_RAIN, FAR_STORM))}</select></label>
     <label>Landmark<select id="d-landmark"><option value="">…</option>${Object.entries(LANDMARKS).map(([id, k]) => `<option value="${id}">${k.name} (${k.rarity})</option>`).join('')}</select></label>
-    <label>Animals<select id="d-animals"><option value="">…</option>${options([...GIANTS.map((g) => SPECIES[g.id].name), ...Object.values(HERDS).flat().map((h) => h.name), ...SHORE_HERDS.map((k) => k.name)].filter((n, i, all) => all.indexOf(n) === i).concat(LODGES.beavers.name, EAGLE, SCHOOLS.map((k) => k.name)))}</select></label>
+    <label>Animals<select id="d-animals"><option value="">…</option>${options([...GIANTS.map((g) => SPECIES[g.id].name), ...Object.values(HERDS).flat().map((h) => h.name), ...SHORE_HERDS.map((k) => k.name)].filter((n, i, all) => all.indexOf(n) === i).concat(LODGES.beavers.name, EAGLE, SCHOOLS.map((k) => k.name), WANDERER_IDS.map((id) => AIR_BIRDS[id].name)))}</select></label>
     <label>Night sky<select id="d-sky"><option value="">…</option>${options(['Moon', 'Comet', 'Great comet', 'Many shooting stars', ...sim.nightSky.planets.map((p) => PLANETS[p.id].name), ...sim.nightSky.sights.map((s) => SIGHTS[s.id].name)])}</select></label>
     <label>Weather<select id="d-weather"><option value="">by seed</option>${options(Object.keys(WEATHER))}</select></label>
     <label>Hour<input id="d-hour" type="range" min="0" max="23.75" step="0.25"></label>
@@ -388,6 +391,8 @@ export function createDebug(sim: Simulation, view: WorldView, stage: Stage, stat
   const goToAnimals = (name: string) => {
     const b = sim.balloon, n = GIANTS.findIndex((g) => SPECIES[g.id].name === name), S = CFG.animals.giants.cell;
     if (SCHOOLS.some((k) => k.name === name)) return goToFish(name);
+    const wanderer = WANDERER_IDS.find((id) => AIR_BIRDS[id].name === name);
+    if (wanderer) return sim.airBirds.wanderers.add(wanderer, b.x - Math.sin(view.rig.yaw) * 60, b.z - Math.cos(view.rig.yaw) * 60);
     if (name === EAGLE || name === LODGES.beavers.name || (name !== 'Ducks' && SHORE_HERDS.some((k) => k.name === name))) return goToShore(name);
     if (n < 0) {
       const kind = Object.values(HERDS).flat().find((h) => h.name === name), a = view.rig.yaw;

@@ -20,7 +20,7 @@ function noon(seed: string, seconds: number, each?: (s: Simulation) => void): Si
   }
   return s;
 }
-const flocks = (s: Simulation) => s.airBirds.groups.filter((g) => !g.circles), circling = (s: Simulation) => s.airBirds.groups.filter((g) => g.circles);
+const flocks = (s: Simulation) => s.airBirds.groups.filter((g) => !g.circles && (g.birds[0].id === 'goose' || g.birds[0].id === 'crane')), circling = (s: Simulation) => s.airBirds.groups.filter((g) => g.circles);
 const photo = (s: Simulation, a: AirBird, zoom: number) => {
   const eye = { x: a.x + 60, y: a.y - 6, z: a.z + 20 }, x = a.x - eye.x, y = a.y - eye.y, z = a.z - eye.z, d = Math.hypot(x, y, z);
   return recognise(s, { eye, yaw: Math.atan2(-x, -z), pitch: -Math.asin(y / d), zoom, half: HALF / zoom, fog: { near: 1500, far: 2500 }, stars: 0, moon: 0, lights: 0 });

@@ -5,17 +5,14 @@ import type { AirBird } from '../sim/airBirds';
 import { mix, turn } from '../sim/math';
 import type { Simulation } from '../sim/simulation';
 import type { Bird } from '../sound/callers';
-import { buzzard, craneFlying, craneWing, eagle, goose, gooseWing, WING } from './animals/birds';
+import { albatross, beardedVulture, buzzard, craneFlying, craneWing, eagle, goose, gooseWing, redKite, snowPetrel, WING } from './animals/birds';
 import { beat, wingPair } from './animals/parts';
 import { Crowd } from './crowd';
 import type { Frame } from './frame';
 import { merge, type Part } from './geometry';
 import { crowdMaterial } from './stage';
 
-/** One that circles leans into its turn, radians. */
-const LEANS = 0.45;
-
-/** Draws the birds that show the wind and rising air, see src/sim/airBirds.ts. */
+/** Draws the birds that show the wind and rising air and those that wander, see src/sim/airBirds.ts and wanderers.ts. */
 export class AirBirdView {
   /** Golden eagles, which may call. */
   readonly singers: Bird[] = [];
@@ -24,6 +21,7 @@ export class AirBirdView {
     goose: model(goose(COATS.goose, 'fly'), wingPair(gooseWing(COATS.goose), WING.goose)),
     crane: model(craneFlying(), wingPair(craneWing(), WING.crane)),
     buzzard: model(buzzard()), goldenEagle: model(eagle()),
+    albatross: model(albatross()), beardedVulture: model(beardedVulture()), redKite: model(redKite()), snowPetrel: model(snowPetrel()),
   };
 
   constructor(scene: THREE.Scene, private readonly sim: Simulation) {
@@ -41,9 +39,9 @@ export class AirBirdView {
         if (a.size < 0.02) return;
         const { root, wings } = this.models[a.id];
         root.position.set(mix(a.px, a.x, f.alpha) - f.origin.x, mix(a.py, a.y, f.alpha), mix(a.pz, a.z, f.alpha) - f.origin.z);
-        root.rotation.set(g.circles ? LEANS : 0, turn(a.pdir, a.dir, f.alpha), 0);
+        root.rotation.set(a.roll, turn(a.pdir, a.dir, f.alpha), 0);
         root.scale.setScalar(a.size);
-        if (!g.circles) beat(wings, 0.1 + 0.55 * Math.sin(f.t * FLOCKS.beats[a.id as 'goose' | 'crane'] + 1.7 * i));
+        if (wings.length) beat(wings, 0.1 + 0.55 * Math.sin(f.t * FLOCKS.beats[a.id as 'goose' | 'crane'] + 1.7 * i));
         crowd.add(root);
       });
     }

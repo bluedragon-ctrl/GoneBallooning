@@ -242,7 +242,7 @@ While rain or snow on the balloon is felt, "wet" stands after them. It is not wi
 - **Weather:** clouds weaken it (`sunLift.clouds`), rain nearly stops it, a storm stops it.
 - **Ground:** dry land warms the air best, so in the Dry steppe gentler slopes are enough. Forests and marshes warm it less, snow and water hardly at all (`ground.warms`), also snow on mountains.
 - **Slopes:** gentler ones count than for slope lift (`sunLift.gentle`, `sunLift.steep`), so plain hills work too.
-- **Seen by:** common buzzards and golden eagles circling on still wings, only where it is strong, and everything that shows slope lift.
+- **Seen by:** common buzzards and golden eagles circling on still wings, only where it is strong, and everything that shows slope lift. The birds that wander alone (`src/sim/wanderers.ts`) show neither this nor the wind.
 - **Use:** climb with little burner in the afternoon, and expect to need more heat at night.
 - **Code:** `src/sim/sun.ts`, `src/sim/relief.ts`, `src/sim/airBirds.ts`
 
