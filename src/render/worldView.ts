@@ -13,6 +13,7 @@ import { AnimalView } from './animalView';
 import { AirPaths } from './airPaths';
 import { AuroraView } from './auroraView';
 import { NightSkyView } from './nightSky/view';
+import { AirBirdView } from './airBirdView';
 import { BalloonView } from './balloonView';
 import { BirdView } from './birdView';
 import { ButterflyView } from './butterflyView';
@@ -23,7 +24,6 @@ import { FireView } from './fireView';
 import { SmokeView } from './smokeView';
 import { Chunks } from './chunks';
 import { FallsView } from './fallsView';
-import { Flocks } from './flocks';
 import { closerIn, type Frame, type Origin } from './frame';
 import { FrostView } from './frostView';
 import { GroundMist } from './groundMist';
@@ -40,7 +40,6 @@ import { ShoreView } from './shoreView';
 import { FrontLeaves } from './frontLeaves';
 import { ShowerView } from './showerView';
 import { SnowDrift } from './snowDrift';
-import { Soarers } from './soarers';
 import type { Stage } from './stage';
 import { Starlings } from './starlings';
 import { Sunbeams } from './sunbeams';
@@ -77,8 +76,7 @@ export class WorldView {
   private readonly balloon: BalloonView;
   private readonly animals: AnimalView;
   private readonly fish: FishView;
-  private readonly flocks: Flocks;
-  private readonly soarers: Soarers;
+  private readonly airBirds: AirBirdView;
   private readonly fires: FireView;
   private readonly smoke: SmokeView;
   private readonly falls: FallsView;
@@ -106,7 +104,7 @@ export class WorldView {
 
   /** Birds that are only drawn and may call. */
   get singers(): readonly Bird[] {
-    return [...this.birds.singers, ...this.woodBirds.singers, ...this.soarers.singers, ...this.shores.singers];
+    return [...this.birds.singers, ...this.woodBirds.singers, ...this.airBirds.singers, ...this.shores.singers];
   }
 
   constructor(private readonly stage: Stage, private readonly sim: Simulation, calm: boolean, reach: number = CFG.world.view, shadows: Shadows = 'medium') {
@@ -128,8 +126,7 @@ export class WorldView {
     this.balloon = new BalloonView(scene, sim);
     this.animals = new AnimalView(scene, sim);
     this.fish = new FishView(scene, sim);
-    this.flocks = new Flocks(scene, sim);
-    this.soarers = new Soarers(scene, sim);
+    this.airBirds = new AirBirdView(scene, sim);
     this.fires = new FireView(scene, sim);
     this.smoke = new SmokeView(scene, sim);
     this.falls = new FallsView(scene, sim);
@@ -239,8 +236,7 @@ export class WorldView {
     this.frontLeaves.update(f);
     this.animals.update(f);
     this.fish.update(f);
-    this.flocks.update(f);
-    this.soarers.update(f);
+    this.airBirds.update(f);
     this.fires.update(f);
     this.smoke.update(f, sky);
     this.falls.update(f, sky);

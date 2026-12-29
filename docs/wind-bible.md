@@ -73,7 +73,7 @@ The rule behind it: **the hour changes where the wind blows and at which height 
 | Day and night over flat land | outside valleys | clear days and nights | By day the low wind is lively. At night it is slower, and faster higher up. |
 | Lake breeze | shores of large lakes | clear days and nights | By day the wind blows from large lakes onto the land, at night back out. |
 | Slope lift | near slopes | when wind blows at them | Air rises where wind meets a slope and sinks behind it. |
-| Sun lift | near slopes facing the sun | clear days, most in the early afternoon | Sunny slopes lift you, dry ones most, snowy ones hardly at all. Large birds circle there. |
+| Sun lift | near slopes facing the sun | clear days, most in the early afternoon | Sunny slopes lift you, dry ones most, snowy ones hardly at all. Buzzards and eagles circle there. |
 | Mountain waves | far above the highest tops | when strong wind blows over them | High above a tall mountain in strong wind the air rises, higher than your burner can take you. |
 | Gust front | low, outside wind rivers | about a minute before a storm | When a dark line runs over the water, or the trees turn pale in a line, a storm is a minute behind. That gust blows hard low down; climb above it or ride it. |
 | Storm updrafts | at every height | storms | Storms lift you in wide updrafts. Between them the air sinks, more gently, also low down. |
@@ -242,9 +242,9 @@ While rain or snow on the balloon is felt, "wet" stands after them. It is not wi
 - **Weather:** clouds weaken it (`sunLift.clouds`), rain nearly stops it, a storm stops it.
 - **Ground:** dry land warms the air best, so in the Dry steppe gentler slopes are enough. Forests and marshes warm it less, snow and water hardly at all (`ground.warms`), also snow on mountains.
 - **Slopes:** gentler ones count than for slope lift (`sunLift.gentle`, `sunLift.steep`), so plain hills work too.
-- **Seen by:** large birds circling on still wings, only where it is strong, and everything that shows slope lift.
+- **Seen by:** common buzzards and golden eagles circling on still wings, only where it is strong, and everything that shows slope lift.
 - **Use:** climb with little burner in the afternoon, and expect to need more heat at night.
-- **Code:** `src/sim/sun.ts`, `src/sim/relief.ts`, `src/render/soarers.ts`
+- **Code:** `src/sim/sun.ts`, `src/sim/relief.ts`, `src/sim/airBirds.ts`
 
 ## Mountain waves
 

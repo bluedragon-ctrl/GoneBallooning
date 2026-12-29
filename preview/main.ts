@@ -1,9 +1,5 @@
 import '../src/render/stage'; // first: it sets how colours work
-import * as THREE from 'three';
-import { COATS } from '../src/data/coats';
-import { birdOfPrey, eagle, flockBird, goose, gooseWing, WING } from '../src/render/animals/birds';
-import { beat, wingPair } from '../src/render/animals/parts';
-import { merge, type Part } from '../src/render/geometry';
+import { merge } from '../src/render/geometry';
 import { PLANT_GEOMETRY } from '../src/render/plants/models';
 import * as A from './animals';
 import { person, Sheet, solid } from './sheet';
@@ -20,30 +16,7 @@ const birds = (kind: A.SmallBird, title: string) => {
   s.add(person(), 4.4, 1, 0, 'Person', 0, 2.9);
   return s.look([1, 2.6, 14], [0.8, 2.2, 0]);
 };
-/** A bird in the air, its wings at this beat. */
-const flier = (body: Part[], wing: Part[], at: readonly [number, number, number], flap: number) => { const g = new THREE.Group(), wings = wingPair(wing, at); beat(wings, flap); for (const w of wings) w.material = solid(w.geometry).material; g.add(solid(merge(body)), ...wings); return g; };
-const goosed = (flap: number) => flier(goose(COATS.goose, 'fly'), gooseWing(COATS.goose), WING.goose, flap);
-const craned = (flap: number) => flier(A.craneFlying(), A.craneWing(), [0, 0.08, 0.14], flap);
-const today = (flap: number) => { const { wing, body } = flockBird(), dark = new THREE.MeshBasicMaterial({ color: '#4a3b46', side: THREE.DoubleSide }), g = new THREE.Group(), l = new THREE.Mesh(wing, dark), r = new THREE.Mesh(wing, dark); r.scale.z = -1; l.rotation.x = -flap; r.rotation.x = flap; g.add(l, r, new THREE.Mesh(body, dark)); return g; };
-const KINDS = [['Today', today], ['Grey geese', goosed], ['Cranes', craned]] as const;
 const sheets: Record<string, () => Sheet> = {
-  'wind-near': () => {
-    const s = new Sheet('Draft: birds of the wind flocks, close by').shadows(16).plants('tuft', 2200, 26, GRASS);
-    KINDS.forEach(([name, make], i) => { const x = (i - 1) * 4.5 - 0.8; s.add(make(0.35), x, 0, 0.5, name, 4.7, 6.3); s.add(make(-0.25), x, 0, 2.2, '', 2.6); });
-    s.add(person(), 6.4, 0, 0, 'Person', 0, 2.9);
-    return s.look([0, 5, 16], [0, 3.5, 0]);
-  },
-  'wind-far': () => {
-    const s = new Sheet('Draft: flocks 110 m away, as seen from the balloon', false, undefined, 1200);
-    KINDS.forEach(([name, make], i) => { for (let n = 0; n < 9; n++) { const row = Math.ceil(n / 2), side = n % 2 ? 1 : -1, b = make(Math.sin(n * 1.7) * 0.5); b.scale.setScalar(1.25); s.add(b, (i - 1) * 34 + 7 - row * 3.2, row * side * 2.8, 0, n ? '' : name, 30, 37); } });
-    return s.look([0, 22, 110], [0, 31, 0], 40);
-  },
-  'buzzard': () => {
-    const s = new Sheet('Draft: Common buzzard, beside the birds that circle today').shadows(20).plants('tuft', 1600, 30, GRASS), all = [['Today', () => birdOfPrey()], ['Common buzzard', () => A.buzzard()], ['Golden eagle, stays as it is', () => eagle()]] as const;
-    all.forEach(([name, make], i) => { for (const [lean, up] of [[-0.95, 9.2], [0.75, 4]] as const) { const o = new THREE.Group(), m = solid(merge(make())); m.rotation.x = lean; m.rotation.order = 'YXZ'; m.rotation.y = 0.35; o.add(m); s.add(o, (i - 1) * 8.6, 0, 0, up > 5 ? name : '', up, 13); } });
-    s.add(person(), 13.4, 0, 0, 'Person', 0, 2.9);
-    return s.look([0, 6.4, 38], [0.6, 6.3, 0]);
-  },
   'lapwing': () => birds(A.LAPWING, 'Draft: Lapwing'),
   'petal-dragon': () => {
     const s = new Sheet('Draft: Petal dragon').shadows(34).plants('tuft', 3000, 70, GRASS).plants('bloom', 500, 70, FLOWERS);

@@ -68,7 +68,6 @@ export const AIR_COATS = {
   owl: { coat: '#7d5f43', dark: '#4c3a2c', pale: '#d2b487', bill: '#33302e', eyes: '#ff9a2e', pupils: '#100c0a' },
   eagle: { coat: '#5c3f2c', head: '#d09a4a', bill: '#e8b93e', wings: '#a87a42', dark: '#3a2922', tail: '#efe3cb' },
   fishingEagle: { coat: '#46352c', head: '#f8f4ea', bill: '#f0b32e', wings: '#5f493b', dark: '#2c2220', tail: '#f8f4ea' },
-  birdOfPrey: { coat: '#3a2a26', wings: '#4a342c', tail: '#6b4a38' },
-  flock: { coat: '#4a3b46' },
+  buzzard: { coat: '#6e4a30', head: '#7d5638', bill: '#3a3230', cere: '#eac04a', wings: '#7f5a3b', pale: '#e8d6b4', dark: '#3b2a22', tail: '#b9946a' },
   starling: { coat: '#33293a' },
 } as const;

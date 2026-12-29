@@ -20,7 +20,7 @@ For buildings and wonders use the skill [create-landmark](../create-landmark/SKI
 | Birds, butterflies and lights that are only drawn: how many, where, when | [smallLife.ts](../../../src/data/smallLife.ts) |
 | Named colours of each animal model | [coats.ts](../../../src/data/coats.ts) |
 | How animals live, and how they are posed | [sim/animals.ts](../../../src/sim/animals.ts), [animalView.ts](../../../src/render/animalView.ts) |
-| Birds that are only drawn | [birdView.ts](../../../src/render/birdView.ts), [woodBirds.ts](../../../src/render/woodBirds.ts), [flocks.ts](../../../src/render/flocks.ts), [soarers.ts](../../../src/render/soarers.ts) |
+| Birds that are only drawn | [birdView.ts](../../../src/render/birdView.ts), [woodBirds.ts](../../../src/render/woodBirds.ts), [airBirdView.ts](../../../src/render/airBirdView.ts) |
 
 ## 1. Agree on the look first
 
@@ -101,7 +101,7 @@ Then let it live somewhere, steps 4 to 6 below.
 5. Changing herds or giants changes which ones the player meets in existing worlds. Tell the user.
 6. Place, time, weather and chance decide who meets it. No clue trails and no stealth.
 
-Birds that fly are only drawn: their models are in birds.ts, their colours in `AIR_COATS` (coats.ts), their numbers in smallLife.ts. The rest belongs in `src/render/`; they read the wind with `sim.windAt()` at their own height and keep clear of the balloon.
+Birds that always fly are only drawn, but for those that show the wind and rising air (`AIR_BIRDS` in smallLife.ts, moved by src/sim/airBirds.ts), which photos recognise: their models are in birds.ts, their colours in `AIR_COATS` (coats.ts), their numbers in smallLife.ts. The rest belongs in `src/render/`; they read the wind with `sim.windAt()` at their own height and keep clear of the balloon.
 
 ## 5. Check and hand over
 

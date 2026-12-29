@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { SPECIES } from '../src/data/animals';
 import { LANDMARKS } from '../src/data/landmarks';
+import { AIR_BIRDS } from '../src/data/smallLife';
 import { discoveryName, DISCOVERIES, type Subject } from '../src/data/photos';
 import { entriesOf, entryKey, isBetter, PhotoStore, type Entry } from '../src/ui/photos';
 
@@ -10,9 +11,9 @@ const entry = (stars: number, more: Partial<Entry> = {}): Entry => ({ ...entries
 
 describe('the journal', () => {
   test('counts herds as one, and every landmark and sight', () => {
-    expect(DISCOVERIES).toEqual({ animal: 55, landmark: Object.keys(LANDMARKS).length, sky: 18 });
+    expect(DISCOVERIES).toEqual({ animal: 57, landmark: Object.keys(LANDMARKS).length, sky: 18 });
     expect(entryKey(animal('fawn', 1))).toBe(entryKey(animal('buck', 1)));
-    const ids = Object.keys(SPECIES);
+    const ids = [...Object.keys(SPECIES), ...Object.keys(AIR_BIRDS)];
     expect(new Set(ids.map((id) => discoveryName(animal(id, 1)))).size).toBe(DISCOVERIES.animal);
     for (const id of ids) expect(discoveryName(animal(id, 1)), id).toMatch(/^[A-Z]/);
     expect(discoveryName(animal('mammothCow', 1))).toBe('Mammoths');

@@ -3,6 +3,7 @@ import type { BodyKind } from './coats';
 import { HERD_NAMES, RARE_ANIMALS } from './landing';
 import { LANDMARKS, landmarkKind, type LandmarkId, type Rarity } from './landmarks';
 import { PLANETS, SIGHTS } from './nightSky';
+import { AIR_BIRDS } from './smallLife';
 
 /**
  * What the game recognises in a photo, and how it rates it with 1 to 3 stars (decided by the user). What is in the
@@ -61,12 +62,15 @@ export interface Subject {
   place?: string;
 }
 
+/** Birds of the air that are not among the species. */
+const inAir = (id: string) => (AIR_BIRDS as Record<string, { name?: string; all?: string }>)[id];
+
 /** Those named after a whole herd or like their own kind. */
 const ONE: Readonly<Record<string, string>> = { centaur: 'Centaur', mammoth: 'Mammoth' };
 
 /** The name of one of it, or null if this version of the game does not know it. */
 export function subjectName({ kind, id }: Pick<Subject, 'kind' | 'id'>): string | null {
-  if (kind === 'animal') return ONE[id] ?? SPECIES[id]?.name ?? null;
+  if (kind === 'animal') return ONE[id] ?? SPECIES[id]?.name ?? inAir(id)?.name ?? null;
   if (kind === 'landmark') return landmarkKind(id as LandmarkId)?.name ?? null;
   return (SKY as Record<string, string>)[id] ?? (PLANETS as Record<string, { name: string }>)[id]?.name ?? (SIGHTS as Record<string, { name: string }>)[id]?.name ?? null;
 }
@@ -86,12 +90,12 @@ export function rarityOf({ kind, id }: Pick<Subject, 'kind' | 'id'>): Rarity {
 }
 
 /** What the journal calls a discovery: animals by their herd, like the landing screen. */
-export const discoveryName = (s: Pick<Subject, 'kind' | 'id'>): string | null => (s.kind === 'animal' && SPECIES[s.id] ? HERD_NAMES.get(s.id) ?? SPECIES[familyOf(s)]?.name ?? null : subjectName(s));
+export const discoveryName = (s: Pick<Subject, 'kind' | 'id'>): string | null => (s.kind === 'animal' && SPECIES[s.id] ? HERD_NAMES.get(s.id) ?? SPECIES[familyOf(s)]?.name ?? null : (s.kind === 'animal' && inAir(s.id)?.all) || subjectName(s));
 
 const count = (kind: Subject['kind'], ids: readonly string[]) => new Set(ids.map((id) => familyOf({ kind, id }))).size;
 /** How many discoveries there are of each kind. */
 export const DISCOVERIES: Readonly<Record<Subject['kind'], number>> = {
-  animal: count('animal', Object.keys(SPECIES)),
+  animal: count('animal', [...Object.keys(SPECIES), ...Object.keys(AIR_BIRDS)]),
   landmark: count('landmark', Object.keys(LANDMARKS)),
   sky: count('sky', [SKY, PLANETS, SIGHTS].flatMap((all) => Object.keys(all))),
 };

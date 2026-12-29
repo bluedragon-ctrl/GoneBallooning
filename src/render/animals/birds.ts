@@ -8,7 +8,7 @@ import { ball, both, EYE, tube, wing, type Shape } from './parts';
 /** The shoulders of birds that beat their wings. Each wing spreads along +z from there. */
 export const WING = {
   jay: [0, 0.09, 0.08], raven: [0, 0.12, 0.12], owl: [0, 0.1, 0.2], skylark: [0, 0.07, 0.08],
-  duck: [0, 0.39, 0.1], capercaillie: [0, 0.1, 0.2], blackGrouse: [0, 0.08, 0.14], bustard: [0, 0.12, 0.2], goose: [0, 0.1, 0.1], pelican: [0, 0.12, 0.34],
+  duck: [0, 0.39, 0.1], capercaillie: [0, 0.1, 0.2], blackGrouse: [0, 0.08, 0.14], bustard: [0, 0.12, 0.2], goose: [0, 0.1, 0.1], crane: [0, 0.08, 0.14], pelican: [0, 0.12, 0.34],
 } as const;
 
 /** The grey crane of the marshes. */
@@ -23,6 +23,19 @@ export const crane = ({ coat, tail, legs, bill, crown }: Palette<'crane'>): Shap
   legs: [-0.1, 0.1].map((z) => ({ at: [-0.05, 1.3, z], back: false })),
   leg: () => [tube([[0, 0, 0.04], [-0.05, -0.65, 0.025], [0, -1.3, 0.025]], legs, 4)],
 });
+
+/** A crane in the air, 2.6 m long: neck and legs stretched out, wings like boards with dark, spread fingers. Its middle is at height 0. */
+export const craneFlying = ({ coat, tail, legs, bill, crown }: Palette<'crane'> = COATS.crane): Part[] => [
+  tube([[-0.62, 0.02, 0.05], [-0.3, 0, 0.19], [0.15, 0, 0.24], [0.5, 0.04, 0.12]], coat, 7), tube([[0.45, 0.04, 0.11], [0.95, 0.06, 0.055], [1.32, 0.1, 0.06]], coat, 5),
+  tube([[0.55, -0.01, 0.075], [1.0, 0.02, 0.05], [1.25, 0.05, 0.045]], tail, 5), ball(0.095, coat, [1.38, 0.11, 0], [1.25, 0.95, 0.9], 1), ball(0.06, crown, [1.4, 0.18, 0]), tube([[1.45, 0.1, 0.045], [1.85, 0.05, 0.01]], bill, 4),
+  tube([[-0.5, 0.08, 0.14], [-0.8, 0.07, 0.13], [-1.0, 0.02, 0.03]], tail, 6, 1.5),
+  ...both((s) => [ball(0.022, EYE, [1.43, 0.13, s * 0.08]), tube([[-0.45, -0.06, 0.03, s * 0.07], [-1.75, -0.05, 0.022, s * 0.05]], legs, 4)]),
+];
+/** One wing, spread along +z from the shoulder. */
+export const craneWing = ({ coat, tail }: Palette<'crane'> = COATS.crane): Part[] => [
+  wing(1, [[0, 0.32, -0.1, 0], [0.8, 0.42, -0.08, 0.06], [1.45, 0.32, -0.08, 0.08]], coat), wing(1, [[0, -0.1, -0.36, 0], [0.8, -0.08, -0.38, 0.06], [1.45, -0.08, -0.34, 0.08]], tail),
+  ...[0, 1, 2, 3, 4].map((i) => wing(1, [[1.43, 0.32 - i * 0.13, 0.2 - i * 0.13, 0.08], [2.15 - i * 0.07, 0.24 - i * 0.17, 0.16 - i * 0.17, 0.12 - i * 0.012]], tail)),
+];
 
 type Stork = Palette<'stork'>;
 const storkBody = ({ coat, wings }: Stork) => [
@@ -245,6 +258,20 @@ export const eagle = ({ coat, head, bill, wings, dark, tail }: Readonly<Record<k
   ]),
 ];
 
+/** A common buzzard on still wings, as large as the golden eagle: broad wings in a shallow V, a short fan for a tail, pale fields under dark wing tips. */
+export const buzzard = (c = AIR_COATS.buzzard): Part[] => [
+  tube([[-0.8, 0, 0.14], [-0.25, -0.02, 0.33], [0.45, 0, 0.33], [0.85, 0.05, 0.2]], c.coat, 7), tube([[-0.05, -0.16, 0.2], [0.35, -0.13, 0.26], [0.62, -0.08, 0.17]], c.pale, 6),
+  ball(0.24, c.head, [0.98, 0.09, 0], [1.1, 0.95, 0.95], 1), ball(0.07, c.cere, [1.21, 0.07, 0]), part(new THREE.ConeGeometry(0.06, 0.2, 5), c.bill, { rot: [0, 0, -2.0], at: [1.3, 0.02, 0] }),
+  ...both((s) => [
+    ball(0.035, EYE, [1.1, 0.16, s * 0.17]),
+    wing(s, [[0.1, 0.72, -0.62, 0.06], [1.3, 0.86, -0.66, 0.26], [2.2, 0.68, -0.52, 0.42]], c.wings),
+    // seen from below: a pale band behind a brown front edge, and a dark patch at the bend
+    wing(s, [[0.2, 0.2, -0.6, 0.03], [1.3, 0.28, -0.64, 0.225], [2.2, 0.2, -0.5, 0.385]], c.pale), wing(s, [[1.75, 0.76, 0.18, 0.3], [2.25, 0.66, 0.12, 0.385]], c.dark), wing(s, [[0.2, -0.56, -0.68, 0.065], [1.3, -0.6, -0.74, 0.265], [2.2, -0.46, -0.6, 0.425]], c.dark),
+    ...[0, 1, 2, 3, 4].map((i) => wing(s, [[2.18, 0.68 - i * 0.24, 0.45 - i * 0.24, 0.42], [3.3 - i * i * 0.055, 0.5 - i * 0.33, 0.38 - i * 0.33, 0.68 - i * 0.03]], i ? c.dark : c.wings)),
+    wing(s, [[0, -0.6, -1.5, 0.01], [0.42, -0.9, -1.48, 0.01], [0.8, -1.25, -1.36, 0.01]], c.tail), wing(s, [[0, -1.5, -1.64, 0.012], [0.42, -1.48, -1.61, 0.012], [0.84, -1.36, -1.47, 0.012]], c.dark),
+  ]),
+];
+
 /* Lakes and rivers. */
 
 /** Swan, 1.7 m from the water to the top of its head. proud: with raised wings. */
@@ -301,19 +328,8 @@ export const eagleCatch = (): Part[] => {
   return [...both((s) => [tube([[-0.25, -0.2, 0.13, s * 0.17], [0, -0.55, 0.08, s * 0.14], [0.05, -0.8, 0.05, s * 0.07]], coat, 5), ball(0.1, bill, [0.05, -0.86, s * 0.07])]), ...moved(prey, 0.1, -1.05, 0)];
 };
 
-/* Seen from afar, in one colour or nearly so. */
+/* Seen from afar, in one colour. */
 
-/** A bird of prey with broad, still wings, flying towards x. */
-export const birdOfPrey = ({ coat, wings, tail } = AIR_COATS.birdOfPrey): Part[] => [
-  part(new THREE.ConeGeometry(0.28, 2.1, 5), coat, { rot: [0, 0, -Math.PI / 2] }),
-  ...both((s) => [wing(s, [[0, 0.7, -0.5, 0], [2.15, 0.5, -0.45, 0.45], [3.4, -0.3, -0.3, 0.75]], wings), wing(s, [[0, -0.6, -1.7, 0], [0.55, -1.7, -1.7, 0]], tail)]),
-];
-/** The birds of the flocks: a wing, spread along +z from the middle, and the body. */
-export const flockBird = () => {
-  const wing = new THREE.BufferGeometry(), body = new THREE.ConeGeometry(0.16, 1.3, 4).rotateZ(-Math.PI / 2);
-  wing.setAttribute('position', new THREE.Float32BufferAttribute([-0.35, 0, 0, 0.35, 0, 0, -0.2, 0, 1.5], 3));
-  return { wing, body };
-};
 /** Three facets: there are more than a thousand of them. */
 export const starling = (): THREE.BufferGeometry => {
   const g = new THREE.BufferGeometry();

@@ -1,5 +1,4 @@
 import * as THREE from 'three';
-import { COATS, type Palette } from '../src/data/coats';
 import { part, type Part, type Ring, type Triple } from '../src/render/geometry';
 import { ball, both, EYE, tube, wing } from '../src/render/animals/parts';
 
@@ -44,31 +43,3 @@ export function smallBird(b: SmallBird, pose: 'stand' | 'up' | 'down'): Part[] {
       wing(s, [[0.08, 0.2, -0.2, 0.07], [0.42, 0.26, -0.18, 0.07 + lift * 0.55]], b.wings), wing(s, [[0.42, 0.26, -0.18, 0.07 + lift * 0.55], [0.8, 0.14, -0.2, 0.07 + lift], [0.98, -0.02, -0.18, 0.07 + lift * 1.2]], b.tips)]),
   ];
 }
-
-/** A crane in the air, 2.6 m long: neck and legs stretched out, wings like boards with dark, spread fingers. Its middle is at height 0. */
-export const craneFlying = ({ coat, tail, legs, bill, crown }: Palette<'crane'> = COATS.crane): Part[] => [
-  tube([[-0.62, 0.02, 0.05], [-0.3, 0, 0.19], [0.15, 0, 0.24], [0.5, 0.04, 0.12]], coat, 7), tube([[0.45, 0.04, 0.11], [0.95, 0.06, 0.055], [1.32, 0.1, 0.06]], coat, 5),
-  tube([[0.55, -0.01, 0.075], [1.0, 0.02, 0.05], [1.25, 0.05, 0.045]], tail, 5), ball(0.095, coat, [1.38, 0.11, 0], [1.25, 0.95, 0.9], 1), ball(0.06, crown, [1.4, 0.18, 0]), tube([[1.45, 0.1, 0.045], [1.85, 0.05, 0.01]], bill, 4),
-  tube([[-0.5, 0.08, 0.14], [-0.8, 0.07, 0.13], [-1.0, 0.02, 0.03]], tail, 6, 1.5),
-  ...both((s) => [ball(0.022, EYE, [1.43, 0.13, s * 0.08]), tube([[-0.45, -0.06, 0.03, s * 0.07], [-1.75, -0.05, 0.022, s * 0.05]], legs, 4)]),
-];
-/** One wing, spread along +z from the shoulder. */
-export const craneWing = ({ coat, tail }: Palette<'crane'> = COATS.crane): Part[] => [
-  wing(1, [[0, 0.32, -0.1, 0], [0.8, 0.42, -0.08, 0.06], [1.45, 0.32, -0.08, 0.08]], coat), wing(1, [[0, -0.1, -0.36, 0], [0.8, -0.08, -0.38, 0.06], [1.45, -0.08, -0.34, 0.08]], tail),
-  ...[0, 1, 2, 3, 4].map((i) => wing(1, [[1.43, 0.32 - i * 0.13, 0.2 - i * 0.13, 0.08], [2.15 - i * 0.07, 0.24 - i * 0.17, 0.16 - i * 0.17, 0.12 - i * 0.012]], tail)),
-];
-
-const BUZZARD = { coat: '#6e4a30', head: '#7d5638', bill: '#3a3230', cere: '#eac04a', wings: '#7f5a3b', pale: '#e8d6b4', dark: '#3b2a22', tail: '#b9946a' };
-/** A common buzzard on still wings, 7 m across like the birds that circle today: broad wings in a shallow V, a short fan for a tail, pale fields under dark wing tips. */
-export const buzzard = (c = BUZZARD): Part[] => [
-  tube([[-0.8, 0, 0.14], [-0.25, -0.02, 0.33], [0.45, 0, 0.33], [0.85, 0.05, 0.2]], c.coat, 7), tube([[-0.05, -0.16, 0.2], [0.35, -0.13, 0.26], [0.62, -0.08, 0.17]], c.pale, 6),
-  ball(0.24, c.head, [0.98, 0.09, 0], [1.1, 0.95, 0.95], 1), ball(0.07, c.cere, [1.21, 0.07, 0]), part(new THREE.ConeGeometry(0.06, 0.2, 5), c.bill, { rot: [0, 0, -2.0], at: [1.3, 0.02, 0] }),
-  ...both((s) => [
-    ball(0.035, EYE, [1.1, 0.16, s * 0.17]),
-    wing(s, [[0.1, 0.72, -0.62, 0.06], [1.3, 0.86, -0.66, 0.26], [2.2, 0.68, -0.52, 0.42]], c.wings),
-    // seen from below: a pale band behind a brown front edge, and a dark patch at the bend
-    wing(s, [[0.2, 0.2, -0.6, 0.03], [1.3, 0.28, -0.64, 0.225], [2.2, 0.2, -0.5, 0.385]], c.pale), wing(s, [[1.75, 0.76, 0.18, 0.3], [2.25, 0.66, 0.12, 0.385]], c.dark), wing(s, [[0.2, -0.56, -0.68, 0.065], [1.3, -0.6, -0.74, 0.265], [2.2, -0.46, -0.6, 0.425]], c.dark),
-    ...[0, 1, 2, 3, 4].map((i) => wing(s, [[2.18, 0.68 - i * 0.24, 0.45 - i * 0.24, 0.42], [3.3 - i * i * 0.055, 0.5 - i * 0.33, 0.38 - i * 0.33, 0.68 - i * 0.03]], i ? c.dark : c.wings)),
-    wing(s, [[0, -0.6, -1.5, 0.01], [0.42, -0.9, -1.48, 0.01], [0.8, -1.25, -1.36, 0.01]], c.tail), wing(s, [[0, -1.5, -1.64, 0.012], [0.42, -1.48, -1.61, 0.012], [0.84, -1.36, -1.47, 0.012]], c.dark),
-  ]),
-];
