@@ -47,6 +47,6 @@ function lines(hints: readonly (readonly [text: string, touch?: string])[]): HTM
   });
 }
 
-export const flyingHintLines = () => lines(FLYING_HINTS.map((text) => [text]));
+export const flyingHintLines = () => lines(FLYING_HINTS.map((hint) => (typeof hint === 'string' ? [hint] : hint)));
 /** Every hint there is. */
 export const allHintLines = () => [...lines(HINTS.map((h) => [h.text, h.touch])), ...flyingHintLines()];

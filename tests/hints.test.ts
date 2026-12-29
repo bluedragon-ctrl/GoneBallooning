@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { HINTS } from '../src/data/hints';
+import { FLYING_HINTS, HINTS } from '../src/data/hints';
 import type { View } from '../src/render/cameraRig';
 import { Simulation } from '../src/sim/simulation';
 import { hintTeller } from '../src/ui/hints';
@@ -75,5 +75,6 @@ test('what earlier versions told is not told again', () => {
 });
 
 test('with touch controls no hint names a key', () => {
-  for (const { text, touch } of HINTS) expect(touch ?? text).not.toMatch(/\b[A-Z]\b|Shift/);
+  const touch = [...HINTS.map((h) => h.touch ?? h.text), ...FLYING_HINTS.map((h) => (typeof h === 'string' ? h : h[1]))];
+  for (const text of touch) expect(text).not.toMatch(/\[|\b[B-Z]\b|Shift/);
 });
