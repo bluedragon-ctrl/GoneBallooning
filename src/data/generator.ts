@@ -15,6 +15,11 @@ export const GENERATOR = {
     /** Distance over which they change. Higher: larger biomes. */
     warm: 9000,
     wet: 7400,
+    /**
+     * In some regions the biomes and the ranges are up to this many times as wide as elsewhere. region = size of such a region;
+     * a lower level makes them more common.
+     */
+    vast: { times: 2, region: 34000, level: [-0.2, 0.2] },
     /** Higher: more of the extremes (snow, steppe), less of the middle (meadow). */
     contrast: 0.74,
     /** Small patches of other biomes: how strong in calm regions and in patchy ones, how large a patch is, and how large such a region. */

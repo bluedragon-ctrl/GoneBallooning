@@ -53,6 +53,7 @@ Draws a `Simulation`, reads it and never changes it. `Frame` carries what module
   - The camera stays at the balloon instead of moving closer, so far things keep their haze.
   - Any change of view keeps the same thing in the middle of the picture (`pitchTo` in `cameraRig.ts`).
   - The balloon itself is not drawn in the glass, only its shadow.
+  - It zooms closer than the camera: 8 times against 6.
 - **Camera** (`photo.ts`, `src/ui/camera.ts`): a view of its own, aimed by the same `Glass`. Decided by the user: photos are always 3:2, whatever the screen, and the flight goes on while one is taken; a finished photo looks like an instant photo, with its caption and buttons on it and no window around it. Files are saved without the frame. A photo is drawn once more at its own size, so it does not depend on the screen. Ask `isHeld(view)` for what glass and camera share.
 - `Frame.glass` says where the glass or camera looks: land, plants and shadows are drawn there as detailed as if the balloon were so many times closer. Whatever ends at a distance should end `closerIn(f)` times farther away.
 - **Night sky** (`nightSky/`). Decided by the user: the same zoom for land and sky, no lines between the stars of a figure, which share a size and a tint instead, no creatures in the sky, black holes only in about one world in five, planets that show their surface only near the most zoom and fill no more than a quarter of the opening.

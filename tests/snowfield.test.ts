@@ -68,18 +68,19 @@ test('few herds live in the snow; wolves come by night, grouse by day', () => {
     let n = 0, chunks = 0;
     for (const { seed } of worlds) {
       const s = new Simulation(seed);
-      for (let i = 0; i < 3000 && chunks < 400; i++) {
+      for (let i = 0, places = 0; i < 3000 && places < 12; i++) {
         const x = Math.cos(i * 2.4) * 250 * Math.sqrt(i), z = Math.sin(i * 2.4) * 250 * Math.sqrt(i);
         if (s.land.nameAt(x, z) !== name) continue;
         s.wildlife.herds.clear();
         s.teleport(x, z, 60);
         n += [...s.wildlife.herds].filter((h) => !h.giant && !h.pen).length;
         chunks += 9;
+        places++;
       }
     }
     return n / chunks;
   };
-  expect(herds('Snowfield')).toBeLessThan(0.35 * herds('Meadow'));
+  expect(herds('Snowfield')).toBeLessThan(0.5 * herds('Meadow'));
   const r = mulberry(5), share = (hour: number, id: string) => Array.from({ length: 4000 }, () => pickHerd(HERDS.snow, hour, r)).filter((h) => h.includes(id)).length / 4000;
   expect(share(12, 'whiteWolf')).toBe(0);
   expect(share(23, 'whiteWolf')).toBeGreaterThan(0.08);

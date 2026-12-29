@@ -38,7 +38,7 @@ describe('the camera', () => {
   });
 
   test('zoom means the same as in the looking glass on a wide screen', () => {
-    for (const zoom of [1, 3, 8]) expect(screenField(zoom, 1.78)).toBeCloseTo(fieldAt(zoom), 6);
+    for (const zoom of [1, 3, CFG.camera.zoom.most]) expect(screenField(zoom, 1.78)).toBeCloseTo(fieldAt(zoom), 6);
   });
 
   test('zooms out farther than the glass, and leaves the zoom of the glass alone', () => {

@@ -76,7 +76,7 @@ test('a scared herd gives up its way and gathers where the first one stops', () 
 
 test('a galloping herd stays together', () => {
   const wide: number[] = [];
-  for (const seed of ['alpha', 'cedar', 'heron']) {
+  for (const seed of ['alpha', 'cedar', 'heron', 'bravo', 'delta']) {
     const { s, herds } = above(seed), all = herds.filter((h) => h.all[0].species.gallops && h.all.length > 2);
     for (const h of all) h.all.forEach((a, i) => Object.assign(a, { state: 'run', left: 8, turnTo: 1 + i * 0.05 }));
     live(s, 8);

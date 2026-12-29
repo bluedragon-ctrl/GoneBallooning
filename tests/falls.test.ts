@@ -10,7 +10,7 @@ import { Simulation } from '../src/sim/simulation';
 import { levelsOf } from '../src/sound/levels';
 
 const G = GENERATOR.waterfalls, S = CFG.world.chunk, idle = { burn: false, vent: false, lever: 0 };
-const worlds = ['1', '2', '3'].map((seed) => new Simulation(seed)), all = worlds.flatMap((s) => s.land.falls.within(0, 0, 9000).map((c) => ({ s, c })));
+const worlds = ['1', '2', '3', '4'].map((seed) => new Simulation(seed)), all = worlds.flatMap((s) => s.land.falls.within(0, 0, 9000).map((c) => ({ s, c })));
 const falls = all.flatMap(({ s, c }) => c.falls.map((f) => ({ s, c, f }))), lakes = all.flatMap(({ s, c }) => (c.tarn ? [{ s, c, t: c.tarn }] : []));
 
 test('there are falls of all sizes, a few very high ones, and mountain lakes', () => {

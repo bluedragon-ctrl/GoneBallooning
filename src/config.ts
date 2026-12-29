@@ -135,8 +135,8 @@ export const CFG = {
   },
   /** The camera, see render/photo.ts and ui/camera.ts. */
   camera: {
-    /** At 1 it sees as wide as the view from the basket on a wide screen. */
-    zoom: { least: 1, most: 8 },
+    /** At 1 it sees as wide as the view from the basket on a wide screen. The looking glass is the stronger of the two (decided by the user). */
+    zoom: { least: 1, most: 6 },
     /** Every photo has this many pixels, whatever the screen. */
     width: 1620, height: 1080,
     /** The small picture that the album shows in its list. */

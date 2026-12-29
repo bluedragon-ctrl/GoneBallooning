@@ -12,7 +12,7 @@ import { levelsOf } from '../src/sound/levels';
 import { frogChorus } from '../src/sound/voices';
 
 const S = CFG.world.chunk, BEAST = GIANTS.findIndex((g) => g.id === 'lanternMaw');
-const worlds = ['1', '3', '6'].map((seed) => new Simulation(seed));
+const worlds = ['1', '3', '6', '10'].map((seed) => new Simulation(seed));
 /** Chunks that lie deep in a great marsh. */
 const deep = worlds.flatMap((s) => {
   const out: { s: Simulation; cx: number; cz: number }[] = [];

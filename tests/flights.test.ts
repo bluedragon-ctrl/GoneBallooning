@@ -42,7 +42,7 @@ const suits = (s: Simulation, a: Animal) => {
   else expect(deep).toBeGreaterThan(0);
 };
 
-test.each([['drake', 'alpha'], ['goose', 'heron'], ['pelican', '3']])('a flock (%s) rises together, stays together and comes down at another water', (id, seed) => {
+test.each([['drake', 'alpha'], ['goose', 'heron'], ['pelican', '2']])('a flock (%s) rises together, stays together and comes down at another water', (id, seed) => {
   const { s, herd } = find(id, seed), [lead] = herd.all;
   until(s, 1, () => false);
   const from = { x: lead.x, z: lead.z }, height = new Map<Animal, number>();

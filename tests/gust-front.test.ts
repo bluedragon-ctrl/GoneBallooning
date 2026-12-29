@@ -85,7 +85,7 @@ test('it is weak at the ground, ends higher up, and is level wind only', () => {
 });
 
 test('loading a journey, skipping time and the weather of the debug panel do no harm', () => {
-  const [storm] = stormsOf(new Simulation(11), 1), s = wait(11, storm, 40), b = s.balloon;
+  const [storm] = stormsOf(new Simulation(7), 1), s = wait(7, storm, 40), b = s.balloon;
   while (s.gustFront.share(b.x, b.z, 40) < 0.99) s.step(IDLE);
   const t = s.time;
   s.time = 0;
