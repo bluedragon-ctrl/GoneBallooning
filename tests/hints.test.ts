@@ -1,89 +1,79 @@
 import { expect, test } from 'vitest';
+import { HINTS } from '../src/data/hints';
+import type { View } from '../src/render/cameraRig';
 import { Simulation } from '../src/sim/simulation';
-import { firstFlightHints, thinAirHint, wetHint } from '../src/ui/hints';
+import { hintTeller } from '../src/ui/hints';
 
-function setUp(told: string | null = null, on = false) {
-  const sim = new Simulation('hints'), kept: Record<string, string> = {};
-  const messages = { flashing: false, text: '', keep(t: string) { this.text = t; }, dismiss() { this.text = ''; } };
-  const tick = firstFlightHints(sim, messages, { setting: () => told, keepSetting: (k, v) => { kept[k] = v; } }, { on });
+function setUp(kept: Record<string, string> = {}, on = false) {
+  const sim = new Simulation('hints'), rig = { view: 'balloon' as View };
+  const messages = { flashing: false, text: '', keep(t: string) { this.text = t; } };
+  const store = { setting: (k: string) => kept[k] ?? null, keepSetting: (k: string, v: string) => { kept[k] = v; } };
+  const tick = hintTeller(sim, rig, messages, store, { on });
   const wait = (seconds: number) => { for (let i = 0; i < seconds * 10; i++) tick(0.1); };
-  return { sim, messages, kept, wait };
+  return { sim, rig, messages, kept, store, wait };
 }
 
-test('each hint waits until the player has tried it, and then they are never told again', () => {
+const textOf = (id: string) => HINTS.find((h) => h.id === id)!.text;
+
+test('each hint stays its time, whatever the player does, and then is never told again', () => {
   const { sim: { balloon }, messages, kept, wait } = setUp();
-  wait(100);
-  expect(messages.text).toContain('Hold W');
+  wait(1);
   balloon.lever += 0.1;
-  wait(1);
-  expect(messages.text).toContain('steer by height');
-  wait(20);
-  expect(messages.text).toContain('steer by height');
-  balloon.y += 60;
-  wait(1);
-  expect(messages.text).toContain('To land');
-  expect(kept).toEqual({});
+  wait(10);
+  expect(messages.text).toBe(textOf('burner'));
+  wait(2);
+  expect(messages.text).toBe(textOf('height'));
+  wait(14);
+  expect(messages.text).toBe(textOf('land'));
   wait(15);
   expect(messages.text).toBe('');
-  expect(kept).toEqual({ hintsTold: 'on' });
+  expect(kept).toEqual({ hintsSeen: 'burner height land' });
+  const again = setUp(kept);
+  again.wait(5);
+  expect(again.messages.text).toBe('');
 });
 
 test('hints wait while a notice covers them', () => {
-  const { sim: { balloon }, messages, wait } = setUp();
+  const { messages, wait } = setUp();
   messages.flashing = true;
-  balloon.venting = true;
   wait(20);
   expect(messages.text).toBe('');
   messages.flashing = false;
   wait(1);
-  expect(messages.text).toContain('Hold W');
+  expect(messages.text).toBe(textOf('burner'));
 });
 
-test('with touch controls no hint names a key', () => {
-  const { sim: { balloon }, messages, wait } = setUp(null, true), told: string[] = [];
+test('an earlier hint takes the place of a later one, which then has the rest of its time', () => {
+  const { rig, messages, wait } = setUp();
+  wait(8);
+  rig.view = 'camera';
   wait(1);
-  told.push(messages.text);
-  balloon.lever += 0.1;
-  wait(6);
-  told.push(messages.text);
-  balloon.y += 60;
-  wait(11);
-  told.push(messages.text);
-  expect(new Set(told).size).toBe(3);
-  for (const text of told) expect(text).not.toMatch(/\b[A-Z]\b|Shift/);
+  rig.view = 'balloon';
+  expect(messages.text).toBe(textOf('camera'));
+  wait(7);
+  expect(messages.text).toBe(textOf('burner'));
+  wait(5);
+  expect(messages.text).toBe(textOf('height'));
 });
 
-test('a player who has seen the hints gets none', () => {
-  const { messages, wait } = setUp('on');
+test('a hint comes when its condition holds', () => {
+  const { sim: { balloon }, messages, wait } = setUp({ hintsTold: 'on' });
+  wait(1);
+  expect(messages.text).toBe('');
+  balloon.y = 270;
+  wait(1);
+  expect(messages.text).toBe(textOf('thinAir'));
+});
+
+test('what earlier versions told is not told again', () => {
+  const { sim: { balloon }, rig, messages, wait } = setUp({ hintsTold: 'on', thinAirTold: 'on', wetBalloonTold: 'on', cameraTold: 'on' });
+  balloon.y = 270;
+  balloon.load = 0.1;
+  rig.view = 'camera';
   wait(5);
   expect(messages.text).toBe('');
 });
 
-test('thin air is explained once, when the burner is clearly weaker', () => {
-  const { balloon } = new Simulation('high'), told: string[] = [], kept: Record<string, string> = {};
-  const messages = { flashing: false, flash: (t: string) => { told.push(t); } };
-  const store = { setting: (k: string) => kept[k] ?? null, keepSetting: (k: string, v: string) => { kept[k] = v; } };
-  const sim = { balloon } as Simulation, tick = thinAirHint(sim, messages, store);
-  balloon.y = 200;
-  tick();
-  expect(told).toEqual([]);
-  balloon.y = 270;
-  tick();
-  tick();
-  thinAirHint(sim, messages, store)();
-  expect(told).toHaveLength(1);
-});
-
-test('a wet balloon is explained once', () => {
-  const { balloon } = new Simulation('wet'), told: string[] = [], kept: Record<string, string> = {};
-  const messages = { flashing: false, flash: (t: string) => { told.push(t); } };
-  const store = { setting: (k: string) => kept[k] ?? null, keepSetting: (k: string, v: string) => { kept[k] = v; } };
-  const sim = { balloon } as Simulation, tick = wetHint(sim, messages, store);
-  tick();
-  expect(told).toEqual([]);
-  balloon.load = 0.1;
-  tick();
-  tick();
-  wetHint(sim, messages, store)();
-  expect(told).toHaveLength(1);
+test('with touch controls no hint names a key', () => {
+  for (const { text, touch } of HINTS) expect(touch ?? text).not.toMatch(/\b[A-Z]\b|Shift/);
 });
