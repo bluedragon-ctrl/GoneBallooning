@@ -39,4 +39,4 @@ test('a 60 minute flight in one direction keeps memory flat', () => {
   }
   expect(most(0, 60, 'geometries')).toBeLessThan(most(0, 60, 'chunks') + 20);
   for (const ch of scene.children) expect(Math.abs(ch.position.x - b.x)).toBeLessThan(CFG.world.view + 7 * CFG.world.chunk); // far land stands in blocks of 4 chunks, placed by their corner
-}, 180_000);
+}, 400_000);

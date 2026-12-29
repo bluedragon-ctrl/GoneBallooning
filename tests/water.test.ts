@@ -166,12 +166,25 @@ describe('animals of the shores', () => {
     expect(t.shores.lodges(0, 0, 2500)).toEqual(s.shores.lodges(0, 0, 2500));
     expect(t.shores.eagles(0, 0, 2500)).toEqual(s.shores.eagles(0, 0, 2500));
   });
-  test('swans stay on the water', () => {
-    const { s, herd } = visit('Swans', 'swan');
+  test('swans with young stay on the water', () => {
+    const { s, herd } = visit('Swans', 'cygnet');
     run(s, 60);
     over(s, herd.all[0], 5, 3);
-    run(s, 20);
+    run(s, 20, () => { for (const a of herd.all) expect(a.up).toBe(0); });
     for (const a of herd.all) expect(s.land.footing(a.x, a.z), a.id).toBeLessThan(0);
+  });
+  test('a flock of swans flies up from the balloon and comes down on water', () => {
+    const { s, herd } = visit('Swans', 'swan'), flock = [...s.wildlife.herds].find((h) => h.all.length > 3 && h.all.every((a) => a.id === 'swan')) ?? herd;
+    expect(flock.all.length).toBeGreaterThan(3);
+    over(s, flock.all[0], 5, 3);
+    run(s, 4);
+    expect(flock.all.some((a) => a.up > 1)).toBe(true);
+    Object.assign(s.balloon, { x: s.balloon.x + 250, y: s.balloon.y + 90 });
+    for (let t = 0; t < 150 && flock.all.some((a) => a.up > 0); t++) run(s, 1);
+    for (const a of flock.all) {
+      expect(a.up).toBe(0);
+      expect(s.land.footing(a.x, a.z)).toBeLessThan(0);
+    }
   });
   test('grey geese go up together and come down on land', () => {
     const { s, herd } = visit('Grey geese', 'goose');
