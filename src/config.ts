@@ -115,6 +115,8 @@ export const CFG = {
     frogs: { loud: 0.3, hours: [18.5, 20, 23.5, 25] as const, damp: 300, reach: 32, high: 130 },
     /** All calls of animals. Who calls, how often and how far it is heard is in src/data/calls.ts. */
     calls: 0.4,
+    /** Thunder: its loudness close by, and from far away as a share of that. It follows its lightning at the speed of sound, m/s. */
+    thunder: { loud: 1.5, far: 0.3, speed: 340, distances: [450, 4300] as const },
     /** The click of the camera. */
     shutter: 0.5,
     /** Wind of this speed, m/s, is at about two thirds of its full loudness. */

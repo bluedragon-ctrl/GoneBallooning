@@ -35,7 +35,7 @@ function ring(): THREE.BufferGeometry {
   return g;
 }
 
-/** The bow in the sky after rain, its pale sister by moonlight, and the white bow in mist. One mesh for all, because no two stand at once. When rain has gone is in sim/showers.ts. */
+/** The bow in the sky after rain, its pale sister by moonlight, and the white bow in mist. One mesh for all, because no two stand at once. When rain has gone is in sim/showers.ts. Photos do not recognise it (decided by the user). */
 export class RainbowView {
   private readonly u = { power: { value: 0 }, colours: { value: 1 }, wide: { value: 0 }, above: { value: 0 }, tint: { value: new THREE.Color() } };
   private readonly mesh: THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>;

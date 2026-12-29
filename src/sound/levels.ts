@@ -68,3 +68,9 @@ export function gustAt(t: number): number {
   const long = every * mix(0.35, 0.7, chance(n, 2)), at = (t - n * every - (every - long) * chance(n, 3)) / long;
   return swell + mix(0.35, 0.8, chance(n, 4)) * smooth(0, 0.3, at) * (1 - smooth(0.3, 1, at));
 }
+
+/** Thunder of lightning this many metres away: seconds until it is heard, how close it sounds, 0 to 1, and how loud. */
+export function thunderOf(away: number): { delay: number; close: number; loud: number } {
+  const { loud, far, speed, distances: [near, most] } = CFG.sound.thunder, close = 1 - smooth(near, most, away);
+  return { delay: away / speed, close, loud: loud * mix(far, 1, close) };
+}

@@ -1,4 +1,5 @@
 import { CFG } from '../config';
+import { mix, smooth } from '../sim/math';
 import { mulberry } from '../sim/random';
 import type { Levels } from './levels';
 
@@ -23,6 +24,19 @@ export function frogChorus(rate: number): [left: Float32Array<ArrayBuffer>, righ
     }
   }
   return [left, right];
+}
+
+/** How loud thunder is over its length, from 0 to about 1: rolls that overlap, each weaker than the one before. Close by it begins hard, far away it swells. */
+export function thunderRolls(close: number, own: number, long: number): Float32Array<ArrayBuffer> {
+  const r = mulberry(Math.floor(own * 1e6)), n = Math.ceil(long * 40), out = new Float32Array(n), rolls = 5 + Math.floor(4 * r());
+  for (let k = 0; k < rolls; k++) {
+    const from = k ? (k - 0.6 * r()) / rolls * 0.72 * long : 0, rise = k ? mix(0.25, 0.7, r()) : mix(1.1, 0.06, close), falls = mix(1.2, 2.6, r()), loud = k ? mix(0.35, 0.85, r()) * (1 - 0.65 * (k / rolls)) : mix(0.6, 1, close);
+    for (let i = 0; i < n; i++) {
+      const t = (i / n) * long - from;
+      if (t > 0) out[i] = Math.max(out[i], loud * smooth(0, rise, t) * Math.exp(-Math.max(0, t - rise) / falls));
+    }
+  }
+  return out.map((v, i) => v * (1 - smooth(0.7, 1, i / (n - 1))) * (i ? 1 : 0));
 }
 
 /** Burner, vent, wind and waterfalls, all made from the same loop of noise, and frogs. Works live and in an OfflineAudioContext. */
@@ -96,6 +110,33 @@ export class Voices {
       gain.gain.exponentialRampToValueAtTime(0.001, start + 0.045);
       tick.connect(tone).connect(gain).connect(this.out);
       tick.start(start, 1 + after, 0.06);
+    }
+  }
+
+  /** One thunder. close = 0 to 1, side = -1 left to 1 right. The browser filters the noise, so it costs the page next to nothing. */
+  thunder({ close, own, side, loud }: { close: number; own: number; side: number; loud: number }, at = this.ctx.currentTime): void {
+    const { ctx, noise } = this, long = mix(9, 7, close), end = at + long, r = mulberry(Math.floor(own * 1e6) + 1);
+    const out = new GainNode(ctx, { gain: loud }), pan = new StereoPannerNode(ctx, { pan: side * 0.6 });
+    out.connect(pan).connect(this.out);
+    const layer = (type: BiquadFilterType, from: number, to: number, gain: number) => {
+      const s = new AudioBufferSourceNode(ctx, { buffer: noise, loop: true }), tone = new BiquadFilterNode(ctx, { type, frequency: from, Q: 0.5 }), rolls = new GainNode(ctx, { gain: 0 });
+      tone.frequency.setValueAtTime(from, at);
+      tone.frequency.exponentialRampToValueAtTime(to, at + 0.6 * long);
+      rolls.gain.setValueCurveAtTime(thunderRolls(close, own, long), at, long);
+      s.connect(tone).connect(rolls).connect(new GainNode(ctx, { gain })).connect(out);
+      s.start(at, r() * NOISE_SECONDS);
+      s.stop(end);
+      return s;
+    };
+    layer('lowpass', 95, 60, 3.2); // felt more than heard
+    layer('lowpass', mix(170, 750, close), mix(90, 150, close), mix(0.9, 0.6, close)); // what small speakers can play
+    if (close > 0.35) for (let i = 0, t = at; i < 4; i++, t += 0.05 + 0.13 * r()) { // the tearing at its beginning, softened by the air
+      const s = new AudioBufferSourceNode(ctx, { buffer: noise }), tone = new BiquadFilterNode(ctx, { type: 'bandpass', frequency: mix(700, 1500, r()), Q: 0.5 }), gain = new GainNode(ctx, { gain: 0 });
+      gain.gain.setValueAtTime(0, t);
+      gain.gain.linearRampToValueAtTime(0.3 * (close - 0.35) * mix(0.5, 1, r()), t + 0.02);
+      gain.gain.setTargetAtTime(0, t + 0.02, 0.09);
+      s.connect(tone).connect(gain).connect(out);
+      s.start(t, r() * 4, 0.7);
     }
   }
 

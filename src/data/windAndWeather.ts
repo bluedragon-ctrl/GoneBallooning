@@ -261,6 +261,8 @@ export const AIR = {
     /** Seconds before and after a storm in which it is seen far away, and its strength next to that in a storm. */
     around: 80,
     far: 0.75,
+    /** How far away it is, metres: in a storm, around one from its edge outwards, and in a far shower. Only thunder tells. */
+    away: { storm: [450, 2200] as const, near: [2300, 4300] as const, shower: 3800 },
     /** Share of passing showers that have some, and its strength there. */
     thundery: 0.35,
     shower: 0.5,

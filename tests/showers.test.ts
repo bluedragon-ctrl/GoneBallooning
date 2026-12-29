@@ -3,6 +3,9 @@ import { CFG } from '../src/config';
 import type { Flash } from '../src/sim/showers';
 import { Simulation } from '../src/sim/simulation';
 import type { Spell } from '../src/sim/weather';
+import { SteadyClock } from '../src/sim/time';
+import { thunderOf } from '../src/sound/levels';
+import { thunderRolls } from '../src/sound/voices';
 
 const sim = new Simulation(11);
 
@@ -74,4 +77,36 @@ test('lightning announces a storm from the side that its gust front comes from',
   }
   expect(seen).toBeGreaterThan(100);
   for (const s of all.filter((q) => q.id === 'clear' || q.id === 'mist')) for (let t = s.start; t < s.end; t += 5) expect(flash(s, false, t).power).toBe(0);
+});
+
+test('each lightning has a thunder that follows at the speed of sound, softer from afar', () => {
+  const close = thunderOf(CFG.lightning.away.storm[0]), far = thunderOf(CFG.lightning.away.near[1]);
+  expect(close.delay).toBeLessThan(2);
+  expect(far.delay).toBeGreaterThan(10);
+  expect(far.loud).toBeLessThan(0.4 * close.loud);
+  let strikes = 0;
+  for (let t = 0; t < 900; t += CFG.lightning.slot) {
+    const s = sim.showers.strike(undefined, true, t);
+    if (!s) continue;
+    strikes++;
+    expect(sim.showers.strike(undefined, true, t + CFG.lightning.slot - 0.01)).toEqual(s);
+    expect(flash(undefined, true, s.at + 0.1).power).toBeGreaterThan(0);
+    expect(s.away).toBeLessThanOrEqual(CFG.lightning.away.storm[1]);
+  }
+  expect(strikes).toBeGreaterThan(40);
+  for (const k of [0, 0.5, 1]) for (const own of [0.1, 0.7]) {
+    const rolls = thunderRolls(k, own, 8);
+    expect(rolls[0]).toBe(0);
+    expect(rolls.at(-1)).toBeCloseTo(0, 5);
+    expect(Math.max(...rolls)).toBeLessThanOrEqual(1);
+  }
+});
+
+test('neither lightning nor thunder while the clock is skipped', () => {
+  const clock = new SteadyClock(), dt = 1 / 60;
+  let t = 0;
+  for (let i = 0; i < 200; i++) clock.update(t += dt, dt);
+  expect(clock.update(t += dt, dt)).toBe(true);
+  expect(clock.update(t += 5, dt)).toBe(false);
+  expect(clock.update(t += dt, dt)).toBe(false);
 });

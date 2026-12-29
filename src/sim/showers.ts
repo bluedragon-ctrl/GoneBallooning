@@ -22,6 +22,21 @@ export interface Flash {
   power: number;
 }
 
+/** One stroke of lightning. */
+export interface Strike extends Flash {
+  /** When it begins, in seconds since the world began. */
+  at: number;
+  /** How far away it is, metres: thunder takes its time and is softer from afar. */
+  away: number;
+  /** Whether a weaker second flash follows. */
+  again: boolean;
+  /** For its sound, 0 to 1. */
+  own: number;
+}
+
+/** A flash with all that follows is over after so many seconds. */
+const LASTS = 2;
+
 /** The strength of a flash so many seconds after it began. */
 function shape(t: number, again: boolean): number {
   const { rise, fades, again: { after, power } } = CFG.lightning;
@@ -80,31 +95,31 @@ export class Showers {
     return this.random.cell(day, 4) < CFG.showers.fogbow;
   }
 
-  /** The lightning of this moment. storm = whether one is overhead, also when the debug panel made it. */
-  flash(spell: Spell | undefined, storm: boolean, time: number, out: Flash): Flash {
-    const { slot, odds, around, far, thundery, shower } = CFG.lightning, n = Math.floor(time / slot), chance = (k: number) => this.random.cell(n, 5, k);
-    out.power = 0;
-    const t = time - n * slot - chance(0) * (slot - 2), spread = chance(1) - 0.5; // it ends within its slot
-    if (t <= 0 || t > 2) return out;
-    let power = 0, share = 0;
-    if (storm) {
-      out.angle = chance(1) * TAU;
-      power = mix(0.6, 1, chance(2));
-      share = odds.storm;
-    } else if (spell?.id === 'rain') { // on its way, or going away on the other side
-      const left = spell.next === 'storm' ? spell.end - time : Infinity, since = spell.before?.id === 'storm' ? time - spell.start : Infinity, coming = left < since;
-      power = far * mix(1, 0.4, Math.min(left, since) / around) * mix(0.7, 1, chance(2));
-      share = Math.min(left, since) < around ? odds.near : 0;
-      if (share) out.angle = this.awayOf(coming ? spell.end : spell.before!.start) + (coming ? Math.PI : 0) + 0.8 * spread;
-    } else if (spell?.id === 'cloudy' && this.random.cell(spell.index, 1, 7) < thundery) {
-      const s = this.passing(spell, time);
-      if (s) {
-        out.angle = s.angle + s.wide * 0.5 * spread;
-        power = shower * s.power;
-        share = odds.shower;
-      }
+  /**
+   * The lightning of the present slot of time, which may be yet to come or over. It is the same all through its slot.
+   * storm = whether one is overhead, also when the debug panel made it.
+   */
+  strike(spell: Spell | undefined, storm: boolean, time: number): Strike | undefined {
+    const { slot, odds, around, far, thundery, shower, away } = CFG.lightning, n = Math.floor(time / slot), chance = (k: number) => this.random.cell(n, 5, k);
+    const at = n * slot + chance(0) * (slot - LASTS), spread = chance(1) - 0.5, again = chance(4) < CFG.lightning.again.odds; // it ends within its slot
+    if (spell && (at < spell.start || at + LASTS > spell.end)) return; // it would begin or end with a jump
+    const found = (share: number, angle: number, power: number, away: number): Strike | undefined => (chance(3) < share ? { at, angle, power, away, again, own: chance(6) } : undefined);
+    if (storm) return found(odds.storm, chance(1) * TAU, mix(0.6, 1, chance(2)), mix(away.storm[1], away.storm[0], chance(2)));
+    if (spell?.id === 'rain') { // on its way, or going away on the other side
+      const left = spell.next === 'storm' ? spell.end - at : Infinity, since = spell.before?.id === 'storm' ? at - spell.start : Infinity, coming = left < since, k = Math.min(left, since) / around;
+      if (k >= 1) return;
+      return found(odds.near, this.awayOf(coming ? spell.end : spell.before!.start) + (coming ? Math.PI : 0) + 0.8 * spread, far * mix(1, 0.4, k) * mix(0.7, 1, chance(2)), mix(...away.near, k));
     }
-    if (chance(3) < share) out.power = power * shape(t, chance(4) < CFG.lightning.again.odds);
+    if (spell?.id !== 'cloudy' || this.random.cell(spell.index, 1, 7) >= thundery) return;
+    const s = this.passing(spell, at);
+    return s && found(odds.shower, s.angle + s.wide * 0.5 * spread, shower * s.power, away.shower);
+  }
+
+  /** The light of lightning at this moment. */
+  flash(spell: Spell | undefined, storm: boolean, time: number, out: Flash): Flash {
+    const s = this.strike(spell, storm, time);
+    out.power = s ? s.power * shape(time - s.at, s.again) : 0;
+    if (s) out.angle = s.angle;
     return out;
   }
 }
