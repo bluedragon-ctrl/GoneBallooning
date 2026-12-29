@@ -144,15 +144,22 @@ export class AnimalView {
     if (a.species.body === 'tree') return this.poseTree(a, m, f);
     if (a.species.soars) return this.poseGriffin(a, m, f);
     if (a.species.dives) return this.poseDiver(a, m, f);
-    if (a.species.flies) return this.poseGrouse(a, m, f);
+    const strides = !!m.wings && (m.legs.length > 0 || m.neck.children.length > 0); // cranes, storks, herons, swans: on the ground they move like others with a neck
+    if (strides) {
+      const flies = mix(a.pup, a.up, f.alpha) > 0;
+      if (flies !== m.leap!.visible) m.pose = m.rest = 0;
+      m.leap!.visible = flies;
+      m.body.visible = !flies;
+      if (flies) return this.poseFlight(a, m, f, this.stand(a, m, f, 0));
+    } else if (a.species.flies) return this.poseGrouse(a, m, f);
     if (a.species.digs) return this.poseSquirrel(a, m, f);
     if (m.waves) return this.poseViper(a, m, f);
     const { eat = 0, bound = 0, draft = 0, upright } = m.moves;
     const on = this.stand(a, m, f, upright ? 0 : 1), run = smooth(3, 8, a.speed), w = Math.min(1, a.speed), wave = Math.sin(a.stride);
-    const hop = m.leap ? smooth(0.4, 1.2, a.speed) * a.size : run;
+    const hops = m.leap && !strides, hop = hops ? smooth(0.4, 1.2, a.speed) * a.size : run;
     m.root.position.y = on.y - 0.05 + Math.abs(wave) * hop * bound;
     if (a.species.swims) m.root.position.y = on.y - draft * a.size + (f.calm ? 0 : 0.03 * Math.sin(f.t * 1.4 + a.x));
-    if (m.leap) {
+    if (m.leap && hops) {
       m.leap.visible = a.speed > 0.6;
       m.body.visible = !m.leap.visible;
       m.leap.rotation.z = 0.22 * Math.sin(2 * a.stride);
@@ -244,16 +251,25 @@ export class AnimalView {
     if (a.species.swims) m.root.position.y = on.y + up - m.moves.draft! * a.size + (flies || f.calm ? 0 : 0.03 * Math.sin(t * 1.9));
     else m.root.position.y = flies ? this.sim.land.surface(on.x, on.z) + 0.6 * Math.min(1, up) + up : on.y - 0.05 + 0.05 * Math.abs(Math.sin(a.stride)) * Math.min(1, a.speed);
     m.body.rotation.z = a.state === 'graze' ? m.moves.eat! * smooth(0.2, 0.7, Math.sin(t * (a.species.swims ? 0.7 : 1.7))) : 0; // ducks turn tail up
-    if (!flies) {
-      m.pose = m.rest = 0;
-      return;
-    }
+    if (!flies) m.pose = m.rest = 0;
+    else this.poseWings(a, m, f);
+  }
+
+  /** The same for birds that stand high: their body stays at the height it had. */
+  private poseFlight(a: Animal, m: Shown, f: Frame, on: Footing): void {
+    m.root.position.y = this.sim.land.surface(on.x, on.z) + mix(a.pup, a.up, f.alpha) - (m.moves.draft ?? 0) * a.size;
+    this.poseWings(a, m, f);
+  }
+
+  private poseWings(a: Animal, m: Shown, f: Frame): void {
     if (a.air) { // on its way: leans into its turns, and beats its wings less while it glides down
-      const { climb } = a.air, k = 1 - Math.exp(-f.gameDt * 3), turning = (turn(a.pdir, a.dir, 1) - a.pdir) / CFG.step, glides = climb < -1 && a.speed > 6;
+      const { climb } = a.air, k = 1 - Math.exp(-f.gameDt * 3), turning = (turn(a.pdir, a.dir, 1) - a.pdir) / CFG.step, { glides: still = 0 } = a.species.flights!;
+      // storks and cranes hold their wings still for a while, then beat them again
+      const rests = still && climb < 1 ? smooth(-0.25, 0.25, Math.sin(a.stride * 0.09 + a.homeX) - 1 + 2 * still) : 0, wide = climb < -1 && a.speed > 6 ? 0.25 : 0.7;
       m.pose += (clamp(-turning * 0.9, -0.5, 0.5) - m.pose) * k;
       m.rest += (clamp(climb / 11, -0.2, 0.45) - m.rest) * k;
       m.leap!.rotation.set(m.pose, 0, m.rest);
-      beat(m.wings!, 0.1 + (glides ? 0.25 : 0.7) * Math.sin(a.stride));
+      beat(m.wings!, 0.1 + mix(wide, 0.02, rests) * Math.sin(a.stride));
       return;
     }
     m.leap!.rotation.set(0, 0, a.up > a.pup ? 0.45 : a.up < a.pup ? -0.2 : 0);

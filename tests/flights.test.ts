@@ -108,3 +108,50 @@ test('they keep clear of the balloon in the air, and it scares them where they l
   b.y += 300;
   expect(until(s, 120, () => down(herd))).toBe(true);
 });
+
+/** The nearest herd that begins with this animal, wherever it is met, alone in the world. */
+function meet(id: string, seed: string, fits: (h: Herd) => boolean): { s: Simulation; herd: Herd } {
+  const s = new Simulation(seed);
+  s.weatherOverride = 'clear';
+  set(s, 10);
+  for (let q = 0; q < 80; q++) {
+    s.teleport(350 * q * Math.cos(q * 2.4), 350 * q * Math.sin(q * 2.4), 300);
+    const herd = [...s.wildlife.herds].find((h) => h.all[0].id === id && fits(h));
+    if (!herd) continue;
+    s.wildlife.herds.clear();
+    s.wildlife.herds.add(herd);
+    return { s, herd };
+  }
+  throw new Error('none met: ' + id);
+}
+
+test.each([['crane', 'heron'], ['stork', 'alpha'], ['heron', 'alpha'], ['swan', 'heron']])('birds that wade or swim (%s) fly to another place that suits them', (id, seed) => {
+  const { s, herd } = meet(id, seed, ({ all }) => all.every((a) => a.species.flies)), [lead] = herd.all;
+  until(s, 1, () => false);
+  const from = { x: lead.x, z: lead.z };
+  herd.flock!.due = 0;
+  expect(until(s, 200, () => herd.all.every((a) => a.up > 5)), 'rises').toBe(true);
+  expect(until(s, 120, () => down(herd)), 'lands').toBe(true);
+  expect(apart(lead, from)).toBeGreaterThan(40);
+  for (const a of herd.all) {
+    const h = s.land.footing(a.x, a.z), { lowest, swims } = a.species;
+    if (swims) expect(h).toBeLessThanOrEqual(lowest);
+    else expect(h).toBeGreaterThanOrEqual(lowest);
+  }
+});
+
+test('swans with young stay on their water, also when the balloon comes', () => {
+  const { s, herd } = meet('swan', 'alpha', ({ all }) => all.some((a) => a.id === 'cygnet')), [lead] = herd.all, never = () => herd.all.some((a) => a.up > 0);
+  until(s, 1, () => false);
+  if (herd.flock) herd.flock.due = 0;
+  expect(until(s, 60, never)).toBe(false);
+  Object.assign(s.balloon, { x: lead.x + 4, z: lead.z, y: s.land.surface(lead.x, lead.z) + 4 });
+  expect(until(s, 20, never)).toBe(false);
+  for (const a of herd.all) expect(s.land.footing(a.x, a.z)).toBeLessThan(0);
+});
+
+test('a balloon close by makes all cranes fly up together', () => {
+  const { s, herd } = meet('crane', 'heron', ({ all }) => all.length > 2), [lead] = herd.all;
+  Object.assign(s.balloon, { x: lead.x + 15, z: lead.z, y: s.land.surface(lead.x, lead.z) + 10 });
+  expect(until(s, 4, () => herd.all.every((a) => a.up > 3))).toBe(true);
+});

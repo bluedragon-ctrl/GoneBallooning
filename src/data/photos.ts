@@ -36,7 +36,7 @@ export const RATING = {
 
 /** Length and height of each kind of model at size 1, metres. Giants in the water and those that wind along show less of themselves. tests/recognise.test.ts compares them with the models. */
 export const BODIES: Readonly<Record<BodyKind, readonly [long: number, high: number]>> = {
-  deer: [2.9, 2.8], crane: [2.2, 2.7], stork: [2.3, 2.5], horse: [3.6, 3.2], sheep: [2, 1.5], hare: [0.95, 1.3], boar: [2.7, 1.6], fox: [3.1, 1.7],
+  deer: [2.9, 2.8], crane: [2.2, 2.7], stork: [2.3, 2.5], heron: [2.3, 2.5], horse: [3.6, 3.2], sheep: [2, 1.5], hare: [0.95, 1.3], boar: [2.7, 1.6], fox: [3.1, 1.7],
   bear: [4.1, 2.4], moose: [4.1, 3.3], wolf: [3.1, 2.1], grouse: [2.2, 1.3], blackGrouse: [1.7, 1], squirrel: [1.3, 0.45], pony: [3.4, 2.4], cattle: [3.9, 2.4],
   muskOx: [3.9, 2.2], mammoth: [8, 5.5], snowGrouse: [1.7, 1], bustard: [2.1, 2], viper: [1.45, 0.7], chamois: [2.4, 2.5], ibex: [2.8, 2.6], marmot: [2, 0.7],
   centaur: [2.9, 3.9], duck: [1.5, 0.8], swan: [2.5, 1.9], goose: [2, 0.95], pelican: [2.7, 1.45], otter: [2.3, 0.7], beaver: [2.3, 0.7], seal: [2.9, 1.2],

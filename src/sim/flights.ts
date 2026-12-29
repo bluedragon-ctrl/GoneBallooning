@@ -9,7 +9,7 @@ import type { Rng } from './random';
 import type { Shores } from './shores';
 
 /*
- * Water birds go from one water to another through the air: they rise one after the other, fly behind the first one, and glide
+ * Birds go from one place to another through the air, most of them from water to water, cranes and storks over land: they rise one after the other, fly behind the first one, and glide
  * down there, each to a place of its own. By day they go about, for the night they return to where they were first met. One that
  * has lost the others, after a fright, flies back to them by itself. How often, how far and in which order is `flights` of each
  * species, src/data/animals.ts. How they flee is in animals.ts.
@@ -57,6 +57,8 @@ export class Flights {
     private readonly blocked: (x: number, z: number, s: Species) => boolean,
     /** Whether a landmark is there. */
     private readonly built: (x: number, z: number) => boolean,
+    /** Whether herds with this animal live there. */
+    private readonly lives: (x: number, z: number, id: string) => boolean | undefined,
     private readonly herds: ReadonlySet<Herd>,
   ) {}
 
@@ -99,10 +101,10 @@ export class Flights {
     return all.some((a) => a.air);
   }
 
-  /** Another shore where such birds live and nobody is now, or else a pool in the same land. */
+  /** Another shore where such birds live and nobody is now, or else a pool in the same land. Some look for land or any bank instead, see `to` of their flights. */
   private next(lead: Animal, herd: Herd, b: Balloon) {
-    const { species } = lead, { far } = species.flights!, { r } = this, S = SHORE.cell;
-    const places = cellsWithin(lead.x, lead.z, far[1], S).flatMap(([i, j]): Place[] => {
+    const { species } = lead, { far, to: goal } = species.flights!, { r } = this, S = SHORE.cell;
+    const places = goal === 'land' ? [] : cellsWithin(lead.x, lead.z, far[1], S).flatMap(([i, j]): Place[] => {
       // those far from the balloon have not been worked out yet
       if (Math.hypot((i + 0.5) * S - b.x, (j + 0.5) * S - b.z) > CFG.animals.appear) return [];
       const shore = this.shores.shoreIn(i, j);
@@ -112,16 +114,26 @@ export class Flights {
     for (let t = 0; t < TRIES; t++) {
       let to = places.splice(Math.floor(r() * places.length), 1)[0];
       if (!to) {
-        if (!species.swims) return null;
+        if (!species.swims && !goal) return null;
         const d = between(far, r), dir = r() * TAU;
         to = { x: lead.x + d * Math.cos(dir), z: lead.z + d * Math.sin(dir) };
-        if (this.land.footing(to.x, to.z) > -SHORE.deep || this.land.nameAt(to.x, to.z) !== name) continue;
+        if (goal ? !this.good(to, lead, goal, herd.flock!) : this.land.footing(to.x, to.z) > -SHORE.deep || this.land.nameAt(to.x, to.z) !== name) continue;
       }
       if (this.used(to, herd)) continue;
       const way = this.back(lead, to, herd.all, b);
       if (way) return way;
     }
     return null;
+  }
+
+  private good({ x, z }: Place, { id }: Animal, goal: 'land' | 'bank', roost: Place): boolean {
+    // those put where none live, by the debug panel, look for more such land
+    if (goal === 'land') {
+      const there = this.lives(x, z, id);
+      return there || (there === false && this.lives(roost.x, roost.z, id) === false);
+    }
+    const { land } = this, h = land.footing(x, z);
+    return h > 0 && h < 2 && circleOf(x, z, 8).some(([px, pz]) => land.footing(px, pz) < -0.2);
   }
 
   private used(p: Place, own: Herd): boolean {
@@ -168,7 +180,7 @@ export class Flights {
 
   /** Moves one that has somewhere to fly to. False while it still sits, or if the balloon has scared it off its way. */
   fly(a: Animal, herd: Herd, b: Balloon, dt: number): boolean {
-    const { land } = this, { species } = a, { shy, below, beats = 20 } = species.flies!, air = a.air!, toBalloon = apart(a, b), here = land.surface(a.x, a.z);
+    const { land } = this, { species } = a, { shy, below, beats = 20, speed: fast = species.run } = species.flies!, air = a.air!, toBalloon = apart(a, b), here = land.surface(a.x, a.z);
     const d = apart(a, air), landing = d < LANDS;
     // on the ground and low above it a balloon scares it as always
     if ((a.up === 0 || (d < OWN && a.up < 12)) && toBalloon < shy && b.y - here < below) {
@@ -181,7 +193,7 @@ export class Flights {
       Object.assign(a, { state: 'run', strayed: false, aside: 0, dir: turn(a.dir, heading(a, air), 0.5) });
       air.y = here;
     }
-    let dir = heading(a, air), speed = species.run * (air.ahead ? 1 : 0.93);
+    let dir = heading(a, air), speed = fast * (air.ahead ? 1 : 0.93);
     const { ahead } = air;
     if (ahead?.air && ahead.up > 5 && d > OWN && apart(ahead, ahead.air) > LANDS) { // its place moves along with the first one
       const c = Math.cos(ahead.dir), s = -Math.sin(ahead.dir), x = ahead.x - air.back * c - air.side * s, z = ahead.z - air.back * s + air.side * c, along = (x - a.x) * c + (z - a.z) * s;

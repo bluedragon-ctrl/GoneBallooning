@@ -4,7 +4,7 @@ import { COATS, type BodyKind, type Palette } from '../../data/coats';
 import { merge, moved, type Part, type Triple } from '../geometry';
 import { crowdMaterial } from '../stage';
 import { bear, burrow, fox, groundSquirrel, hare, marmot, wolf } from './beasts';
-import { blackGrouse, blackGrouseWing, bustard, bustardWing, capercaillie, capercaillieWing, crane, DRAFT, duck, duckWing, goose, gooseWing, pelican, pelicanWing, snowGrouse, stork, swan, WING } from './birds';
+import { blackGrouse, blackGrouseWing, bustard, bustardWing, capercaillie, capercaillieWing, crane, craneFlying, craneWing, DRAFT, duck, duckWing, goose, gooseWing, heron, heronFlying, heronWing, pelican, pelicanWing, snowGrouse, stork, storkFlying, storkWing, swan, swanFlying, swanWing, WING } from './birds';
 import { centaur } from './centaurs';
 import { antlered, grovewalker, livingTree, moonHare, mossback, northernWolf } from './giants';
 import { flyingGriffin, griffin, GRIFFIN_SHOULDER, griffinWing } from './griffin';
@@ -148,6 +148,13 @@ function afloat(s: Shape): Shape {
 const bird = <K extends BodyKind>(body: (c: Palette<K>, pose: 'rest' | 'fly', hen: boolean) => Part[], wing: (c: Palette<K>) => Part[], shoulder: Triple, eat = -0.3, draft = 0): Maker<K> => (id, { marked: hen = false }, c) =>
   flying(assemble(id, () => ({ body: body(c, 'rest', hen), moves: { eat, draft } })), id, () => body(c, 'fly', hen), () => wing(c), shoulder);
 
+/** A bird with a neck and legs that move, or with a neck and afloat. stands: how high its body is while it stands or swims, so that it does not drop as it takes off. */
+const tall = (id: string, m: AnimalModel, body: () => Part[], wing: () => Part[], shoulder: Triple, stands: number): AnimalModel => {
+  const f = flying(m, id, body, wing, shoulder);
+  f.leap!.position.y = stands;
+  return f;
+};
+
 /** An animal with a burrow, which sits up to look about. */
 const digger = <K extends BodyKind>(body: (c: Palette<K>, pose: 'look' | 'feed') => Part[], bound: number): Maker<K> => (id, _, c) =>
   ({ ...showing(assemble(id, () => ({ body: body(c, 'feed'), moves: { bound } })), id, () => body(c, 'look')), burrow: mesh('burrow', burrow) });
@@ -170,7 +177,7 @@ function griffinModel(id: string): AnimalModel {
 type Maker<K extends BodyKind> = (id: string, s: Species, c: Palette<K>) => AnimalModel;
 const MAKERS: { [K in BodyKind]: Maker<K> } = {
   deer: (id, s, c) => assemble(id, () => deer(c, s)),
-  crane: (id, _, c) => assemble(id, () => crane(c)),
+  crane: (id, _, c) => tall(id, assemble(id, () => crane(c)), () => craneFlying(c), () => craneWing(c), WING.crane, 1.43),
   hare: hareModel,
   horse: (id, s, c) => assemble(id, () => horse(c, s)),
   sheep: (id, _, c) => assemble(id, () => sheep(c)),
@@ -199,7 +206,7 @@ const MAKERS: { [K in BodyKind]: Maker<K> } = {
   tortoise: (id) => assemble(id, grovewalker),
   bustard: bird(bustard, bustardWing, WING.bustard),
   duck: bird(duck, duckWing, WING.duck, -1.15, DRAFT),
-  swan: (id, s, c) => assemble(id, () => afloat(swan(c, !!s.marked))),
+  swan: (id, s, c) => { const m = assemble(id, () => afloat(swan(c, !!s.marked))); return s.flies ? tall(id, m, () => swanFlying(c), () => swanWing(c), WING.swan, m.moves.draft! + 0.2) : m; },
   goose: (id, s, c) => showing(bird<'goose'>(goose, gooseWing, WING.goose, 0)(id, s, c), id, () => goose(c, 'look')),
   pelican: bird<'pelican'>((c, pose) => moved(pelican(c, pose), 0, 0.15, 0), pelicanWing, WING.pelican, -0.25, 0.25),
   otter: (id, s, c) => s.swims ? assemble(id, () => afloat({ body: otter(c, 'float') }))
@@ -213,5 +220,6 @@ const MAKERS: { [K in BodyKind]: Maker<K> } = {
   windHorse: (id) => assemble(id, windHorse),
   centaur: (id, s, c) => assemble(id, () => centaur(c, s)),
   serpent: (id) => assemble(id, () => ({ body: earthSerpent() })), // only for its size: serpentView draws it
-  stork: (id, _, c) => assemble(id, () => stork(c)),
+  stork: (id, _, c) => tall(id, assemble(id, () => stork(c)), () => storkFlying(c), () => storkWing(c), WING.stork, 1.43),
+  heron: (id, _, c) => tall(id, assemble(id, () => heron(c)), () => heronFlying(c), () => heronWing(c), WING.heron, 1.43),
 };

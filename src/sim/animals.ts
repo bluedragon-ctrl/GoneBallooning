@@ -91,6 +91,9 @@ export interface Herd {
   flock?: Flock;
 }
 
+/** Whether all of them can fly: swans stay with their young. */
+const canFly = ({ all }: Herd) => all.every((a) => a.species.flies);
+
 /** What decides who is about. */
 export interface Moment {
   hour: number;
@@ -171,7 +174,7 @@ export class Wildlife {
     flights: Rng,
   ) {
     this.travels = new Travels(land, landmarks, travels, (x, z) => this.home(x, z), (x, z, s) => this.shut(x, z, s));
-    this.flights = new Flights(land, shores, flights, (x, z, s) => this.blocked(x, z, s), (x, z) => landmarks.covers(x, z, undefined, 8), this.herds);
+    this.flights = new Flights(land, shores, flights, (x, z, s) => this.blocked(x, z, s), (x, z) => landmarks.covers(x, z, undefined, 8), (x, z, id) => this.lives(x, z, id), this.herds);
     this.outings = new Outings(land, outings, (x, z, s) => landmarks.covers(x, z, undefined, 1) || (!!s.swims && this.atLodge(x, z)), (a, dx, dz, speed, dt) => this.headFor(a, dx, dz, speed, dt));
   }
 
@@ -187,7 +190,7 @@ export class Wildlife {
       ({ x, z } = pool);
     }
     ids.forEach((id, i) => {
-      const species = SPECIES[id], a = i * 2.4, d = 3 + i * (species.size < 0.7 || species.body === 'hare' || species.flies ? 1.1 : 1.6), ax = x + Math.cos(a) * d, az = z + Math.sin(a) * d;
+      const species = SPECIES[id], a = i * 2.4, d = 3 + i * (species.size < 0.7 || species.body === 'hare' || (species.flies && species.travels!.gap < 3.2) ? 1.1 : 1.6), ax = x + Math.cos(a) * d, az = z + Math.sin(a) * d;
       // no burrow on a steep slope
       if (species.digs && Math.hypot(this.land.ground(ax + 1.5, az) - this.land.ground(ax - 1.5, az), this.land.ground(ax, az + 1.5) - this.land.ground(ax, az - 1.5)) > 1.4) return;
       if ((species.swims ? this.unfit(ax, az, species) : this.land.footing(ax, az) < Math.min(0.6, species.lowest)) || this.landmarks.covers(ax, az, undefined, 3)) return;
@@ -204,6 +207,12 @@ export class Wildlife {
     let kinds: readonly HerdKind[] = biome.herds;
     SITES.forEach((s, k) => { if (s.cover && l.site[k] > s.nameFrom) kinds = s.cover.herds; });
     return { kinds, patch: biome.patches?.byHeight ? patchAt(this.land.noise, biome.patches, x, z, above) : undefined, warm, share: biome.herdShare ?? 1 };
+  }
+
+  /** Whether herds with this animal can be met there. Undefined where no herd lives at all. */
+  private lives(x: number, z: number, id: string): boolean | undefined {
+    const home = this.home(x, z);
+    return home?.kinds.some((k) => k.of.some(([one]) => one === id) && (!k.patches || home.patch === undefined || k.patches.includes(home.patch)));
   }
 
   /** Adds and removes herds. Cheap, but does not need to run every step. */
@@ -362,12 +371,13 @@ export class Wildlife {
         const dir = this.motion() * TAU, left = 5 + this.motion() * 5;
         for (const a of h.all) Object.assign(a, { state: 'run', turnTo: dir + (this.motion() - 0.5) * 0.3, left: left + this.motion() });
       }
-      if (!this.flights.step(h, b, this.now, dt)) this.travels.step(h, b, dt);
+      const able = canFly(h);
+      if (!able || !this.flights.step(h, b, this.now, dt)) this.travels.step(h, b, dt);
       for (const a of h.all) {
         if (h.giant && a.species.soars) this.stepSoaring(a, h.giant, b, dt);
         else if (h.giant && !h.giant.herd) this.stepGiant(a, h.giant, b, dt);
         else if (a.air && this.flights.fly(a, h, b, dt)) continue;
-        else if (a.species.flies && this.stepFlight(a, h, b, dt)) continue;
+        else if (able && this.stepFlight(a, h, b, dt)) continue;
         else if (a.species.dives && this.stepDive(a, h, b, dt)) continue;
         else if (a.species.digs && this.stepBurrow(a, h, b, dt)) continue;
         else this.stepAnimal(a, h, b, dt);
@@ -500,7 +510,7 @@ export class Wildlife {
 
   /** Birds that burst up, fly off and come down where there is room. False while this one is on the ground. */
   private stepFlight(a: Animal, herd: Herd, b: Balloon, dt: number): boolean {
-    const { land, motion } = this, { flies, run } = a.species, { high, shy, below, flock, beats = 20 } = flies!, dx = a.x - b.x, dz = a.z - b.z;
+    const { land, motion } = this, { flies, run } = a.species, { high, shy, below, flock, beats = 20, speed = run } = flies!, dx = a.x - b.x, dz = a.z - b.z;
     if (a.left < 1 || a.state !== 'run') if (Math.hypot(dx, dz) < shy && b.y - land.surface(a.x, a.z) < below) {
       a.state = 'run';
       a.left = 5 + motion() * 2.5;
@@ -512,7 +522,7 @@ export class Wildlife {
     // once it has begun to sink it goes on, but over water or among trunks it flies a little farther
     const sinks = a.left < 0 && (a.up < high - 1 || !this.blocked(a.x, a.z, a.species));
     a.up = sinks ? Math.max(0, a.up - 5 * dt) : Math.min(Math.max(high, a.up), a.up + 7 * dt);
-    a.speed += ((sinks ? 1.5 : run) - a.speed) * Math.min(1, dt * 2.5);
+    a.speed += ((sinks ? 1.5 : speed) - a.speed) * Math.min(1, dt * 2.5);
     a.dir = turn(a.dir, a.turnTo, Math.min(1, dt * 4));
     const x = a.x + Math.cos(a.dir) * a.speed * dt, z = a.z - Math.sin(a.dir) * a.speed * dt;
     if (!sinks || !this.blocked(x, z, a.species)) {

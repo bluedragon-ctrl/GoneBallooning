@@ -8,7 +8,7 @@ import { ball, both, EYE, tube, wing, type Shape } from './parts';
 /** The shoulders of birds that beat their wings. Each wing spreads along +z from there. */
 export const WING = {
   jay: [0, 0.09, 0.08], raven: [0, 0.12, 0.12], owl: [0, 0.1, 0.2], skylark: [0, 0.07, 0.08],
-  duck: [0, 0.39, 0.1], capercaillie: [0, 0.1, 0.2], blackGrouse: [0, 0.08, 0.14], bustard: [0, 0.12, 0.2], goose: [0, 0.1, 0.1], crane: [0, 0.08, 0.14], pelican: [0, 0.12, 0.34],
+  duck: [0, 0.39, 0.1], capercaillie: [0, 0.1, 0.2], blackGrouse: [0, 0.08, 0.14], bustard: [0, 0.12, 0.2], goose: [0, 0.1, 0.1], crane: [0, 0.08, 0.14], stork: [0, 0.08, 0.14], heron: [0, 0.08, 0.13], swan: [0, 0.12, 0.24], pelican: [0, 0.12, 0.34],
 } as const;
 
 /** The grey crane of the marshes. */
@@ -54,6 +54,31 @@ export const stork = (c: Stork): Shape => ({
   leg: () => [tube([[0, 0, 0.045], [-0.03, -0.6, 0.03], [0.02, -1.28, 0.028]], c.legs, 4), tube([[-0.03, -1.28, 0.025], [0.25, -1.28, 0.02]], c.legs, 4)],
   legs: [-0.1, 0.1].map((z) => ({ at: [-0.05, 1.3, z], back: false })),
 });
+/** A white stork in the air, 2.7 m long: neck stretched out, red legs trailing. Its middle is at height 0. */
+export const storkFlying = ({ coat, legs, bill }: Stork): Part[] => [
+  tube([[-0.75, 0.02, 0.05], [-0.35, 0.02, 0.2], [0.15, 0, 0.24], [0.5, 0.03, 0.13]], coat, 7), tube([[0.45, 0.03, 0.12], [0.95, 0.06, 0.065], [1.24, 0.09, 0.07]], coat, 6), ball(0.1, coat, [1.31, 0.1, 0], [1.2, 0.95, 0.9], 1),
+  tube([[1.38, 0.09, 0.05], [1.95, 0.03, 0.01]], bill, 4), part(new THREE.BoxGeometry(0.34, 0.035, 0.3), coat, { at: [-0.8, 0.03, 0] }),
+  ...both((s) => [ball(0.024, EYE, [1.37, 0.13, s * 0.085]), tube([[-0.5, -0.05, 0.03, s * 0.07], [-1.6, -0.04, 0.024, s * 0.05], [-1.78, -0.05, 0.03, s * 0.05]], legs, 4)]),
+];
+/** White in front, black behind, with black fingers spread at the tip. */
+export const storkWing = ({ coat, wings }: Stork): Part[] => [
+  wing(1, [[0, 0.34, -0.06, 0], [0.75, 0.42, 0, 0.06], [1.35, 0.34, 0.02, 0.09]], coat), wing(1, [[0, -0.06, -0.4, 0], [0.75, 0, -0.42, 0.06], [1.35, 0.02, -0.34, 0.09]], wings),
+  ...[0, 1, 2, 3, 4].map((i) => wing(1, [[1.33, 0.34 - i * 0.135, 0.21 - i * 0.135, 0.09], [2.0 - i * 0.07, 0.24 - i * 0.17, 0.15 - i * 0.17, 0.14 - i * 0.012]], wings)),
+];
+/** A grey heron: built like a stork, with a pale neck and a dark crest. */
+export const heron = (c: Palette<'heron'>): Shape => ({ ...stork(c), neck: [...storkNeck({ ...c, coat: c.neck }), tube([[0.27, 0.98, 0.035], [0.1, 1.0, 0.04], [-0.2, 0.9, 0.008]], c.crest, 4)] });
+/** A heron in the air: the neck folded back between the shoulders, which tells it from cranes and storks. */
+export const heronFlying = ({ coat, neck, head, crest, legs, bill }: Palette<'heron'>): Part[] => [
+  tube([[-0.7, 0.02, 0.05], [-0.35, 0, 0.18], [0.1, 0, 0.22], [0.42, 0.04, 0.16]], coat, 7),
+  tube([[0.36, 0.0, 0.13], [0.72, -0.13, 0.1], [0.8, 0.0, 0.085], [0.6, 0.15, 0.08], [0.74, 0.23, 0.085]], neck, 6), ball(0.1, head, [0.86, 0.22, 0], [1.35, 0.9, 0.85], 1),
+  tube([[0.92, 0.29, 0.035], [0.66, 0.31, 0.04], [0.36, 0.26, 0.008]], crest, 4), tube([[0.95, 0.21, 0.05], [1.45, 0.16, 0.01]], bill, 4), part(new THREE.BoxGeometry(0.28, 0.035, 0.26), coat, { at: [-0.75, 0.03, 0] }),
+  ...both((s) => [ball(0.024, EYE, [0.95, 0.25, s * 0.075]), tube([[-0.45, -0.05, 0.03, s * 0.06], [-1.45, -0.05, 0.022, s * 0.05], [-1.65, -0.02, 0.028, s * 0.05]], legs, 4)]),
+];
+/** Broad and arched: up to the wrist, then down to a blunt, dark tip. */
+export const heronWing = ({ coat, wings }: Palette<'heron'>): Part[] => [
+  wing(1, [[0, 0.3, -0.12, 0], [0.7, 0.46, -0.06, 0.16], [1.1, 0.42, -0.04, 0.14]], coat), wing(1, [[0, -0.12, -0.42, 0], [0.7, -0.06, -0.46, 0.16], [1.1, -0.04, -0.44, 0.14]], wings),
+  wing(1, [[1.1, 0.42, -0.44, 0.14], [1.55, 0.22, -0.4, 0.04], [1.85, -0.04, -0.3, -0.08]], wings),
+];
 /** Sitting, its belly at height 0. */
 export const storkSitting = (c: Stork = COATS.stork): { body: Part[]; neck: Part[]; neckAt: Triple } => ({ body: moved(storkBody(c), 0, -1.2, 0), neck: storkNeck(c), neckAt: [0.42, 0.32, 0] });
 export const storkGliding = ({ coat, wings, legs, bill }: Stork = COATS.stork): Part[] => [
@@ -290,6 +315,18 @@ export function swan({ coat, shade, bill, knob }: Palette<'swan'>, proud: boolea
     moves: { eat: -1.65, upright: true },
   };
 }
+/** A swan in the air, 2.9 m long: a heavy body and a very long, straight neck. */
+export const swanFlying = ({ coat, shade, bill, knob }: Palette<'swan'>): Part[] => [
+  tube([[-1.0, 0.08, 0.05], [-0.7, 0.03, 0.22], [-0.15, -0.02, 0.37], [0.35, 0, 0.32], [0.68, 0.05, 0.17]], coat, 8, 0.92), tube([[-0.75, -0.08, 0.08], [-0.15, -0.16, 0.26], [0.35, -0.12, 0.2]], shade, 6),
+  tube([[0.6, 0.05, 0.18], [0.98, 0.08, 0.105], [1.4, 0.11, 0.082], [1.72, 0.15, 0.09]], coat, 7), ball(0.13, coat, [1.8, 0.16, 0], [1.25, 0.95, 0.9], 1), tube([[1.9, 0.15, 0.07], [2.17, 0.08, 0.035]], bill, 5, 1.1), ball(0.05, knob, [1.93, 0.215, 0]),
+  part(new THREE.ConeGeometry(0.2, 0.42, 5), coat, { rot: [0, 0, 1.5], scale: [0.5, 1, 1], at: [-1.08, 0.09, 0] }),
+  ...both((s) => [ball(0.024, EYE, [1.87, 0.2, s * 0.1]), part(new THREE.BoxGeometry(0.3, 0.035, 0.13), knob, { at: [-0.86, -0.07, s * 0.09] })]),
+];
+/** Long and pointed, all white, its back edge a little darker. */
+export const swanWing = ({ coat, shade }: Palette<'swan'>): Part[] => [
+  wing(1, [[0, 0.42, -0.2, 0], [0.75, 0.52, -0.14, 0.1], [1.35, 0.36, -0.16, 0.12], [1.95, 0.06, -0.24, 0.06], [2.25, -0.2, -0.3, 0]], coat),
+  wing(1, [[0, -0.2, -0.46, 0], [0.75, -0.14, -0.44, 0.1], [1.35, -0.16, -0.4, 0.12], [1.95, -0.24, -0.34, 0.06]], shade),
+];
 /** Grey goose, 1.6 m tall. It feeds, looks about, or flies with its neck stretched out. */
 export function goose({ coat, dark, belly, bill, legs }: Palette<'goose'>, pose: 'rest' | 'look' | 'fly'): Part[] {
   const fly = pose === 'fly', y = fly ? 0 : 0.68;
