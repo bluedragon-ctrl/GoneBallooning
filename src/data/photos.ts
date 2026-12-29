@@ -86,6 +86,8 @@ const RARE_SKY: Readonly<Record<string, Rarity>> = { comet: 'rare', aurora: 'rar
 export function rarityOf({ kind, id }: Pick<Subject, 'kind' | 'id'>): Rarity {
   if (kind === 'landmark') return landmarkKind(id as LandmarkId)?.rarity ?? 'common';
   if (kind === 'sky') return RARE_SKY[id] ?? 'common';
+  const air = (AIR_BIRDS as Record<string, { rarity?: Rarity }>)[id]?.rarity;
+  if (air) return air;
   return GIANTS.some((g) => g.id === id || g.herd?.includes(id)) ? 'legendary' : RARE_ANIMALS.includes(id) ? 'rare' : 'common';
 }
 

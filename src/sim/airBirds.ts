@@ -6,12 +6,13 @@ import { strongest } from './land';
 import { fade, mix, TAU } from './math';
 import type { Rng } from './random';
 import type { Simulation } from './simulation';
+import { Wanderers } from './wanderers';
 import { layerHeight } from './wind';
 
 /*
  * Birds that show the air: flocks of grey geese and cranes at several heights, each flying the way the wind blows where it is,
- * and common buzzards and golden eagles that circle upwards where the sun makes the air rise. They never touch the balloon and
- * are never saved. Numbers: src/data/smallLife.ts.
+ * and common buzzards and golden eagles that circle upwards where the sun makes the air rise. Those that wander alone are in
+ * wanderers.ts and are listed with them. They never touch the balloon and are never saved. Numbers: src/data/smallLife.ts.
  */
 
 export interface AirBird {
@@ -27,7 +28,12 @@ export interface AirBird {
   pdir: number;
   /** Times the model; less, down to 0, where it is far away, comes or goes. */
   size: number;
+  /** How far it leans to one side, radians. */
+  roll: number;
 }
+/** One that circles leans into its turn, radians. */
+const LEANS = 0.45;
+
 /** The same object for as long as they are the same birds. */
 export interface AirGroup { birds: AirBird[]; /** They circle on still wings. */ circles: boolean }
 
@@ -40,9 +46,9 @@ const LOOKS = 4, TRIES = 60, NEAR = 120;
 /** Height above the ground where a climb begins, and where lift is judged; speed of the glide back down. */
 const LOW = 30, GLIDE = 2.5;
 
-const newBird = (id: AirBirdId): AirBird => ({ id, x: NaN, y: 0, z: 0, dir: 0, px: 0, py: 0, pz: 0, pdir: 0, size: 0 });
+export const newBird = (id: AirBirdId): AirBird => ({ id, x: NaN, y: 0, z: 0, dir: 0, px: 0, py: 0, pz: 0, pdir: 0, size: 0, roll: 0 });
 /** Moves a bird to its next place. */
-function put(a: AirBird, x: number, y: number, z: number, dir: number, size: number): void {
+export function put(a: AirBird, x: number, y: number, z: number, dir: number, size: number): void {
   const isNew = Number.isNaN(a.x);
   a.px = isNew ? x : a.x;
   a.py = isNew ? y : a.y;
@@ -65,10 +71,18 @@ export class AirBirds {
   private readonly circles: Circle[] = Array.from({ length: SOARERS.groups }, () => ({ group: { birds: [], circles: true }, x: 0, y: 0, z: 0, seen: 0, stays: false, down: false, rise: 0, ground: 0, there: false, tries: 0, best: 0, bx: 0, bz: 0 }));
   private readonly w = { x: 0, y: 0, z: 0 };
   private steps = 0;
+  readonly wanderers: Wanderers;
   /** How many birds of the day are out, 0 to 1. */
   private out = 0;
 
-  constructor(private readonly sim: Simulation, private readonly r: Rng) {}
+  constructor(private readonly sim: Simulation, private readonly r: Rng, wandering: Rng) {
+    this.wanderers = new Wanderers(sim, wandering);
+  }
+
+  /** Lists all that are about; also after one was put in from outside, by the debug panel. */
+  list(): void {
+    this.groups = [...this.flocks.map((f) => f.group), ...this.circles.filter((c) => c.there).map((c) => c.group), ...this.wanderers.groups];
+  }
 
   step(dt: number): void {
     const { hour, weather } = this.sim;
@@ -76,7 +90,8 @@ export class AirBirds {
     let changed = this.steps === 0;
     for (const f of this.flocks) changed = this.fly(f, dt) || changed;
     this.circles.forEach((c, n) => { changed = this.circle(c, n, dt) || changed; });
-    if (changed) this.groups = [...this.flocks.map((f) => f.group), ...this.circles.filter((c) => c.there).map((c) => c.group)];
+    changed = this.wanderers.step(dt, this.out) || changed;
+    if (changed) this.list();
     this.steps++;
   }
   /** True if another flock has taken its place. */
@@ -141,6 +156,7 @@ export class AirBirds {
     const shown = size * g.seen * fade(away, far);
     g.group.birds.forEach((o, i) => {
       const r = 15 + i * 6, a = (sim.time * 9) / r + (i * TAU) / SOARERS.birds + n;
+      o.roll = LEANS;
       put(o, g.x + Math.cos(a) * r, g.y + i * 5, g.z + Math.sin(a) * r, -a - Math.PI / 2, shown);
     });
     return isNew;

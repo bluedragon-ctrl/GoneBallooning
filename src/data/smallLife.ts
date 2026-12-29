@@ -24,6 +24,8 @@ export const HIDE_FROM_RAIN = [0.1, 0.4] as const;
 export const AIR_BIRDS = {
   goose: { long: 2.6, high: 1.3 }, crane: { long: 3.6, high: 1.7 },
   buzzard: { long: 5, high: 2.5, name: 'Common buzzard', all: 'Common buzzards' }, goldenEagle: { long: 5.2, high: 2.6, name: 'Golden eagle', all: 'Golden eagles' },
+  albatross: { long: 7.5, high: 2.8, name: 'Wandering albatross', all: 'Wandering albatrosses', rarity: 'rare' }, beardedVulture: { long: 6.5, high: 2.8, name: 'Bearded vulture', all: 'Bearded vultures' },
+  redKite: { long: 4.5, high: 2.3, name: 'Red kite', all: 'Red kites' }, snowPetrel: { long: 3.4, high: 1.7, name: 'Snow petrel', all: 'Snow petrels' },
 } as const;
 export type AirBirdId = keyof typeof AIR_BIRDS;
 
@@ -38,6 +40,35 @@ export const SOARERS = {
   /** Share of the groups that are golden eagles, by large biome. Elsewhere none are. */
   eagles: { 'Dry steppe': 1, 'Mountains': 1, 'Meadow': 0.12, 'Wild wood': 0.12 } as Readonly<Record<string, number>>,
 };
+
+/**
+ * Birds that wander alone on still wings and never land, one of each kind at most. homes = share of the looks that find one in
+ * a large biome; water = it wants large water instead. chance = that one comes when a place suits it, rest = seconds until
+ * it is looked for again after that was turned down or one has left, stays = seconds until it flies away. speed in m/s,
+ * high = metres above ground or water, roams = metres from the middle of its ground. swing = how far it turns to each side,
+ * radians, and every = seconds from one side and back. contour: it follows the slopes.
+ */
+export interface Wanderer {
+  homes?: Readonly<Record<string, number>>;
+  water?: boolean;
+  chance: number;
+  rest: number;
+  stays: readonly [number, number];
+  speed: number;
+  high: readonly [number, number];
+  roams: number;
+  swing: number;
+  every: number;
+  contour?: boolean;
+}
+export const WANDERERS: Readonly<Record<'albatross' | 'beardedVulture' | 'redKite' | 'snowPetrel', Wanderer>> = {
+  albatross: { water: true, chance: 0.3, rest: 600, stays: [150, 320], speed: 14, high: [10, 35], roams: 170, swing: 1.2, every: 11 },
+  beardedVulture: { homes: { 'Mountains': 1 }, chance: 0.5, rest: 240, stays: [180, 360], speed: 10, high: [18, 35], roams: 240, swing: 0.35, every: 23, contour: true },
+  redKite: { homes: { 'Meadow': 1, 'Heath': 0.5, 'Wild wood': 0.35 }, chance: 0.8, rest: 90, stays: [180, 420], speed: 8, high: [25, 70], roams: 160, swing: 0.9, every: 15 },
+  snowPetrel: { homes: { 'Snowfield': 1 }, chance: 0.7, rest: 150, stays: [150, 300], speed: 11, high: [12, 45], roams: 130, swing: 1.1, every: 6 },
+};
+/** far = metres up to which they are kept. size = times their models, as those that circle. */
+export const WANDERING = { far: 900, size: 1.3 };
 
 /** One cloud of starlings as they gather before they sleep. few = with less movement in the system settings. high = metres above the ground, drift = part of the wind that carries them. */
 export const STARLINGS = { birds: 1500, few: 500, far: 750, home: 'Heath', hours: [17, 20.2] as Hours, high: 52, drift: 0.6 };

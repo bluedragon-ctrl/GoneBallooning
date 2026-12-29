@@ -70,5 +70,9 @@ export const AIR_COATS = {
   eagle: { coat: '#5c3f2c', head: '#d09a4a', bill: '#e8b93e', wings: '#a87a42', dark: '#3a2922', tail: '#efe3cb' },
   fishingEagle: { coat: '#46352c', head: '#f8f4ea', bill: '#f0b32e', wings: '#5f493b', dark: '#2c2220', tail: '#f8f4ea' },
   buzzard: { coat: '#6e4a30', head: '#7d5638', bill: '#3a3230', cere: '#eac04a', wings: '#7f5a3b', pale: '#e8d6b4', dark: '#3b2a22', tail: '#b9946a' },
+  albatross: { white: '#f7f5ee', black: '#2b2a30', grey: '#d9d6cf', pink: '#f0a898', tip: '#e8c06a' },
+  beardedVulture: { rust: '#d9823a', cream: '#f0d9ae', slate: '#4a4c5a', dark: '#2a2a33', black: '#1d1a1c', bill: '#8d8a8c' },
+  redKite: { red: '#b5522c', rust: '#d0703a', head: '#d8d2c6', dark: '#2e2422', brown: '#6b3b2a', pale: '#f4ead6', yellow: '#eac04a' },
+  snowPetrel: { white: '#ffffff', shade: '#d5dfeb', black: '#1c1b22' },
   starling: { coat: '#33293a' },
 } as const;
