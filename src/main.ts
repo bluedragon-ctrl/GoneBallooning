@@ -10,7 +10,7 @@ import { Album } from './ui/album';
 import { CameraScreen } from './ui/camera';
 import type { createDebug, DebugState } from './ui/debug';
 import { $ } from './ui/dom';
-import { firstFlightHints, thinAirHint, wetHint } from './ui/hints';
+import { flyingHintLines, hintTeller } from './ui/hints';
 import { Hud } from './ui/hud';
 import { Input } from './ui/input';
 import { LandingScreen } from './ui/landing';
@@ -97,16 +97,6 @@ function setUpEscape(rig: CameraRig, album: Album): void {
   });
 }
 
-/** Tells about the anchor at the first landing. Call every frame. */
-function anchorHint({ balloon }: Simulation, messages: Messages, layout: TouchLayout): () => void {
-  let told = balloon.anchored;
-  return () => {
-    if (told || !balloon.landed) return;
-    told = true;
-    messages.flash(layout.on ? 'You are on the ground. The arrow down lets out heat and settles the balloon, the anchor holds it and shows what is around.' : 'You are on the ground. Shift lets out heat and settles the balloon, E drops the anchor and shows what is around.', 8);
-  };
-}
-
 /**
  * The simulation always moves in equal steps; drawing blends between the last two.
  * each runs once per frame after drawing, with the seconds since the last frame and the moment this one began.
@@ -185,7 +175,7 @@ async function start(screen: OpeningScreen): Promise<void> {
     else if (name === 'debug') void showDebug();
   }, () => input.release());
   const photos = new PhotoStore(browserDatabase()), album = new Album(photos, records.best, () => input.release());
-  const camera = new CameraScreen(sim, view, sound, messages, store, album, layout);
+  const camera = new CameraScreen(sim, view, sound, messages, album, layout);
   const press = keyActions(sim, rig, messages, settings, change, layout, landing, camera);
   const input = new Input(canvas, press);
   input.attach(rig);
@@ -207,19 +197,17 @@ async function start(screen: OpeningScreen): Promise<void> {
   setUpWorlds(sim, store, photos, records, autosave, () => input.release());
   setUpSaving(autosave, messages);
   setUpEscape(rig, album);
+  $('flying-hints').replaceChildren(...flyingHintLines());
 
   if (import.meta.env.DEV || settings.debug) await showDebug();
   if (import.meta.env.DEV || askedDebug) Object.assign(window, { game: tools });
-  const hint = anchorHint(sim, messages, layout), lesson = firstFlightHints(sim, messages, store, layout), thinAir = thinAirHint(sim, messages, store), wet = wetHint(sim, messages, store), milestone = milestones(sim, messages), hello = greeting(opening);
+  const hints = hintTeller(sim, rig, messages, store, layout), milestone = milestones(sim, messages), hello = greeting(opening);
   screen.leave();
   if (hello) messages.flash(hello, opening.unreadable || opening.landChanged ? 12 : 5);
 
   runLoop(stage, sim, view, input, landing, state, (dt, began) => {
-    hint();
-    thinAir();
-    wet();
     milestone();
-    lesson(dt);
+    hints(dt);
     sound.update(dt);
     hud.update(dt);
     records.update();

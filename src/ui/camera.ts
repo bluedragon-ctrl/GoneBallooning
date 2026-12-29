@@ -9,15 +9,12 @@ import type { Album } from './album';
 import { $ } from './dom';
 import type { Messages } from './messages';
 import type { Entry, NewPhoto } from './photos';
-import type { SaveStore } from './saves';
 import type { TouchLayout } from './touch';
 import { rareWord, skyWords, starRow, subjectWords } from './words';
 
 const { width: WIDTH, height: HEIGHT, thumb: THUMB, quality } = CFG.camera;
 /** The finished photo shows in the corner for so many seconds. */
 const PRINT_SECONDS = 4;
-/** Remembered in the browser, like the hints for the first flight. */
-const TOLD = 'cameraTold';
 
 const jpeg = (canvas: HTMLCanvasElement) => new Promise<Blob>((yes, no) => canvas.toBlob((b) => (b ? yes(b) : no(new Error('no picture'))), 'image/jpeg', quality));
 const sheet = (width: number, height: number) => Object.assign(document.createElement('canvas'), { width, height });
@@ -43,7 +40,7 @@ export class CameraScreen {
   private left = 0;
   private url = '';
 
-  constructor(private readonly sim: Simulation, private readonly view: WorldView, private readonly sound: Sound, private readonly messages: Messages, private readonly store: SaveStore, private readonly album: Album, private readonly layout: TouchLayout) {
+  constructor(private readonly sim: Simulation, private readonly view: WorldView, private readonly sound: Sound, private readonly messages: Messages, private readonly album: Album, private readonly layout: TouchLayout) {
     const button = (id: string, act: () => void) => {
       $(id).onclick = () => {
         act();
@@ -59,20 +56,11 @@ export class CameraScreen {
 
   toggle(): void {
     this.view.rig.toggleCamera();
-    this.explain();
   }
 
   /** The next view. With touch controls the camera is one of them. */
   nextView(): void {
     this.view.rig.nextView(this.layout.on);
-    this.explain();
-  }
-
-  /** Tells how the camera works when it is first out. */
-  private explain(): void {
-    if (this.view.rig.view !== 'camera' || this.store.setting(TOLD) === 'on') return;
-    this.store.keepSetting(TOLD, 'on');
-    this.messages.flash(this.layout.on ? 'The round button takes a photo, two fingers zoom. The eye puts the camera away.' : 'X takes a photo, the wheel zooms. P or Esc puts the camera away.', 7);
   }
 
   journal(): void {

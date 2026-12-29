@@ -2,6 +2,7 @@ import { discoveryName, DISCOVERIES, type Subject } from '../data/photos';
 import type { Records } from '../sim/records';
 import { dayAt } from '../sim/time';
 import { $, download, fileName } from './dom';
+import { allHintLines } from './hints';
 import { entriesOf, type Entry, type NewPhoto, type Photo, type PhotoStore } from './photos';
 import { recordLines } from './recordBook';
 import { rareWord, starRow, subjectWords } from './words';
@@ -13,9 +14,9 @@ const full = (p: Pick<Photo, 'place' | 'time' | 'sky' | 'subjects'>) => {
   return what ? `${what.name}, ${caption(p)}` : caption(p);
 };
 
-type Page = Subject['kind'] | 'records';
+type Page = Subject['kind'] | 'records' | 'hints';
 /** The pages of the journal. */
-const PAGES: readonly (readonly [Page, string])[] = [['animal', 'Animals'], ['landmark', 'Landmarks'], ['sky', 'Night sky'], ['records', 'Records']];
+const PAGES: readonly (readonly [Page, string])[] = [['animal', 'Animals'], ['landmark', 'Landmarks'], ['sky', 'Night sky'], ['records', 'Records'], ['hints', 'Hints']];
 
 /** A photo from the album, or with `entry` one from the journal, named after that discovery. */
 interface Shown { photo: Photo; entry?: Entry }
@@ -139,7 +140,7 @@ export class Album {
       const b = document.createElement('button');
       b.type = 'button';
       b.ariaPressed = String(kind === this.page);
-      b.textContent = kind === 'records' ? title : `${title} ${all.filter((e) => e.entry.subject.kind === kind).length} of ${DISCOVERIES[kind]}`;
+      b.textContent = kind === 'records' || kind === 'hints' ? title : `${title} ${all.filter((e) => e.entry.subject.kind === kind).length} of ${DISCOVERIES[kind]}`;
       b.onclick = () => {
         this.page = kind;
         this.journal();
@@ -149,8 +150,12 @@ export class Album {
     }));
     const here = all.filter((e) => e.entry.subject.kind === this.page).sort((a, b) => a.name.localeCompare(b.name));
     const records = this.page === 'records', lines = records ? recordLines(this.records) : [];
-    $('journal-none').hidden = here.length + lines.length > 0;
+    const hints = this.page === 'hints' ? allHintLines() : [];
+    $('journal-none').hidden = here.length + lines.length + hints.length > 0;
     $('journal-none').textContent = records ? 'Nothing here yet. Records come by themselves while you fly.' : 'Nothing found here yet. Take the camera out and photograph what you meet.';
+    $('journal-hints').hidden = !hints.length;
+    $('journal-hints').replaceChildren(...hints);
+    $('journal-about').hidden = this.page === 'hints';
     $('journal-about').textContent = records ? 'The best of all your worlds. A file of your journey, from the Journeys window, holds them too.' : 'What you find in any world stays here, with its best photo. A file of your journey, from the Journeys window, holds it too.';
     $('journal-records').hidden = !lines.length;
     $('journal-records').replaceChildren(...lines.map(({ what, best, about }) => {
