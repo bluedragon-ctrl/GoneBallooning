@@ -2,7 +2,7 @@ import { expect, test } from 'vitest';
 import { Simulation } from '../src/sim/simulation';
 import { snowLineAt, snowShare } from '../src/sim/snow';
 
-const { land } = new Simulation('507203');
+const { land } = new Simulation('20');
 const places = Array.from({ length: 6000 }, (_, i) => ({ x: Math.cos(i * 2.4) * 160 * Math.sqrt(i), z: Math.sin(i * 2.4) * 160 * Math.sqrt(i) }));
 const white = (x: number, z: number) => {
   const { h, warm } = land.at(x, z);

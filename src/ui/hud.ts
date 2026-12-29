@@ -2,7 +2,6 @@ import { CFG } from '../config';
 import { WET, WIND_EFFECTS } from '../data/windAndWeather';
 import type { CameraRig, View } from '../render/cameraRig';
 import { FELT, isWet, windEffects } from '../sim/effects';
-import { levelLever } from '../sim/flight';
 import { TAU } from '../sim/math';
 import type { Simulation } from '../sim/simulation';
 import { layerAt } from '../sim/wind';
@@ -12,8 +11,6 @@ import { heading, skyWords } from './words';
 const VIEW_BUTTON: Record<View, string> = { balloon: 'View from basket', basket: 'Looking glass', glass: 'Back to balloon', camera: 'Put the camera away' };
 /** With touch controls the camera is one of the views. */
 const VIEW_BUTTON_TOUCH: typeof VIEW_BUTTON = { ...VIEW_BUTTON, glass: 'Camera', camera: 'Back to balloon' };
-/** The burner knob turns this far, degrees, half of it to each side of straight up. */
-const TURN = 270;
 
 /** The letters of the compass stand this far from its middle, and their middle this far above their baseline. */
 const LETTERS = 31, LETTER_RISE = 7;
@@ -33,15 +30,6 @@ export class Hud {
       $('rows').append(d);
       this.rows.push({ layer, row: d, arrow: d.children[1] as HTMLElement, speed: d.children[2] as HTMLElement });
     }
-  }
-
-  /** Drawn every frame, so the knob turns smoothly. The mark on its rim shows where it holds the present height. */
-  private burner(): void {
-    const { balloon: b } = this.sim, turn = (v: number) => `rotate(${((v - 0.5) * TURN).toFixed(1)})`, full = b.power === 1;
-    $('knob').setAttribute('transform', turn(b.lever));
-    $('fire').setAttribute('stroke-dasharray', `${(full ? 1 : b.lever).toFixed(3)} 2`);
-    $('fire').classList.toggle('full', full);
-    $('level').setAttribute('transform', turn(levelLever(b.y, this.sim.windHere.y, b.load)));
   }
 
   /** Turns with the view like the wind arrows: up is where the player looks. The letters stay upright. */
@@ -72,7 +60,6 @@ export class Hud {
   }
 
   update(dt: number): void {
-    this.burner();
     this.compass();
     $('glass').hidden = this.rig.view !== 'glass';
     if ((this.wait -= dt) > 0) return;

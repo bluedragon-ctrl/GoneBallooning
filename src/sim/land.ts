@@ -152,14 +152,20 @@ export class Land {
     const wz = z + W.far * (noise(x / w, z / w + 40.6) + 0.2 * noise(x / v + 5.2, z / v));
 
     const P = C.patches, patchy = mix(P.strength[0], P.strength[1], between(P.level, noise(x / P.region + 5.5, z / P.region + 18.2)));
-    S[At.warm] = 0.5 + C.contrast * noise(wx / C.warm + 3.7, wz / C.warm + 8.1) + patchy * noise(wx / P.size, wz / P.size + 5);
-    S[At.wet] = 0.5 + C.contrast * noise(wx / C.wet + 31.3, wz / C.wet + 17.9) + patchy * noise(wx / P.size + 9, wz / P.size);
+    // a mix of two noises, one with longer waves, and as strong as either alone
+    const V = C.vast, vast = between(V.level, noise(x / V.region + 20.3, z / V.region + 66.9)), even = 1 / Math.hypot(1 - vast, vast);
+    const broad = (size: number, a: number, b: number) => {
+      const usual = vast < 1 ? (1 - vast) * noise(wx / size + a, wz / size + b) : 0;
+      return even * (usual + (vast > 0 ? vast * noise(wx / (size * V.times) + b + 90.6, wz / (size * V.times) + a + 47.2) : 0));
+    };
+    S[At.warm] = 0.5 + C.contrast * broad(C.warm, 3.7, 8.1) + patchy * noise(wx / P.size, wz / P.size + 5);
+    S[At.wet] = 0.5 + C.contrast * broad(C.wet, 31.3, 17.9) + patchy * noise(wx / P.size + 9, wz / P.size);
     const wetter = clamp(S[At.wet], 0, 1) - 0.5;
 
     // Ranges follow the lines where one noise is zero; another one breaks them into pieces, with gaps to fly through.
-    const line = Math.abs(noise(wx / M.apart + 51.2, wz / M.apart + 4.4) + 0.22 * noise((wx * 2.9) / M.apart + 1.7, (wz * 2.9) / M.apart + 63.1));
+    const line = Math.abs(broad(M.apart, 51.2, 4.4) + 0.22 * broad(M.apart / 2.9, 1.7, 63.1));
     const huge = between(M.huge.level, noise(x / M.huge.region + 27.1, z / M.huge.region + 3.6)), width = mix(M.width[0], M.width[1], huge);
-    const gaps = noise(wx / M.pieces + 9.5, wz / M.pieces + 77.7) + 0.15 * huge;
+    const gaps = broad(M.pieces, 9.5, 77.7) + 0.15 * huge;
     const alone = noise(wx / loneMountain.size + 44.4, wz / loneMountain.size + 12.9), lone = between(loneMountain.level, alone);
     const range = (1 - smooth(0, width, line)) * smooth(-0.12, 0.12, gaps);
     S[At.hollow] = range > 0 ? between(hollow.level, noise(x / hollow.size + 7.7, z / hollow.size + 52.5)) * smooth(0.15, 0.4, range) : 0;

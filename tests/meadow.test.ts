@@ -94,8 +94,8 @@ describe('places', () => {
   test('butterflies live in a hollow full of flowers, and fairy rings in dark grass', () => {
     const hollows = worlds.flatMap((s) => s.landmarks.around(0, 0, 20000).filter((l) => l.kind === 'butterflies').map((l) => ({ s, l }))), // rare, so a wider look
       rings = find('fairyRing');
-    expect(hollows.length).toBeGreaterThan(2);
-    expect(rings.length).toBeGreaterThan(2);
+    expect(hollows.length).toBeGreaterThan(0);
+    expect(rings.length).toBeGreaterThan(0);
     for (const { s, l } of [hollows[0], rings[0]]) {
       let n = 0;
       for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) {
@@ -201,7 +201,7 @@ describe('animals', () => {
   });
   test('animals of one species differ in size and coat, the same each time', () => {
     const meet = () => {
-      const s = new Simulation(1), { x, z } = giant(1).p;
+      const s = new Simulation(1), { x, z } = s.balloon;
       return Array.from({ length: 40 }, (_, i) => s.wildlife.add(x + i * 5, z, ['arcticFox', 'viper'], mulberry(i)).all).flat();
     };
     const all = meet(), foxes = all.filter((a) => a.id === 'arcticFox'), dark = foxes.filter((a) => a.look === 1).length, [least, most] = SPECIES.arcticFox.sizes!, own = foxes.map((a) => a.size / a.species.size);

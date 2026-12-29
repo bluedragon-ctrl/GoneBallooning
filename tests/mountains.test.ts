@@ -9,13 +9,13 @@ import { mulberry } from '../src/sim/random';
 import { Simulation } from '../src/sim/simulation';
 import { snowLineAt, snowLineIn } from '../src/sim/snow';
 
-const S = CFG.world.chunk, worlds = ['1', '2', '3', '4'].map((seed) => new Simulation(seed)), ZONES = BIOMES[MOUNTAINS].patches!;
+const S = CFG.world.chunk, worlds = ['1', '2', '3', '4', '5', '6', '7', 'alpha'].map((seed) => new Simulation(seed)), ZONES = BIOMES[MOUNTAINS].patches!;
 /** The zone of a place in the mountains, 0 at the top to 3 at the foot, or -1 elsewhere. */
 const zoneAt = (s: Simulation, x: number, z: number) => {
   const { biome, h, warm } = s.land.at(x, z);
   return biome[MOUNTAINS] > 0.9 ? patchAt(s.land.noise, ZONES, x, z, h - snowLineIn(warm)) : -1;
 };
-const places = worlds.flatMap((s) => Array.from({ length: 5000 }, (_, i) => ({ s, x: Math.cos(i * 2.4) * 200 * Math.sqrt(i), z: Math.sin(i * 2.4) * 200 * Math.sqrt(i) })));
+const places = worlds.flatMap((s) => Array.from({ length: 2500 }, (_, i) => ({ s, x: Math.cos(i * 2.4) * 280 * Math.sqrt(i), z: Math.sin(i * 2.4) * 280 * Math.sqrt(i) })));
 
 test('no land asks for more plants than a chunk has places, or the last ones would never grow', () => {
   for (const land of [...BIOMES, ...SITES]) {
@@ -105,7 +105,7 @@ describe('the griffin', () => {
   };
   test('lives on a ledge high in the mountains, and is rare', () => {
     expect(all.length).toBeGreaterThan(3);
-    expect(all.length).toBeLessThan(30); // of 400 map cells
+    expect(all.length).toBeLessThan(60); // of 800 map cells
     for (const { s, p } of all) {
       const h = s.land.ground(p.x, p.z);
       expect(h).toBeGreaterThan(30);

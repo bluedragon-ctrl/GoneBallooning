@@ -25,7 +25,7 @@ export function firstFlightHints({ balloon }: Simulation, messages: Pick<Message
   const { lever } = balloon;
   let { y } = balloon, used = false, shown = 0, current = -1;
   const hints: Hint[] = [
-    { text: 'Hold W to turn the burner up, S to turn it down. The blue mark on the knob keeps you level.', touch: 'Slide the burner up or down. The blue mark keeps you level.', least: 5, most: Infinity, done: () => used },
+    { text: 'Hold W to turn the burner up, S to turn it down, or drag the slider. The blue mark keeps you level.', touch: 'Slide the burner up or down. The blue mark keeps you level.', least: 5, most: Infinity, done: () => used },
     { text: 'You steer by height: every height has its own wind. Climb or sink until it blows your way.', touch: 'You steer by height: every height has its own wind. The wind button shows them all.', least: 10, most: 60, done: () => Math.abs(layerAt(balloon.y) - layerAt(y)) > 1 },
     { text: 'To land, sink slowly to a clear spot. Shift lets out heat, E drops the anchor. More hints are in the settings.', touch: 'To land, sink slowly to a clear spot. The arrow down lets out heat. More hints are in the settings.', least: 14, most: 14, done: () => true },
   ];

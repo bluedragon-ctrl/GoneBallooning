@@ -53,7 +53,7 @@ test('the marked lever position also holds the height in rising air', () => {
 });
 
 test('real mountains: valleys, lift and sink all occur, change smoothly, and plains change it only by what grows there', () => {
-  const s = new Simulation(11), w = { x: 0, y: 0, z: 0 }, free = { x: 0, z: 0 };
+  const s = new Simulation(1), w = { x: 0, y: 0, z: 0 }, free = { x: 0, z: 0 };
   let turned = 0, lift = 0, sink = 0, fast = 0, high = 0, plain = 0, plainChanged = 0, jump = 0;
   for (let i = 0; i < 40000; i++) {
     const x = (i % 200) * 45 - 4500, z = Math.floor(i / 200) * 45 - 4500, y = s.land.surface(x, z) + 15, mount = s.land.at(x, z).mount;

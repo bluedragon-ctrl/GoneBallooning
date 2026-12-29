@@ -196,7 +196,7 @@ test('no tree casts a square shadow from afar, under a high sun', () => {
 });
 
 test('plants whose shadow has a geometry of its own cast it once, with fewer facets than they are drawn with', () => {
-  const sim = new Simulation('shadows'), scene = new THREE.Scene(), { x, z } = sim.balloon;
+  const sim = new Simulation('shade'), scene = new THREE.Scene(), { x, z } = sim.balloon;
   new Chunks(scene, sim.land, sim.plants, new Stream(sim.seed, 'terrain'), { x: 0, z: 0 }).grow(x, z, Infinity, 1000);
   const facets = (m: THREE.InstancedMesh) => m.geometry.attributes.position.count / 3, all = instanced(scene), seen = new THREE.Layers();
   const drawn = all.filter((m) => m.instanceColor), casters = all.filter((m) => !m.layers.test(seen));

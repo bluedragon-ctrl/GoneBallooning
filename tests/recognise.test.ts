@@ -17,6 +17,9 @@ import { DAY_SECONDS, nextTimeAt } from '../src/sim/time';
 import { subjectWords } from '../src/ui/words';
 
 const sim = new Simulation('photos'), b = sim.balloon, fog = { near: 2000, far: 2400 };
+/** As close as the camera goes. */
+const MOST: number = CFG.camera.zoom.most;
+
 /** Aimed at a place in the world. */
 const shotAt = (eye: { x: number; y: number; z: number }, to: { x: number; y: number; z: number }, zoom: number, more: Partial<Shot> = {}): Shot => {
   const x = to.x - eye.x, y = to.y - eye.y, z = to.z - eye.z;
@@ -24,7 +27,7 @@ const shotAt = (eye: { x: number; y: number; z: number }, to: { x: number; y: nu
 };
 
 /** One herd alone in the world, seen from this far away and steeply from above, so that nothing stands in the way. */
-function meet(ids: string[], away: number, zoom = 8, change: (all: Animal[]) => void = () => {}, turn = 0): Subject[] {
+function meet(ids: string[], away: number, zoom = MOST, change: (all: Animal[]) => void = () => {}, turn = 0): Subject[] {
   sim.wildlife.herds.clear();
   for (let i = 0; ; i++) { // where there is dry open ground
     const x = 100 * i, z = 40, herd = sim.land.footing(x, z) > 2 && sim.plants.solidsOf(Math.floor(x / CFG.world.chunk), Math.floor(z / CFG.world.chunk)).every((s) => Math.hypot(s.x - x, s.z - z) > 25) ? sim.wildlife.add(x, z, ids, () => 0.5) : null;
@@ -49,42 +52,42 @@ test('a tree right in front of an animal hides it', () => {
     Object.assign(a, { x: t.x - side * 2.5, z: t.z, dir: Math.PI / 2 });
     const eye = { x: t.x + 60, y: ground + 14, z: t.z };
     Object.assign(b, eye);
-    return recognise(sim, shotAt(eye, { x: a.x, y: ground + 1.5, z: a.z }, 8)).find((s) => s.id === 'bay')?.stars ?? 0;
+    return recognise(sim, shotAt(eye, { x: a.x, y: ground + 1.5, z: a.z }, MOST)).find((s) => s.id === 'bay')?.stars ?? 0;
   };
   expect(from(1)).toBeLessThan(from(-3));
 });
 
 describe('stars', () => {
   test('follow the size in the picture, and zoom counts', () => {
-    expect(meet(['arcticFox'], 70)).toEqual([{ kind: 'animal', id: 'arcticFox', stars: 3 }]);
-    expect(stars(['arcticFox'], 120)).toBe(2);
-    expect(stars(['arcticFox'], 300)).toBe(1);
-    expect(stars(['arcticFox'], 500)).toBeUndefined();
-    expect(stars(['arcticFox'], 70, 4)).toBe(2);
-    expect(stars(['arcticFox'], 70, 1)).toBeUndefined();
+    expect(meet(['arcticFox'], 52.5)).toEqual([{ kind: 'animal', id: 'arcticFox', stars: 3 }]);
+    expect(stars(['arcticFox'], 90)).toBe(2);
+    expect(stars(['arcticFox'], 225)).toBe(1);
+    expect(stars(['arcticFox'], 375)).toBeUndefined();
+    expect(stars(['arcticFox'], 52.5, 3)).toBe(2);
+    expect(stars(['arcticFox'], 52.5, 1)).toBeUndefined();
   });
 
   test('a special moment gives one more, and never more than three', () => {
     const runs = (all: Animal[]) => all.forEach((a) => Object.assign(a, { state: 'run', speed: a.species.run }));
-    expect(stars(['bay'], 200)).toBe(2);
-    expect(stars(['bay'], 200, 8, runs)).toBe(3);
-    expect(stars(['arcticFox'], 70, 8, runs)).toBe(3);
-    expect(stars(['blackcock'], 150, 8, ([a]) => { a.up = 10; })).toBe(2);
-    expect(stars(['doe', 'doe'], 200)).toBe(2);
-    expect(meet(['doe', 'fawn'], 200).find((s) => s.id === 'doe')?.stars).toBe(3);
+    expect(stars(['bay'], 150)).toBe(2);
+    expect(stars(['bay'], 150, MOST, runs)).toBe(3);
+    expect(stars(['arcticFox'], 52.5, MOST, runs)).toBe(3);
+    expect(stars(['blackcock'], 112.5, MOST, ([a]) => { a.up = 10; })).toBe(2);
+    expect(stars(['doe', 'doe'], 150)).toBe(2);
+    expect(meet(['doe', 'fawn'], 150).find((s) => s.id === 'doe')?.stars).toBe(3);
   });
 
   test('what is cut off by the edge loses one, and what is outside is not in the photo', () => {
-    const half = Math.atan(slopeAt(8) * 1.5) * 2; // looking down this steeply, a turn moves the picture half as far
-    expect(stars(['bay'], 70, 8, ([a]) => { a.dir = Math.PI / 2; }, half)).toBe(2);
-    expect(stars(['bay'], 70, 8, undefined, 2 * half)).toBeUndefined();
+    const half = Math.atan(slopeAt(MOST) * 1.5) * 2; // looking down this steeply, a turn moves the picture half as far
+    expect(stars(['bay'], 52.5, MOST, ([a]) => { a.dir = Math.PI / 2; }, half)).toBe(2);
+    expect(stars(['bay'], 52.5, MOST, undefined, 2 * half)).toBeUndefined();
   });
 
   test('nobody is seen through a hill, in thick haze, or in a burrow', () => {
-    expect(stars(['marmot'], 30, 8, ([a]) => { a.up = -1; })).toBeUndefined();
-    const [h] = (meet(['bay'], 100), sim.wildlife.herds), [a] = h.all, y = sim.land.ground(a.x, a.z);
-    expect(recognise(sim, { ...shotAt({ ...b }, { x: a.x, y: y + 1, z: a.z }, 8), fog: { near: 10, far: 60 } })).toEqual([]);
-    expect(recognise(sim, shotAt({ x: a.x + 60, y: y - 40, z: a.z }, { x: a.x, y: y + 1, z: a.z }, 8)).filter((s) => s.kind === 'animal')).toEqual([]);
+    expect(stars(['marmot'], 22.5, MOST, ([a]) => { a.up = -1; })).toBeUndefined();
+    const [h] = (meet(['bay'], 75), sim.wildlife.herds), [a] = h.all, y = sim.land.ground(a.x, a.z);
+    expect(recognise(sim, { ...shotAt({ ...b }, { x: a.x, y: y + 1, z: a.z }, MOST), fog: { near: 10, far: 60 } })).toEqual([]);
+    expect(recognise(sim, shotAt({ x: a.x + 60, y: y - 40, z: a.z }, { x: a.x, y: y + 1, z: a.z }, MOST)).filter((s) => s.kind === 'animal')).toEqual([]);
   });
 });
 
@@ -111,7 +114,7 @@ test('every landmark can be recognised, and gets three stars only from close by'
     if (found.has(l.kind) && found.get(l.kind)!.length > 1) continue;
     const { long, high } = shapeOf(l.kind), big = Math.max(high, long * l.stretch / 1.5);
     const take = (d: number, fill: number) => { // from the clearest of four sides, high enough to see over trees
-      const zoom = Math.min(8, Math.max(1, (fill * d * 2 * slopeAt(1)) / big));
+      const zoom = Math.min(MOST, Math.max(1, (fill * d * 2 * slopeAt(1)) / big));
       return Math.max(...[0, 1, 2, 3].map((k) => {
         const x = l.x + Math.cos(k * 1.57) * d * 0.7, z = l.z + Math.sin(k * 1.57) * d * 0.7, eye = { x, y: Math.max(l.y, sim.land.surface(x, z)) + d * 0.7, z };
         Object.assign(b, eye);

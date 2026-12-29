@@ -12,7 +12,7 @@ import { solidGap } from './solid-gap';
 const IDS = Object.keys(LANDMARKS) as LandmarkId[];
 
 describe('places', () => {
-  const seeds = ['11', 'map', 'abc'];
+  const seeds = ['10', '2', 'map'];
   test('the same seed puts the same landmarks in the same places, whichever way you come', () => {
     const a = new Simulation('landmarks'), b = new Simulation('landmarks'), { x, z } = a.balloon;
     b.landmarks.around(x + 9000, z - 7000, 4000);

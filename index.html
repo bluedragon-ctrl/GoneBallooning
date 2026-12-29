@@ -40,22 +40,15 @@
 <div id="glass" hidden></div>
 <div id="camera" hidden><i></i><i></i><i></i><i></i><span id="camera-zoom"></span><div id="blink"></div></div>
 <div class="hud card" id="info">
+  <div id="compass" role="img" aria-label="Compass">
+    <svg viewBox="-48 -48 96 96" aria-hidden="true">
+      <circle class="track" r="42"/><path d="M0-48V-38"/>
+      <g id="points"><text class="north">N</text><text>E</text><text>S</text><text>W</text></g>
+      <path id="drift" d="M0-19 11 0H4V17h-8V0H-11Z"/>
+    </svg>
+  </div>
   <div id="alt">0 m</div>
   <p id="climb"></p><p id="speed"></p><hr><p id="place"></p><p id="sky"></p>
-</div>
-<div class="hud card" id="burner" role="img" aria-label="Burner knob">
-  <svg viewBox="-48 -48 96 82" aria-hidden="true">
-    <path class="track" d="M-26.87 26.87A38 38 0 1 1 26.87 26.87"/><path id="fire" pathLength="1" d="M-26.87 26.87A38 38 0 1 1 26.87 26.87"/>
-    <path id="level" d="M0-47V-29"/>
-    <g id="knob"><circle r="25"/><path d="M0-10V-20"/></g>
-  </svg>
-</div>
-<div class="hud card" id="compass" role="img" aria-label="Compass">
-  <svg viewBox="-48 -48 96 96" aria-hidden="true">
-    <circle class="track" r="42"/><path d="M0-48V-38"/>
-    <g id="points"><text class="north">N</text><text>E</text><text>S</text><text>W</text></g>
-    <path id="drift" d="M0-19 11 0H4V17h-8V0H-11Z"/>
-  </svg>
 </div>
 <div class="hud card" id="wind"><h2>Wind</h2>
   <div id="now"><svg id="now-arrow" viewBox="-12 -12 24 24" aria-hidden="true"><path d="M0-10 7 1H2.5V10h-5V1H-7Z" fill="currentColor"/></svg><div><b id="now-speed"></b><span id="now-heading"></span></div></div>
@@ -63,11 +56,10 @@
 <div class="hud" id="tools">
   <button id="cam" type="button" aria-label="Change the view" title="Change the view (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12Q12 0 22 12 12 24 2 12Z"/><circle cx="12" cy="12" r="3.2"/></svg></button>
   <button id="camera-button" class="keys-only" type="button" aria-label="Camera" aria-pressed="false" title="Camera (P)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7.500h4.500L9 5h6l1.500 2.500H21V19H3Z"/><circle cx="12" cy="13" r="3.600"/></svg></button>
-  <button id="journal-touch" class="touch-only" type="button" aria-label="Journal" title="Journal"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.500C10 5 7 4.500 3.500 5v13.500c3.500-.5 6.500 0 8.500 1.500 2-1.500 5-2 8.500-1.500V5C17 4.500 14 5 12 6.500ZM12 6.500V20"/></svg></button>
+  <button id="journal-button" type="button" aria-label="Journal" title="Journal (J)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.500C10 5 7 4.500 3.500 5v13.500c3.500-.5 6.500 0 8.500 1.500 2-1.500 5-2 8.500-1.500V5C17 4.500 14 5 12 6.500ZM12 6.500V20"/></svg></button>
   <button id="wind-button" class="touch-only" type="button" aria-label="Winds by height" aria-pressed="false" title="Winds by height"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h11a3 3 0 1 0-3-3M3 13h15a3 3 0 1 1-3 3M3 17h7a2.3 2.3 0 1 1-2.3 2.3"/></svg></button>
   <button id="landing-button" type="button" aria-label="Surroundings and rest" aria-pressed="false" title="Surroundings and rest (L)" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 19h18M6.500 15a5.500 5.500 0 0 1 11 0M12 3v3M3.500 9l2 1.500M20.500 9l-2 1.500"/></svg></button>
-  <button id="save" type="button" aria-label="Save" title="Save (Ctrl+S). The game also saves by itself."><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h12.5L20 7.5V20H4ZM8 4v5h7V4M7.5 20v-6.5h9V20"/></svg></button>
-  <button id="world" type="button" aria-label="Worlds" title="Worlds"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></svg></button>
+  <button id="save" type="button" aria-label="Save, load, new world" title="Save, load, new world"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h12.5L20 7.5V20H4ZM8 4v5h7V4M7.5 20v-6.5h9V20"/></svg></button>
   <button id="settings-button" type="button" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="5.6" stroke-width="3.2"/><circle cx="12" cy="12" r="8.8" stroke-width="3.6" stroke-linecap="butt" pathLength="16" stroke-dasharray="1 1"/></svg></button>
 </div>
 <section class="hud card" id="landing" aria-labelledby="landing-place" hidden>
@@ -78,34 +70,36 @@
   <button id="repair" type="button" hidden></button>
   <button id="take-off" type="button" class="main">Fly on</button>
 </section>
-<div class="hud touch-only" id="touch">
-  <div id="holds">
+<div class="hud" id="flying">
+  <div id="holds" class="touch-only">
     <button id="anchor" type="button" aria-label="Drop the anchor" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="2.2"/><path d="M12 7.5V21M8 11h8M4 14c0 4 4 7 8 7s8-3 8-7"/></svg></button>
     <button id="vent" type="button" aria-label="Let out heat while held"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9a7 6 0 0 1 14 0ZM12 12v9M8 17.500l4 4 4-4"/></svg></button>
   </div>
-  <div id="lever" class="card" role="slider" aria-label="Burner" aria-orientation="vertical" aria-valuemin="0" aria-valuemax="100"><div id="lever-fire"></div><div id="lever-level"></div><div id="lever-thumb"></div></div>
+  <div id="lever" class="card" role="slider" title="Burner (W, S)" aria-label="Burner" aria-orientation="vertical" aria-valuemin="0" aria-valuemax="100"><div id="lever-fire"></div><div id="lever-level"></div><div id="lever-thumb"></div></div>
 </div>
 <div class="hud" id="shoot" hidden>
-  <button id="journal-button" class="keys-only" type="button" aria-label="Journal" title="Journal (J)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.500C10 5 7 4.500 3.500 5v13.500c3.500-.5 6.500 0 8.500 1.500 2-1.500 5-2 8.500-1.500V5C17 4.500 14 5 12 6.500ZM12 6.500V20"/></svg></button>
   <button id="album-button" type="button" aria-label="Album" title="Album"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3.500h13.500V16H7ZM4 7.500V19.500H17M7 13l4-4 3.500 3.500 2-2 4 3.500"/></svg></button>
   <button id="shutter" type="button" aria-label="Take a photo" title="Take a photo (X)"></button>
 </div>
 <button class="hud" id="print" type="button" title="Open this photo" hidden><img alt=""><span></span><small></small></button>
 <div class="hud card gone" id="msg" role="status"></div>
-<dialog id="worlds" class="card">
+<dialog id="worlds" class="card" aria-labelledby="worlds-title">
   <form method="dialog">
-    <h2>Worlds</h2>
-    <p>You are in <b id="seed"></b>. The same seed always gives the same world, so sharing the address shares the world. Your journey in each world is kept in this browser and goes on where you stopped.</p>
-    <div id="others"><h3>Your other worlds</h3><div id="journeys"></div></div>
-    <label for="seed-input">Seed, a number or any text</label>
-    <input id="seed-input" maxlength="40" autocomplete="off" spellcheck="false" placeholder="Leave empty for a random world">
-    <div class="buttons"><button value="go" class="main">Open world</button><button value="cancel" formnovalidate>Keep flying</button></div>
-    <h3>This journey in a file</h3>
-    <p>Clearing browser data deletes your journeys, photos and journal. A file keeps this journey with all your photos, discoveries and records, and can be opened on another computer.</p>
-    <div class="buttons"><button id="save-file" type="button">Save to file</button><button id="load-file" type="button">Load from file</button></div>
+    <h2 id="worlds-title">Journeys</h2>
+    <p>You are in world <b id="seed"></b>. The same seed always gives the same world, so sharing the address shares the world.</p>
+    <h3>Save</h3>
+    <p>The game saves by itself in this browser. A file also keeps your photos, discoveries and records if browser data is cleared, and opens on another computer.</p>
+    <div class="buttons"><button id="save-now" type="button" class="main">Save now</button><button id="save-file" type="button">Save to file</button></div>
+    <h3>Load</h3>
+    <div id="journeys"></div>
+    <div class="buttons"><button id="load-file" type="button">Load from file</button></div>
     <input id="file" type="file" accept=".json,application/json" hidden>
     <p id="file-note" role="status"></p>
     <button id="replace" type="button" class="main" hidden>Replace my journey</button>
+    <h3>New world</h3>
+    <label for="seed-input">Seed, a number or any text</label>
+    <input id="seed-input" maxlength="40" autocomplete="off" spellcheck="false" placeholder="Leave empty for a random world">
+    <div class="buttons"><button value="go">Start new world</button><button value="cancel" formnovalidate>Keep flying</button></div>
   </form>
 </dialog>
 <dialog id="album" class="card" aria-label="Photos">
@@ -114,7 +108,7 @@
       <h2>Album</h2>
       <p id="photo-none">No photos yet. Take the camera out and press the shutter.</p>
       <div id="photo-list"></div>
-      <p>The album keeps your newest 100 photos and all favourites. They lie in this browser only. A file of your journey, from the Worlds window, holds them all.</p>
+      <p>The album keeps your newest 100 photos and all favourites. They lie in this browser only. A file of your journey, from the Journeys window, holds them all.</p>
     </div>
     <div id="journal-all" hidden>
       <h2>Journal</h2>
@@ -159,7 +153,7 @@
         <dt>Wind lines</dt><dd>Show or hide the winds by height</dd>
       </dl>
       <dl class="keys-only">
-        <dt><kbd>W</kbd> <kbd>S</kbd></dt><dd>Turn the burner up or down</dd>
+        <dt><kbd>W</kbd> <kbd>S</kbd></dt><dd>Turn the burner up or down. You can also drag its slider</dd>
         <dt><kbd>Space</kbd></dt><dd>Full burner while held</dd>
         <dt><kbd>Shift</kbd></dt><dd>Let out heat to sink</dd>
         <dt><kbd>E</kbd></dt><dd>Drop or raise the anchor, on the ground</dd>
@@ -170,6 +164,7 @@
         <dt><kbd>P</kbd></dt><dd>Take the camera out or put it away</dd>
         <dt><kbd>X</kbd></dt><dd>Take a photo with the camera</dd>
         <dt><kbd>J</kbd></dt><dd>Journal: all you have found, with its best photo, and your records</dd>
+        <dt><kbd>Esc</kbd></dt><dd>Back to the balloon, also from the journal and the camera</dd>
         <dt><kbd>L</kbd></dt><dd>Surroundings and rest, on the ground</dd>
         <dt><kbd>H</kbd></dt><dd>Wind panel on or off</dd>
         <dt><kbd>M</kbd></dt><dd>Sound on or off</dd>
@@ -192,7 +187,7 @@
         <li>Sunny slopes lift you, most in the early afternoon. Large birds circle there.</li>
         <li>Forests slow the wind low above them. Over open heath and on mountain tops it blows harder.</li>
         <li>Long pale ribbons show where the land bends the wind. Where they climb, the air lifts you.</li>
-        <li>Bundles of long, thick ribbons high up are wind rivers, narrow and fast. Match their height to ride along.</li>
+        <li>Bundles of long ribbons high up are wind rivers, narrow and fast. Match their height to ride along.</li>
         <li>High up the air is cold and thin, and the burner gets weaker. The winds there are wide and usually fast.</li>
         <li>Rain and snow make the balloon wet, and it needs more heat to stay up. Turn the burner up a little until it is dry again.</li>
         <li>Far above tall mountains the air rises in strong wind, higher than the burner can take you. A smooth cloud cap marks such a place.</li>

@@ -93,6 +93,11 @@ export class Album {
     });
   }
 
+  /** Whether the journal is open, or a photo from it. */
+  get inJournal(): boolean {
+    return $<HTMLDialogElement>('album').open && (this.open ? !!this.open.entry : !$('journal-all').hidden);
+  }
+
   private appear(fill: () => void): void {
     const dialog = $<HTMLDialogElement>('album');
     if (document.querySelector('dialog[open]')) return;
@@ -146,7 +151,7 @@ export class Album {
     const records = this.page === 'records', lines = records ? recordLines(this.records) : [];
     $('journal-none').hidden = here.length + lines.length > 0;
     $('journal-none').textContent = records ? 'Nothing here yet. Records come by themselves while you fly.' : 'Nothing found here yet. Take the camera out and photograph what you meet.';
-    $('journal-about').textContent = records ? 'The best of all your worlds. A file of your journey, from the Worlds window, holds them too.' : 'What you find in any world stays here, with its best photo. A file of your journey, from the Worlds window, holds it too.';
+    $('journal-about').textContent = records ? 'The best of all your worlds. A file of your journey, from the Journeys window, holds them too.' : 'What you find in any world stays here, with its best photo. A file of your journey, from the Journeys window, holds it too.';
     $('journal-records').hidden = !lines.length;
     $('journal-records').replaceChildren(...lines.map(({ what, best, about }) => {
       const line = document.createElement('li'), more = document.createElement('small'), value = document.createElement('b');

@@ -82,7 +82,7 @@ The rule behind it: **the hour changes where the wind blows and at which height 
 | Kind of ground | low above forests, heath and tops | always | Forests slow the wind low above them. Over open heath and on mountain tops it blows harder. |
 | Turning winds | everywhere | always, slowly | The winds turn slowly through the day. If none blows your way, land and wait a while. |
 | Calm near the ground | lowest metres | always | Close to the ground the wind is weak. That makes landing gentle. |
-| Wind rivers | narrow streams high up | always, always in the same place | Bundles of long, thick ribbons are fast wind. Match their height to ride along. |
+| Wind rivers | narrow streams high up | always, always in the same place | Bundles of long ribbons are fast wind. Match their height to ride along. |
 | Weather | everywhere | changes every few minutes | Storms blow harder, mist is slow, and clouds weaken the sun's lift. |
 
 ## How they combine
@@ -208,7 +208,7 @@ While rain or snow on the balloon is felt, "wet" stands after them. It is not wi
 
 - **Rule:** air rises where wind blows up a slope and sinks, more gently, where it blows down one (`relief.lift`, `relief.sink`, at most `relief.maxLift` and `relief.maxSink`). Slopes flatter than `relief.gentle` do nothing. It fades with height above the ground and ends at `relief.liftNone`. It needs wind, not sun, so it also works at night.
 - **Why sinking is gentler:** slope sink reaches the ground, but it is only about half as strong as slope lift. This stays so on purpose: it blows behind every slope in any wind, so it should cost a little height, not a landing at each hill. Sinking gusts are the sharp part, now and then.
-- **Seen by:** long ribbons that climb the slope or dip behind it, "Air rising" or "Air sinking" in the wind panel, the level mark on the burner knob, smoke.
+- **Seen by:** long ribbons that climb the slope or dip behind it, "Air rising" or "Air sinking" in the wind panel, the level mark on the burner slider, smoke.
 - **Use:** let the windward side carry you over a mountain, and heat early before the far side.
 - **Code:** `src/sim/relief.ts`
 
@@ -250,7 +250,7 @@ While rain or snow on the balloon is felt, "wet" stands after them. It is not wi
 
 - **Rule:** when strong wind blows over a high top (`waves.least`), the air far above it rises in a wave that stands still while the wind blows through it. It begins above the lift of the slopes (`waves.above`), reaches from the windward side to a little behind the top (`waves.lift`), and ends far above where the burner gives out (`waves.ends`). Farther behind, the air sinks, more gently (`waves.sink`). Tops close together do not add up: the strongest counts.
 - **Wind:** the free wind at the height of the top decides how strong a wave is and which way it lies (`waves.wind`). A usual wind gives a weak one, a strong wind on a clear day a good one, and storms the strongest (`waves.most`). It needs no sun.
-- **Seen by:** cloud caps, which sit on such tops in the same wind, long ribbons high above them, "Air rising" or "Air sinking" and the name in the wind panel, and the level mark on the burner knob.
+- **Seen by:** cloud caps, which sit on such tops in the same wind, long ribbons high above them, "Air rising" or "Air sinking" and the name in the wind panel, and the level mark on the burner slider.
 - **Player:** A smooth cloud cap on a tall mountain means that the air rises high above it.
 - **Use:** climb to where the burner gives out before you reach the mountain, come in from the windward side, and keep the burner fully open. The wave then carries you above the usual limit, until the wind blows you out of it.
 - **Code:** `src/sim/waves.ts`
@@ -258,7 +258,7 @@ While rain or snow on the balloon is felt, "wet" stands after them. It is not wi
 ## Storm updrafts
 
 - **Rule:** in a storm the air rises in wide updrafts and sinks, more gently, between them (`roughAir.drafts`). They come and go with the wind of the storm (`roughAir.storm`), so rain has none. Each stays over its place while it slowly turns into another, and the wind carries the balloon through one after the other. They reach down to the ground, where they are weakened like all wind (see "Calm near the ground"), and end where mountain waves end. Both add up, so a storm over high mountains takes a balloon highest of all.
-- **Seen by:** long ribbons that climb or sink around the balloon, "Air rising" or "Air sinking" and the name in the wind panel, and the level mark on the burner knob.
+- **Seen by:** long ribbons that climb or sink around the balloon, "Air rising" or "Air sinking" and the name in the wind panel, and the level mark on the burner slider.
 - **Player:** Storms lift you in wide updrafts, and the air sinks gently between them, also low down.
 - **Use:** climb as high as the burner takes you and keep it fully open while the air rises. Low down, watch the level mark: where the air sinks, a little more burner holds you up. To stay out of them, land and drop the anchor.
 - **Code:** `src/sim/roughAir.ts`
@@ -291,7 +291,7 @@ While rain or snow on the balloon is felt, "wet" stands after them. It is not wi
 ## Sinking gusts
 
 - **Rule:** where wind runs down a steep slope, the usual slope sink now and then grows for a few seconds, up to `roughAir.gusts.most`. The stronger the wind and the steeper the slope, the surer (`roughAir.gusts.spill`). They reach as high as slope lift and down to the ground, which weakens them like all wind in the last metres (see "Calm near the ground"). They can press a low balloon onto the slope, but a full blast is stronger.
-- **Seen by:** long ribbons that dip steeply behind a slope, "Air sinking" and the name in the wind panel, and the level mark on the burner knob, which jumps up.
+- **Seen by:** long ribbons that dip steeply behind a slope, "Air sinking" and the name in the wind panel, and the level mark on the burner slider, which jumps up.
 - **Player:** Behind steep slopes the air can suddenly drop for a few seconds. Cross them with height to spare.
 - **Use:** heat before the far side, and give a full blast when the air drops. It is soon over. Low behind a steep slope there is little time for that.
 - **Code:** `gust()` in `src/sim/roughAir.ts`, `spill()` in `src/sim/relief.ts`
@@ -301,7 +301,7 @@ While rain or snow on the balloon is felt, "wet" stands after them. It is not wi
 - **Rule:** narrow streams of about `rivers.speed`, fixed in place by the seed. They never end or loop. Two sets cross each other at different heights (`rivers.heights`), and both rise over mountains. Neighbours in one set flow in opposite directions.
 - **Holding on:** air drifts towards the middle (`rivers.pull`), so a river keeps the balloon in sideways. Only height decides whether it stays in.
 - **Weather:** rivers feel the weather's wind factor only partly (`rivers.weather`).
-- **Seen by:** bundles of long, thick, pale ribbons around an open middle, and gaps in the clouds. The wind panel does not mark them: the player finds a river by its ribbons.
+- **Seen by:** bundles of long, pale ribbons around an open middle, and gaps in the clouds. The wind panel does not mark them: the player finds a river by its ribbons.
 - **Use:** drift in at the right height, follow its rises and falls, and climb or sink to leave.
 - **Code:** `src/sim/rivers.ts`, `src/render/riverView.ts`
 
