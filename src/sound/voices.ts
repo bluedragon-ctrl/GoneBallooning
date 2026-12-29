@@ -113,7 +113,7 @@ export class Voices {
     }
   }
 
-  /** One thunder. close = 0 to 1, side = -1 left to 1 right. The browser filters the noise, so it costs the page next to nothing. */
+  /** One thunder, approved by the user by ear. close = 0 to 1, side = -1 left to 1 right. The browser filters the noise, so it costs the page next to nothing. */
   thunder({ close, own, side, loud }: { close: number; own: number; side: number; loud: number }, at = this.ctx.currentTime): void {
     const { ctx, noise } = this, long = mix(9, 7, close), end = at + long, r = mulberry(Math.floor(own * 1e6) + 1);
     const out = new GainNode(ctx, { gain: loud }), pan = new StereoPannerNode(ctx, { pan: side * 0.6 });
