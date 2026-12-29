@@ -9,6 +9,8 @@ import { landmarkKind } from '../data/landmarks';
 import type { Landmarks } from './landmarks';
 import { cellsWithin, circleOf, clamp, smooth, TAU, turn } from './math';
 import { patchAt } from './patches';
+import { Outings, type Leg } from './outings';
+import { Flights, type Air, type Flock } from './flights';
 import type { Plants } from './plants';
 import { fixedChance, pickBy, type Rng, type Stream } from './random';
 import { members, type Lodge, type Shores } from './shores';
@@ -48,10 +50,16 @@ export interface Animal {
   side?: number;
   /** On its way back to its herd. */
   strayed?: boolean;
-  /** Those that dive from a bank: where they do. Then the seconds since they last went under or came up, and whether they are on their way back. */
+  /** The burrow it uses now, or where it dives from its bank. */
   hole?: { x: number; z: number };
+  /** Those that dive: seconds since it last went under or came up, and where that was. */
   dived?: number;
-  back?: boolean;
+  ring?: { x: number; z: number };
+  /** What it is about to do at its burrow or in the water, and seconds until the next time. */
+  outing?: Leg[];
+  due?: number;
+  /** Its way through the air to another water. */
+  air?: Air;
   /** Long bodies: where the head has been, newest first, one place every TRAIL metres; the body lies along it. */
   trail?: { x: number; y: number; z: number }[];
   /** How far the head has gone, metres. */
@@ -79,7 +87,12 @@ export interface Herd {
   giant?: GiantKind;
   /** Where it stays or goes, if it goes about. */
   roam?: Roam;
+  /** Those that fly from water to water: their roost, and when they fly on. */
+  flock?: Flock;
 }
+
+/** Whether all of them can fly: swans stay with their young. */
+const canFly = ({ all }: Herd) => all.every((a) => a.species.flies);
 
 /** What decides who is about. */
 export interface Moment {
@@ -103,7 +116,7 @@ function ownLook({ coats, size, sizes: [least, most] = [1, 1] }: Species, x: num
 
 function newAnimal(id: string, x: number, z: number, i: number, r: Rng): Animal {
   const dir = r() * TAU;
-  return { id, species: SPECIES[id], ...ownLook(SPECIES[id], x, z), x, z, dir, px: x, pz: z, pdir: dir, turnTo: dir, state: i % 3 === 0 ? 'look' : 'graze', left: 2 + r() * 6, speed: 0, stride: r() * 6, homeX: x, homeZ: z, up: 0, pup: 0 };
+  return { id, species: SPECIES[id], ...ownLook(SPECIES[id], x, z), x, z, dir, px: x, pz: z, pdir: dir, turnTo: dir, state: i % 3 === 0 ? 'look' : 'graze', left: 2 + r() * 6, speed: 0, stride: r() * 6, homeX: x, homeZ: z, up: 0, pup: 0, hole: SPECIES[id].digs && { x, z } };
 }
 
 /** Lays a long body out behind its head, as if it had come that way. */
@@ -144,6 +157,10 @@ export class Wildlife {
   /** The hour of the last renew(). */
   private renewed = -1;
   private readonly travels: Travels;
+  private readonly outings: Outings;
+  private readonly flights: Flights;
+  /** As populate() was last told. */
+  private now: Moment = { hour: 12, dark: 0 };
 
   constructor(
     private readonly land: Land,
@@ -153,8 +170,12 @@ export class Wildlife {
     private readonly stream: Stream,
     private readonly motion: Rng,
     travels: Rng,
+    outings: Rng,
+    flights: Rng,
   ) {
     this.travels = new Travels(land, landmarks, travels, (x, z) => this.home(x, z), (x, z, s) => this.shut(x, z, s));
+    this.flights = new Flights(land, shores, flights, (x, z, s) => this.blocked(x, z, s), (x, z) => landmarks.covers(x, z, undefined, 8), (x, z, id) => this.lives(x, z, id), this.herds);
+    this.outings = new Outings(land, outings, (x, z, s) => landmarks.covers(x, z, undefined, 1) || (!!s.swims && this.atLodge(x, z)), (a, dx, dz, speed, dt) => this.headFor(a, dx, dz, speed, dt));
   }
 
   get trackedCells(): number {
@@ -169,7 +190,7 @@ export class Wildlife {
       ({ x, z } = pool);
     }
     ids.forEach((id, i) => {
-      const species = SPECIES[id], a = i * 2.4, d = 3 + i * (species.size < 0.7 || species.body === 'hare' || species.flies ? 1.1 : 1.6), ax = x + Math.cos(a) * d, az = z + Math.sin(a) * d;
+      const species = SPECIES[id], a = i * 2.4, d = 3 + i * (species.size < 0.7 || species.body === 'hare' || (species.flies && species.travels!.gap < 3.2) ? 1.1 : 1.6), ax = x + Math.cos(a) * d, az = z + Math.sin(a) * d;
       // no burrow on a steep slope
       if (species.digs && Math.hypot(this.land.ground(ax + 1.5, az) - this.land.ground(ax - 1.5, az), this.land.ground(ax, az + 1.5) - this.land.ground(ax, az - 1.5)) > 1.4) return;
       if ((species.swims ? this.unfit(ax, az, species) : this.land.footing(ax, az) < Math.min(0.6, species.lowest)) || this.landmarks.covers(ax, az, undefined, 3)) return;
@@ -188,10 +209,17 @@ export class Wildlife {
     return { kinds, patch: biome.patches?.byHeight ? patchAt(this.land.noise, biome.patches, x, z, above) : undefined, warm, share: biome.herdShare ?? 1 };
   }
 
+  /** Whether herds with this animal can be met there. Undefined where no herd lives at all. */
+  private lives(x: number, z: number, id: string): boolean | undefined {
+    const home = this.home(x, z);
+    return home?.kinds.some((k) => k.of.some(([one]) => one === id) && (!k.patches || home.patch === undefined || k.patches.includes(home.patch)));
+  }
+
   /** Adds and removes herds. Cheap, but does not need to run every step. */
   populate(b: Balloon, now: Moment): void {
     const S = CFG.world.chunk, { appear, vanish, herdChance } = CFG.animals;
     const far = (x: number, z: number) => Math.hypot(x - b.x, z - b.z);
+    this.now = now;
     this.populateGiants(b, now);
     for (const h of this.herds) if (!h.giant && far(h.all[0].x, h.all[0].z) > vanish) this.herds.delete(h);
     for (const [key, h] of this.cells) {
@@ -343,13 +371,15 @@ export class Wildlife {
         const dir = this.motion() * TAU, left = 5 + this.motion() * 5;
         for (const a of h.all) Object.assign(a, { state: 'run', turnTo: dir + (this.motion() - 0.5) * 0.3, left: left + this.motion() });
       }
-      this.travels.step(h, b, dt);
+      const able = canFly(h);
+      if (!able || !this.flights.step(h, b, this.now, dt)) this.travels.step(h, b, dt);
       for (const a of h.all) {
         if (h.giant && a.species.soars) this.stepSoaring(a, h.giant, b, dt);
         else if (h.giant && !h.giant.herd) this.stepGiant(a, h.giant, b, dt);
-        else if (a.species.flies && this.stepFlight(a, h, b, dt)) continue;
-        else if (a.species.dives && this.stepDive(a, b, dt)) continue;
-        else if (a.species.digs && this.stepBurrow(a, b, dt)) continue;
+        else if (a.air && this.flights.fly(a, h, b, dt)) continue;
+        else if (able && this.stepFlight(a, h, b, dt)) continue;
+        else if (a.species.dives && this.stepDive(a, h, b, dt)) continue;
+        else if (a.species.digs && this.stepBurrow(a, h, b, dt)) continue;
         else this.stepAnimal(a, h, b, dt);
       }
     }
@@ -480,19 +510,19 @@ export class Wildlife {
 
   /** Birds that burst up, fly off and come down where there is room. False while this one is on the ground. */
   private stepFlight(a: Animal, herd: Herd, b: Balloon, dt: number): boolean {
-    const { land, motion } = this, { flies, run } = a.species, { high, shy, below, flock, beats = 20 } = flies!, dx = a.x - b.x, dz = a.z - b.z;
+    const { land, motion } = this, { flies, run } = a.species, { high, shy, below, flock, beats = 20, speed = run } = flies!, dx = a.x - b.x, dz = a.z - b.z;
     if (a.left < 1 || a.state !== 'run') if (Math.hypot(dx, dz) < shy && b.y - land.surface(a.x, a.z) < below) {
       a.state = 'run';
       a.left = 5 + motion() * 2.5;
       a.turnTo = Math.atan2(-dz, dx) + (motion() - 0.5) * 0.8;
-      if (flock) for (const o of herd.all) Object.assign(o, { state: 'run', left: a.left + motion(), turnTo: a.turnTo + (motion() - 0.5) * 0.25 });
+      if (flock) for (const o of herd.all) if (!o.air || o.up === 0) Object.assign(o, { air: undefined, state: 'run', left: a.left + motion(), turnTo: a.turnTo + (motion() - 0.5) * 0.25 });
     }
     if (a.state !== 'run') return false;
     a.left -= dt;
     // once it has begun to sink it goes on, but over water or among trunks it flies a little farther
     const sinks = a.left < 0 && (a.up < high - 1 || !this.blocked(a.x, a.z, a.species));
-    a.up = sinks ? Math.max(0, a.up - 5 * dt) : Math.min(high, a.up + 7 * dt);
-    a.speed += ((sinks ? 1.5 : run) - a.speed) * Math.min(1, dt * 2.5);
+    a.up = sinks ? Math.max(0, a.up - 5 * dt) : Math.min(Math.max(high, a.up), a.up + 7 * dt);
+    a.speed += ((sinks ? 1.5 : speed) - a.speed) * Math.min(1, dt * 2.5);
     a.dir = turn(a.dir, a.turnTo, Math.min(1, dt * 4));
     const x = a.x + Math.cos(a.dir) * a.speed * dt, z = a.z - Math.sin(a.dir) * a.speed * dt;
     if (!sinks || !this.blocked(x, z, a.species)) {
@@ -510,9 +540,10 @@ export class Wildlife {
   }
 
   /** Runs home and dives into its burrow, and comes out once the balloon has gone. False while it has no need to. */
-  private stepBurrow(a: Animal, b: Balloon, dt: number): boolean {
-    const dx = a.homeX - a.x, dz = a.homeZ - a.z, d = Math.hypot(dx, dz);
+  private stepBurrow(a: Animal, herd: Herd, b: Balloon, dt: number): boolean {
+    const { x, z } = a.hole!, dx = x - a.x, dz = z - a.z, d = Math.hypot(dx, dz);
     if (this.scared(a, b, a.species.digs!)) {
+      a.outing = undefined;
       if (a.state !== 'run') a.stride = 0;
       a.state = 'run';
       a.left = 3 + this.motion() * 5;
@@ -522,6 +553,7 @@ export class Wildlife {
       return true;
     }
     if (a.state !== 'run') { // grazes close to home
+      if (this.outings.step(a, herd, dt)) return true;
       if (d > 6 && a.state === 'walk') a.turnTo = Math.atan2(-dz, dx);
       return false;
     }
@@ -545,44 +577,38 @@ export class Wildlife {
   }
 
   /** Slips into the water and under, comes up once the balloon has gone, and swims back to its place. False while it has no need to. */
-  private stepDive(a: Animal, b: Balloon, dt: number): boolean {
-    const { motion } = this, { x: hx, z: hz } = a.hole ?? a, d = Math.hypot(hx - a.x, hz - a.z);
+  private stepDive(a: Animal, herd: Herd, b: Balloon, dt: number): boolean {
+    const { motion } = this;
     if (a.dived !== undefined) a.dived += dt;
     if (this.scared(a, b, a.species.dives!)) {
-      if (a.state !== 'run') Object.assign(a, { state: 'run', left: 4 + motion() * 6, back: false });
+      if (a.state !== 'run') Object.assign(a, { state: 'run', left: 4 + motion() * 6, outing: undefined });
       a.left = Math.max(a.left, 3);
     }
     if (a.state === 'run') {
+      const { x: hx, z: hz } = a.hole && a.up === 0 && this.land.footing(a.x, a.z) > -0.8 ? a.hole : a; // where it is, if that is in the water
       a.left -= dt;
-      if (d > 0.3) {
+      if (Math.hypot(hx - a.x, hz - a.z) > 0.3) {
         this.headFor(a, hx - a.x, hz - a.z, a.species.run, dt);
         a.stride += dt * 14;
       } else if (a.left > 0) {
-        if (a.up === 0) a.dived = 0;
         a.speed = 0;
-        a.up = Math.max(-1, a.up - 1.6 * dt);
+        if (a.up > -1) this.outings.rise(a, true, dt);
       } else {
-        if (a.up === -1) a.dived = 0;
-        a.up = Math.min(0, a.up + dt);
-        if (a.up === 0) Object.assign(a, { state: 'walk', left: 3 + motion() * 4, back: !!a.hole });
+        this.outings.rise(a, false, dt);
+        if (a.up < 0) return true;
+        Object.assign(a, { state: 'walk', left: 3 + motion() * 4 });
+        this.outings.comeBack(a);
       }
       return true;
     }
-    const dx = a.homeX - a.x, dz = a.homeZ - a.z, home = Math.hypot(dx, dz);
-    if (a.back) {
-      if (home < 0.4) Object.assign(a, { back: false, state: 'look', left: 4 + motion() * 4, speed: 0 });
-      else {
-        this.headFor(a, dx, dz, Math.max(1, a.species.walk), dt);
-        a.stride += dt * 6;
-      }
-      return true;
-    }
-    if (home > (a.hole ? 4 : 12) && a.state === 'walk') a.turnTo = Math.atan2(-dz, dx);
+    if (this.outings.step(a, herd, dt)) return true;
+    const dx = a.homeX - a.x, dz = a.homeZ - a.z;
+    if (Math.hypot(dx, dz) > (a.hole ? 4 : 12) && a.state === 'walk') a.turnTo = Math.atan2(-dz, dx);
     return false;
   }
 
   private stepAnimal(a: Animal, herd: Herd, b: Balloon, dt: number): void {
-    const { land, motion } = this, { pen, roam } = herd, dx = a.x - b.x, dz = a.z - b.z;
+    const { land, motion } = this, { pen, roam } = herd, still = roam && herd.all[0].species.travels!.still, dx = a.x - b.x, dz = a.z - b.z;
     const { bold, room, top = 1 } = a.species, flees = bold ? 'walk' : 'run';
     if (Math.hypot(dx, dz) < (bold ? 6 : 16) && b.y - land.surface(a.x, a.z) < 9) {
       if (a.state !== 'run' && (a.state !== flees || a.left < 0.5)) {
@@ -605,7 +631,7 @@ export class Wildlife {
       // a gallop, not a flight from the balloon
       if (roam && a.state === 'run' && a.species.gallops && Math.hypot(dx, dz) > 40) a.turnTo = this.travels.along(a, herd);
     } else {
-      a.state = a.state === 'graze' ? (motion() < 0.5 ? 'look' : 'walk') : 'graze';
+      a.state = a.state === 'graze' && !still ? (motion() < 0.5 ? 'look' : 'walk') : 'graze';
       a.left = a.state === 'graze' ? 5 + motion() * 7 : 2 + motion() * 3;
       a.turnTo = (roam && this.travels.back(a, herd)) ?? a.dir + (motion() - 0.5) * 2.6;
     }
@@ -650,7 +676,11 @@ export class Wildlife {
   /** By water, land, landmarks or lodges. */
   private shut(x: number, z: number, species: Species): boolean {
     return this.unfit(x, z, species) || !!this.land.falls.before(x, this.land.ground(x, z), z, 3)
-      || this.landmarks.covers(x, z, undefined, 1) || this.lodges.some((l) => Math.hypot(l.x - x, l.z - z) < LODGES.room + 1);
+      || this.landmarks.covers(x, z, undefined, 1) || this.atLodge(x, z);
+  }
+
+  private atLodge(x: number, z: number): boolean {
+    return this.lodges.some((l) => Math.hypot(l.x - x, l.z - z) < LODGES.room + 1);
   }
 
   private blocked(x: number, z: number, species: Species): boolean {

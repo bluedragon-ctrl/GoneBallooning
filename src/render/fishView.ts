@@ -201,10 +201,10 @@ export class FishView {
       this.splash(strike.x, e.y, strike.z, since, 2.6, e.own, 1, f);
     }
     for (const h of sim.wildlife.herds) if (h.all[0].species.dives) for (const a of h.all) {
-      const { h: ground, water } = sim.land.at(a.x, a.z), age = a.dived ?? Infinity;
-      if (age > last || water - ground < 0.4 || Math.hypot(a.x - f.x, a.z - f.z) > SPLASHES) continue;
-      this.ring(a.x, water, a.z, age, last, 1.4 * wide * a.size, 1, f);
-      if (a.state === 'run') this.splash(a.x, water, a.z, age, 1.2, a.homeX, 1, f);
+      const { x, z } = a.ring ?? a, { h: ground, water } = sim.land.at(x, z), age = a.dived ?? Infinity;
+      if (age > last || water - ground < 0.4 || Math.hypot(x - f.x, z - f.z) > SPLASHES) continue;
+      this.ring(x, water, z, age, last, 1.4 * wide * a.size, 1, f);
+      if (a.state === 'run') this.splash(x, water, z, age, 1.2, a.homeX, 1, f);
     }
   }
 

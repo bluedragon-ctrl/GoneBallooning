@@ -1,4 +1,5 @@
 import { CFG } from '../config';
+import type { AirBird } from '../sim/airBirds';
 import type { Animal } from '../sim/animals';
 import { daylightAt } from '../sim/daylight';
 import { clamp, mix, mod, TAU } from '../sim/math';
@@ -44,7 +45,7 @@ export class Glass {
   /** What the picture shows now: how many times larger. */
   shown: number = G.zoom.start;
   /** The animal it follows. */
-  animal: Animal | null = null;
+  animal: Animal | AirBird | null = null;
   /** The place it is held on; null while it is aimed at the sky. */
   held: Point | null = null;
   /** What it stays on in the night sky, and how far beside it the glass is aimed. */
@@ -175,6 +176,15 @@ export class Glass {
       along = d;
       this.animal = a;
     }
+    for (const { birds } of sim.airBirds.groups) for (const a of birds) {
+      const m = this.middle(a, f), x = m.x - from.x, y = m.y - from.y, z = m.z - from.z, d = x * dir.x + y * dir.y + z * dir.z;
+      if (a.size < 0.4 || d < 3 || d > (first ?? f.reach) + 15) continue;
+      const off = Math.hypot(x - dir.x * d, y - dir.y * d, z - dir.z * d) / ((G.takes * HALF * d) / this.zoom + a.size);
+      if (off >= best) continue;
+      best = off;
+      along = d;
+      this.animal = a;
+    }
     this.held = along === null || along < 1 ? null : { x: from.x + dir.x * along, y: from.y + dir.y * along, z: from.z + dir.z * along };
     this.star = this.held ? null : sim.nightSky.hold(dir, sim.time, (G.takes * HALF) / this.zoom);
     if (this.star) {
@@ -187,14 +197,17 @@ export class Glass {
     Object.assign(this.off, { x: this.held.x - m.x, y: this.held.y - m.y, z: this.held.z - m.z });
   }
 
-  private here(a: Animal): boolean {
-    if (a.up <= -1) return false;
+  /** Also while it is in its burrow or under water: the glass waits for it. */
+  private here(a: Animal | AirBird): boolean {
+    if (!('species' in a)) return a.size > 0.1 && this.sim.airBirds.groups.some((g) => g.birds.includes(a));
     for (const h of this.sim.wildlife.herds) if (h.all.includes(a)) return true;
     return false;
   }
 
   /** The middle of its body, as drawn. */
-  private middle({ species: s, size, px, x, pz, z, pup, up }: Animal, { alpha }: Frame): Point {
+  private middle(a: Animal | AirBird, { alpha }: Frame): Point {
+    if (!('species' in a)) return { x: mix(a.px, a.x, alpha), y: mix(a.py, a.y, alpha), z: mix(a.pz, a.z, alpha) };
+    const { species: s, size, px, x, pz, z, pup, up } = a;
     const { land } = this.sim, at = { x: mix(px, x, alpha), y: 0, z: mix(pz, z, alpha) }, floor = s.swims || s.deep ? land.surface(at.x, at.z) : land.ground(at.x, at.z);
     at.y = floor + Math.max(0, mix(pup, up, alpha)) + (s.deep ? 0 : (s.top ?? 1.8 * size) / 2);
     return at;

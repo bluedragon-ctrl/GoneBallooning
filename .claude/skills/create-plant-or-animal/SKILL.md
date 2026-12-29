@@ -20,7 +20,7 @@ For buildings and wonders use the skill [create-landmark](../create-landmark/SKI
 | Birds, butterflies and lights that are only drawn: how many, where, when | [smallLife.ts](../../../src/data/smallLife.ts) |
 | Named colours of each animal model | [coats.ts](../../../src/data/coats.ts) |
 | How animals live, and how they are posed | [sim/animals.ts](../../../src/sim/animals.ts), [animalView.ts](../../../src/render/animalView.ts) |
-| Birds that are only drawn | [birdView.ts](../../../src/render/birdView.ts), [woodBirds.ts](../../../src/render/woodBirds.ts), [flocks.ts](../../../src/render/flocks.ts), [soarers.ts](../../../src/render/soarers.ts) |
+| Birds that are only drawn | [birdView.ts](../../../src/render/birdView.ts), [woodBirds.ts](../../../src/render/woodBirds.ts), [airBirdView.ts](../../../src/render/airBirdView.ts) |
 
 ## 1. Agree on the look first
 
@@ -91,16 +91,17 @@ Then let it live somewhere, steps 4 to 6 below.
 
 1. Write a function that returns a `Shape`, in the file of its kind: [hoofed.ts](../../../src/render/animals/hoofed.ts), [beasts.ts](../../../src/render/animals/beasts.ts), [birds.ts](../../../src/render/animals/birds.ts), [shore.ts](../../../src/render/animals/shore.ts) or [giants.ts](../../../src/render/animals/giants.ts). It takes `Palette<'kind'>`, all named colours of its model, and faces +x and stands on y = 0. Helpers: `tube`, `ball`, `both`, `fourLegs`, `wingPair`.
    How it moves is in the `Shape` too: `moves` says how far the head goes down to eat, how high it bounds, and whether it stays upright on slopes.
-2. Add its colours to `COATS` (coats.ts), which also makes its `BodyKind`, and its line to `MAKERS` (models.ts): `bird` for one that flees through the air, with its shoulders in `WING` (birds.ts), `digger` for one with a burrow.
+2. Add its colours to `COATS` (coats.ts), which also makes its `BodyKind`, and its line to `MAKERS` (models.ts): `bird` for one that flees through the air, with its shoulders in `WING` (birds.ts), `tall` for one that flies and also has a neck or legs that move, `digger` for one with a burrow.
 3. Add it to `SPECIES`: size, `sizes`, `lowest` ground it walks on (below 0 it wades), how fast it walks and runs.
 4. Let it live somewhere:
    - `HERDS`: `share` is its chance against the other herds of the same land. `hours` if it is met only at some time of day, `warm` if only in land of some warmth, such as reindeer in the cold part of the Pine forest.
    - `flies` or `digs` in its species if it flees through the air or into a burrow.
+   - `travels` if its herds go from place to place, or `outings` if it is bound to a burrow or a bank. `flights` as well if its flocks fly from water to water.
    - `GIANTS`, for the very rare: it also needs `room` and `top` in its species, and rests until the balloon comes near. Add new ones at the end; their places depend on the order. `herd` makes it a whole herd that shows from afar, `share` rarer than the others.
 5. Changing herds or giants changes which ones the player meets in existing worlds. Tell the user.
 6. Place, time, weather and chance decide who meets it. No clue trails and no stealth.
 
-Birds that fly are only drawn: their models are in birds.ts, their colours in `AIR_COATS` (coats.ts), their numbers in smallLife.ts. The rest belongs in `src/render/`; they read the wind with `sim.windAt()` at their own height and keep clear of the balloon.
+Birds that always fly are only drawn, but for those that show the wind and rising air (`AIR_BIRDS` in smallLife.ts, moved by src/sim/airBirds.ts), which photos recognise: their models are in birds.ts, their colours in `AIR_COATS` (coats.ts), their numbers in smallLife.ts. The rest belongs in `src/render/`; they read the wind with `sim.windAt()` at their own height and keep clear of the balloon.
 
 ## 5. Check and hand over
 

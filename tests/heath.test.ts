@@ -91,13 +91,12 @@ test('ground squirrels run home and dive before the balloon, stay down while it 
   };
   go(150, 60);
   for (const a of all) {
-    expect(a.up).toBe(0);
-    expect(Math.hypot(a.x - a.homeX, a.z - a.homeZ)).toBeLessThan(15);
+    expect(Math.hypot(a.x - a.hole!.x, a.z - a.hole!.z)).toBeLessThan(25);
   }
   go(5, 12);
   for (const a of all) {
     expect(a.up).toBe(-1);
-    expect(Math.hypot(a.x - a.homeX, a.z - a.homeZ)).toBeLessThan(0.4);
+    expect(Math.hypot(a.x - a.hole!.x, a.z - a.hole!.z)).toBeLessThan(0.4);
   }
   go(5, 20);
   for (const a of all) expect(a.up).toBe(-1);

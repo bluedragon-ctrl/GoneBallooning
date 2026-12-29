@@ -1,6 +1,6 @@
 import { within, type HerdKind } from '../data/animals';
 import { BIOMES } from '../data/biomes';
-import { FISHERS, LODGES, SHORE, SHORE_HERDS, type ShoreWater } from '../data/shores';
+import { FISHERS, LODGES, SHORE, SHORE_HERDS, type ShoreKind, type ShoreWater } from '../data/shores';
 import { strongest, type Land } from './land';
 import type { Landmarks } from './landmarks';
 import { cellsWithin, circleOf, mix, smooth, TAU } from './math';
@@ -25,6 +25,7 @@ export interface Flight extends Place {
 }
 
 const DRY = 0.15;
+const oddsAt = (k: ShoreKind, { name, land, pure }: Shore) => (k.elsewhere === 0 && !pure ? 0 : k.share * (k.waters[name] ?? 0) * (k.lands?.[land] ?? k.elsewhere ?? 1));
 
 /** Shores with their animals, beaver lodges and fishing eagles. The same in a world whoever asks; nothing here is saved. */
 export class Shores {
@@ -42,9 +43,14 @@ export class Shores {
   herdAt(i: number, j: number, hour: number): { shore: Shore; ids: string[] } | null {
     const shore = this.shoreIn(i, j);
     if (!shore) return null;
-    const r = this.stream.rngAt(i, j, 1), odds = SHORE_HERDS.map((k) => (k.hours && !within(k.hours, hour) ? 0 : k.elsewhere === 0 && !shore.pure ? 0 : k.share * (k.waters[shore.name] ?? 0) * (k.lands?.[shore.land] ?? k.elsewhere ?? 1)));
+    const r = this.stream.rngAt(i, j, 1), odds = SHORE_HERDS.map((k) => (k.hours && !within(k.hours, hour) ? 0 : oddsAt(k, shore)));
     const kind = SHORE_HERDS[pickBy(odds, r)];
     return kind ? { shore, ids: members(kind, r) } : null;
+  }
+
+  /** Whether herds with this animal can be met at a shore. */
+  suits(id: string, shore: Shore): boolean {
+    return SHORE_HERDS.some((k) => k.of.some(([one]) => one === id) && oddsAt(k, shore) > 0);
   }
 
   lodges(x: number, z: number, reach: number): Lodge[] {

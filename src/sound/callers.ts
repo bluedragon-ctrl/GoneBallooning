@@ -12,7 +12,8 @@ export interface Bird extends Place { of: object; kind: keyof typeof BIRD_CALLS 
 export interface Called { call: CallId; from: () => Place }
 
 const HABITS = new Map(Object.entries(HERD_CALLS).map(([id, habit]) => [SPECIES[id], habit]));
-const flees = (a: Animal) => !!(a.species.flies ? a.up > 0 : a.species.digs && a.state === 'run');
+/** Not those that fly to another water by themselves. */
+const flees = (a: Animal) => !!(a.species.flies ? a.up > 0 && !a.air : a.species.digs && a.state === 'run');
 /** Seconds between two looks around. */
 const LOOK = 0.25;
 

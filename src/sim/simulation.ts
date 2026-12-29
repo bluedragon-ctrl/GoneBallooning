@@ -1,5 +1,6 @@
 import { CFG } from '../config';
 import { FIRST_WEATHER, type WeatherId, type WeatherState } from '../data/windAndWeather';
+import { AirBirds } from './airBirds';
 import { Wildlife } from './animals';
 import { Aurora } from './aurora';
 import { NightSky } from './nightSky';
@@ -55,6 +56,7 @@ export class Simulation {
   private readonly lakeBreeze: LakeBreeze;
   readonly rivers: Rivers;
   readonly plants: Plants;
+  readonly airBirds: AirBirds;
   readonly wildlife: Wildlife;
   readonly landmarks: Landmarks;
   readonly lilies: GiantLilies;
@@ -114,7 +116,8 @@ export class Simulation {
     this.shores = new Shores(this.land, stream('shores'), this.landmarks);
     this.plants = new Plants(this.land, stream('plants'), this.landmarks);
     this.ground = { height: (x, z) => this.land.ground(x, z), water: (x, z) => this.land.at(x, z).water, cliffs: (b) => stopAtFall(b, this.land.falls), obstacles: new Obstacles((i, j) => this.plants.solidsOf(i, j), this.landmarks) };
-    this.wildlife = new Wildlife(this.land, this.plants, this.landmarks, this.shores, stream('herds'), mulberry(stream('animal motion').seed), stream('herd travels').rng());
+    this.wildlife = new Wildlife(this.land, this.plants, this.landmarks, this.shores, stream('herds'), mulberry(stream('animal motion').seed), stream('herd travels').rng(), stream('outings').rng(), stream('flights').rng());
+    this.airBirds = new AirBirds(this, stream('air birds').rng());
     this.plan = new WeatherPlan(stream('weather'));
     this.aurora = new Aurora(stream('northern lights'));
     this.nightSky = new NightSky(stream('night sky'));
@@ -311,6 +314,7 @@ export class Simulation {
     stepTrip(this.trip, b, this.rivers.at(b.x, b.z, b.y) > IN_RIVER, dt);
     if (this.steps++ % 15 === 0) this.wildlife.populate(b, this.moment);
     this.wildlife.step(b, dt);
+    this.airBirds.step(dt);
   }
 
   /** One step in which the clock moves on to a later time while the landed balloon rests, as the landing screen does. The flight stands still. mending: the time goes into repairs. */
@@ -329,6 +333,7 @@ export class Simulation {
       this.wildlife.populate(b, this.moment);
     }
     this.wildlife.step(b, CFG.step);
+    this.airBirds.step(CFG.step);
   }
 
   /** Rain and snow gather on the balloon, or it dries. The burner feels it at every height. */

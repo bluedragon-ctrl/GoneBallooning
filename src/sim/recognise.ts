@@ -3,7 +3,7 @@ import { SPECIES } from '../data/animals';
 import { landmarkKind, type LandmarkId } from '../data/landmarks';
 import { SIGHTS } from '../data/nightSky';
 import { BODIES, DISGUISED, rarityOf, RATING, YOUNG, type SkyId, type Subject } from '../data/photos';
-import { BUTTERFLIES } from '../data/smallLife';
+import { AIR_BIRDS, BUTTERFLIES } from '../data/smallLife';
 import type { Animal, Herd } from './animals';
 import { nightAt } from './aurora';
 import { dayLife, daylightAt } from './daylight';
@@ -54,7 +54,7 @@ function lens({ yaw, pitch, half }: Shot): Eye {
 /** What is in a photo, the most striking first. Works from the simulation alone, at the moment the shutter is pressed. */
 export function recognise(sim: Simulation, shot: Shot): Subject[] {
   const eye = lens(shot), best = new Map<string, Seen>();
-  for (const s of [...animals(sim, shot, eye), ...landmarks(sim, shot, eye), ...sky(sim, shot, eye)]) {
+  for (const s of [...animals(sim, shot, eye), ...airBirds(sim, shot, eye), ...landmarks(sim, shot, eye), ...sky(sim, shot, eye)]) {
     const key = `${s.subject.kind} ${s.subject.id} ${s.subject.place ?? ''}`, old = best.get(key), { stars = 0 } = s.subject, was = old?.subject.stars ?? 0;
     if (!old || stars > was || (stars === was && s.score > old.score)) best.set(key, s);
   }
@@ -127,6 +127,19 @@ function meet(sim: Simulation, shot: Shot, eye: Eye, { giant }: Herd, a: Animal)
   if (fills < RATING.fills[0]) return [];
   const { seen, off } = look(sim, shot, eye, bodyOf(sim, a, long * a.size, tall * a.size), 1);
   return isSeen(seen, fills) ? [{ a, fills, seen, off }] : [];
+}
+
+/** Birds that show the wind and rising air. They are always up there, so that is no special moment. */
+function* airBirds(sim: Simulation, shot: Shot, eye: Eye): Generator<Seen> {
+  const { eye: from } = shot;
+  for (const { birds } of sim.airBirds.groups) for (const a of birds) {
+    const { long, high } = AIR_BIRDS[a.id], l = long * a.size, h = high * a.size, d = Math.max(1, Math.hypot(a.x - from.x, a.y - from.y, a.z - from.z)), fills = filled(shot, l, h, d);
+    if (a.size < 0.4 || fills < RATING.fills[0] || hazy(shot, d)) continue;
+    const c = Math.cos(a.dir), s = -Math.sin(a.dir), { seen, off } = look(sim, shot, eye, [[0, 0], [0.35, 0], [-0.35, 0], [0, 0.35], [0, -0.35]].map(([on, aside]) => ({ x: a.x + l * (on * c - aside * s), y: a.y, z: a.z + l * (on * s + aside * c), share: 1 })), 1);
+    if (!isSeen(seen, fills)) continue;
+    const stars = starsOf(fills, seen, false, false);
+    yield { subject: { kind: 'animal', id: a.id, stars }, fills, score: scoreOf(stars, off, false, true) };
+  }
 }
 
 interface Shape { long: number; high: number; parts: readonly (readonly [x: number, y: number, z: number, share: number])[] }

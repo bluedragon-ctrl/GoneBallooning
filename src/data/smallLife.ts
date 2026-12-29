@@ -2,10 +2,10 @@ import type { PlantKind } from './plants';
 import type { Hours } from './animals';
 
 /**
- * All settings of the small life in one place: birds, butterflies and lights that are only drawn. How many there are,
+ * All settings of the small life in one place: birds, butterflies and lights. Nearly all are only drawn. How many there are,
  * where they live and when they are out. Herds, giants and everything else that can be met is in animals.ts.
  *
- * Drawn by src/render/: flocks.ts, soarers.ts, starlings.ts, birdView.ts (storks and skylarks), woodBirds.ts (jays,
+ * Drawn by src/render/: airBirdView.ts (flocks and birds that circle), starlings.ts, birdView.ts (storks and skylarks), woodBirds.ts (jays,
  * owls and ravens), butterflyView.ts, wisps.ts, marshView.ts (fireflies and giant water lilies). The models of all birds are in src/render/animals/birds.ts, their colours in coats.ts.
  * Animals of the day and of the night come and go with the daylight, see DAYLIGHT in light.ts and src/sim/daylight.ts.
  * Landmarks name their own guests in landmarks.ts: `nest` (storks), `ravens` and `butterflies`.
@@ -16,10 +16,21 @@ import type { Hours } from './animals';
 /** Wetness of the weather at which the animals of the day begin to hide, and at which none is out. */
 export const HIDE_FROM_RAIN = [0.1, 0.4] as const;
 
-/** Flocks at all heights, each flying the way the wind blows there. air = their own speed, m/s. */
-export const FLOCKS = { flocks: 4, birds: 9, far: 480, air: 6, size: 1.25 };
+/**
+ * Birds that show the wind and rising air. Unlike the others here they are part of the simulation (src/sim/airBirds.ts), so the
+ * glass can follow them and photos recognise them. long and high = what counts as their size in a photo at size 1, metres, wings
+ * included. name and all = one and many, for those that are not animals of animals.ts as well.
+ */
+export const AIR_BIRDS = {
+  goose: { long: 2.6, high: 1.3 }, crane: { long: 3.6, high: 1.7 },
+  buzzard: { long: 5, high: 2.5, name: 'Common buzzard', all: 'Common buzzards' }, goldenEagle: { long: 5.2, high: 2.6, name: 'Golden eagle', all: 'Golden eagles' },
+} as const;
+export type AirBirdId = keyof typeof AIR_BIRDS;
 
-/** Birds of prey that circle where the air rises. */
+/** Flocks at all heights, each flying the way the wind blows there. air = their own speed, m/s. cranes = share of the flocks, the others are geese. gap = metres from one bird to the next, back and to the side. beats = of the wings, radians per second. */
+export const FLOCKS = { flocks: 4, birds: 9, far: 480, air: 6, size: 1.25, cranes: 0.45, gap: { goose: [3.2, 2.8], crane: [3.8, 3.6] }, beats: { goose: 9, crane: 5 } } as const;
+
+/** Common buzzards and golden eagles that circle where the air rises. */
 export const SOARERS = {
   groups: 4, birds: 3, far: 1000, size: 1.3,
   /** Lift, m/s, that is worth circling in, and lift too weak to stay. */

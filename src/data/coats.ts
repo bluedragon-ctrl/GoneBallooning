@@ -9,6 +9,7 @@ export const COATS = {
   crane: { coat: '#e9eaee', tail: '#4b4a57', legs: '#4b4a57', bill: '#c9873e', crown: '#d8432f' },
   /** Also colours the storks in the air and on nests, which are not animals of the simulation. */
   stork: { coat: '#f4f1ea', wings: '#2f2d35', legs: '#e2492f', bill: '#e2492f' },
+  heron: { coat: '#8f9ba8', wings: '#4a5462', neck: '#d8dcdf', head: '#eceded', crest: '#2f343c', legs: '#8a7a4e', bill: '#d9a441' },
   horse: { coat: '#8d5434', mane: '#2e211d', socks: '#f1ebe0', blaze: '#f4efe6', hooves: '#3a2a26' },
   sheep: { fleece: '#f3ecdf', face: '#40383a', eyes: '#f1d98a' },
   hare: { coat: '#a8825c', belly: '#efe3cf', tail: '#f7f1e6', ears: '#43312a', nose: '#6b3b33' },
@@ -68,7 +69,6 @@ export const AIR_COATS = {
   owl: { coat: '#7d5f43', dark: '#4c3a2c', pale: '#d2b487', bill: '#33302e', eyes: '#ff9a2e', pupils: '#100c0a' },
   eagle: { coat: '#5c3f2c', head: '#d09a4a', bill: '#e8b93e', wings: '#a87a42', dark: '#3a2922', tail: '#efe3cb' },
   fishingEagle: { coat: '#46352c', head: '#f8f4ea', bill: '#f0b32e', wings: '#5f493b', dark: '#2c2220', tail: '#f8f4ea' },
-  birdOfPrey: { coat: '#3a2a26', wings: '#4a342c', tail: '#6b4a38' },
-  flock: { coat: '#4a3b46' },
+  buzzard: { coat: '#6e4a30', head: '#7d5638', bill: '#3a3230', cere: '#eac04a', wings: '#7f5a3b', pale: '#e8d6b4', dark: '#3b2a22', tail: '#b9946a' },
   starling: { coat: '#33293a' },
 } as const;
