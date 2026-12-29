@@ -33,3 +33,26 @@ export const COAT = {
   },
   frost: { bloom: [0, 0.4], feathers: [0.35, 0.9], icicles: [0.6, 1] },
 } as const;
+
+/**
+ * Knocks take points from the balloon, which has 100, and a repair on the landing screen gives them back. They change
+ * nothing but how it looks (decided by the user). The rules are in src/sim/damage.ts, the drawing in src/render/damageView.ts.
+ */
+export const DAMAGE = {
+  points: 100,
+  /** A hit costs hard * (speed - free) squared, speeds in m/s, but never more than most. */
+  free: 2.5,
+  hard: 1.5,
+  most: 40,
+  /** Share of that on water, and the most a trunk takes. */
+  water: 0.5,
+  trunk: 5,
+  /** Points for each metre dragged deep through branches; less where they only brush. */
+  branches: 0.5,
+  /** Points mended in an hour. */
+  mended: 10,
+  /** Below so many points the balloon looks scuffed, then torn, then tattered. Within the first two one mark follows another. */
+  scuffed: 80,
+  torn: 45,
+  tattered: 10,
+} as const;

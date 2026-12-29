@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { COAT, ENVELOPE, PROFILE } from '../data/balloon';
+import { COAT, DAMAGE, ENVELOPE, PROFILE } from '../data/balloon';
 import { CFG } from '../config';
 import { clamp, mix, smooth, TAU } from '../sim/math';
 import { mulberry } from '../sim/random';
@@ -120,14 +120,19 @@ float coated(inout vec3 c, bool outside) {
 }
 `;
 
-/** Makes a material show the coat. */
-function paint(material: THREE.MeshLambertMaterial, coat: { value: THREE.Vector4 }): void {
+/** The coat as the shaders read it: wet, snow, frost, seconds. */
+export type Coated = { value: THREE.Vector4 };
+
+/** Makes a material show the coat, and the wear of the cloth below it. */
+export function paint(material: THREE.MeshLambertMaterial, coat: Coated, worn?: { code: string; points: { value: number } }): void {
+  material.customProgramCacheKey = () => (worn ? 'coat and wear' : 'coat');
   material.onBeforeCompile = (shader) => {
     shader.uniforms.coat = coat;
+    if (worn) shader.uniforms.points = worn.points;
     shader.vertexShader = shader.vertexShader.replace('#include <common>', `#include <common>${HEAD}`)
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvCoatAt = position; vCoatUp = normal.y;');
-    shader.fragmentShader = shader.fragmentShader.replace('#include <common>', `#include <common>${PARS}`)
-      .replace('#include <color_fragment>', '#include <color_fragment>\nfloat shine = coat.x + coat.y + coat.z > 0. ? coated(diffuseColor.rgb, gl_FrontFacing) : 0.;')
+    shader.fragmentShader = shader.fragmentShader.replace('#include <common>', `#include <common>${PARS}${worn?.code ?? ''}`)
+      .replace('#include <color_fragment>', `#include <color_fragment>${worn ? `\nif (points < ${n1(DAMAGE.scuffed)}) wear(diffuseColor.rgb);` : ''}\nfloat shine = coat.x + coat.y + coat.z > 0. ? coated(diffuseColor.rgb, gl_FrontFacing) : 0.;`)
       .replace('#include <opaque_fragment>', `#include <opaque_fragment>
 if (shine > 0. && gl_FrontFacing) {
   vec3 toEye = normalize(vViewPosition), above = normalize((viewMatrix * vec4(0., 1., 0., 0.)).xyz);
@@ -193,7 +198,7 @@ class Growing {
 /** Draws the coat on the balloon's body. */
 export class CoatView {
   private readonly coat: Coat;
-  private readonly uniform = { value: new THREE.Vector4() };
+  readonly uniform: Coated = { value: new THREE.Vector4() };
   private readonly cap: Growing;
   private readonly ice: Growing;
   private readonly drops: THREE.InstancedMesh;
@@ -203,7 +208,6 @@ export class CoatView {
 
   constructor(body: THREE.Mesh<THREE.BufferGeometry, THREE.MeshLambertMaterial>, sim: Simulation) {
     this.coat = new Coat(sim);
-    paint(body.material, this.uniform);
     this.cap = new Growing(snowParts, body);
     this.ice = new Growing(icicles, body);
     this.drops = new THREE.InstancedMesh(new THREE.OctahedronGeometry(0.022), new THREE.MeshLambertMaterial({ color: '#cfe6f2', flatShading: true }), this.falling.length);

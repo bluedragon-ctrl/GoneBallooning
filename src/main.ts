@@ -119,7 +119,7 @@ function runLoop(stage: Stage, sim: Simulation, view: WorldView, input: Input, l
       if (landing.skip.on && (input.flight.burn || input.flight.vent)) landing.skip.stop();
       for (let i = 0; i < state.speed; i++) {
         input.follow(balloon.lever);
-        if (landing.skip.on) sim.rest(landing.skip.next());
+        if (landing.skip.on) sim.rest(landing.skip.next(), landing.skip.mending);
         else sim.step(input.flight);
         gameDt += CFG.step;
       }

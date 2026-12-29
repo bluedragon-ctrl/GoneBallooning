@@ -136,7 +136,7 @@ test('a flight goes on after a save, and older saves can still be read', () => {
   const save = parseSave(JSON.stringify(toSave(sim)))!;
   expect(new Simulation('kept', save).trip).toEqual(sim.trip);
   const { trip: _, ...old } = toSave(sim);
-  expect(parseSave(JSON.stringify({ ...old, format: 3 }))).toMatchObject({ format: 4, generator: GENERATOR_VERSION, trip: newTrip() });
+  expect(parseSave(JSON.stringify({ ...old, format: 3 }))).toMatchObject({ format: 5, generator: GENERATOR_VERSION, trip: newTrip() });
   expect(parseSave(JSON.stringify(old))).toBeNull();
 });
 
