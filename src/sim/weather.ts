@@ -8,12 +8,25 @@ export const weatherStateOf = (id: WeatherId): WeatherState => {
   return { cover, dark, fog, wet, wind };
 };
 
+/** One spell of weather, with what came before and what comes after. */
+export interface Spell {
+  /** Its number, counted from the beginning of the world. */
+  index: number;
+  id: WeatherId;
+  /** In seconds since the world began. */
+  start: number;
+  end: number;
+  before?: { id: WeatherId; start: number };
+  next: WeatherId;
+}
+
 /** The weather of a world follows from its seed and the game time alone. */
 export class WeatherPlan {
   private index = 0;
   private id: WeatherId = FIRST_WEATHER;
   private start = 0;
   private end: number = CFG.weather.firstSeconds;
+  private before: Spell['before'];
 
   constructor(private readonly stream: Stream) {}
 
@@ -23,15 +36,23 @@ export class WeatherPlan {
       this.id = FIRST_WEATHER;
       this.start = 0;
       this.end = CFG.weather.firstSeconds;
+      this.before = undefined;
     }
     while (time >= this.end) {
       const [min, max] = CFG.weather.minutes;
+      this.before = { id: this.id, start: this.start };
       this.id = this.follows();
       this.index++;
       this.start = this.end;
       this.end += 60 * mix(min, max, this.stream.cell(this.index, 1));
     }
     return this.id;
+  }
+
+  spell(time: number): Spell {
+    this.at(time);
+    const { index, id, start, end, before } = this;
+    return { index, id, start, end, before, next: this.follows() };
   }
 
   /** When the next weather begins, if that is a storm. */

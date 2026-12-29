@@ -46,6 +46,11 @@ export class MistShadow {
     scene.add(this.mesh);
   }
 
+  /** How strongly it shows, 0 to 1. */
+  get shown(): number {
+    return this.power;
+  }
+
   update(f: Frame, sky: Sky): void {
     const { mesh, look } = this, { sunDir: s } = sky, away = this.fallsAt(f, s);
     this.power += ((away ? this.strength(sky) * smooth(NEAR, 2 * NEAR, away) * fade(away, FAR, 0.6) : 0) - this.power) * (1 - Math.exp(-1.5 * f.dt));

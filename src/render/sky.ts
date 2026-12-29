@@ -1,10 +1,11 @@
 import * as THREE from 'three';
 import { SunLight } from 'three/addons/lights/SunLight.js';
 import { CFG } from '../config';
-import { CLOUDS_TAKE, MOONLIGHT, SKY, SKY_GLOW } from '../data/light';
+import { CLOUDS_TAKE, LIGHTNING, MOONLIGHT, SKY, SKY_GLOW } from '../data/light';
 import type { WeatherState } from '../data/windAndWeather';
 import { daylightAt } from '../sim/daylight';
 import { mix, smooth } from '../sim/math';
+import type { Flash } from '../sim/showers';
 import { skyPath, skyWay } from '../sim/sun';
 import { dither, DITHERED } from './dither';
 import { GLOW, setHaze } from './haze';
@@ -16,6 +17,8 @@ export const SUN_WIDE = 0.046;
 const COLOURS = ['top', 'middle', 'horizon', 'light', 'above', 'below'] as const;
 type ColourName = (typeof COLOURS)[number];
 const KEYS = SKY.map((k) => ({ ...k, colour: Object.fromEntries(COLOURS.map((c) => [c, new THREE.Color(k[c])])) as Record<ColourName, THREE.Color> }));
+
+const BOLT = new THREE.Color(LIGHTNING.color);
 
 /** Sky, sun, light and haze by hour and weather. Moon and stars are drawn by nightSky/view.ts. */
 export class Sky {
@@ -44,6 +47,8 @@ export class Sky {
   private readonly mist = new THREE.Color();
   /** 0 = open sky, 1 = nothing but haze overhead. */
   private readonly closed = { value: 0 };
+  /** Light of lightning in the sky, and where it comes from. */
+  private readonly flash = { light: { value: new THREE.Color(0) }, from: { value: new THREE.Vector3(1, 0, 0) } };
   private readonly sunDisc: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
 
   constructor(scene: THREE.Scene, private readonly fog: THREE.Fog) {
@@ -127,6 +132,18 @@ export class Sky {
     this.hemi.color.lerp(color, share);
   }
 
+  /** Lightning: the sky brightens, most on its side, and the soft light on the land with it. Until the next update. */
+  lighten({ angle, power }: Flash): void {
+    const { light, from } = this.flash, { tone, hemi } = this;
+    light.value.copy(BOLT).multiplyScalar(LIGHTNING.side * power);
+    if (!power) return;
+    from.value.set(Math.cos(angle), 0.25, Math.sin(angle)).normalize();
+    for (const c of [tone.top, tone.middle, tone.horizon]) c.add(this.halo.copy(BOLT).multiplyScalar(LIGHTNING.all * power));
+    this.fog.color.copy(tone.horizon);
+    hemi.color.lerp(BOLT, 0.3 * power);
+    hemi.intensity *= 1 + LIGHTNING.land * power;
+  }
+
   /** Keeps the sky around the camera. */
   follow(camera: THREE.Camera): void {
     this.group.position.copy(camera.position);
@@ -151,16 +168,17 @@ export class Sky {
     g.setAttribute('face', new THREE.BufferAttribute(face, 3));
     const { top, middle, horizon } = this.tone;
     const m = new THREE.Mesh(g, new THREE.ShaderMaterial({
-      uniforms: { top: { value: top }, mid: { value: middle }, hor: { value: horizon }, sun: { value: this.sunDir }, glow: { value: this.glow }, closed: this.closed, ditherBy: { value: dither } },
+      uniforms: { top: { value: top }, mid: { value: middle }, hor: { value: horizon }, sun: { value: this.sunDir }, glow: { value: this.glow }, closed: this.closed, flash: this.flash.light, flashFrom: this.flash.from, ditherBy: { value: dither } },
       side: THREE.BackSide, depthWrite: false, depthTest: false,
       vertexShader: 'attribute vec3 face;varying vec3 f;void main(){f=face;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-      fragmentShader: `varying vec3 f;uniform vec3 top,mid,hor,sun,glow;uniform float closed;
+      fragmentShader: `varying vec3 f;uniform vec3 top,mid,hor,sun,glow,flash,flashFrom;uniform float closed;
         ${DITHERED}${GLOW}
         void main(){
           vec3 c=mix(hor,mid,smoothstep(.03,.24,f.y));
           c=mix(c,top,smoothstep(.2,.75,f.y));
           c=mix(c,hor,closed);
           c+=glowAround(f,sun,glow);
+          c+=flash*pow(max(dot(f,flashFrom),0.),5.)*smoothstep(.0,.14,f.y); // none at the horizon, where the sky must stay the colour of the haze
           gl_FragColor=vec4(dithered(c),1.);
         }`,
     }));

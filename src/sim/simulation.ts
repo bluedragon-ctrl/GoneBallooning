@@ -25,6 +25,7 @@ import { IN_RIVER, Rivers } from './rivers';
 import { RoughAir } from './roughAir';
 import type { SaveData } from './save';
 import { Shores } from './shores';
+import { Showers } from './showers';
 import { snowShare } from './snow';
 import { findStart, type Start } from './start';
 import { sunAt, type Sun } from './sun';
@@ -32,7 +33,7 @@ import { dailyWindAt, type DailyWind } from './dailyWind';
 import { LakeBreeze } from './lakeBreeze';
 import { hourAt } from './time';
 import { endTrip, newTrip, stepTrip, type Trip } from './trip';
-import { blendWeather, WeatherPlan, weatherStateOf } from './weather';
+import { blendWeather, type Spell, WeatherPlan, weatherStateOf } from './weather';
 import { Wind, windTurn } from './wind';
 
 /** The relief's map can miss the real ground by this much at cliffs, with the calm air on top. */
@@ -65,6 +66,7 @@ export class Simulation {
   readonly waves: Waves;
   readonly roughAir: RoughAir;
   readonly gustFront: GustFront;
+  readonly showers: Showers;
   readonly mountainAir: MountainAir;
   readonly marshAir: MarshAir;
   readonly balloon: Balloon;
@@ -120,6 +122,7 @@ export class Simulation {
     this.waves = new Waves(this.peaks, this.wind);
     this.roughAir = new RoughAir(createNoise(stream('rough air').rng()), this.waves, this.relief);
     this.gustFront = new GustFront(stream('gust fronts'));
+    this.showers = new Showers(stream('showers'), (storm) => this.gustFront.angleOf(storm));
     this.mountainAir = new MountainAir(stream('mountain air'));
     this.marshAir = new MarshAir(stream('marsh air'));
 
@@ -155,6 +158,11 @@ export class Simulation {
   /** When the next storm begins, if it is the next weather to come. None while the debug panel holds the weather. */
   nextStorm(time = this.time): number | undefined {
     return this.weatherOverride ? undefined : this.plan.nextStorm(time);
+  }
+
+  /** The present spell of weather. None while the debug panel holds the weather. */
+  get spell(): Spell | undefined {
+    return this.weatherOverride ? undefined : this.plan.spell(this.time);
   }
 
   /** The sun as the ground feels it now. One reused object. */

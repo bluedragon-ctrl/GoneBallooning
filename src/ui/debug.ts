@@ -17,12 +17,12 @@ import { SOUTH, skyPath, skyWay } from '../sim/sun';
 import { nightAt } from '../sim/aurora';
 import { along } from '../sim/fish';
 import { SIGHTS, PLANETS } from '../data/nightSky';
-import { DAY_SECONDS, hourAt, nextTimeAt } from '../sim/time';
+import { dayAt, DAY_SECONDS, hourAt, nextTimeAt } from '../sim/time';
 import type { Simulation } from '../sim/simulation';
 import { weatherStateOf } from '../sim/weather';
 import { Pointer } from './pointer';
 
-const BESIDE = 'Beside a wind river', INSIDE = 'In a wind river', SUNNY = 'Sunny slope, 14:00', NIGHT_WIND = 'Night wind, 23:00', DAY_WIND = 'Day wind, 13:00', BREEZE = 'Lake breeze, 14:00', FRONT = 'Gust front, before a storm', LIGHTS = 'Northern lights', FALL = 'Waterfall', HIGH_FALL = 'Very high waterfall', PLUMES = 'Snow plumes', SEA = 'Sea of mist', GLOWING = 'Glowing peaks', CAP = 'Cloud cap', WAVE = 'Mountain wave', UPDRAFT = 'Storm updraft', ROUGH = 'Rough air', PASS = 'Rough narrow pass', GUST = 'Sinking gust', RINGS = 'Shadow on the mist', TARN = 'Mountain lake', GREEN = 'Green mist', EAGLE = 'Fishing eagle';
+const BESIDE = 'Beside a wind river', INSIDE = 'In a wind river', SUNNY = 'Sunny slope, 14:00', NIGHT_WIND = 'Night wind, 23:00', DAY_WIND = 'Day wind, 13:00', BREEZE = 'Lake breeze, 14:00', FRONT = 'Gust front, before a storm', LIGHTS = 'Northern lights', FALL = 'Waterfall', HIGH_FALL = 'Very high waterfall', PLUMES = 'Snow plumes', SEA = 'Sea of mist', GLOWING = 'Glowing peaks', CAP = 'Cloud cap', WAVE = 'Mountain wave', UPDRAFT = 'Storm updraft', ROUGH = 'Rough air', PASS = 'Rough narrow pass', GUST = 'Sinking gust', RINGS = 'Shadow on the mist', TARN = 'Mountain lake', GREEN = 'Green mist', RAINBOW = 'Rainbow, low sun', HIGH_BOW = 'Rainbow from high up, noon', MOONBOW = 'Moonbow', FOGBOW = 'Fogbow', FAR_RAIN = 'Rain on its way', FAR_STORM = 'Lightning far away, night', EAGLE = 'Fishing eagle';
 
 const MOUNTAINS = BIOMES.findIndex((b) => b.name === 'Mountains');
 
@@ -48,7 +48,7 @@ export function createDebug(sim: Simulation, view: WorldView, stage: Stage, stat
   box.className = 'hud card';
   const options = (names: string[]) => names.map((n) => `<option>${n}</option>`).join('');
   box.innerHTML = `<h2>Debug</h2>
-    <label>Go to<select id="d-place"><option value="">…</option>${options([...BIOMES, ...SITES].map((b) => b.name).concat('Lake', 'River', 'Stream', BESIDE, INSIDE, SUNNY, NIGHT_WIND, DAY_WIND, BREEZE, FRONT, LIGHTS, FALL, HIGH_FALL, TARN, SEA, RINGS, GLOWING, PLUMES, CAP, WAVE, ROUGH, PASS, GUST, UPDRAFT, GREEN))}</select></label>
+    <label>Go to<select id="d-place"><option value="">…</option>${options([...BIOMES, ...SITES].map((b) => b.name).concat('Lake', 'River', 'Stream', BESIDE, INSIDE, SUNNY, NIGHT_WIND, DAY_WIND, BREEZE, FRONT, LIGHTS, FALL, HIGH_FALL, TARN, SEA, RINGS, GLOWING, PLUMES, CAP, WAVE, ROUGH, PASS, GUST, UPDRAFT, GREEN, RAINBOW, HIGH_BOW, MOONBOW, FOGBOW, FAR_RAIN, FAR_STORM))}</select></label>
     <label>Landmark<select id="d-landmark"><option value="">…</option>${Object.entries(LANDMARKS).map(([id, k]) => `<option value="${id}">${k.name} (${k.rarity})</option>`).join('')}</select></label>
     <label>Animals<select id="d-animals"><option value="">…</option>${options([...GIANTS.map((g) => SPECIES[g.id].name), ...Object.values(HERDS).flat().map((h) => h.name), ...SHORE_HERDS.map((k) => k.name)].filter((n, i, all) => all.indexOf(n) === i).concat(LODGES.beavers.name, EAGLE, SCHOOLS.map((k) => k.name)))}</select></label>
     <label>Night sky<select id="d-sky"><option value="">…</option>${options(['Moon', 'Comet', 'Great comet', 'Many shooting stars', ...sim.nightSky.planets.map((p) => PLANETS[p.id].name), ...sim.nightSky.sights.map((s) => SIGHTS[s.id].name)])}</select></label>
@@ -165,6 +165,34 @@ export function createDebug(sim: Simulation, view: WorldView, stage: Stage, stat
       sim.time = storm - before - seen;
       Object.assign(sim.weather, weatherStateOf('rain'));
       return arrive(x, z, 45);
+    }
+  };
+  /** To the next spell of weather that has this sight, looking at it. */
+  const goToShowers = (name: string) => {
+    const { x, z } = sim.balloon, sun = { x: 0, y: 0, z: 0 }, look = (angle: number, pitch: number) => { view.rig.showBalloon(Math.atan2(-Math.cos(angle), -Math.sin(angle)), pitch); };
+    setWeather('');
+    if (name === FOGBOW) {
+      sim.time = nextTimeAt(sim.time, 7.1); // goToPeaks() goes on to its hour of the same day
+      while (!sim.showers.fogbow(dayAt(sim.time)) || !sim.mountainAir.sea(sim.time)) sim.time += DAY_SECONDS;
+      return goToPeaks(RINGS);
+    }
+    for (let i = 0, spell = sim.spell!; i < 4000; i++, sim.time = spell.end + 0.01, spell = sim.spell!) {
+      if (name === FAR_RAIN || name === FAR_STORM) {
+        const storm = name === FAR_STORM;
+        if (spell.id !== (storm ? 'rain' : 'cloudy') || spell.next !== (storm ? 'storm' : 'rain') || (storm ? Math.abs(hourAt(spell.end) - 12) < 9.5 : Math.abs(hourAt(spell.end) - 13) > 4)) continue;
+        sim.time = spell.end - (storm ? CFG.lightning.around : 25);
+        Object.assign(sim.weather, weatherStateOf(spell.id));
+        arrive(x, z, 60);
+        return look(storm ? sim.gustFront.angleOf(spell.end) + Math.PI : sim.showers.at(spell, sim.time, 0).at(-1)!.angle, -0.05);
+      }
+      const time = spell.start + 25;
+      skyWay(hourAt(time), sun);
+      const { up } = skyPath(hourAt(time));
+      if (!sim.showers.clearing(spell, time) || up === (name === MOONBOW) || (name === HIGH_BOW ? sun.y < 0.75 : sun.y < 0.15 || sun.y > 0.45) || (!up && sim.nightSky.moonLit(nightAt(time)) < 0.9)) continue;
+      sim.time = time;
+      Object.assign(sim.weather, weatherStateOf('cloudy'));
+      arrive(x, z, name === HIGH_BOW ? 330 : 50);
+      return look(Math.atan2(-sun.z, -sun.x), name === HIGH_BOW ? 0.7 : -0.15);
     }
   };
   /** Low at the shore of a large lake with a full breeze, looking the way it blows. */
@@ -306,6 +334,7 @@ export function createDebug(sim: Simulation, view: WorldView, stage: Stage, stat
     if (name === SUNNY) return goToSun();
     if (name === NIGHT_WIND || name === DAY_WIND) return goToDaily(name === NIGHT_WIND);
     if (name === BREEZE) return goToBreeze();
+    if ([RAINBOW, HIGH_BOW, MOONBOW, FOGBOW, FAR_RAIN, FAR_STORM].includes(name)) return goToShowers(name);
     if (name === FRONT) return goToFront();
     if (name === LIGHTS) return goToLights();
     if (name === FALL || name === HIGH_FALL) return goToFall(name === HIGH_FALL ? 60 : 10);
