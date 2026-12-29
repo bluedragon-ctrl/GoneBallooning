@@ -13,7 +13,7 @@ import { VentView } from './ventView';
 const SIDES = 16;
 const RED = '#e04a33', CREAM = '#fff0d2', TEAL = '#2d7f86';
 
-function balloonParts(): Part[] {
+export function balloonParts(): Part[] {
   const parts: Part[] = [];
   const at = (i: number, j: number) => {
     const w = (j / SIDES) * TAU;
