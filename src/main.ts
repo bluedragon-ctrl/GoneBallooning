@@ -21,11 +21,11 @@ import { browserDatabase, PhotoStore } from './ui/photos';
 import { Autosave, browserStorage, SaveStore, type Opening, type SaveResult } from './ui/saves';
 import { RecordBook } from './ui/recordBook';
 import { defaults, loadSettings, setUpSettings, type Changed, type Settings } from './ui/settings';
-import { TouchControls, TouchLayout } from './ui/touch';
+import { FlightControls, TouchLayout } from './ui/touch';
 import { openWorld, setUpWorlds } from './ui/worlds';
 
 const SAVE_PROBLEM: Record<Exclude<SaveResult, 'saved'>, string> = {
-  failed: 'This browser does not let the game save. To keep this journey, open Worlds (the globe), then choose Save to file.',
+  failed: 'This browser does not let the game save. To keep this journey, press the save button, then choose Save to file.',
   behind: 'You flew further in this world in another tab, so this tab has stopped saving by itself.',
 };
 
@@ -67,15 +67,15 @@ function keyActions(sim: Simulation, rig: CameraRig, messages: Messages, setting
   };
 }
 
-/** Saves by button, by Ctrl+S, and when the page is left or hidden. */
+/** Saves by the button in the Journeys window, by Ctrl+S, and when the page is left or hidden. */
 function setUpSaving(autosave: Autosave, messages: Messages): void {
   const saveNow = () => {
     if (autosave.now() === 'saved') messages.flash('Saved');
     else messages.flash(SAVE_PROBLEM.failed, 12);
   };
-  $('save').onclick = () => {
+  $('save-now').onclick = () => {
+    $<HTMLDialogElement>('worlds').close();
     saveNow();
-    $('save').blur();
   };
   addEventListener('keydown', (e) => {
     if (!(e.ctrlKey || e.metaKey) || e.altKey || e.key.toLowerCase() !== 's') return;
@@ -85,6 +85,15 @@ function setUpSaving(autosave: Autosave, messages: Messages): void {
   addEventListener('pagehide', () => autosave.auto());
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) autosave.auto();
+  });
+}
+
+/** Esc leads back to the view of the balloon, also out of the journal and the Journeys window, which the browser closes. Other windows only close. */
+function setUpEscape(rig: CameraRig, album: Album): void {
+  addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape' || e.repeat) return;
+    const open = document.querySelector('dialog[open]');
+    if (!open || open.id === 'worlds' || album.inJournal) rig.setView('balloon');
   });
 }
 
@@ -180,7 +189,7 @@ async function start(screen: OpeningScreen): Promise<void> {
   const press = keyActions(sim, rig, messages, settings, change, layout, landing, camera);
   const input = new Input(canvas, press);
   input.attach(rig);
-  const touch = new TouchControls(sim, input, layout, press.KeyE);
+  const controls = new FlightControls(sim, input, layout, press.KeyE);
   $('wind-button').onclick = () => {
     change('windTouch', !settings.windTouch);
     $('wind-button').ariaPressed = String(settings.windTouch);
@@ -197,6 +206,7 @@ async function start(screen: OpeningScreen): Promise<void> {
   }, () => records.keep());
   setUpWorlds(sim, store, photos, records, autosave, () => input.release());
   setUpSaving(autosave, messages);
+  setUpEscape(rig, album);
 
   if (import.meta.env.DEV || settings.debug) await showDebug();
   if (import.meta.env.DEV || askedDebug) Object.assign(window, { game: tools });
@@ -215,7 +225,7 @@ async function start(screen: OpeningScreen): Promise<void> {
     records.update();
     landing.update(dt);
     camera.update(dt);
-    touch.update();
+    controls.update();
     autosave.update(dt);
     tools?.update(dt, performance.now() - began);
   });

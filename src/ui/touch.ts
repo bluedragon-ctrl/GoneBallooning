@@ -40,9 +40,9 @@ export class TouchLayout {
 /** Height of the slider's thumb, px, as in style.css. */
 const THUMB = 32;
 
-/** The burner slider, the button to let out heat, and the anchor. They do what the keys do. */
-export class TouchControls {
-  /** Where the finger holds the thumb, 0 to 1. */
+/** The burner slider, for finger and mouse, and with touch controls the button to let out heat and the anchor. They do what the keys do. */
+export class FlightControls {
+  /** Where finger or mouse holds the thumb, 0 to 1. */
   private finger: number | null = null;
   private readonly awake = new Awake();
 
@@ -64,7 +64,7 @@ export class TouchControls {
       this.input.aim(this.finger);
     };
     lever.addEventListener('pointerdown', (e) => {
-      if (id >= 0) return;
+      if (id >= 0 || e.button) return;
       id = e.pointerId;
       lever.setPointerCapture(id);
       const off = at(e) - this.sim.balloon.lever;
@@ -85,13 +85,13 @@ export class TouchControls {
   update(): void {
     const { sim: { balloon: b, windHere }, layout } = this;
     this.awake.want(layout.on && !b.landed && !b.anchored);
-    if (!layout.on) return;
     const full = b.power === 1, place = (v: number) => `calc(var(--way) * ${v.toFixed(4)})`, middle = (v: number) => `calc(var(--way) * ${v.toFixed(4)} + ${THUMB / 2}px)`;
     $('lever-thumb').style.bottom = place(this.finger ?? this.input.wanted ?? b.lever);
     $('lever-fire').style.height = full ? '100%' : middle(b.lever);
     $('lever-fire').classList.toggle('full', full);
     $('lever-level').style.bottom = middle(levelLever(b.y, windHere.y, b.load));
     $('lever').ariaValueNow = String(Math.round(b.lever * 100));
+    if (!layout.on) return;
     const anchor = $('anchor');
     anchor.hidden = !b.landed && !b.anchored;
     anchor.ariaPressed = String(b.anchored);

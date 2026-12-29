@@ -54,7 +54,6 @@ export class CameraScreen {
     button('shutter', () => this.shoot());
     button('album-button', () => void album.show());
     button('journal-button', () => this.journal());
-    button('journal-touch', () => this.journal());
     button('cam', () => this.nextView());
   }
 
@@ -73,7 +72,7 @@ export class CameraScreen {
   private explain(): void {
     if (this.view.rig.view !== 'camera' || this.store.setting(TOLD) === 'on') return;
     this.store.keepSetting(TOLD, 'on');
-    this.messages.flash(this.layout.on ? 'The round button takes a photo, two fingers zoom. The eye puts the camera away.' : 'X takes a photo, the wheel zooms. P puts the camera away.', 7);
+    this.messages.flash(this.layout.on ? 'The round button takes a photo, two fingers zoom. The eye puts the camera away.' : 'X takes a photo, the wheel zooms. P or Esc puts the camera away.', 7);
   }
 
   journal(): void {

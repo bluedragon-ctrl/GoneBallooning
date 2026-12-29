@@ -135,7 +135,7 @@ class RiverRibbons {
   }
 }
 
-/** Wind rivers: long, thick ribbons that race along the edge of the stream and leave its middle open, like a tunnel without walls. */
+/** Wind rivers: long ribbons that race along the edge of the stream and leave its middle open, like a tunnel without walls. */
 export class RiverView {
   private readonly ribbons = new RiverRibbons();
   private readonly courses = new Map<string, Course>();

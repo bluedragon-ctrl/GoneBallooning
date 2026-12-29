@@ -29,9 +29,9 @@ function openJourney(save: SaveData): void {
   location.reload();
 }
 
-/** The dialog for changing worlds and for journeys in files. */
+/** The window to save, to load a journey from this browser or a file, and to start a new world. */
 export function setUpWorlds(sim: Simulation, store: SaveStore, photos: PhotoStore, records: RecordBook, autosave: Autosave, onOpen: () => void): void {
-  const dialog = $<HTMLDialogElement>('worlds'), input = $<HTMLInputElement>('seed-input'), button = $('world'), list = $('journeys');
+  const dialog = $<HTMLDialogElement>('worlds'), input = $<HTMLInputElement>('seed-input'), button = $('save'), list = $('journeys');
   const file = $<HTMLInputElement>('file'), note = $('file-note'), replace = $('replace');
   let waiting: SaveData | null = null;
   const tell = (text: string, ask: SaveData | null = null, button = 'Replace my journey') => {
@@ -42,7 +42,6 @@ export function setUpWorlds(sim: Simulation, store: SaveStore, photos: PhotoStor
   };
   const go = (seed: string) => location.assign(addressOf(seed)); // leaving the page saves this journey
 
-  button.title = `World ${sim.seed}: share it, open another, or keep your journey in a file`;
   $('seed').textContent = sim.seed;
   button.onclick = () => {
     onOpen();
@@ -50,7 +49,7 @@ export function setUpWorlds(sim: Simulation, store: SaveStore, photos: PhotoStor
     input.value = '';
     tell('');
     const others = store.list().filter((j) => j.save.seed !== sim.seed);
-    $('others').hidden = !others.length;
+    list.hidden = !others.length;
     list.replaceChildren(...others.map(({ save }) => {
       const b = document.createElement('button'), name = document.createElement('span');
       b.type = 'button';
@@ -61,7 +60,6 @@ export function setUpWorlds(sim: Simulation, store: SaveStore, photos: PhotoStor
     }));
     dialog.returnValue = '';
     dialog.showModal();
-    input.focus();
   };
   dialog.onclose = () => {
     if (dialog.returnValue === 'go') go(normalizeSeed(input.value) || randomSeed());
