@@ -30,12 +30,12 @@ button.main{background:var(--red);color:#fff}
 #print img{display:block;width:168px;height:112px}
 :is(#camera,#shoot,#print)[hidden]{display:none}
 html:not(.touch).photographing #cam,.photographing :is(#save,#settings-button,#landing,#landing-button){display:none!important}
-#info{left:14px;top:14px;width:176px}
+#info{left:14px;top:14px;width:216px}
 #alt{font-size:36px;line-height:1;font-weight:700;font-variant-numeric:tabular-nums}
 #info p{margin:4px 0 0;font-variant-numeric:tabular-nums}
 #info hr{border:0;border-top:2px solid #3a223022;margin:8px 0 4px}
-#compass{left:258px;top:14px;padding:8px}
-#compass svg{display:block;width:55px;height:55px;overflow:visible;fill:none;stroke:var(--ink);stroke-width:4;stroke-linecap:round}
+#compass{position:absolute;right:12px;top:10px}
+#compass svg{display:block;width:58px;height:58px;overflow:visible;fill:none;stroke:var(--ink);stroke-width:4;stroke-linecap:round}
 #compass .track{stroke:#3a223022}
 #points{fill:var(--ink);stroke:none;font-size:20px;font-weight:700;text-anchor:middle}
 #points .north{fill:var(--red)}
@@ -181,11 +181,10 @@ html:not(.touch) .touch-only,.touch .keys-only,.touch #debug,.touch #pointed{dis
 .touch{--row:24px;--left:max(14px,env(safe-area-inset-left));--right:max(14px,env(safe-area-inset-right));--top:max(14px,env(safe-area-inset-top));--bottom:max(18px,env(safe-area-inset-bottom))}
 .touch button{touch-action:manipulation;-webkit-tap-highlight-color:#0000}
 .touch dialog :is(input,select){font-size:16px} /* below this, iPhones zoom the page in */
-.touch #info{left:var(--left);top:var(--top);width:150px;padding:8px 12px;font-size:13px}
+.touch #info{left:var(--left);top:var(--top);width:190px;padding:8px 12px;font-size:13px}
 .touch #info p{margin-top:2px;min-height:17px}
 .touch #info hr{display:none}
 .touch #alt{font-size:30px}
-.touch #compass{left:calc(var(--left) + 158px);top:var(--top)}
 .touch #wind{right:var(--right);top:var(--top);width:134px;padding:8px 12px 8px 14px}
 .touch #wind :is(h2,#now){display:none}
 .touch .row{grid-template-columns:42px 22px 1fr}
@@ -193,7 +192,7 @@ html:not(.touch) .touch-only,.touch .keys-only,.touch #debug,.touch #pointed{dis
 .touch #wind p{margin:2px 0 0;font-size:12px}
 .touch #tools{left:var(--left);bottom:var(--bottom);flex-wrap:wrap;max-width:calc(100% - var(--left) - var(--right) - 124px)}
 #tools [aria-pressed=true]{background:var(--ink);color:var(--cream)}
-#flying{left:200px;top:14px;display:flex;align-items:flex-end;gap:10px}
+#flying{left:240px;top:14px;display:flex;align-items:flex-end;gap:10px}
 .touch #flying{left:auto;top:auto;right:var(--right);bottom:var(--bottom)}
 #holds{display:grid;gap:10px}
 #holds button{width:60px;height:60px;padding:0;display:grid;place-items:center;touch-action:none;border-radius:20px}
@@ -211,19 +210,19 @@ html:not(.touch) .touch-only,.touch .keys-only,.touch #debug,.touch #pointed{dis
 .touch #msg{left:var(--left);right:calc(var(--right) + 128px);bottom:calc(var(--bottom) + 56px);transform:none;width:auto;max-width:none;font-size:14px}
 .touch #landing{left:var(--left);bottom:calc(var(--bottom) + 108px);width:min(270px,calc(100% - var(--left) - var(--right) - 128px));max-height:calc(100% - var(--top) - var(--bottom) - 292px)}
 @media(min-width:761px){html:not(.touch) #tools:has(#landing-button:not([hidden]))~#msg{max-width:min(560px,calc(100% - 570px))}}
-@media(orientation:portrait){.touch #compass{left:var(--left);top:calc(var(--top) + 98px)}}
+@media(max-width:360px){.touch #info{width:150px}.touch #info #compass{position:static;width:58px;margin-bottom:6px}}
 @media(max-width:407px){.touch:not(.photographing) #msg{bottom:calc(var(--bottom) + 109px)}} /* the buttons take two rows there */
 @media(orientation:landscape) and (max-height:560px){.touch #wind{right:calc(var(--right) + 128px)}}
 @media(orientation:landscape) and (min-width:560px){.touch #msg{left:calc(var(--left) + 213px);bottom:var(--bottom)}}
 @media(orientation:landscape) and (max-height:340px){.touch{--row:21px}}
-/* With the camera out, the burner and the compass keep clear of its frame. */
-@media(min-width:761px){html:not(.touch).photographing{#flying{left:14px;top:192px}#compass{left:72px;top:192px}}}
+/* With the camera out, the first card is narrower and the burner stands below it, clear of the frame. */
+@media(min-width:761px){html:not(.touch).photographing{#info{width:176px}#compass{position:static;width:58px;margin-bottom:6px}#flying{left:14px;top:256px}}}
 .touch #shoot{right:var(--right);bottom:calc(var(--bottom) + 214px)}
 .touch #print{left:var(--left);right:auto;bottom:calc(var(--bottom) + 128px)}
 .touch #print img{width:120px;height:80px}
-@media(orientation:landscape){.touch.photographing{#compass{left:var(--left);top:calc(var(--top) + 98px)}#tools{max-width:110px}}.touch #print{bottom:calc(var(--bottom) + 56px)}}
+@media(orientation:landscape){.touch.photographing{#info{width:150px}#compass{position:static;width:58px;margin-bottom:6px}#tools{max-width:110px}}.touch #print{bottom:calc(var(--bottom) + 56px)}}
 /* The landing screen on phones: notices move out of its way. */
-@media(orientation:portrait){.touch:has(#landing:not([hidden])) #msg{z-index:3;left:calc(var(--left) + 80px);right:var(--right);top:calc(var(--top) + 98px);bottom:auto}}
+@media(orientation:portrait){.touch:has(#landing:not([hidden])) #msg{z-index:3;left:var(--left);right:var(--right);top:calc(var(--top) + 98px);bottom:auto}}
 @media(orientation:landscape){.touch #landing{bottom:calc(var(--bottom) + 56px);max-height:calc(100% - var(--top) - var(--bottom) - 150px)}.touch:has(#landing:not([hidden])) #msg{left:calc(var(--left) + 284px)}}
 
 /* The starting screen: see src/ui/opening.ts. Only transform and opacity move, which browsers animate even while the page is busy. */
