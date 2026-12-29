@@ -7,6 +7,7 @@ import type { Frame } from './frame';
 import { loft, merge, part, type Part } from './geometry';
 import { LIGHT, material, SHADOW_LAYER } from './stage';
 import { AnchorView } from './anchorView';
+import { CoatView } from './balloonCoat';
 import { LeafView } from './leafView';
 import { VentView } from './ventView';
 
@@ -50,6 +51,7 @@ export class BalloonView {
   private readonly crown = new THREE.Vector3();
   private readonly anchor: AnchorView;
   private readonly leaves: LeafView;
+  private readonly coat: CoatView;
   private glow = 0;
   /** Drawn lean and slow turn; both follow softly. */
   private leanX = 0;
@@ -77,6 +79,7 @@ export class BalloonView {
     this.vent = new VentView(scene, sim);
     this.anchor = new AnchorView(scene, sim);
     this.leaves = new LeafView(scene, sim);
+    this.coat = new CoatView(this.body, sim);
   }
 
   /** After update. The looking glass sees nothing of the balloon but its shadow, so that the whole sky is free (decided by the user). */
@@ -84,6 +87,7 @@ export class BalloonView {
     this.pilot.visible = pilot;
     this.body.layers.set(on ? 0 : SHADOW_LAYER);
     this.flame.visible &&= on;
+    this.coat.show(on);
     if (on) return;
     this.vent.hide();
     this.anchor.hide();
@@ -99,6 +103,7 @@ export class BalloonView {
     group.rotation.set(this.leanX, 0, this.leanZ + wobble);
     this.anchor.update(f);
     this.leaves.update(f);
+    this.coat.update(f);
     this.crown.set(0, ENVELOPE.crown, 0).applyEuler(group.rotation);
     this.vent.update(f, this.crown.set(this.crown.x + f.x, this.crown.y + f.y, this.crown.z + f.z));
     this.turning += ((b.landed || f.calm ? 0 : 1) - this.turning) * Math.min(1, f.dt * 2);
