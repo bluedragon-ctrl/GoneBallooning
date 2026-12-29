@@ -242,10 +242,21 @@ export class AnimalView {
     }
     m.body.visible = !flies && !shows;
     if (a.species.swims) m.root.position.y = on.y + up - m.moves.draft! * a.size + (flies || f.calm ? 0 : 0.03 * Math.sin(t * 1.9));
-    else m.root.position.y = flies ? Math.max(0, on.y) + 0.6 + up : on.y - 0.05 + 0.05 * Math.abs(Math.sin(a.stride)) * Math.min(1, a.speed);
+    else m.root.position.y = flies ? this.sim.land.surface(on.x, on.z) + 0.6 * Math.min(1, up) + up : on.y - 0.05 + 0.05 * Math.abs(Math.sin(a.stride)) * Math.min(1, a.speed);
     m.body.rotation.z = a.state === 'graze' ? m.moves.eat! * smooth(0.2, 0.7, Math.sin(t * (a.species.swims ? 0.7 : 1.7))) : 0; // ducks turn tail up
-    if (!flies) return;
-    m.leap!.rotation.z = a.up > a.pup ? 0.45 : a.up < a.pup ? -0.2 : 0;
+    if (!flies) {
+      m.pose = m.rest = 0;
+      return;
+    }
+    if (a.air) { // on its way: leans into its turns, and beats its wings less while it glides down
+      const { climb } = a.air, k = 1 - Math.exp(-f.gameDt * 3), turning = (turn(a.pdir, a.dir, 1) - a.pdir) / CFG.step, glides = climb < -1 && a.speed > 6;
+      m.pose += (clamp(-turning * 0.9, -0.5, 0.5) - m.pose) * k;
+      m.rest += (clamp(climb / 11, -0.2, 0.45) - m.rest) * k;
+      m.leap!.rotation.set(m.pose, 0, m.rest);
+      beat(m.wings!, 0.1 + (glides ? 0.25 : 0.7) * Math.sin(a.stride));
+      return;
+    }
+    m.leap!.rotation.set(0, 0, a.up > a.pup ? 0.45 : a.up < a.pup ? -0.2 : 0);
     beat(m.wings!, 0.1 + 0.7 * Math.sin(a.stride));
   }
 

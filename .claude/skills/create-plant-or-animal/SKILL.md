@@ -96,7 +96,7 @@ Then let it live somewhere, steps 4 to 6 below.
 4. Let it live somewhere:
    - `HERDS`: `share` is its chance against the other herds of the same land. `hours` if it is met only at some time of day, `warm` if only in land of some warmth, such as reindeer in the cold part of the Pine forest.
    - `flies` or `digs` in its species if it flees through the air or into a burrow.
-   - `travels` if its herds go from place to place, or `outings` if it is bound to a burrow or a bank.
+   - `travels` if its herds go from place to place, or `outings` if it is bound to a burrow or a bank. `flights` as well if its flocks fly from water to water.
    - `GIANTS`, for the very rare: it also needs `room` and `top` in its species, and rests until the balloon comes near. Add new ones at the end; their places depend on the order. `herd` makes it a whole herd that shows from afar, `share` rarer than the others.
 5. Changing herds or giants changes which ones the player meets in existing worlds. Tell the user.
 6. Place, time, weather and chance decide who meets it. No clue trails and no stealth.

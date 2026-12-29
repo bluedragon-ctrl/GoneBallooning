@@ -93,7 +93,7 @@ Done when filling the journal makes the player want to fly on.
 - [ ] **Living animals,** moved here from after 1.0 at the user's wish: animals that go about by themselves, driven by data, in steps agreed with the user. Reasons to go stay after 1.0.
   - [x] Herds travel: they graze for a while, then the first animal leads them to another place in the same land, each species in its own way. The young stay near a grown one, and who strays comes back.
   - [x] Animals bound to a place: ground squirrels and marmots stand guard in turn, vanish in their burrows and come up from another one; otters, beavers and seals swim out, dive and come back, one or two at a time, while seal pups stay ashore; vipers lie still and crawl to another place now and then. The looking glass keeps hold of one that goes under.
-  - [ ] Birds that can fly go from place to place through the air: geese, ducks and pelicans rise together and come down on other water, and return to their roosts in the evening.
+  - [x] Birds that can fly go from place to place through the air: geese, ducks and pelicans rise together, fly in a wedge, a line or a loose group, and come down at other water; for the night they return to where they were first met. One that a fright has parted from the others flies back to them.
   - [ ] Birds that cannot fly yet: cranes, white crane, storks, grey heron and swans get wings to fly with, as pictures first, and then do the same.
 
 Done when morning, noon, night and storm each fly differently, and none of them ends a flight.

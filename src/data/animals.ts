@@ -43,6 +43,8 @@ export interface Species {
   travels?: Travels;
   /** What it does around the place it is bound to: its burrow, or its part of the shore. */
   outings?: Outings;
+  /** How its flock flies from water to water by itself. It needs `flies` and `travels` too. */
+  flights?: Flights;
   /** Now and then the whole herd gallops, without being scared. */
   gallops?: boolean;
   /** Does not flee, only steps aside when the balloon is about to touch it. */
@@ -88,6 +90,21 @@ export interface Outings {
   dives?: readonly [number, number];
 }
 
+/** Now and then the whole flock flies to another water, and back to its roost for the night. How: src/sim/flights.ts. */
+export interface Flights {
+  /** Least and most seconds from one flight to the next. */
+  every: readonly [number, number];
+  /** Least and most metres it goes, and how high above the highest land on the way. */
+  far: readonly [number, number];
+  high: readonly [number, number];
+  /** Behind the first one: to both sides, all to one side, or without order; and metres from one bird to the next. */
+  form: 'wedge' | 'line' | 'loose';
+  gap: number;
+}
+
+/** Hours in which flocks fly about. After that they return to their roosts. */
+export const FLIES_BY: Hours = [5.5, 19];
+
 /** Share of the herds that are on their way when they are first met. */
 export const ON_THEIR_WAY = 0.35;
 
@@ -120,9 +137,9 @@ const centaur = { body: 'centaur', size: 1, sizes: SIZES, lowest: 0.7, walk: 1.5
 const muskOx = { body: 'muskOx', sizes: SIZES, lowest: 0.7, walk: 0.9, run: 7, travels: { stays: SELDOM, far: [40, 120], gap: 3.4 } } as const;
 const mammoth = { body: 'mammoth', sizes: SIZES, lowest: 0.7, walk: 1.1, run: 5, bold: true } as const;
 
-const duck = { body: 'duck', size: 1, sizes: SIZES, swims: true, lowest: -0.3, walk: 0.6, run: 12, flies: { high: 16, shy: 45, below: 34 }, travels: AFLOAT } as const;
+const duck = { body: 'duck', size: 1, sizes: SIZES, swims: true, lowest: -0.3, walk: 0.6, run: 12, flies: { high: 16, shy: 45, below: 34 }, travels: AFLOAT, flights: { every: [90, 240], far: [120, 420], high: [22, 34], form: 'loose', gap: 3 } } as const;
 
-const goose = { body: 'goose', size: 1, sizes: SIZES, lowest: 0.15, walk: 0.7, run: 13, flies: { high: 24, shy: 55, below: 40, flock: true, beats: 12 }, travels: { ...AFLOAT, stays: USUAL, far: [25, 80] } } as const;
+const goose = { body: 'goose', size: 1, sizes: SIZES, lowest: 0.15, walk: 0.7, run: 13, flies: { high: 24, shy: 55, below: 40, flock: true, beats: 12 }, travels: { ...AFLOAT, stays: USUAL, far: [25, 80] }, flights: { every: [110, 280], far: [180, 560], high: [30, 48], form: 'wedge', gap: 3.4 } } as const;
 const swan = { body: 'swan', size: 1, sizes: SIZES, swims: true, lowest: -0.45, walk: 0.7, run: 2.8, travels: { ...AFLOAT, file: true, gap: 2.4 } } as const;
 const otter = { body: 'otter', size: 1.1, sizes: SIZES, lowest: 0.1, walk: 1.3, run: 6, dives: { shy: 34, below: 28 }, outings: { every: [20, 60], stays: [1, 4], far: 18, swims: 2, dives: [2, 5] } } as const;
 const seal = { body: 'seal', sizes: SIZES, lowest: 0.1, walk: 0.5, run: 3.4, dives: { shy: 36, below: 28 }, outings: { every: [40, 110], stays: [2, 7], far: 24, swims: 2.2, dives: [2, 5] } } as const;
@@ -217,7 +234,7 @@ export const SPECIES: Readonly<Record<string, Species>> = {
   cob: { ...swan, name: 'Swan with raised wings', marked: true },
   cygnet: { ...swan, name: 'Young swan', colors: { coat: '#b3aba3', shade: '#978f88', bill: '#6d6467' }, size: 0.45 },
   goose: { ...goose, name: 'Grey goose' },
-  pelican: { name: 'Pelican', body: 'pelican', size: 1, sizes: SIZES, swims: true, lowest: -0.35, walk: 0.7, run: 12, flies: { high: 20, shy: 48, below: 36, flock: true, beats: 7 }, travels: { ...AFLOAT, gap: 3 } },
+  pelican: { name: 'Pelican', body: 'pelican', size: 1, sizes: SIZES, swims: true, lowest: -0.35, walk: 0.7, run: 12, flies: { high: 20, shy: 48, below: 36, flock: true, beats: 7 }, travels: { ...AFLOAT, gap: 3 }, flights: { every: [110, 280], far: [180, 560], high: [26, 42], form: 'line', gap: 4.6 } },
   otter: { ...otter, name: 'Otter' },
   otterAfloat: { ...otter, name: 'Otter on its back', swims: true, lowest: -0.6, walk: 0.35 },
   beaver: { name: 'Beaver', body: 'beaver', size: 1.1, sizes: SIZES, swims: true, lowest: -0.55, walk: 0.8, run: 0.8, dives: { shy: 30, below: 26 }, outings: { every: [15, 45], stays: [3, 14], far: 16, swims: 1.3, dives: [1, 3] } },

@@ -10,6 +10,7 @@ import type { Landmarks } from './landmarks';
 import { cellsWithin, circleOf, clamp, smooth, TAU, turn } from './math';
 import { patchAt } from './patches';
 import { Outings, type Leg } from './outings';
+import { Flights, type Air, type Flock } from './flights';
 import type { Plants } from './plants';
 import { fixedChance, pickBy, type Rng, type Stream } from './random';
 import { members, type Lodge, type Shores } from './shores';
@@ -57,6 +58,8 @@ export interface Animal {
   /** What it is about to do at its burrow or in the water, and seconds until the next time. */
   outing?: Leg[];
   due?: number;
+  /** Its way through the air to another water. */
+  air?: Air;
   /** Long bodies: where the head has been, newest first, one place every TRAIL metres; the body lies along it. */
   trail?: { x: number; y: number; z: number }[];
   /** How far the head has gone, metres. */
@@ -84,6 +87,8 @@ export interface Herd {
   giant?: GiantKind;
   /** Where it stays or goes, if it goes about. */
   roam?: Roam;
+  /** Those that fly from water to water: their roost, and when they fly on. */
+  flock?: Flock;
 }
 
 /** What decides who is about. */
@@ -150,6 +155,9 @@ export class Wildlife {
   private renewed = -1;
   private readonly travels: Travels;
   private readonly outings: Outings;
+  private readonly flights: Flights;
+  /** As populate() was last told. */
+  private now: Moment = { hour: 12, dark: 0 };
 
   constructor(
     private readonly land: Land,
@@ -160,8 +168,10 @@ export class Wildlife {
     private readonly motion: Rng,
     travels: Rng,
     outings: Rng,
+    flights: Rng,
   ) {
     this.travels = new Travels(land, landmarks, travels, (x, z) => this.home(x, z), (x, z, s) => this.shut(x, z, s));
+    this.flights = new Flights(land, shores, flights, (x, z, s) => this.blocked(x, z, s), (x, z) => landmarks.covers(x, z, undefined, 8), this.herds);
     this.outings = new Outings(land, outings, (x, z, s) => landmarks.covers(x, z, undefined, 1) || (!!s.swims && this.atLodge(x, z)), (a, dx, dz, speed, dt) => this.headFor(a, dx, dz, speed, dt));
   }
 
@@ -200,6 +210,7 @@ export class Wildlife {
   populate(b: Balloon, now: Moment): void {
     const S = CFG.world.chunk, { appear, vanish, herdChance } = CFG.animals;
     const far = (x: number, z: number) => Math.hypot(x - b.x, z - b.z);
+    this.now = now;
     this.populateGiants(b, now);
     for (const h of this.herds) if (!h.giant && far(h.all[0].x, h.all[0].z) > vanish) this.herds.delete(h);
     for (const [key, h] of this.cells) {
@@ -351,10 +362,11 @@ export class Wildlife {
         const dir = this.motion() * TAU, left = 5 + this.motion() * 5;
         for (const a of h.all) Object.assign(a, { state: 'run', turnTo: dir + (this.motion() - 0.5) * 0.3, left: left + this.motion() });
       }
-      this.travels.step(h, b, dt);
+      if (!this.flights.step(h, b, this.now, dt)) this.travels.step(h, b, dt);
       for (const a of h.all) {
         if (h.giant && a.species.soars) this.stepSoaring(a, h.giant, b, dt);
         else if (h.giant && !h.giant.herd) this.stepGiant(a, h.giant, b, dt);
+        else if (a.air && this.flights.fly(a, h, b, dt)) continue;
         else if (a.species.flies && this.stepFlight(a, h, b, dt)) continue;
         else if (a.species.dives && this.stepDive(a, h, b, dt)) continue;
         else if (a.species.digs && this.stepBurrow(a, h, b, dt)) continue;
@@ -493,13 +505,13 @@ export class Wildlife {
       a.state = 'run';
       a.left = 5 + motion() * 2.5;
       a.turnTo = Math.atan2(-dz, dx) + (motion() - 0.5) * 0.8;
-      if (flock) for (const o of herd.all) Object.assign(o, { state: 'run', left: a.left + motion(), turnTo: a.turnTo + (motion() - 0.5) * 0.25 });
+      if (flock) for (const o of herd.all) if (!o.air || o.up === 0) Object.assign(o, { air: undefined, state: 'run', left: a.left + motion(), turnTo: a.turnTo + (motion() - 0.5) * 0.25 });
     }
     if (a.state !== 'run') return false;
     a.left -= dt;
     // once it has begun to sink it goes on, but over water or among trunks it flies a little farther
     const sinks = a.left < 0 && (a.up < high - 1 || !this.blocked(a.x, a.z, a.species));
-    a.up = sinks ? Math.max(0, a.up - 5 * dt) : Math.min(high, a.up + 7 * dt);
+    a.up = sinks ? Math.max(0, a.up - 5 * dt) : Math.min(Math.max(high, a.up), a.up + 7 * dt);
     a.speed += ((sinks ? 1.5 : run) - a.speed) * Math.min(1, dt * 2.5);
     a.dir = turn(a.dir, a.turnTo, Math.min(1, dt * 4));
     const x = a.x + Math.cos(a.dir) * a.speed * dt, z = a.z - Math.sin(a.dir) * a.speed * dt;
