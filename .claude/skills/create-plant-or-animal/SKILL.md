@@ -57,7 +57,8 @@ Plants are most of the triangles drawn: 84 % in a meadow, 96 % in the Wild wood.
 - Rare plants keep to the limit too: an elder has 483.
 - Shadows use simpler geometry by themselves: `mid` for near trees, and beyond 400 m (230 m for trees with a `mid`) 10 to 16 facets made from the plant's `shape`, and none once it is only a few pixels large. Look at the shadow of a new tree too.
 - Small plants cast no shadows: `low()` in data/plants.ts.
-- An animal has about 200 to 1,300 facets, a giant up to 3,400, counting the figure that is shown. [crowd.ts](../../../src/render/crowd.ts) draws each part of all animals with the same look in one go, so fewer moving parts and fewer looks mean fewer draws. Parts that lie outside the view or a shadow zone are skipped, all of one kind together. A look is a species, or one of its `coats`; sizes cost nothing.
+- **A bird has about 180 to 300 facets,** as it is shown, so that flocks can be large and all birds look equally fine (decided by the user). The limit is soft: more only for what makes a bird special, such as the fan of a capercaillie, with the reason beside `BIRDS` in the test in `tests/drawing.test.ts`. How to keep to it stands at the top of [birds.ts](../../../src/render/animals/birds.ts).
+- Any other animal has about 200 to 1,300 facets, a giant up to 3,400, counting the figure that is shown. [crowd.ts](../../../src/render/crowd.ts) draws each part of all animals with the same look in one go, so fewer moving parts and fewer looks mean fewer draws. Parts that lie outside the view or a shadow zone are skipped, all of one kind together. A look is a species, or one of its `coats`; sizes cost nothing.
 
 ## 3. Add a plant
 
