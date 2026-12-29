@@ -54,6 +54,7 @@ export function createDebug(sim: Simulation, view: WorldView, stage: Stage, stat
     <label>Night sky<select id="d-sky"><option value="">…</option>${options(['Moon', 'Comet', 'Great comet', 'Many shooting stars', ...sim.nightSky.planets.map((p) => PLANETS[p.id].name), ...sim.nightSky.sights.map((s) => SIGHTS[s.id].name)])}</select></label>
     <label>Weather<select id="d-weather"><option value="">by seed</option>${options(Object.keys(WEATHER))}</select></label>
     <label>Hour<input id="d-hour" type="range" min="0" max="23.75" step="0.25"></label>
+    <label>Balloon, points left<input id="d-points" type="range" min="0" max="100" step="1"></label>
     <label class="check"><input id="d-layers" type="checkbox">Show wind layers</label>
     <label class="check"><input id="d-pointer" type="checkbox">Distance at the cursor</label>
     <label class="check"><input id="d-follow" type="checkbox" checked>Looking glass follows</label>
@@ -420,6 +421,9 @@ export function createDebug(sim: Simulation, view: WorldView, stage: Stage, stat
   weather.onchange = () => { setWeather(weather.value); weather.blur(); };
   hour.oninput = () => { sim.time = nextTimeAt(sim.time, +hour.value); };
   hour.onchange = () => hour.blur();
+  const points = get<HTMLInputElement>('d-points');
+  points.oninput = () => { sim.balloon.points = +points.value; };
+  points.onchange = () => points.blur();
   layers.onchange = () => layers.blur();
   const follow = get<HTMLInputElement>('d-follow');
   follow.onchange = () => { view.rig.glass.follow(follow.checked); follow.blur(); };
@@ -467,8 +471,9 @@ export function createDebug(sim: Simulation, view: WorldView, stage: Stage, stat
       worst = Math.max(worst, workMs);
       if ((wait -= dt) > 0) return;
       const { render, memory } = stage.renderer.info;
-      info.textContent = `${Math.round(frames / time)} fps, worst frame ${worst.toFixed(1)} ms\n${render.calls} draws, ${(render.triangles / 1000).toFixed(0)}k triangles\n${view.chunks.count} chunks, ${memory.geometries} geometries\n${sim.wildlife.herds.size} herds, heat ${b.heat.toFixed(2)}, burner ${Math.round(b.power * 100)}%\nat ${Math.round(b.x)}, ${Math.round(b.z)}`;
+      info.textContent = `${Math.round(frames / time)} fps, worst frame ${worst.toFixed(1)} ms\n${render.calls} draws, ${(render.triangles / 1000).toFixed(0)}k triangles\n${view.chunks.count} chunks, ${memory.geometries} geometries\n${sim.wildlife.herds.size} herds, heat ${b.heat.toFixed(2)}, burner ${Math.round(b.power * 100)}%, ${b.points.toFixed(1)} points\nat ${Math.round(b.x)}, ${Math.round(b.z)}`;
       if (document.activeElement !== hour) hour.value = String(sim.hour);
+      if (document.activeElement !== points) points.value = String(b.points);
       wait = 0.5;
       frames = time = worst = 0;
     },

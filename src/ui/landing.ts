@@ -1,5 +1,6 @@
 import { CFG } from '../config';
 import { LANDING, SKIP_TO } from '../data/landing';
+import { repairSeconds } from '../sim/damage';
 import { smooth } from '../sim/math';
 import type { Simulation } from '../sim/simulation';
 import { DAY_SECONDS, dayAt, nextTimeAt } from '../sim/time';
@@ -16,15 +17,17 @@ export class Skip {
   private to = 0;
   private spent = 0;
   private long = 0;
+  /** The time goes into repairs. Stays as it was once the skip has ended. */
+  mending = false;
 
   get on(): boolean {
     return this.long > 0;
   }
 
   /** at once: for players who asked their system for less motion. */
-  start(from: number, to: number, atOnce = false): void {
+  start(from: number, to: number, atOnce = false, mending = false): void {
     const { least, perHour } = LANDING.skip;
-    Object.assign(this, { from, to, spent: 0, long: atOnce ? CFG.step : least + (perHour * (to - from)) / HOUR });
+    Object.assign(this, { from, to, mending, spent: 0, long: atOnce ? CFG.step : least + (perHour * (to - from)) / HOUR });
   }
 
   stop(): void {
@@ -39,6 +42,13 @@ export class Skip {
     this.stop();
     return to;
   }
+}
+
+/** Hours in words, for the repair button. */
+export function lengthOf(hours: number): string {
+  if (hours < 1) return `${Math.max(1, Math.round(hours * 12)) * 5} minutes`.replace('60 minutes', '1 hour');
+  const h = Math.round(hours * 2) / 2;
+  return h === 1 ? '1 hour' : `${h} hours`;
 }
 
 /** Opens when the anchor drops and closes when it comes up. While the balloon stands on the ground, a button opens it too. It tells what is around and lets the player skip time. */
@@ -61,6 +71,11 @@ export class LandingScreen {
       };
       $('skips').append(button);
     }
+    $('repair').onclick = () => {
+      this.skip.start(sim.time, sim.time + repairSeconds(sim.balloon), calm, true);
+      this.wait = 0;
+      $('repair').blur();
+    };
     $('take-off').onclick = () => {
       if (sim.balloon.anchored) sim.toggleAnchor();
       this.close();
@@ -116,6 +131,10 @@ export class LandingScreen {
       const left = (nextTimeAt(sim.time, SKIP_TO[i].hour) - sim.time) / HOUR;
       (button as HTMLButtonElement).disabled = skip.on || left < LANDING.same || left > 24 - LANDING.same;
     });
+    const repair = $<HTMLButtonElement>('repair'), work = repairSeconds(sim.balloon) / HOUR, mending = skip.on && skip.mending;
+    repair.hidden = !mending && work < LANDING.leastRepair;
+    repair.disabled = skip.on;
+    repair.textContent = mending ? 'Repairing the balloon' : `Repair balloon, ${lengthOf(work)}`;
     const news = this.records.news().join('\n');
     $('landing-news').hidden = !news;
     $('landing-news').textContent = news;

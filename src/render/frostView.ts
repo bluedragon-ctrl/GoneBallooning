@@ -23,17 +23,18 @@ export class Frost {
   private warmth = 0;
   private used = 0;
 
-  constructor(y: number) {
-    this.grown = frostAt(y);
+  /** cold = frost that does not come from the height, 0 to 1. The stronger of both counts. */
+  constructor(y: number, cold = 0) {
+    this.grown = Math.max(frostAt(y), cold);
   }
 
   get amount(): number {
     return this.grown * (1 - CFG.frost.blastMelts * clamp(this.warmth - this.used, 0, 1));
   }
 
-  update(y: number, power: number, dt: number): void {
+  update(y: number, power: number, dt: number, cold = 0): void {
     const { growSeconds, meltSeconds, blastSeconds } = CFG.frost;
-    this.grown += clamp(frostAt(y) - this.grown, -dt / meltSeconds, dt / growSeconds);
+    this.grown += clamp(Math.max(frostAt(y), cold) - this.grown, -dt / meltSeconds, dt / growSeconds);
     const blast = smooth(0.85, 1, power); // staying level up here takes most of the burner, so only more than that counts
     this.warmth += (blast - this.warmth) * (1 - Math.exp(-dt * 1.5));
     this.used += (blast - this.used) * (1 - Math.exp(-dt / blastSeconds));

@@ -53,6 +53,8 @@ export function stopAtFall(b: Balloon, falls: Falls): number {
 export class Obstacles {
   /** The plant whose branches held the balloon most when branches() last looked; null for none, or for the crown of a landmark. */
   brushed: Solid | null = null;
+  /** Whether what stop() last hit hardest was the trunk of a tree. */
+  trunk = false;
   private built: Landmark[] = [];
   private builtX = NaN;
   private builtZ = NaN;
@@ -118,6 +120,11 @@ export class Obstacles {
   /** Keeps the basket out of trunks and rocks, and the whole balloon out of landmarks. Returns how fast it hit one, m/s. */
   stop(b: Balloon): number {
     let hit = 0;
+    const felt = (speed: number, trunk: boolean) => {
+      if (speed <= hit) return;
+      hit = speed;
+      this.trunk = trunk;
+    };
     this.near(b, (s, shape, d) => {
       const rock = PLANTS[s.kind].rock, radius = (rock ? shape.wide : shape.trunk) * s.size;
       const top = s.y + (rock ? shape.top * s.size - STEP : ((shape.from + shape.top) / 2) * s.size);
@@ -125,9 +132,9 @@ export class Obstacles {
       const nx = d > 0.001 ? (b.x - s.x) / d : 1, nz = d > 0.001 ? (b.z - s.z) / d : 0;
       b.x = s.x + nx * (radius + RADIUS);
       b.z = s.z + nz * (radius + RADIUS);
-      hit = Math.max(hit, bounce(b, nx, nz));
+      felt(bounce(b, nx, nz), !rock);
     });
-    this.blocks(b, (l, k, x, z) => { hit = Math.max(hit, this.keepOut(b, l, k, x, z)); });
+    this.blocks(b, (l, k, x, z) => felt(this.keepOut(b, l, k, x, z), false));
     return hit;
   }
 

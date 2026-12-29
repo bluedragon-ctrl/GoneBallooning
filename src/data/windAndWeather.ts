@@ -351,7 +351,7 @@ export const AIR = {
     /** How slowly they follow a change of the land below. */
     followSeconds: 8,
   },
-  /** Ice at the edges of the picture high up, only drawn. It begins at from, above the wind rivers, and is full at flight.thinAir.high. */
+  /** Ice at the edges of the picture and on the balloon high up, only drawn. It begins at from, above the wind rivers, and is full at flight.thinAir.high. */
   frost: {
     from: 330,
     /** From nothing to full, and back. */
@@ -360,6 +360,8 @@ export const AIR = {
     /** Share of it that a blast of the burner melts, and about how long that lasts. */
     blastMelts: 0.6,
     blastSeconds: 6,
+    /** Frost at any height, on the balloon only: under a clear sky over snowy land, and in a snowstorm. */
+    cold: { land: 0.2, storm: 0.55 },
   },
 };
 

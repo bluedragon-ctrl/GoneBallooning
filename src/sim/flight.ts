@@ -1,4 +1,6 @@
 import { CFG } from '../config';
+import { DAMAGE } from '../data/balloon';
+import { hitCost, hurt, scratch } from './damage';
 import { clamp } from './math';
 import type { Obstacles } from './obstacles';
 import type { Air } from './relief';
@@ -24,6 +26,8 @@ export interface Balloon {
   branches: number;
   /** Speed of the last hit against ground, trunk or rock, m/s. Fades within a moment. */
   jolt: number;
+  /** What knocks have left of the balloon, 100 to 0. Only a look, without effect on the flight. */
+  points: number;
   /** How ground, water, branches and trunks change the speed right now, m/s per second. */
   pullX: number;
   pullZ: number;
@@ -48,7 +52,7 @@ export interface FlightInput {
 }
 
 export const newBalloon = (x: number, y: number, z: number): Balloon => ({
-  x, y, z, vx: 0, vy: 0, vz: 0, heat: CFG.flight.startHeat, distance: 0, landed: false, floating: false, anchored: false, branches: 0, jolt: 0, pullX: 0, pullZ: 0,
+  x, y, z, vx: 0, vy: 0, vz: 0, heat: CFG.flight.startHeat, distance: 0, landed: false, floating: false, anchored: false, branches: 0, jolt: 0, points: DAMAGE.points, pullX: 0, pullZ: 0,
   lever: 0.5, power: 0, venting: false, load: 0, hovering: true,
 });
 
@@ -150,15 +154,24 @@ export function stepFlight(b: Balloon, input: FlightInput, wind: Air, ground: Gr
   b.y += b.vy * dt;
   b.z += b.vz * dt;
   b.jolt = b.jolt < 0.01 ? 0 : b.jolt * Math.exp(-dt * 4);
-  if (things) b.jolt = Math.max(b.jolt, things.stop(b));
-  if (ground.cliffs) b.jolt = Math.max(b.jolt, ground.cliffs(b));
+  const struck = (speed: number, most: number = DAMAGE.most) => {
+    b.jolt = Math.max(b.jolt, speed);
+    hurt(b, Math.min(most, hitCost(speed)));
+  };
+  if (things) {
+    const hit = things.stop(b);
+    struck(hit, things.trunk ? DAMAGE.trunk : undefined);
+  }
+  if (ground.cliffs) struck(ground.cliffs(b));
   if (ground.height(b.x, b.z) > Math.max(b.y, height) + WALL) {
-    b.jolt = Math.max(b.jolt, Math.hypot(b.vx, b.vz));
+    struck(Math.hypot(b.vx, b.vz));
     Object.assign(b, { x, z, vx: -0.2 * b.vx, vz: -0.2 * b.vz });
   }
   b.pullX = (b.vx - vx) / dt;
   b.pullZ = (b.vz - vz) / dt;
-  b.distance += Math.hypot(b.vx, b.vz) * dt;
+  const way = Math.hypot(b.vx, b.vz) * dt;
+  b.distance += way;
+  scratch(b, way);
 
   const land = ground.height(b.x, b.z), level = ground.water?.(b.x, b.z) ?? 0, floor = floorAt(b, land, level, things);
   if (b.y < floor) {
@@ -166,8 +179,10 @@ export function stepFlight(b: Balloon, input: FlightInput, wind: Air, ground: Gr
     b.y = floor;
     b.vy = Math.max(0, b.vy);
     if (hit > L.soft) {
+      const water = land < level + WADE;
       b.jolt = Math.max(b.jolt, hit);
-      if (!b.anchored) b.vy = hit * (land < level + WADE ? L.waterBounce : L.bounce);
+      hurt(b, hitCost(hit) * (water ? DAMAGE.water : 1));
+      if (!b.anchored) b.vy = hit * (water ? L.waterBounce : L.bounce);
     }
   }
   if (b.y > F.ceiling) {

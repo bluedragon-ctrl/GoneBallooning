@@ -13,6 +13,8 @@ export const LANDING = {
   skip: { least: 2, perHour: 0.3 },
   /** An hour that is this close, or has only just passed, cannot be skipped to. */
   same: 0.5,
+  /** A repair shorter than this is not offered, hours. */
+  leastRepair: 0.05,
   /** While time is skipped, herds farther away than this are exchanged for those of the new hour, metres. */
   renewBeyond: 150,
   /** How far landmarks are told, how many of them, and how many kinds of animals. */

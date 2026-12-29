@@ -3,6 +3,7 @@ import { FIRST_WEATHER, type WeatherId, type WeatherState } from '../data/windAn
 import { Wildlife } from './animals';
 import { Aurora } from './aurora';
 import { NightSky } from './nightSky';
+import { mend } from './damage';
 import { levelLever, newBalloon, stepFlight, type Balloon, type FlightInput, type Ground } from './flight';
 import { Land } from './land';
 import { Landmarks } from './landmarks';
@@ -304,12 +305,13 @@ export class Simulation {
     this.wildlife.step(b, dt);
   }
 
-  /** One step in which the clock moves on to a later time while the landed balloon rests, as the landing screen does. The flight stands still. */
-  rest(until: number): void {
+  /** One step in which the clock moves on to a later time while the landed balloon rests, as the landing screen does. The flight stands still. mending: the time goes into repairs. */
+  rest(until: number, mending = false): void {
     const b = this.balloon, dt = until - this.time;
     this.time = until;
     blendWeather(this.weather, this.weatherId, dt);
     Object.assign(b, { vx: 0, vy: 0, vz: 0, power: 0, venting: false });
+    if (mending) mend(b, dt);
     this.gustFront.update(until, this.nextStorm(), b);
     this.collect(dt);
     endTrip(this.trip);
