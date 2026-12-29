@@ -189,7 +189,7 @@ describe('animals', () => {
         const { x, z } = a;
         s.wildlife.step(b, CFG.step);
         walked += Math.hypot(a.x - x, a.z - z);
-        expect(Math.hypot(a.x - b.x, a.z - b.z)).toBeGreaterThan(kind.id === 'moonHare' ? 2 : kind.id === 'serpent' ? 4 : 7);
+        expect(Math.hypot(a.x - b.x, a.z - b.z)).toBeGreaterThan(SPECIES[kind.id].room! + 1);
       }
       expect(walked, kind.id).toBeGreaterThan(3);
       if (a.species.swims) expect(s.land.nameAt(a.x, a.z), kind.id).toBe(kind.home); // and in shallow water, see marshes.test.ts
