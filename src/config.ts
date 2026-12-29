@@ -85,7 +85,7 @@ export const CFG = {
     apartWater: 170,
   },
   animals: {
-    appear: 600, vanish: 720, herdChance: 0.5,
+    appear: 600, vanish: 720, herdChance: 0.55,
     /** Drawn up to this far away, and in the looking glass as many times farther as it shows things closer. */
     shows: 420,
     /** Met farther away than this, metres, they grow to their size over so many seconds. They shrink again over the last part of the way to where they vanish. */

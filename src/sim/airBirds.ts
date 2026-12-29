@@ -108,7 +108,7 @@ export class AirBirds {
   private arrive(q: Flock): void {
     const { sim, w, r } = this, { balloon: b } = sim, { flocks, air, far, birds, cranes } = FLOCKS;
     const id = r() < cranes ? 'crane' : 'goose';
-    q.group = { circles: false, birds: Array.from({ length: birds }, () => newBird(id)) };
+    q.group = { circles: false, birds: Array.from({ length: Math.round(mix(birds[0], birds[1], r())) }, () => newBird(id)) };
     q.y = Math.max(sim.land.surface(b.x, b.z) + 20, layerHeight(mix(LOWEST, HIGHEST, (q.band + r()) / flocks)));
     sim.windAt(b.x, b.z, q.y, w);
     const boost = 1 + air / (Math.hypot(w.x, w.z) || 1), a = Math.atan2(w.z * boost - b.vz, w.x * boost - b.vx), aside = r() * TAU, off = 40 + r() * 130, d = 0.9 * far - off;

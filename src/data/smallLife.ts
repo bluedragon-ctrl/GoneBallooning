@@ -27,8 +27,8 @@ export const AIR_BIRDS = {
 } as const;
 export type AirBirdId = keyof typeof AIR_BIRDS;
 
-/** Flocks at all heights, each flying the way the wind blows there. air = their own speed, m/s. cranes = share of the flocks, the others are geese. gap = metres from one bird to the next, back and to the side. beats = of the wings, radians per second. */
-export const FLOCKS = { flocks: 4, birds: 9, far: 480, air: 6, size: 1.25, cranes: 0.45, gap: { goose: [3.2, 2.8], crane: [3.8, 3.6] }, beats: { goose: 9, crane: 5 } } as const;
+/** Flocks at all heights, each flying the way the wind blows there. air = their own speed, m/s. birds = the least and most in one. cranes = share of the flocks, the others are geese. gap = metres from one bird to the next, back and to the side. beats = of the wings, radians per second. */
+export const FLOCKS = { flocks: 7, birds: [7, 16], far: 480, air: 6, size: 1.25, cranes: 0.45, gap: { goose: [3.2, 2.8], crane: [3.8, 3.6] }, beats: { goose: 9, crane: 5 } } as const;
 
 /** Common buzzards and golden eagles that circle where the air rises. */
 export const SOARERS = {

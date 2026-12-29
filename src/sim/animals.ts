@@ -397,7 +397,9 @@ export class Wildlife {
     a.speed += ((a.state === 'walk' ? walk : 0) - a.speed) * Math.min(1, dt);
     if (a.speed > 0.03) {
       const reach = room + 3, x = a.x + Math.cos(a.dir) * reach, z = a.z - Math.sin(a.dir) * reach;
-      const shut = this.unfit(x, z, a.species) || (a.species.swims && land.nameAt(x, z) !== kind.home) || (!a.species.swims && Math.abs(land.ground(x, z) - land.ground(a.x, a.z)) > 3) || Math.hypot(x - b.x, z - b.z) < 5 || this.landmarks.covers(x, z, undefined, room * 0.7) || !this.free(x, z, room * 0.6);
+      // a narrow bar of land may lie before the place it looks at
+      const bar = !!a.species.swims && land.footing(a.x + Math.cos(a.dir) * 3, a.z - Math.sin(a.dir) * 3) > Math.max(a.species.lowest, land.footing(a.x, a.z));
+      const shut = bar || this.unfit(x, z, a.species) || (a.species.swims && land.nameAt(x, z) !== kind.home) || (!a.species.swims && Math.abs(land.ground(x, z) - land.ground(a.x, a.z)) > 3) || Math.hypot(x - b.x, z - b.z) < 5 || this.landmarks.covers(x, z, undefined, room * 0.7) || !this.free(x, z, room * 0.6);
       if (shut) a.turnTo = a.dir + 1.2;
       a.dir = turn(a.dir, a.turnTo, Math.min(1, dt * 0.35));
       if (a.trail) this.wind(a, dt); // winding on, or it could not turn away
@@ -521,6 +523,8 @@ export class Wildlife {
     a.left -= dt;
     // once it has begun to sink it goes on, but over water or among trunks it flies a little farther
     const sinks = a.left < 0 && (a.up < high - 1 || !this.blocked(a.x, a.z, a.species));
+    // a water bird that has found no water ahead turns back to its own
+    if (!sinks && a.left < -4 && a.species.swims) a.turnTo = Math.atan2(a.z - a.homeZ, a.homeX - a.x);
     a.up = sinks ? Math.max(0, a.up - 5 * dt) : Math.min(Math.max(high, a.up), a.up + 7 * dt);
     a.speed += ((sinks ? 1.5 : speed) - a.speed) * Math.min(1, dt * 2.5);
     a.dir = turn(a.dir, a.turnTo, Math.min(1, dt * 4));
