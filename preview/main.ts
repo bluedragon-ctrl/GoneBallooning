@@ -5,7 +5,6 @@ import { PLANT_GEOMETRY } from '../src/render/plants/models';
 import * as A from './animals';
 import { person, Sheet, solid } from './sheet';
 import type { Structure } from '../src/data/countryside';
-import { TOUCH_UPS } from './touchUps';
 import * as V from './village';
 import { blocksGeometry, LANDMARK_GEOMETRY, sailGeometry, wheelGeometry } from '../src/render/landmarkModels';
 import { landmarkKind, LANDMARKS, type LandmarkId } from '../src/data/landmarks';
@@ -81,11 +80,7 @@ const standing = (id: LandmarkId, draft?: Structure, name = '') => () => {
   s.add(built(V.cottage(LOOK[0])), side, 0, -0.35); s.add(person(), side - 7, 8);
   return s.look([far * 0.42, tall * 0.55 + far * 0.2, far], [side * 0.3, tall * 0.42, 0]);
 };
-for (const id of Object.keys(LANDMARKS) as LandmarkId[]) {
-  sheets['landmark-' + id] = standing(id);
-  const make = TOUCH_UPS[id];
-  if (make) sheets['draft-' + id] = standing(id, make(), 'Draft: ' + landmarkKind(id).name);
-}
+for (const id of Object.keys(LANDMARKS) as LandmarkId[]) sheets['landmark-' + id] = standing(id);
 
 const only = new URLSearchParams(location.search).get('only'), pictures: Record<string, string> = {};
 for (const [name, make] of Object.entries(sheets)) if (!only || name.startsWith(only)) {

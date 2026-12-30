@@ -91,29 +91,6 @@ export function islandRuin(): Model {
   };
 }
 
-/* ---------- Sunken village: roofs and a church tower out of the water ---------- */
-const BED = -11;
-export function sunkenVillage(): Model {
-  const tiles = ['#9c5a48', '#8a6a58', '#a86450', '#7d6a5c'], slip = 1.7;
-  const home = (x: number, z: number, turn: number, ridge: number, i: number, open = false): Block[] => {
-    const e = ridge - 5, c = cos(turn), s = sin(turn), at = (u: number, v: number) => [x + u * c + v * s, z - u * s + v * c] as const, [cx, cz] = at(3.6, -1.3);
-    return [box(x, z, BED - 2, e, 5.8, 4.2, '#d8ccb4', { turn }), ...[-3.6, 0, 3.6].flatMap((u) => [1, -1].map((v) => { const [a, b] = at(u, v * 4.22); return box(a, b, e - 2.8, e - 0.9, 0.65, 0.12, PANE, { turn, thin: true }); })),
-      ...(open ? [-4.8, -2.4, 0, 2.4, 4.8].flatMap((u) => [-1, 1].map((v) => { const [a, b] = at(u, v * 4.4); return box(a, b, e, ridge, 0.16, 0.16, BEAM, { lean: [-v * 4.3 * s, -v * 4.3 * c], thin: true }); })).concat(box(x, z, ridge - 0.3, ridge + 0.1, 5.6, 0.18, BEAM, { turn })) : [gable(x, z, e, ridge, 6.4, 4.9, tiles[i % 4], { turn }), box(x, z, ridge - 0.35, ridge + 0.15, 6.4, 0.3, '#7a5042', { turn })]), box(cx, cz, e, ridge + 1.6, 0.65, 0.65, OLD, { turn, rough: 0.04 })];
-  };
-  return {
-    blocks: [
-      // the church: its tower leans a little
-      box(-13, 0, BED - 2, 15, 3.9, 3.9, STONE, { lean: [-slip, 0.6], rough: 0.02 }), box(-14.7, 0.6, 15, 15.9, 4.4, 4.4, OLD), box(-14.7, 0.6, 15.9, 29, 4, 4, '#6f7f78', { taper: [0.03, 0.03], lean: [-1.2, 0.4] }), box(-15.9, 1, 28.6, 31.4, 0.1, 0.1, '#c49a45', thin), box(-15.9, 1, 30, 30.25, 0.75, 0.1, '#c49a45', thin),
-      ...[-1.1, 1.1].flatMap((x) => [box(-14.4 + x, 4.4, 10.4, 13.6, 0.7, 0.2, '#3f3b3c', thin), box(-14.4 + x, -3.5, 10.4, 13.6, 0.7, 0.2, '#3f3b3c', thin)]), ...[-1.1, 1.1].flatMap((z) => [box(-10.3, 0.5 + z, 10.4, 13.6, 0.2, 0.7, '#3f3b3c', thin), box(-18.4, 0.5 + z, 10.4, 13.6, 0.2, 0.7, '#3f3b3c', thin)]), box(-13.6, 4.2, 4.5, 6.7, 0.5, 0.2, '#3f3b3c', thin),
-      box(1.2, 0, BED - 2, 0.2, 11, 5.6, '#cdbfa8'), gable(1.2, 0, 0.2, 7.4, 11.5, 6.3, '#8a6a58'), box(1.2, 0, 7, 7.6, 11.5, 0.35, '#6f5548'), ...[-6, -2, 2, 6].flatMap((x) => [5.65, -5.65].map((z) => box(1.2 + x, z, -5.6, -1.4, 0.8, 0.12, PANE, thin))),
-      ...home(-6, 17, 0.25, 4.2, 0), ...home(12, 19, -0.35, 2.6, 1, true), ...home(27, 8, 1.2, 3.8, 2), ...home(23, -12, 0.5, 1.4, 3), ...home(5, -18, -0.15, 4.6, 0), ...home(-14, -19, 0.7, 2.2, 1), ...home(-30, -9, 1.45, 3.4, 2), ...home(-29, 13, -0.5, 0.6, 3),
-      ...[[16, 5], [-21, 24], [33, -4]].flatMap(([x, z], i) => [...limb([[x, BED - 1, z, 0.6], [x + 0.4, 1, z, 0.42], [x, 5 + i, z + 0.4, 0.2], [x + 0.6, 8 + i, z, 0.05]], 5, '#8d8278'), ...limb([[x + 0.3, 2.2, z, 0.25], [x + 2.6, 5.6, z + 1, 0.05]], 4, '#8d8278'), ...limb([[x + 0.2, 3.2, z, 0.22], [x - 2.2, 6.4, z - 1, 0.05]], 4, '#8d8278')]),
-    ],
-    glow: [...[-6, -2, 2, 6].flatMap((x) => [5.8, -5.8].map((z) => box(1.2 + x, z, -5.4, -1.6, 0.7, 0.12, '#9ff2d8', thin))), ...[-1.1, 1.1].map((x) => box(-14.4 + x, 4.52, 10.5, 13.4, 0.5, 0.15, '#9ff2d8', thin)), ...[-1.1, 1.1].map((z) => box(-10.18, 0.5 + z, 10.5, 13.4, 0.15, 0.5, '#9ff2d8', thin))],
-    lights: [{ x: 1, y: -1, z: 0, r: 17 }, { x: -14.5, y: 12, z: 0.5, r: 9 }],
-  };
-}
-
 /* ---------- Shipwreck: an old wooden ship on a sandbar ---------- */
 export function shipwreck(): Model {
   const heel = 0.42, H = '#6f5a4a', H2 = '#7f6856', RIB = '#8d7762';

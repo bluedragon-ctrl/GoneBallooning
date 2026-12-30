@@ -1,7 +1,11 @@
+import { TAU } from '../sim/math';
 import { box, cos, DEEP, limb, ring, round, sin, thin, type Block, type Knot, type Log } from './blocks';
-import { BEAM, OLD, PLANK, PLASTER, SHINGLES, STONE, STRAW, chimney, cottage, door, frame, pane, panel, roof, start } from './timber';
+import type { Light } from './landmarks';
+import { SCALE } from './scale';
+import { put } from './steppeland';
+import { BEAM, OLD, PLANK, PLASTER, SHINGLES, STONE, STRAW, TILES, chimney, cottage, door, foot, frame, pane, panel, roof, start } from './timber';
 
-/* Bridges and mills in the look of the villages. */
+/* Buildings in the look of the villages: bridges, mills, a hut, a lighthouse, and a village that drowned. Those at the water have it at y = 0. */
 
 export interface Structure { blocks: Block[]; logs?: Log[] }
 
@@ -154,4 +158,83 @@ export function postMill(): Structure & { turns: Structure } {
   // the balloon feels the house as round, or it would be hit when the wind turns; only its middle is needed, for corners reach 6.2 m
   blocks.push(round(0, 0, low - 0.5, top, 5.5, 5.5, 8, PLANK, { hidden: true }), round(0, 0, top, 27.7, 5.5, 1.6, 8, PLANK, { hidden: true }));
   return { blocks, turns: { blocks: [...b.blocks, ...b.windows], logs: turnLogs } };
+}
+
+/* ---------- Shepherd's hut: low walls of field stones, timber above, a deep roof of straw ---------- */
+
+export const PEN = { x: 17, z: 1, r: 7 };
+export function shepherd(): Block[] {
+  const b = start(6, 5, [0, 4]), top = 5.4, wall = PLASTER[1], hx = 5, hz = 3.5;
+  b.blocks.push(box(0, 0, DEEP, 1.9, hx + 0.2, hz + 0.2, STONE, { rough: 0.025 }), box(0, 0, 1.9, top, hx, hz, wall));
+  const ridge = roof(b, 0, 0, top, hx, hz, STRAW[0], PLANK);
+  frame(b, hz, 'front', [-4.85, -1.7, 1.7, 4.85], 1.9, top - 0.2); frame(b, -hz, 'back', [-4.85, 0, 4.85], 1.9, top - 0.2);
+  for (const s of [-1, 1]) frame(b, s * hx, s < 0 ? 'left' : 'right', [-3.35, 0, 3.35], 1.9, top - 0.2);
+  chimney(b, 3, -4.1, ridge + 0.8);
+  door(b, 0, hz + 0.2); for (const x of [-3.3, 3.3]) pane(b, x, hz, 2.5, 'front', 0.5); pane(b, hx, 0, 2.5, 'right', 0.5);
+  // crook, bench and trough beside the door
+  b.blocks.push(box(-3.3, 4.6, 0.75, 0.95, 1.5, 0.35, PLANK, thin), ...[-1, 1].map((s) => box(-3.3 + s * 1.1, 4.6, -1, 0.75, 0.14, 0.3, WOOD, thin)), box(4.4, 5.4, -1, 0.9, 1.5, 0.55, WOOD, { ...thin, taper: [1.05, 1.15] }));
+  return [
+    ...b.blocks, ...b.windows,
+    // the pen, with a gap for a gate
+    ...Array.from({ length: 17 }, (_, i) => i).filter((i) => i !== 4).map((i) => { const a = (i / 17) * TAU; return box(PEN.x + cos(a) * 9, PEN.z + sin(a) * 9, DEEP, 1.35 + (i % 3) * 0.12, 0.5, 1.75, i % 2 ? STONE : OLD, { turn: -a, rough: 0.04 }); }),
+    ...[0, 1, 2].map((i) => box(PEN.x + cos(1.48) * 9, PEN.z + sin(1.48) * 9, 0.4 + i * 0.4, 0.55 + i * 0.4, 1.4, 0.08, '#8a6248', { thin: true, turn: 0.09 })),
+    round(-7.8, 1.5, DEEP, 1.8, 1.7, 1.7, 8, '#c9a660'), round(-7.8, 1.5, 1.8, 3.9, 1.8, 0.2, 8, '#d8b56c'),
+  ];
+}
+
+/* ---------- Lighthouse: on a rock, beside the house of its keeper ---------- */
+function keeper(): Block[] {
+  const wall = PLASTER[0], cover = SHINGLES[0], b = start(5, 4, [1, 4]), top = 5.4;
+  foot(b, 0, 0, 4, 3.2); b.blocks.push(box(0, 0, 0.9, top, 4, 3.2, wall));
+  const ridge = roof(b, 0, 0, top, 4, 3.2, cover, wall);
+  frame(b, 3.2, 'front', [-3.85, -0.6, 3.85], 0.9, top - 0.2); frame(b, -3.2, 'back', [-3.85, 0, 3.85], 0.9, top - 0.2);
+  chimney(b, -1.6, -3.7, ridge + 0.6, 0.6);
+  door(b, 1.5, 3.2); pane(b, -2.3, 3.2, 2, 'front'); pane(b, -4, 0, 2, 'left', 0.5);
+  return [...b.blocks, ...b.windows];
+}
+export const lighthouse = (): Block[] => [
+  round(-2.5, 0, -11, 3.2, 17, 13.5, 9, '#94837f', { rough: 0.07 }), round(12, 7, -11, 1.4, 5, 2.5, 6, '#857571', { rough: 0.12 }),
+  round(0, 0, 3.2, 5, 5.9, 5.6, 10, OLD), round(0, 0, 5, 36, 5.3, 4, 10, STONE, { bands: [STONE, '#b3a596', STONE, OLD, '#b3a596', STONE] }),
+  round(0, 0, 36, 38, 4.1, 5.2, 10, OLD),
+  ...ring(8, (a) => box(cos(a) * 4.7, sin(a) * 4.7, 38, 39.3, 0.4, 0.95, STONE, { turn: -a })),
+  round(0, 0, 38, 39.4, 0.8, 1.7, 8, '#4f4745'), ...ring(4, (a) => box(cos(a + 0.4) * 3.5, sin(a + 0.4) * 3.5, 38, 45, 0.28, 0.28, '#8a6248', thin)),
+  round(0, 0, 45, 51.5, 5, 0.3, 10, TILES[1]),
+  panel(0, 5.75, 3.2, SCALE.door, SCALE.doorHalf, 'front', '#6b4a35', 0.14), ...[13, 22, 30].map((y) => panel(0, 5.4 - (y - 5) * 0.042, y, 1.7, 0.6, 'front', '#56647a', 0.14)),
+  ...put(keeper(), -10.2, -0.6, 0, 3.2),
+];
+
+/* ---------- Sunken village: one of our villages, drowned long ago ---------- */
+
+/** How deep its ground lies. */
+const BED = -11;
+export function sunkenVillage(): Structure & { glow: Block[]; lights: Light[] } {
+  const slip = 1.7, covers = [SHINGLES[0], TILES[1], '#7f7a5c', SHINGLES[1]], blocks: Block[] = [];
+  const home = (x: number, z: number, turn: number, ridge: number, i: number, open = false) => {
+    const b = start(1, 1, [0, 0]), hz = 4.1, e = ridge - hz * 1.5, hx = 5.6;
+    b.blocks.push(box(0, 0, BED - 2, e, hx, hz, PLASTER[i % 4]));
+    if (open) {
+      for (const u of [-5.4, -2.7, 0, 2.7, 5.4]) for (const v of [-1, 1]) b.blocks.push(box(u, v * 4.3, e, ridge, 0.17, 0.17, BEAM, { ...thin, lean: [0, -v * 4.2] }));
+      b.blocks.push(box(0, 0, ridge - 0.3, ridge + 0.1, 5.8, 0.2, BEAM), ...[-1, 1].map((v) => box(0, v * 2.3, ridge - 3.4, ridge - 3.1, 5.6, 0.14, BEAM, thin)), box(-3.6, -1.1, e, ridge - 0.6, 1.9, 3.2, SHINGLES[1], { taper: [1, 0.05], lean: [0, 1], rough: 0.03 }));
+    } else roof(b, 0, 0, e, hx, hz, covers[i % 4], PLASTER[i % 4], 'x', 1.5);
+    frame(b, hz, 'front', [-5.4, -1.8, 1.8, 5.4], e - 4, e); frame(b, -hz, 'back', [-5.4, 0, 5.4], e - 4, e);
+    for (const u of [-3.6, 3.6]) for (const s of ['front', 'back'] as const) pane(b, u, s === 'front' ? hz : -hz, e - 2.6, s, 0.5);
+    b.blocks.push(box(hx + 0.5, -0.8, BED - 2, ridge + 1.3, 0.75, 0.75, OLD, { rough: 0.03 }));
+    blocks.push(...put([...b.blocks, ...b.windows], x, z, turn));
+  };
+  home(-6, 17, 0.25, 5.4, 0); home(12, 19, -0.35, 3.6, 1, true); home(27, 8, 1.2, 4.9, 1); home(23, -12, 0.5, 2.4, 3); home(5, -18, -0.15, 5.8, 2); home(-14, -19, 0.7, 3.2, 1); home(-30, -9, 1.45, 4.5, 0); home(-29, 13, -0.5, 1.4, 3);
+  blocks.push(
+    // the church: its tower leans a little
+    box(-13, 0, BED - 2, 15, 3.9, 3.9, STONE, { lean: [-slip, 0.6], rough: 0.02 }), box(-14.7, 0.6, 15, 15.9, 4.4, 4.4, OLD), box(-14.7, 0.6, 15.9, 29, 4, 4, '#6b6a5f', { taper: [0.03, 0.03], lean: [-1.2, 0.4] }), box(-15.9, 1, 28.6, 31.4, 0.1, 0.1, '#c49a45', thin), box(-15.9, 1, 30, 30.25, 0.75, 0.1, '#c49a45', thin),
+    ...[-1.1, 1.1].flatMap((x) => [box(-14.4 + x, 4.4, 10.4, 13.6, 0.7, 0.2, '#3f3b3c', thin), box(-14.4 + x, -3.5, 10.4, 13.6, 0.7, 0.2, '#3f3b3c', thin)]), ...[-1.1, 1.1].flatMap((z) => [box(-10.3, 0.5 + z, 10.4, 13.6, 0.2, 0.7, '#3f3b3c', thin), box(-18.4, 0.5 + z, 10.4, 13.6, 0.2, 0.7, '#3f3b3c', thin)]), box(-13.6, 4.2, 4.5, 6.7, 0.5, 0.2, '#3f3b3c', thin),
+    ...[[16, 5], [-21, 24], [33, -4]].flatMap(([x, z], i) => [...limb([[x, BED - 1, z, 0.6], [x + 0.4, 1, z, 0.42], [x, 5 + i, z + 0.4, 0.2], [x + 0.6, 8 + i, z, 0.05]], 5, '#8d8278'), ...limb([[x + 0.3, 2.2, z, 0.25], [x + 2.6, 5.6, z + 1, 0.05]], 4, '#8d8278'), ...limb([[x + 0.2, 3.2, z, 0.22], [x - 2.2, 6.4, z - 1, 0.05]], 4, '#8d8278')]),
+  );
+  const b = start(1, 1, [0, 0]);
+  b.blocks.push(box(1.2, 0, BED - 2, 0.2, 11, 5.6, '#b3a596')); roof(b, 1.2, 0, 0.2, 11, 5.6, SHINGLES[0], STONE, 'x', 1.6);
+  for (const x of [-6, -2, 2, 6]) for (const z of [5.65, -5.65]) b.blocks.push(box(1.2 + x, z, -5.6, -1.4, 0.8, 0.12, '#4a5666', thin));
+  blocks.push(...b.blocks);
+  return {
+    blocks,
+    glow: [...[-6, -2, 2, 6].flatMap((x) => [5.8, -5.8].map((z) => box(1.2 + x, z, -5.4, -1.6, 0.7, 0.12, '#9ff2d8', thin))), ...[-1.1, 1.1].map((x) => box(-14.4 + x, 4.52, 10.5, 13.4, 0.5, 0.15, '#9ff2d8', thin)), ...[-1.1, 1.1].map((z) => box(-10.18, 0.5 + z, 10.5, 13.4, 0.15, 0.5, '#9ff2d8', thin))],
+    lights: [{ x: 1, y: -1, z: 0, r: 17 }, { x: -14.5, y: 12, z: 0.5, r: 9 }],
+  };
 }
