@@ -33,6 +33,9 @@ html:not(.touch).photographing #cam,.photographing :is(#save,#settings-button,#l
 #info{left:14px;top:14px;width:216px}
 #alt{font-size:36px;line-height:1;font-weight:700;font-variant-numeric:tabular-nums}
 #info p{margin:4px 0 0;font-variant-numeric:tabular-nums}
+#effect{font-weight:700}
+/* On the landing screen the flight stands still, and the screen needs the room below. */
+:root:has(#landing:not([hidden])) :is(#air,#effect){display:none}
 #info hr{border:0;border-top:2px solid #3a223022;margin:8px 0 4px}
 #compass{position:absolute;right:12px;top:10px}
 #compass svg{display:block;width:58px;height:58px;overflow:visible;fill:none;stroke:var(--ink);stroke-width:4;stroke-linecap:round}
@@ -48,7 +51,6 @@ html:not(.touch).photographing #cam,.photographing :is(#save,#settings-button,#l
 #now span{display:block;font-size:12px;line-height:1.2;white-space:nowrap}
 #rows{position:relative}
 .row{display:grid;grid-template-columns:44px 26px 1fr;align-items:center;height:var(--row);font-size:13px;font-variant-numeric:tabular-nums}
-#effect,#air{margin:4px 0 0;font-size:13px;font-variant-numeric:tabular-nums}
 .row.under{opacity:.3}
 .row svg{width:24px;height:24px}
 .row b{text-align:right;font-weight:600}
@@ -167,7 +169,6 @@ dialog h3{font-size:16px}
 #settings dd{margin:0}
 #settings ul{margin:4px 0 10px;padding-left:20px;font-size:14px}
 #settings li{margin:4px 0}
-#effect{font-weight:700}
 #debug{right:14px;top:388px;width:236px;max-height:calc(100vh - 391px);overflow-y:auto;pointer-events:auto;font-size:13px}
 #pointed{position:fixed;z-index:3;margin:0;padding:4px 8px;border-radius:8px;background:#000b;color:#fff;font:12px/1.4 ui-monospace,monospace;pointer-events:none}
 #pointed[hidden]{display:none}
@@ -192,6 +193,7 @@ html:not(.touch) .touch-only,.touch .keys-only,.touch #debug,.touch #pointed{dis
 .touch .row{grid-template-columns:42px 22px 1fr}
 .touch .row svg{width:20px;height:20px}
 .touch #wind p{margin:2px 0 0;font-size:12px}
+.touch #info #effect{min-height:0}
 .touch #tools{left:var(--left);bottom:var(--bottom);flex-wrap:wrap;max-width:calc(100% - var(--left) - var(--right) - 124px)}
 #tools [aria-pressed=true]{background:var(--ink);color:var(--cream)}
 #flying{left:240px;top:14px;display:flex;align-items:flex-end;gap:10px}
@@ -218,7 +220,7 @@ html:not(.touch) .touch-only,.touch .keys-only,.touch #debug,.touch #pointed{dis
 @media(orientation:landscape) and (min-width:560px){.touch #msg{left:calc(var(--left) + 213px);bottom:var(--bottom)}}
 @media(orientation:landscape) and (max-height:340px){.touch{--row:21px}}
 /* With the camera out, the first card is narrower and the burner stands below it, clear of the frame. */
-@media(min-width:761px){html:not(.touch).photographing{#info{width:176px}#compass{position:static;width:58px;margin-bottom:6px}#flying{left:14px;top:256px}}}
+@media(min-width:761px){html:not(.touch).photographing{#info{width:176px}#compass{position:static;width:58px;margin-bottom:6px}#flying{left:14px;top:340px}}}
 .touch #shoot{right:var(--right);bottom:calc(var(--bottom) + 214px)}
 .touch #print{left:var(--left);right:auto;bottom:calc(var(--bottom) + 128px)}
 .touch #print img{width:120px;height:80px}
