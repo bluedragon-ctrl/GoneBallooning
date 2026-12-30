@@ -169,7 +169,7 @@ test('every landmark can be recognised, and gets three stars only from close by'
   expect(found.size).toBeGreaterThan(25);
   for (const [id, best] of found) expect(Math.max(...best), id).toBeGreaterThan(0);
   expect([...found.values()].filter((all) => Math.max(...all) === 3).length).toBeGreaterThan(found.size * 0.7);
-}, 120000);
+});
 
 test('sights of the night sky have a name but no stars', () => {
   sim.wildlife.herds.clear();

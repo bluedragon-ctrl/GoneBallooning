@@ -67,7 +67,7 @@ test('the front meets the balloon about a minute before the storm, carries it lo
     expect(fastest).toBeGreaterThan(6);
     expect(s.gustFront.on).toBe(false);
   }
-}, 60000);
+});
 
 test('it is weak at the ground, ends higher up, and is level wind only', () => {
   const [storm] = stormsOf(new Simulation(11), 1), s = wait(11, storm, 40), w = { x: 0, y: 0, z: 0 }, b = s.balloon;
