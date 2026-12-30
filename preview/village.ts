@@ -29,22 +29,22 @@ export const STRAW = ['#b99a5c', '#a98c55', '#c2a566'], SHINGLES = ['#75665a', '
 type Side = 'front' | 'back' | 'left' | 'right';
 const NEXT_TO = { front: [0, 1], back: [0, -1], left: [-1, 0], right: [1, 0] } as const;
 /** A thin panel on a wall. (x, z) is a point on the wall. */
-const panel = (x: number, z: number, y: number, tall: number, half: number, side: Side, color: string, deep = 0.12, more: Partial<Block> = {}) =>
+export const panel = (x: number, z: number, y: number, tall: number, half: number, side: Side, color: string, deep = 0.12, more: Partial<Block> = {}) =>
   NEXT_TO[side][0] ? box(x, z, y, y + tall, deep, half, color, { thin: true, ...more }) : box(x, z, y, y + tall, half, deep, color, { thin: true, ...more });
 
-const start = (hx: number, hz: number, door: [number, number]): Building => ({ blocks: [], windows: [], smoke: [], half: [hx, hz], door });
-const door = (b: Building, x: number, z: number, side: Side = 'front', tall = SCALE.door, half = SCALE.doorHalf) => {
+export const start = (hx: number, hz: number, door: [number, number]): Building => ({ blocks: [], windows: [], smoke: [], half: [hx, hz], door });
+export const door = (b: Building, x: number, z: number, side: Side = 'front', tall = SCALE.door, half = SCALE.doorHalf) => {
   const [u, v] = NEXT_TO[side];
   b.blocks.push(panel(x, z, 0, tall + 0.3, half + 0.25, side, BEAM, 0.12), panel(x, z, 0, tall, half, side, DARKWOOD, 0.2), box(x + u * 0.7, z + v * 0.7, DEEP / 3, 0.12, u ? 0.7 : half + 0.5, u ? half + 0.5 : 0.7, OLD));
 };
 /** A small window in a heavy frame, with a post in its middle. */
-const pane = (b: Building, x: number, z: number, y: number, side: Side, half = 0.6, tall = 1.5) => {
+export const pane = (b: Building, x: number, z: number, y: number, side: Side, half = 0.6, tall = 1.5) => {
   b.blocks.push(panel(x, z, y - 0.2, tall + 0.4, half + 0.2, side, BEAM, 0.1));
   if (half > 0.5) b.blocks.push(panel(x, z, y, tall, 0.08, side, BEAM, 0.2));
   b.windows.push(panel(x, z, y, tall, half, side, GLASS, 0.15));
 };
 /** Beams on a wall between two heights: posts at each place, a beam above and below, and slanting braces in the outer bays. */
-function frame(b: Building, wall: number, side: Side, at: readonly number[], from: number, to: number, braces = true): void {
+export function frame(b: Building, wall: number, side: Side, at: readonly number[], from: number, to: number, braces = true): void {
   const long = NEXT_TO[side][0] === 0, put = (c: number, y: number, top: number, half: number, lean = 0) => b.blocks.push(long
     ? box(c, wall, y, top, half, 0.12, BEAM, { thin: true, lean: [lean, 0] }) : box(wall, c, y, top, 0.12, half, BEAM, { thin: true, lean: [0, lean] }));
   const first = at[0], last = at[at.length - 1], mid = (first + last) / 2, half = (last - first) / 2 + 0.18;
@@ -53,7 +53,7 @@ function frame(b: Building, wall: number, side: Side, at: readonly number[], fro
   if (braces) for (const s of [-1, 1]) { const c = s < 0 ? first : last; put(c - s * 0.15, from + (to - from) * 0.35, to - 0.3, 0.14, -s * Math.min(1.5, (to - from) * 0.42)); }
 }
 /** A steep roof with its ridge along x or z, and beams in its gables. Returns the height of its ridge. */
-function roof(b: Building, x: number, z: number, y: number, hx: number, hz: number, color: string, gable: string, along: 'x' | 'z' = 'x', steep = 1.45): number {
+export function roof(b: Building, x: number, z: number, y: number, hx: number, hz: number, color: string, gable: string, along: 'x' | 'z' = 'x', steep = 1.45): number {
   const long = along === 'x', across = long ? hz : hx, tall = across * steep, out = 0.6, straw = STRAW.includes(color), top = y + tall;
   b.blocks.push(box(x, z, y - (straw ? 0.6 : 0.35), top, hx + (long ? 0.55 : out), hz + (long ? out : 0.55), color, { taper: long ? [1, 0.05] : [0.05, 1] }));
   if (straw) b.blocks.push(box(x, z, top - 0.6, top + 0.15, long ? hx + 0.62 : 0.4, long ? 0.4 : hz + 0.62, '#8f7444'));
@@ -68,7 +68,7 @@ function roof(b: Building, x: number, z: number, y: number, hx: number, hz: numb
   return top;
 }
 /** A heavy chimney of field stones, from the ground up along a wall. */
-const chimney = (b: Building, x: number, z: number, top: number, half = 0.7) => {
+export const chimney = (b: Building, x: number, z: number, top: number, half = 0.7) => {
   b.blocks.push(box(x, z, DEEP, 4.6, half * 1.45, half * 1.45, STONE, { rough: 0.03, taper: [0.9, 0.9] }), box(x, z, 4.6, top, half, half, STONE), box(x, z, top, top + 0.3, half + 0.12, half + 0.12, OLD));
   b.smoke.push([x, top + 0.35, z]);
 };
