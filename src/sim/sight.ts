@@ -1,7 +1,6 @@
 import { CFG } from '../config';
-import { landmarkKind } from '../data/landmarks';
 import { PLANTS } from '../data/plants';
-import { gapTo, TALLEST, toLocal, WIDEST, type Gap } from './landmarks';
+import { blocksOf, gapTo, TALLEST, toLocal, WIDEST, type Gap } from './landmarks';
 import { smooth } from './math';
 import type { Simulation } from './simulation';
 
@@ -60,7 +59,7 @@ function toLandmark({ landmarks }: Seen, from: Point, dir: Point, reach: number,
     if (l.id === but) continue;
     const middle = flat > 0.01 ? ((l.x - from.x) * dir.x + (l.z - from.z) * dir.z) / flat ** 2 : 0, half = flat > 0.01 ? WIDEST / flat : reach;
     if (Math.hypot(from.x + dir.x * middle - l.x, from.z + dir.z * middle - l.z) > WIDEST) continue;
-    const { blocks } = landmarkKind(l.kind);
+    const blocks = blocksOf(l);
     for (let t = Math.max(0, middle - half); t < Math.min(reach, middle + half, first); t++) {
       const y = from.y + dir.y * t - l.y;
       if (y > TALLEST || y < -20) continue;

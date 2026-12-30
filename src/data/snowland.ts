@@ -120,10 +120,10 @@ export function snowHouse(): Place {
 /* ---------- Snowmen ---------- */
 
 const COAL = '#2f3036', CARROT = '#e8792f';
-type Hat = 'bucket' | 'cap' | 'brim' | 'twigs' | 'none';
+type Hat = 'bucket' | 'cap' | 'straw' | 'twigs' | 'none';
 interface Man { x: number; z: number; k: number; turn: number; hat: Hat; scarf?: string; arms: 'up' | 'wave' | 'down'; tint?: string }
 const MEN: Man[] = [
-  { x: 0, z: -1.2, k: 1.35, turn: 0, hat: 'brim', scarf: '#c8402f', arms: 'up' }, { x: 4.6, z: 0, k: 1.1, turn: -0.2, hat: 'cap', scarf: '#2f7f8f', arms: 'wave', tint: '#3f8f9f' }, { x: -4.7, z: 0.2, k: 1.18, turn: 0.2, hat: 'bucket', scarf: '#d99a2f', arms: 'down' },
+  { x: 0, z: -1.2, k: 1.35, turn: 0, hat: 'straw', scarf: '#c8402f', arms: 'up' }, { x: 4.6, z: 0, k: 1.1, turn: -0.2, hat: 'cap', scarf: '#2f7f8f', arms: 'wave', tint: '#3f8f9f' }, { x: -4.7, z: 0.2, k: 1.18, turn: 0.2, hat: 'bucket', scarf: '#d99a2f', arms: 'down' },
   { x: 7.8, z: 2.9, k: 0.9, turn: -0.35, hat: 'twigs', arms: 'up' }, { x: -8.3, z: 2.4, k: 0.95, turn: 0.4, hat: 'none', scarf: '#7a5a9a', arms: 'up' }, { x: 2.2, z: 3.1, k: 0.62, turn: -0.1, hat: 'cap', scarf: '#c8402f', arms: 'up', tint: '#c8402f' }, { x: -2, z: 3.4, k: 0.55, turn: 0.15, hat: 'none', arms: 'wave' },
 ];
 /** One of them, with its head tipped back to look at the sky. */
@@ -141,8 +141,8 @@ function snowman({ k, hat, scarf, arms, tint = '#b5473c' }: Man, i: number): Blo
   if (scarf) add(round(0, -0.02 * k, 2.68 * k, 2.95 * k, 0.55 * k, 0.55 * k, 10, scarf, thin));
   // hats sit on the back of the head
   const h = (y: number, top: number, r: number, u: number, c: string, back = 0.16, lean = -0.12) => round(0, (hz - back) * k, (H + y) * k, (H + top) * k, r * k, u * k, 9, c, { ...thin, lean: [0, lean * k] });
-  if (hat === 'bucket') add(h(0.34, 1.0, 0.36, 0.46, '#8d99a0'), h(0.96, 1.02, 0.48, 0.48, '#6f7a80', 0.28, 0));
-  if (hat === 'brim') add(h(0.33, 0.41, 0.72, 0.68, '#4a3f3c'), h(0.4, 0.92, 0.42, 0.34, '#554845', 0.18), h(0.42, 0.55, 0.44, 0.42, scarf ?? tint, 0.18, -0.02));
+  if (hat === 'bucket') add(h(0.34, 1.0, 0.36, 0.46, '#8a6248'), h(0.96, 1.02, 0.48, 0.48, '#6b4a35', 0.28, 0));
+  if (hat === 'straw') add(h(0.23, 0.39, 0.98, 0.72, '#c2a566', 0.16, -0.1), h(0.37, 0.67, 0.5, 0.42, '#b99a5c', 0.2044, -0.1), h(0.67, 0.88, 0.42, 0.14, '#c2a566', 0.2637, -0.1), h(0.39, 0.49, 0.53, 0.5, '#8f4636', 0.2044, -0.1));
   if (hat === 'cap') add(h(0.24, 0.46, 0.53, 0.5, '#f1ead9', 0.1, -0.03), h(0.44, 0.78, 0.47, 0.28, tint, 0.13), h(0.78, 0.95, 0.28, 0.1, tint, 0.25), h(0.9, 1.12, 0.13, 0.13, '#f1ead9', 0.32, 0));
   if (hat === 'twigs') for (let j = -2; j <= 2; j++) add(S(j * 0.13, hz - 0.12, H + 0.3, H + 0.95 - Math.abs(j) * 0.1, 0.03, 0.03, FRAME, { lean: [j * 0.14, -0.15] }));
   return out;

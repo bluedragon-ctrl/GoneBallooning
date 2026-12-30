@@ -2,8 +2,8 @@ import { describe, expect, test } from 'vitest';
 import { CFG } from '../src/config';
 import { BIOMES } from '../src/data/biomes';
 import { LANDMARKS, landmarkKind, type LandmarkId } from '../src/data/landmarks';
-import { LANDMARK_GEOMETRY } from '../src/render/landmarkModels';
-import { heightOf, WIDEST, type Landmark } from '../src/sim/landmarks';
+import { blocksGeometry, LANDMARK_GEOMETRY } from '../src/render/landmarkModels';
+import { blocksOf, heightOf, WIDEST, type Landmark } from '../src/sim/landmarks';
 import { Plants } from '../src/sim/plants';
 import { Stream } from '../src/sim/random';
 import { Simulation } from '../src/sim/simulation';
@@ -45,6 +45,13 @@ describe('places', () => {
     }
     expect(new Set(all.map((l) => l.kind)).size).toBe(IDS.length);
   });
+  test('about one stone bridge in three has a gate tower, never on a much stretched one', () => {
+    const all = seeds.flatMap((seed) => new Simulation(seed).landmarks.around(0, 0, 25000)).filter((l) => l.kind === 'bridge'), could = all.filter((l) => Math.abs(l.stretch - 1) <= 0.25), gates = all.filter((l) => l.other);
+    expect(gates.length / could.length).toBeGreaterThan(0.2);
+    expect(gates.length / could.length).toBeLessThan(0.5);
+    for (const l of gates) expect(could).toContain(l);
+    for (const kind of IDS) if (!landmarkKind(kind).other) expect(blocksOf({ id: '', kind, x: 0, y: 0, z: 0, turn: 0, stretch: 1, other: true })).toBe(landmarkKind(kind).blocks);
+  });
   test('every biome has its own, and something is nearly always near', () => {
     for (const b of BIOMES) expect(IDS.filter((id) => landmarkKind(id).home.includes(b.name)).length, b.name).toBeGreaterThanOrEqual(2);
     let near = 0;
@@ -77,7 +84,7 @@ describe('places', () => {
 test('models stay within the room the search looks at, and match the solid blocks', () => {
   for (const id of IDS) {
     if (!landmarkKind(id).blocks.length) continue;
-    const g = LANDMARK_GEOMETRY[id], k = landmarkKind(id);
+    const k = landmarkKind(id), g = k.turns ? blocksGeometry([...k.blocks, ...k.turns.blocks], k.crowns, [...(k.logs ?? []), ...(k.turns.logs ?? [])]) : LANDMARK_GEOMETRY[id];
     g.computeBoundingBox();
     const { min, max } = g.boundingBox!;
     expect(Math.hypot(Math.max(max.x, -min.x) * (k.road ? 1.5 : 1), Math.max(max.z, -min.z)), id).toBeLessThan(WIDEST);

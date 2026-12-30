@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { rarityOf } from '../src/data/photos';
+import { rarityOf, subjectName } from '../src/data/photos';
 import { readPhotos, writePhotos } from '../src/ui/photoFile';
 import type { Collection, Photo } from '../src/ui/photos';
 
@@ -34,5 +34,7 @@ test('how rare something is', () => {
   const of = (kind: 'animal' | 'landmark' | 'sky', ...ids: string[]) => ids.map((id) => rarityOf({ kind, id }));
   expect(of('animal', 'fox', 'whiteStag', 'griffin', 'mammothCalf', 'gone')).toEqual(['common', 'rare', 'legendary', 'legendary', 'common']);
   expect(of('landmark', 'windmill', 'igloo', 'palace')).toEqual(['common', 'rare', 'legendary']);
+  expect(of('landmark', 'viaduct')).toEqual(['rare']); // no longer in the game, but in older photos
+  expect(subjectName({ kind: 'landmark', id: 'viaduct' })).toBe('Viaduct');
   expect(of('sky', 'moon', 'comet', 'hole')).toEqual(['common', 'rare', 'legendary']);
 });

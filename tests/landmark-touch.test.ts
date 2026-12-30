@@ -7,16 +7,18 @@ import { Obstacles } from '../src/sim/obstacles';
 import { solidGap } from './solid-gap';
 
 const IDS = Object.keys(LANDMARKS) as LandmarkId[];
+/** Every kind, and once more those that are sometimes built in another way. */
+const WAYS: [LandmarkId, string][] = IDS.flatMap((id): [LandmarkId, string][] => [[id, ''], ...(landmarkKind(id).other ? [[id, ', the other way'] as [LandmarkId, string]] : [])]);
 const idle = { burn: false, vent: false, lever: 0 }, vent = { ...idle, vent: true }, burn = { ...idle, burn: true };
 
 describe('touching', () => {
-  const alone = (kind: LandmarkId): { l: Landmark; ground: Ground } => {
-    const l: Landmark = { id: 't', kind, x: 0, y: 0, z: 0, turn: 0.7, stretch: 1 };
+  const alone = (kind: LandmarkId, other = false): { l: Landmark; ground: Ground } => {
+    const l: Landmark = { id: 't', kind, x: 0, y: 0, z: 0, turn: 0.7, stretch: 1, ...(other && { other }) };
     return { l, ground: { height: () => 0, obstacles: new Obstacles(() => [], { around: () => [l] }) } };
   };
   const flying = (o: Partial<Balloon>) => Object.assign(newBalloon(0, 0, 0), { hovering: false, heat: 0.5 }, o);
-  test.each(IDS)('the wind never pushes the balloon through one, from any side or height, and never jerks it: %s', (kind) => {
-    const { l, ground } = alone(kind);
+  test.each(WAYS)('the wind never pushes the balloon through one, from any side or height, and never jerks it: %s%s', (kind, other) => {
+    const { l, ground } = alone(kind, !!other);
     for (let i = 0; i < 24; i++) {
       const a = i * 2.4, y = 1 + (i * 0.37 % 1) * heightOf(kind), side = ((i * 0.61) % 1 - 0.5) * 30, w = { x: Math.cos(a) * 9, y: 0, z: Math.sin(a) * 9 };
       const b = flying({ x: -w.x * 12 - Math.sin(a) * side, z: -w.z * 12 + Math.cos(a) * side, y, vx: w.x, vz: w.z });
@@ -29,8 +31,8 @@ describe('touching', () => {
       }
     }
   });
-  test.each(IDS)('a balloon that drops onto one or rises under one always gets away again: %s', (kind) => {
-    const { l, ground } = alone(kind);
+  test.each(WAYS)('a balloon that drops onto one or rises under one always gets away again: %s%s', (kind, other) => {
+    const { l, ground } = alone(kind, !!other);
     for (let i = 0; i < 16; i++) {
       const r = landmarkKind(kind).radius * Math.sqrt(i / 16), b = flying({ x: Math.cos(i * 2.4) * r, z: Math.sin(i * 2.4) * r, y: heightOf(kind) + 5 }), w = { x: 3, y: 0, z: 1 };
       for (let k = 0; k < 60 * 60; k++) stepFlight(b, vent, w, ground, CFG.step);

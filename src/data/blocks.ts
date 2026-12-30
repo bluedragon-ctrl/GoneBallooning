@@ -25,6 +25,8 @@ export interface Block {
   bands?: readonly string[];
   /** Too thin or light to stop the balloon. */
   thin?: boolean;
+  /** Stops the balloon but is not drawn: it stands for logs, or for what turns. */
+  hidden?: boolean;
 }
 
 /** A cloud of leaves: slows the balloon but lets it through. */

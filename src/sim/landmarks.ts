@@ -19,6 +19,8 @@ export interface Landmark {
   turn: number;
   /** Lengthens it along its own x axis. */
   stretch: number;
+  /** Built the other way that its kind has. */
+  other?: true;
 }
 
 interface Layer {
@@ -41,6 +43,8 @@ const LAYERS: readonly Layer[] = [
 const CACHED = 400;
 /** Heights and roughness of a block are drawn a little differently than they are felt; plants keep this far away. */
 const MARGIN = 2.5;
+/** What stands there, solid for the balloon. */
+export const blocksOf = (l: Landmark): readonly Block[] => ((l.other && landmarkKind(l.kind).other) || landmarkKind(l.kind)).blocks;
 export const heightOf = (id: LandmarkId) => Math.max(0, ...landmarkKind(id).blocks.map((b) => b.top), ...(landmarkKind(id).crowns ?? []).map((c) => c.y + c.tall));
 export const TALLEST = Math.max(...IDS.map(heightOf));
 /** No part of a landmark lies farther than this from its middle. */
@@ -139,7 +143,7 @@ export class Landmarks {
       const kind = landmarkKind(l.kind);
       if (Math.hypot(l.x - x, l.z - z) < kind.open) return true;
       const [lx, lz] = toLocal(l, x, z), y = Math.max(0, this.land.bare.ground(x, z)) - l.y;
-      return kind.blocks.some((b) => b.y < y + 12 && b.top > y && gapTo(b, lx, lz, Math.max(y, b.y), l.stretch, gap).distance < room);
+      return blocksOf(l).some((b) => b.y < y + 12 && b.top > y && gapTo(b, lx, lz, Math.max(y, b.y), l.stretch, gap).distance < room);
     });
   }
 
@@ -148,7 +152,7 @@ export class Landmarks {
     const gap: Gap = { distance: 0, nx: 0, nz: 0 };
     return this.around(x, z, WIDEST).some((l) => {
       const [lx, lz] = toLocal(l, x, z), h = y - l.y;
-      return landmarkKind(l.kind).blocks.some((b) => !b.thin && h > b.y - room && h < b.top + room && gapTo(b, lx, lz, h, l.stretch, gap).distance < room);
+      return blocksOf(l).some((b) => !b.thin && h > b.y - room && h < b.top + room && gapTo(b, lx, lz, h, l.stretch, gap).distance < room);
     });
   }
 
@@ -190,6 +194,9 @@ export class Landmarks {
       best = l;
       wanted--;
     }
+    const other = best && landmarkKind(best.kind).other;
+    // from the place alone, so that no other landmark moves
+    if (best && other && Math.abs(best.stretch - 1) <= 0.25 && Math.abs(Math.sin(best.x * 12.9898 + best.z * 78.233) * 43758.5453) % 1 < other.share) best.other = true;
     return best;
   }
 
