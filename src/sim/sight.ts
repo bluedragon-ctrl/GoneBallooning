@@ -2,9 +2,19 @@ import { CFG } from '../config';
 import { landmarkKind } from '../data/landmarks';
 import { PLANTS } from '../data/plants';
 import { gapTo, TALLEST, toLocal, WIDEST, type Gap } from './landmarks';
+import { smooth } from './math';
 import type { Simulation } from './simulation';
 
 export interface Point { x: number; y: number; z: number }
+
+/** Birds keep this far from the middle of the balloon, metres. */
+const SHY = 13;
+
+/** Where a bird flies that wants to be at (x, y, z): around the balloon, not through it. */
+export function aside(x: number, y: number, z: number, balloon: Point): [number, number] {
+  const dx = x - balloon.x, dz = z - balloon.z, d = Math.hypot(dx, dz) || 1, room = SHY * (1 - smooth(14, 22, Math.abs(y - balloon.y - 7)));
+  return d >= room ? [x, z] : [balloon.x + (dx / d) * room, balloon.z + (dz / d) * room];
+}
 
 /** The parts of a simulation that can stand in the way of the eye. */
 export type Seen = Pick<Simulation, 'land' | 'plants' | 'landmarks'>;

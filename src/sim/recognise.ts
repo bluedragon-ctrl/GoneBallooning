@@ -3,14 +3,16 @@ import { SPECIES } from '../data/animals';
 import { landmarkKind, type LandmarkId } from '../data/landmarks';
 import { SIGHTS } from '../data/nightSky';
 import { BODIES, DISGUISED, rarityOf, RATING, YOUNG, type SkyId, type Subject } from '../data/photos';
+import { FISHERS } from '../data/shores';
 import { AIR_BIRDS, BUTTERFLIES } from '../data/smallLife';
 import type { Animal, Herd } from './animals';
 import { nightAt } from './aurora';
 import { dayLife, daylightAt } from './daylight';
 import { heightOf, toWorld, type Landmark } from './landmarks';
-import { clamp, mix } from './math';
+import { clamp, fade, mix, nearest } from './math';
 import { direction } from './nightSky';
-import { toFirst, type Point } from './sight';
+import { fisherHeight, fishing, type Flight } from './shores';
+import { aside, toFirst, type Point } from './sight';
 import type { Simulation } from './simulation';
 import { skyWay } from './sun';
 
@@ -54,7 +56,7 @@ function lens({ yaw, pitch, half }: Shot): Eye {
 /** What is in a photo, the most striking first. Works from the simulation alone, at the moment the shutter is pressed. */
 export function recognise(sim: Simulation, shot: Shot): Subject[] {
   const eye = lens(shot), best = new Map<string, Seen>();
-  for (const s of [...animals(sim, shot, eye), ...airBirds(sim, shot, eye), ...landmarks(sim, shot, eye), ...sky(sim, shot, eye)]) {
+  for (const s of [...animals(sim, shot, eye), ...airBirds(sim, shot, eye), ...fishers(sim, shot, eye), ...landmarks(sim, shot, eye), ...sky(sim, shot, eye)]) {
     const key = `${s.subject.kind} ${s.subject.id} ${s.subject.place ?? ''}`, old = best.get(key), { stars = 0 } = s.subject, was = old?.subject.stars ?? 0;
     if (!old || stars > was || (stars === was && s.score > old.score)) best.set(key, s);
   }
@@ -131,15 +133,29 @@ function meet(sim: Simulation, shot: Shot, eye: Eye, { giant }: Herd, a: Animal)
 
 /** Birds that show the wind and rising air. They are always up there, so that is no special moment. */
 function* airBirds(sim: Simulation, shot: Shot, eye: Eye): Generator<Seen> {
-  const { eye: from } = shot;
-  for (const { birds } of sim.airBirds.groups) for (const a of birds) {
-    const { long, high } = AIR_BIRDS[a.id], l = long * a.size, h = high * a.size, d = Math.max(1, Math.hypot(a.x - from.x, a.y - from.y, a.z - from.z)), fills = filled(shot, l, h, d);
-    if (a.size < 0.4 || fills < RATING.fills[0] || hazy(shot, d)) continue;
-    const c = Math.cos(a.dir), s = -Math.sin(a.dir), { seen, off } = look(sim, shot, eye, [[0, 0], [0.35, 0], [-0.35, 0], [0, 0.35], [0, -0.35]].map(([on, aside]) => ({ x: a.x + l * (on * c - aside * s), y: a.y, z: a.z + l * (on * s + aside * c), share: 1 })), 1);
-    if (!isSeen(seen, fills)) continue;
-    const stars = starsOf(fills, seen, false, false);
-    yield { subject: { kind: 'animal', id: a.id, stars }, fills, score: scoreOf(stars, off, rarityOf({ kind: 'animal', id: a.id }) !== 'common', true) };
+  for (const { birds } of sim.airBirds.groups) for (const a of birds) if (a.size >= 0.4) yield* bird(sim, shot, eye, a, false);
+}
+
+/** Fishing eagles, as many and as large as they are drawn. A catch in the claws, or the stoop for one, is a special moment. */
+function* fishers(sim: Simulation, shot: Shot, eye: Eye): Generator<Seen> {
+  const b = sim.balloon, out = dayLife(daylightAt(sim.hour), sim.weather.wet), at: Flight = { x: 0, z: 0, up: 0, low: 0, fish: 0, since: 0 }, next = { ...at };
+  if (out <= 0.02) return;
+  for (const e of nearest(sim.shores.eagles(b.x, b.z, FISHERS.far), b, FISHERS.most)) {
+    fishing(e, sim.time, at);
+    fishing(e, sim.time + 0.2, next);
+    const y = fisherHeight(sim.land, e, at), [x, z] = aside(at.x, y, at.z, b), size = FISHERS.size * out * fade(Math.hypot(x - b.x, z - b.z), FISHERS.far);
+    yield* bird(sim, shot, eye, { id: 'fishingEagle', x, y, z, dir: Math.atan2(at.z - next.z, next.x - at.x), size }, at.fish > 0.02 || at.low > 0.5);
   }
+}
+
+/** One bird in the air, if it can be recognised. */
+function* bird(sim: Simulation, shot: Shot, eye: Eye, a: Point & { id: keyof typeof AIR_BIRDS; dir: number; size: number }, special: boolean): Generator<Seen> {
+  const { eye: from } = shot, { long, high } = AIR_BIRDS[a.id], l = long * a.size, h = high * a.size, d = Math.max(1, Math.hypot(a.x - from.x, a.y - from.y, a.z - from.z)), fills = filled(shot, l, h, d);
+  if (fills < RATING.fills[0] || hazy(shot, d)) return;
+  const c = Math.cos(a.dir), s = -Math.sin(a.dir), { seen, off } = look(sim, shot, eye, [[0, 0], [0.35, 0], [-0.35, 0], [0, 0.35], [0, -0.35]].map(([on, side]) => ({ x: a.x + l * (on * c - side * s), y: a.y, z: a.z + l * (on * s + side * c), share: 1 })), 1);
+  if (!isSeen(seen, fills)) return;
+  const stars = starsOf(fills, seen, special, false);
+  yield { subject: { kind: 'animal', id: a.id, stars }, fills, score: scoreOf(stars, off, rarityOf({ kind: 'animal', id: a.id }) !== 'common', true) };
 }
 
 interface Shape { long: number; high: number; parts: readonly (readonly [x: number, y: number, z: number, share: number])[] }

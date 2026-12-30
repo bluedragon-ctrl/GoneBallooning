@@ -6,7 +6,7 @@ import { dryness } from '../sim/daylight';
 import { mix, smooth, TAU } from '../sim/math';
 import type { Simulation } from '../sim/simulation';
 import { starling } from './animals/birds';
-import { aside } from './aside';
+import { aside } from '../sim/sight';
 import { addEmpty } from './crowd';
 import type { Frame } from './frame';
 

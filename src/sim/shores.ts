@@ -147,6 +147,9 @@ export function members({ of, alone }: HerdKind, r: () => number): string[] {
   return of.flatMap(([id, least, most]) => Array<string>(least + Math.floor(r() * (most - least + 1))).fill(id));
 }
 
+/** Where a fishing eagle flies: over trees on the shore, not through them. */
+export const fisherHeight = (land: Land, e: Fisher, at: Flight): number => Math.max(e.y + at.up, land.surface(at.x, at.z) + 15 * (1 - at.low));
+
 /** Where a fishing eagle is at this time: round its circle, and once in each turn down to the water and up again. */
 export function fishing(e: Fisher, time: number, out: Flight): Flight {
   const { round, high, speed, every, stoop, strike, back, luck, eats } = FISHERS, now = (time + e.own) / every, n = Math.floor(now), t = (now - n) * every;

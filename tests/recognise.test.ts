@@ -11,6 +11,7 @@ import type { Animal } from '../src/sim/animals';
 import { heightOf } from '../src/sim/landmarks';
 import { nightAt } from '../src/sim/aurora';
 import { recognise, shapeOf, type Shot } from '../src/sim/recognise';
+import { fisherHeight, fishing } from '../src/sim/shores';
 import { Simulation } from '../src/sim/simulation';
 import { skyWay } from '../src/sim/sun';
 import { DAY_SECONDS, nextTimeAt } from '../src/sim/time';
@@ -40,6 +41,21 @@ function meet(ids: string[], away: number, zoom = MOST, change: (all: Animal[]) 
   }
 }
 const stars = (...a: Parameters<typeof meet>) => meet(...a)[0]?.stars;
+
+test('a fishing eagle is recognised, with a star more when it carries its catch', () => {
+  const s = new Simulation('3'), [e] = s.shores.eagles(0, 0, 5000), at = { x: 0, z: 0, up: 0, low: 0, fish: 0, since: 0 };
+  const taken = (fish: boolean, away: number) => {
+    for (s.time = nextTimeAt(0, 12); ; s.time += 0.5) { // high on its circle, with or without a fish
+      fishing(e, s.time, at);
+      if (at.low === 0 && (fish ? at.fish > 0.5 : at.fish === 0)) break;
+    }
+    const to = { x: at.x, y: fisherHeight(s.land, e, at), z: at.z }, eye = { x: to.x, y: to.y + away, z: to.z + 1 };
+    Object.assign(s.balloon, eye);
+    return recognise(s, shotAt(eye, to, MOST)).find((found) => found.id === 'fishingEagle')?.stars;
+  };
+  expect(taken(false, 250)).toBe(2);
+  expect(taken(true, 250)).toBe(3);
+});
 
 test('a tree right in front of an animal hides it', () => {
   meet(['bay'], 70);

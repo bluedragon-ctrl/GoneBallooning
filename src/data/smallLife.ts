@@ -19,15 +19,18 @@ export const HIDE_FROM_RAIN = [0.1, 0.4] as const;
 /**
  * Birds that show the wind and rising air. Unlike the others here they are part of the simulation (src/sim/airBirds.ts), so the
  * glass can follow them and photos recognise them. long and high = what counts as their size in a photo at size 1, metres, wings
- * included. name and all = one and many, for those that are not animals of animals.ts as well.
+ * included. name and all = one and many, for those that are not animals of animals.ts as well. The fishing eagle is here for
+ * photos; where it flies is in src/sim/shores.ts and FISHERS in shores.ts.
  */
 export const AIR_BIRDS = {
   goose: { long: 2.6, high: 1.3 }, crane: { long: 3.6, high: 1.7 },
   buzzard: { long: 5, high: 2.5, name: 'Common buzzard', all: 'Common buzzards' }, goldenEagle: { long: 5.2, high: 2.6, name: 'Golden eagle', all: 'Golden eagles' },
   albatross: { long: 7.5, high: 2.8, name: 'Wandering albatross', all: 'Wandering albatrosses', rarity: 'rare' }, beardedVulture: { long: 6.5, high: 2.8, name: 'Bearded vulture', all: 'Bearded vultures' },
+  fishingEagle: { long: 5.2, high: 2.6, name: 'Fishing eagle', all: 'Fishing eagles' },
   redKite: { long: 4.5, high: 2.3, name: 'Red kite', all: 'Red kites' }, snowPetrel: { long: 3.4, high: 1.7, name: 'Snow petrel', all: 'Snow petrels' },
 } as const;
-export type AirBirdId = keyof typeof AIR_BIRDS;
+/** Those that are flocks, soar or wander. */
+export type AirBirdId = Exclude<keyof typeof AIR_BIRDS, 'fishingEagle'>;
 
 /** Flocks at all heights, each flying the way the wind blows there. air = their own speed, m/s. birds = the least and most in one, sizes between them the most common. alone = share that are a single bird. cranes = share of the flocks, the others are geese. gap = metres from one bird to the next, back and to the side. beats = of the wings, radians per second. */
 export const FLOCKS = { flocks: 4, birds: [3, 24], alone: 0.12, far: 480, air: 6, size: 1.25, cranes: 0.25, gap: { goose: [3.2, 2.8], crane: [3.8, 3.6] }, beats: { goose: 9, crane: 5 } } as const;

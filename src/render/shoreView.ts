@@ -2,12 +2,12 @@ import * as THREE from 'three';
 import { FISHERS, LODGES } from '../data/shores';
 import { dayLife } from '../sim/daylight';
 import { fade, nearest } from '../sim/math';
-import { fishing, type Fisher, type Flight, type Lodge } from '../sim/shores';
+import { fisherHeight, fishing, type Fisher, type Flight, type Lodge } from '../sim/shores';
+import { aside } from '../sim/sight';
 import type { Simulation } from '../sim/simulation';
 import { eagleCatch, fishingEagle } from './animals/birds';
 import { lodge } from './animals/shore';
 import type { Bird } from '../sound/callers';
-import { aside } from './aside';
 import { Crowd } from './crowd';
 import { Refresh, type Frame } from './frame';
 import { merge } from './geometry';
@@ -56,8 +56,7 @@ export class ShoreView {
     const { sim, eagle, prey, at, next } = this;
     fishing(e, sim.time, at);
     fishing(e, sim.time + 0.2, next);
-    // over trees on the shore, not through them
-    const y = Math.max(e.y + at.up, sim.land.surface(at.x, at.z) + 15 * (1 - at.low)), [x, z] = aside(at.x, y, at.z, f), dx = next.x - at.x, dz = next.z - at.z;
+    const y = fisherHeight(sim.land, e, at), [x, z] = aside(at.x, y, at.z, f), dx = next.x - at.x, dz = next.z - at.z;
     eagle.position.set(x - f.origin.x, y, z - f.origin.z);
     eagle.rotation.set(0.4 * e.way * (1 - at.low), Math.atan2(-dz, dx), Math.atan2(next.up - at.up, Math.hypot(dx, dz)));
     eagle.scale.setScalar(FISHERS.size * out * fade(Math.hypot(x - f.x, z - f.z), FISHERS.far));
