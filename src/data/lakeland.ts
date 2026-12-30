@@ -1,6 +1,5 @@
-import { box, cos, DEEP, limb, ring, round, sin, thin, type Block, type Crown, type Extra, type Knot, type Log } from './blocks';
+import { box, cos, DEEP, limb, round, sin, thin, type Block, type Crown, type Extra, type Knot, type Log } from './blocks';
 import type { Fire, Light, Ribbon, Smoke } from './landmarks';
-import { TAU } from '../sim/math';
 
 /* Landmarks of lakes and rivers. Their foot is the water, y = 0. */
 
@@ -59,35 +58,6 @@ export function ferry(): Model {
     ],
     logs: [line([-FERRY - 3, 8.3, 0], [rx - 4.4, 4.8, 0], 0.09, '#d8c9a0', 1.2), line([rx - 4.4, 4.8, 0], [rx + 4.4, 4.8, 0], 0.09, '#d8c9a0'), line([rx + 4.4, 4.8, 0], [FERRY + 3, 8.3, 0], 0.09, '#d8c9a0', 0.9)],
     glow: [...[-3.3, 3.3].map((x) => front(hx + x, hz + 4.02, h + 1.85, 1.4, 0.5, LIT))], lights: [{ x: hx, y: h + 2.5, z: hz + 5, r: 9 }], smoke: [{ x: hx + 2.8, y: h + 12.1, z: hz - 1.4, color: '#d6d2cc' }],
-  };
-}
-
-/* ---------- Island ruin: a small castle on a rock in the lake ---------- */
-export function islandRuin(): Model {
-  const y = 6, S = '#bdb1a2', O = '#a79b8e', wall = [0, 6, 4.4, 2.6, 5.5, 8.5, 9.5, 7.5, 9, 10, 7, 3.2, 1.6];
-  const birch = (x: number, z: number, k: number) => ({ trunk: limb([[x, y - 0.5, z, 0.24 * k], [x + 0.2, y + 5 * k, z, 0.16 * k], [x, y + 8 * k, z, 0.05]], 5, '#e9e4d8'), crown: [{ x: x + 0.2, y: y + 5.6 * k, z, wide: 1.45 * k, tall: 2.6 * k, color: '#8fb03e' }, { x: x - 0.1, y: y + 7.4 * k, z: z + 0.2, wide: 1 * k, tall: 1.8 * k, color: '#a3bf4c' }] });
-  const trees = [birch(3, 2, 1), birch(-13, 6, 0.8), birch(10, -4, 0.9)];
-  return {
-    crowns: trees.flatMap((t) => t.crown),
-    blocks: [
-      ...trees.flatMap((t) => t.trunk),
-      round(0, 0, DEEP * 1.6, y - 2.4, 25, 20.5, 11, '#8d827c', { rough: 0.09 }), round(-1, -1, y - 2.8, y, 20, 17.5, 11, '#988d85', { rough: 0.05 }), round(-1, -1, y - 0.2, y + 0.4, 17.4, 16, 11, MOSS, { rough: 0.05 }),
-      ...[[23, 9, 6, 3], [-19, 17, 7, 4.5], [-25, -5, 5, 2.4], [12, -22, 6, 5], [30, -4, 3.4, 1.5]].map(([x, z, r, h]) => round(x, z, DEEP * 1.6, h, r, r * 0.3, 7, '#857a75', { rough: 0.13 })),
-      // the keep, open at the top and torn on one side
-      round(-6, -5, y - 1, y + 2, 7.6, 7, 10, O, { rough: 0.03 }), round(-6, -5, y + 2, y + 17, 6.8, 6.4, 10, S, { rough: 0.025 }),
-      ...ring(10, (a, i) => box(-6 + cos(a) * 5.6, -5 + sin(a) * 5.6, y + 16.8, y + [22, 26.5, 27.5, 27, 23, 19.5, 18, 17.6, 17.8, 19][i], 0.95, 2.05, i % 2 ? S : O, { turn: -a, rough: 0.04 })),
-      ...[[-0.5, 5], [1.2, 10], [2.2, 13], [1.9, 4.5]].map(([a, h]) => { const x = -6 + cos(a) * 6.55, z = -5 + sin(a) * 6.55; return box(x, z, y + h, y + h + 2.2, 0.3, 0.5, '#4b4644', { turn: -a, thin: true }); }), box(-6 + cos(1.57) * 6.75, -5 + 6.75, y + 0.4, y + 3.4, 0.8, 0.3, '#4b4038', thin),
-      // the wall around the yard, with a gate toward the landing place
-      ...wall.flatMap((h, i) => { const a = 0.785 + (i / 13) * TAU, x = -1 + cos(a) * 15.2, z = -1 + sin(a) * 15.2; return h ? [box(x, z, y - 3, y + h, 1.1, 3.9, i % 2 ? O : S, { turn: -a, rough: 0.05 }), ...(h > 8 ? [-1, 1].map((s) => box(x - sin(a) * s * 2.3, z + cos(a) * s * 2.3, y + h - 0.2, y + h + 1.3, 1.1, 0.9, O, { turn: -a })) : [])] : []; }),
-      ...[-1, 1].map((s) => box(9.5 + s * 2.9, 9.8 - s * 2.9, y - 2, y + 8.4, 1.5, 1.5, S, { turn: 0.785, rough: 0.04 })), box(9.5, 9.8, y + 6.4, y + 8.8, 5.6, 1.4, O, { turn: 0.785, rough: 0.04 }),
-      // what is left of the chapel: one gable with its window
-      ...[-1, 1].map((s) => box(5.5 + s * 3.3, -8.5, y - 1, y + 8, 1.3, 0.9, S, { rough: 0.04 })), box(5.5, -8.5, y - 1, y + 2.4, 2.2, 0.8, O), box(5.5, -8.5, y + 7.8, y + 13.4, 4.6, 0.9, S, { taper: [0.06, 1] }), box(5.5, -8.5, y + 2.4, y + 7.8, 0.2, 0.3, O, thin), box(5.5, -8.5, y + 5, y + 5.4, 2, 0.3, O, thin),
-      // steps down to the water
-      ...Array.from({ length: 7 }, (_, i) => box(12 + i * 1.35, 12.3 + i * 1.35, DEEP, y - i * 0.95, 0.95, 2.4, i % 2 ? O : S, { turn: -0.785 })), ...rowboat(25.5, 20.5, -0.5, '#75523f'),
-      // ivy on the keep and moss on the wall
-      ...[[0.6, 11, 1.5], [0.95, 14.5, 1.7], [1.35, 9, 1.4], [2.7, 12, 1.6]].map(([a, h, w]) => box(-6 + cos(a) * 6.75, -5 + sin(a) * 6.75, y, y + h, 0.4, w, '#5f7a3c', { turn: -a, taper: [0.6, 0.25], lean: [-cos(a) * 0.35, -sin(a) * 0.35], rough: 0.09 })),
-      ...[2, 5, 9].map((i) => { const a = 0.785 + (i / 13) * TAU; return box(-1 + cos(a) * 15.2, -1 + sin(a) * 15.2, y + wall[i] - 0.4, y + wall[i] + 0.5, 1.4, 2.6, MOSS, { turn: -a, rough: 0.08 }); }),
-    ],
   };
 }
 
@@ -155,29 +125,3 @@ function figure(x: number, lady: boolean): Block[] {
   ].map(at);
 }
 export const guardians = (): Model => ({ blocks: [...figure(-GATE, false), ...figure(GATE, true)], fires: [{ x: GATE, y: 36.9, z: 8.8, kind: 'bonfire' }] });
-
-/* ---------- Lake palace: white towers on an island, lit at night ---------- */
-export function palace(): Model {
-  const W = ['#f3eee4', '#e6dfd2', '#fbf7ee'], T = '#3f7f86', T2 = '#4f959a', GOLD = '#d8ac4c', glow: Block[] = [], blocks: Block[] = [];
-  const win = (x: number, z: number, y: number, a: number, r: number, tall = 2.2) => { const at = (q: number) => [x + cos(a) * q, z + sin(a) * q] as const; blocks.push(box(...at(r), y, y + tall, 0.16, 0.6, PANE, { turn: -a, thin: true })); glow.push(box(...at(r + 0.1), y + 0.1, y + tall - 0.1, 0.14, 0.5, LIT, { turn: -a, thin: true })); };
-  const tower = (x: number, z: number, from: number, to: number, r: number, roof: number, onion = false) => {
-    blocks.push(round(x, z, from, to, r, r * 0.9, 10, W[blocks.length % 2]), round(x, z, to - 0.2, to + 1.2, r * 0.95, r * 1.28, 10, W[2]), round(x, z, to + 1.2, to + 2.4, r * 1.28, r * 1.28, 10, W[1]));
-    if (onion) blocks.push(round(x, z, to + 2.4, to + 2.4 + r * 0.7, r * 0.95, r * 1.2, 10, T), round(x, z, to + 2.4 + r * 0.7, to + 2.4 + r * 1.5, r * 1.2, r * 0.75, 10, T2), round(x, z, to + 2.4 + r * 1.5, to + 2.4 + r * 2.5, r * 0.75, 0.12, 10, T));
-    else blocks.push(round(x, z, to + 2.4, to + 2.4 + roof * 0.35, r * 1.2, r * 0.66, 10, T), round(x, z, to + 2.4 + roof * 0.35, to + 2.4 + roof, r * 0.66, 0.1, 10, T2));
-    const tip = to + 2.4 + (onion ? r * 2.5 : roof); blocks.push(round(x, z, tip - 0.4, tip + 2, 0.22, 0.03, 5, GOLD, thin));
-    for (let y = from < 0 ? 5 : from + 4, i = 0; y < to - 3; y += 4.5, i++) for (const k of [0, 1, 2]) win(x, z, y, 0.5 + i * 0.5 + k * 2.09, r * (0.97 - 0.1 * ((y - from) / (to - from))));
-  };
-  const tier = (r: number, y: number, top: number, n: number) => { blocks.push(round(0, 0, y, top, r, r * 0.97, 14, W[0]), round(0, 0, top, top + 0.5, r * 1.02, r * 1.02, 14, W[1]), ...ring(14, (a) => { const q = r * 0.985; return box(cos(a) * q, sin(a) * q, top + 0.5, top + 1.5, 0.3, r * 0.21, W[2], { turn: -a }); })); for (let i = 0; i < n; i++) win(0, 0, y + (top - y) * 0.3, ((i + 0.5) / 14) * TAU * (14 / n), r * 0.97, 3); };
-  blocks.push(round(0, 0, DEEP * 1.6, 1.2, 33, 28.5, 13, '#a9a49b', { rough: 0.08 }), round(0, 0, 1, 1.9, 28.4, 27.4, 13, '#86a052', { rough: 0.03 }), ...[[31, 12, 5, 2], [-30, 14, 6, 3], [-24, -25, 6, 4]].map(([x, z, r, h]) => round(x, z, DEEP * 1.6, h, r, r * 0.5, 7, '#9b958c', { rough: 0.13 })));
-  tier(22, 0, 8, 14); tier(14.5, 8, 17, 14);
-  blocks.push(round(0, 0, 17, 25, 9.5, 9, 12, W[1]), round(0, 0, 25, 26, 10, 10, 12, W[2]), round(0, 0, 26, 30, 9.4, 7.6, 12, T), round(0, 0, 30, 33, 7.6, 4.6, 12, T2)); for (let i = 0; i < 12; i++) win(0, 0, 19, ((i + 0.5) / 12) * TAU, 9.1, 3.6);
-  tower(0, 0, 30, 47, 4.2, 15); tower(16, 11, -2, 24, 3.6, 10); tower(-17, 9, -2, 29, 3.9, 11); tower(-9, -17, -2, 34, 3.8, 12); tower(14, -14, -2, 20, 4.2, 0, true); tower(6.5, 12, 8, 26, 2.4, 8); tower(-11, 3.5, 17, 35, 2.4, 8);
-  // a tower that stands in the water, with a bridge to it
-  tower(47, 4, DEEP * 1.6, 17, 4, 0, true);
-  for (let i = 0; i < 3; i++) { const x = 24.5 + i * 7.6; blocks.push(box(x, 4, 7.4, 8.6, 3.85, 1.7, W[1]), ...[-1, 1].map((s) => box(x, 4 + s * 1.55, 8.6, 9.7, 3.85, 0.18, W[2]))); if (i) blocks.push(box(x - 3.8, 4, DEEP * 1.6, 4.4, 0.8, 1.5, W[0]), box(x - 3.8, 4, 4.4, 7.4, 0.8, 1.5, W[0], { taper: [3.4, 1] })); }
-  // gate and stairs to the water, boats
-  blocks.push(box(0, 21.4, 0, 9.6, 4.4, 2, W[2]), gable(0, 21.4, 9.6, 9.7, 0.1, 0.1, W[0]), box(0, 21.4, 9.6, 14, 5, 2.4, T, { taper: [0.04, 1] }), front(0, 23.4, 2, 4.6, 1.7, '#6b4a35'), front(0, 23.45, 6.6, 1, 1.1, '#6b4a35')); glow.push(...[-3.1, 3.1].map((x) => front(x, 23.6, 4, 1.2, 0.3, LIT)));
-  for (let i = 0; i < 6; i++) blocks.push(box(0, 24.5 + i * 1.35, DEEP, 1.9 - i * 0.36, 4.6, 0.8, W[i % 2])); blocks.push(...rowboat(8, 34, 0.3, '#f0e4c6'), ...rowboat(-7.5, 36, -0.5, '#8a3f3a'));
-  blocks.push(...[[23.8, 0.7], [23.8, 1.05], [24, 2.0], [24, 2.35], [24, 3.6], [24.4, 5.2], [24, 5.7]].map(([r, a]) => round(cos(a) * r, sin(a) * r, 1.6, 8 + sin(a * 9), 1.1, 0.1, 7, '#4f7440')));
-  return { blocks, glow, lights: [{ x: 0, y: 10, z: 0, r: 34 }, { x: 0, y: 34, z: 0, r: 22 }, { x: 47, y: 10, z: 4, r: 13 }] };
-}
