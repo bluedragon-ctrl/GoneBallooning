@@ -15,7 +15,7 @@
  *   flight.ts      thin air
  *   weather.ts     which weather comes when, and snow.ts where rain falls as snow
  *   showers.ts     rain seen from afar, distant lightning, and when a rainbow stands
- *   effects.ts     which effects the wind panel names
+ *   effects.ts     which wind effects are named
  *   mountainAir.ts, peaks.ts, aurora.ts   sights that do not move the balloon
  * Mist and haze are drawn by src/render/: haze.ts (the shader), groundMist.ts (where low mist lies) and mistShadow.ts.
  * How thick low mist is over a large biome is `mist` in biomes.ts. Colours and strength of light are in light.ts.
@@ -406,7 +406,7 @@ export const THIN_AIR = { from: 200, high: 450, left: 0.53 };
  */
 export const WET_BALLOON = { takes: 0.1, seconds: 60, /** Of what falls: collects from the first on, and wholly from the second. Rain is 0.7. */ rain: [0.1, 0.6] as const };
 
-/** What the wind panel adds to the wind effects while rain or snow on the balloon is felt. Rules in docs/weather.md. */
+/** What is added to the names of the wind effects while rain or snow on the balloon is felt. Rules in docs/weather.md. */
 export const WET = 'wet';
 
 /** Names of the wind effects as the player reads them. Their rules are in docs/wind-bible.md. */
