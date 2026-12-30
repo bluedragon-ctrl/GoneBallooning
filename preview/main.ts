@@ -1,9 +1,10 @@
 import '../src/render/stage'; // first: it sets how colours work
 import * as THREE from 'three';
-import { merge } from '../src/render/geometry';
+import { merge, part } from '../src/render/geometry';
 import { PLANT_GEOMETRY } from '../src/render/plants/models';
 import * as A from './animals';
 import { person, Sheet, solid } from './sheet';
+import { TAME, tame, villager, VILLAGERS } from './villagers';
 import type { Structure } from '../src/data/countryside';
 import { PLASTER, SHINGLES, STRAW, TILES, type Building, type Look } from '../src/data/timber';
 import { BUILDINGS as V } from '../src/data/villages';
@@ -26,7 +27,43 @@ const birds = (kind: A.SmallBird, title: string) => {
 /** What the villages of the game are built from. */
 const LOOK = [STRAW[0], STRAW[1], SHINGLES[0], TILES[0]].map((roof, i): Look => ({ wall: PLASTER[i], roof }));
 const built = (b: Building) => solid(buildingGeometry(b));
+const folk = (id: string) => { const v = VILLAGERS[id], m = solid(merge(villager(v))); m.scale.setScalar(v.size ?? 1); return m; };
+/** A fence of posts and two rails around a pen, open on no side. */
+const pen = (w: number, d: number) => {
+  const b = (x: number, y: number, z: number, sx: number, sy: number, sz: number) => { const m = solid(merge([part(new THREE.BoxGeometry(sx, sy, sz), '#8a6a48')])); m.position.set(x, y, z); return m; };
+  const g = new THREE.Group();
+  for (const s of [-1, 1]) for (const y of [0.55, 1.1]) g.add(b(0, y, (s * d) / 2, w, 0.14, 0.08), b((s * w) / 2, y, 0, 0.08, 0.14, d));
+  for (const s of [-1, 1]) { for (let x = -w / 2; x <= w / 2 + 0.01; x += w / 4) g.add(b(x, 0.6, (s * d) / 2, 0.2, 1.5, 0.2)); for (let z = -d / 2 + d / 3; z < d / 2 - 0.01; z += d / 3) g.add(b((s * w) / 2, 0.6, z, 0.2, 1.5, 0.2)); }
+  return g;
+};
+const yard = (title: string) => {
+  const s = new Sheet(title).shadows(40).plants('tuft', 1300, 60, GRASS, 20), at = (id: string, x: number, z: number, turn = 0) => s.add(tame(id), x, z, turn), who = (id: string, x: number, z: number, turn = 0) => s.add(folk(id), x, z, turn);
+  s.add(built(V.longhouse(LOOK[1])), -14, -10, 0.2); s.add(built(V.cottage(LOOK[0])), 9, -13, -0.25); s.add(built(V.smithy()), 27, -8, -0.5); s.add(built(V.barn()), -34, -14, 0.5);
+  s.add(built(V.well()), 0, 0, 0.4); s.add(solid(PLANT_GEOMETRY.apple.near), -26, 4); s.add(solid(PLANT_GEOMETRY.oak.near), 15, 9); s.add(built(V.bench()), 15, 9);
+  s.add(pen(12, 8), -15, 7, 0.1); at('sheep', -17, 7, 0.6); at('sheep', -13.5, 8.6, 2.4); at('darkSheep', -15.4, 5.2, -0.4); at('lamb', -12, 6, 1.2); at('goat', -18.5, 9.2, -0.8);
+  at('cow', -27, 12, 0.4); at('paleCow', -31, 7, 2.6); at('pig', -4, -4.5, 2.8); at('pigYoung', -5.5, -3.2, 2.2); at('pigYoung', -4.6, -6, 3.4);
+  at('hen', 5, -5, 0.4); at('whiteHen', 6.4, -4.2, 2.6); at('hen', 4.4, -3.3, -1); at('cock', 7.4, -5.8, 3.6); at('dog', 3.6, 6.4, 0.5);
+  for (const [x, z, t] of [[-3, 11, 0], [-4.6, 12, 0.1], [-6.1, 13.2, 0]]) at('whiteGoose', x, z, t); at('workHorse', 21, 0, 1.2);
+  who('water', 2.4, 1.8, 2.8); who('woman', -7, -1, -0.5); who('farmer', -21.5, 13, 0.3); who('smith', 24.5, -1.5, -1.6); who('old', 15, 11.9, -1.57); who('boy', 6, 8, 0.4); who('girl', 8.6, 6.4, 2.8); who('shepherd', -9, 11.4, 2.6);
+  return s;
+};
 const sheets: Record<string, () => Sheet> = {
+  'folk-animals': () => {
+    const s = new Sheet('Draft: village animals, made from models of the game').shadows(24).plants('tuft', 900, 30, GRASS, 9);
+    const row = (z: number, up: number, ...list: [string, number, string, number][]) => list.forEach(([id, x, label, h]) => s.add(tame(id), x, z, -0.45, label, 0, h * up));
+    row(-5, 1, ['workHorse', -10, 'Work horse', 3.5], ['cow', -5, 'Cow', 3], ['paleCow', 0, 'Pale cow', 3], ['goat', 4.6, 'Goat', 2.4], ['kid', 6.6, 'Kid', 1.5], ['sheep', 10, 'Sheep (as it is)', 2.2]);
+    row(1.6, 1, ['pig', -7, 'Pig', 1.7], ['pigYoung', -4.8, 'Piglet', 0.95], ['dog', -1.8, 'Dog', 1.6], ['sheepdog', 1.2, 'Sheepdog', 1.6]);
+    row(6.6, 1, ['whiteGoose', -4.6, 'Goose', 1.25], ['hen', -2, 'Hens', 1.1], ['whiteHen', -0.6, '', 1], ['cock', 1.4, 'Cock', 1.2]);
+    s.add(folk('farmer'), 5.6, 3, -1.2, 'Person', 0, 2.75);
+    return s.look([0, 8, 23], [0, 0.6, 0.6]);
+  },
+  'folk-people': () => {
+    const s = new Sheet('Draft: villagers').shadows(16).plants('tuft', 900, 30, GRASS, 8);
+    ([['farmer', -7.2, 'Farmer'], ['woman', -5, 'Woman with a basket'], ['water', -2.7, 'Fetching water'], ['smith', -0.5, 'Smith'], ['shepherd', 1.8, 'Shepherd'], ['old', 4, 'Old man on the bench'], ['boy', 5.9, 'Children'], ['girl', 7.1, '']] as const).forEach(([id, x, l], i) => s.add(folk(id), x, 0, -1.05, l, 0, (i % 2 ? 3.05 : 2.75) * (id === 'boy' ? 0.75 : id === 'old' ? 0.9 : 1)));
+    return s.look([0, 2.3, 15.5], [-0.05, 1.3, 0], 31);
+  },
+  'folk-ground': () => yard('Draft: a village yard, seen while landing').look([4, 9, 38], [-2, 1.2, 0], 40),
+  'folk-air': () => yard('Draft: the same from 45 m up').look([20, 45, 62], [-2, 0, 0], 44),
   'village-houses': () => {
     const s = new Sheet('Village houses').shadows(60).plants('tuft', 2500, 80, GRASS).plants('bloom', 200, 80, FLOWERS);
     s.add(built(V.cottage(LOOK[0])), -31, 0, 0.35, 'Cottage', 0, 14); s.add(built(V.longhouse(LOOK[1])), -10.5, -2, 0.3, 'Longhouse', 0, 14.5);
@@ -88,4 +125,5 @@ const only = new URLSearchParams(location.search).get('only'), pictures: Record<
 for (const [name, make] of Object.entries(sheets)) if (!only || name.startsWith(only)) {
   const f = document.createElement('figure'), img = new Image(); img.src = pictures[name] = make().draw(); f.append(img); document.body.append(f);
 }
-Object.assign(window, { pictures });
+const facets = (o: THREE.Object3D) => { let n = 0; o.traverseVisible((m) => { if (m instanceof THREE.Mesh) n += (m.geometry.index?.count ?? m.geometry.attributes.position.count) / 3; }); return n; };
+Object.assign(window, { pictures, facets: { ...Object.fromEntries(Object.keys(VILLAGERS).map((k) => [k, facets(folk(k))])), ...Object.fromEntries(Object.keys(TAME).map((k) => [k, facets(tame(k))])) } });
