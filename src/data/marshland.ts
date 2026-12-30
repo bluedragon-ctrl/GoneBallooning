@@ -57,17 +57,17 @@ function lying(from: Knot, to: Knot, n: number, bend: number, mossy: readonly (r
   return {
     blocks: Array.from({ length: n }, (_, i) => { const [x, y, z, r] = at((i + 0.5) / n); return box(x, z, y - r * 0.68, y + r * 0.66, long / n / 2, r * 0.42, BARK, { turn }); }),
     logs: [
-      { path: along(0, 1, 9), sides: 9, color: DEAD },
-      ...mossy.map(([a, b], i): Log => { const path = along(a, b, 4); return { path: path.map(([x, y, z, r], j) => { const q = r * [0.45, 0.8, 0.86, 0.78, 0.4][j]; return [x, y + r * 1.09 - q, z, q]; }), sides: 7, color: MOSS[i % 2] }; }),
+      { path: along(0, 1, 6), sides: 7, color: DEAD },
+      ...mossy.map(([a, b], i): Log => { const path = along(a, b, 3); return { path: path.map(([x, y, z, r], j) => { const q = r * [0.45, 0.85, 0.82, 0.4][j]; return [x, y + r * 1.09 - q, z, q]; }), sides: 5, color: MOSS[i % 2] }; }),
     ],
   };
 }
 /** Earth that came up with the roots. */
 const SOIL = '#574a3d', plate = (x: number, y: number, r: number): Log => ({ path: [[x - 1.1, y + 0.1, 0, r * 0.42], [x - 0.6, y, 0.1, r * 0.64], [x + 0.4, y, 0, r * 0.62], [x + 1.3, y, 0, r * 0.42]], sides: 9, color: SOIL });
-const rootPlate = (x: number, y: number, r: number) => [box(x, 0, y - r * 0.4, y + r * 0.4, 0.8, r * 0.4, SOIL), ...[0.35, 0.8, 1.3, 1.85, 2.35, 2.8].flatMap((a, i) => { const l = r * (1.15 + (i % 3) * 0.16); return limb([[x - 0.3, y + 0.2, cos(a) * r * 0.25, 0.75], [x - 0.9, y + sin(a) * l * 0.6, cos(a) * l * 0.7, 0.42], [x - 1.8, y + sin(a) * l, cos(a) * l, 0.06]], 5, BARK); }), ...[-1, 1].flatMap((s) => limb([[x - 1.2, y - r * 1.1, s * r * 0.9, 0.3], [x, y, s * r * 0.3, 0.7]], 5, BARK))];
+const rootPlate = (x: number, y: number, r: number) => [box(x, 0, y - r * 0.4, y + r * 0.4, 0.8, r * 0.4, SOIL), ...[0.35, 0.95, 1.57, 2.19, 2.8].flatMap((a, i) => { const l = r * (1.15 + (i % 3) * 0.16); return limb([[x - 0.3, y + 0.2, cos(a) * r * 0.25, 0.75], [x - 1.8, y + sin(a) * l, cos(a) * l, 0.06]], 5, BARK); }), ...[-1, 1].flatMap((s) => limb([[x - 1.2, y - r * 1.1, s * r * 0.9, 0.3], [x, y, s * r * 0.3, 0.7]], 5, BARK))];
 /** A giant dead tree with its roots in the air, a second one across it, and the stump of a third. */
 export function fallenTrees(): { blocks: Block[]; logs: Log[] } {
-  const great = lying([-13, 2.5, 0, 1.8], [15.5, 0.7, 2.5, 0.75], 10, 0.5, [[0.05, 0.3], [0.38, 0.58], [0.66, 0.86]]), second = lying([-5, 0.3, 12, 0.95], [7.4, 4.1, -9.6, 0.42], 9, 0.3, [[0.08, 0.36], [0.62, 0.84]]);
+  const great = lying([-13, 2.5, 0, 1.8], [15.5, 0.7, 2.5, 0.75], 6, 0.5, [[0.05, 0.3], [0.38, 0.58], [0.66, 0.86]]), second = lying([-5, 0.3, 12, 0.95], [7.4, 4.1, -9.6, 0.42], 5, 0.3, [[0.08, 0.36], [0.62, 0.84]]);
   const branch = (...knots: Knot[]) => limb(knots, 5, DEAD);
   return {
     blocks: [

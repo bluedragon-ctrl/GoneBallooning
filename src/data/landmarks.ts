@@ -211,9 +211,9 @@ const giant: Block[] = [
 
 const STRATA = ['#b5764f', '#c48a5c', '#a5654a', '#cf9a66'];
 const table: Block[] = [
-  round(0, 0, DEEP, 15, 60, 41, 13, '#c08a5a', { rough: 0.08 }), round(0, 0, 15, 66, 40, 33, 13, STRATA[0], { rough: 0.05, bands: STRATA }),
-  round(0, 0, 66, 74, 36, 35, 13, '#a5654a', { rough: 0.04 }), round(0, 0, 74, 75.5, 34.5, 33, 13, '#a9a24c', { rough: 0.03 }),
-  round(41, 30, DEEP, 21, 13, 7, 7, STRATA[1], { rough: 0.12 }), round(-20, -48, DEEP, 28, 12, 5, 7, STRATA[2], { rough: 0.12 }),
+  round(0, 0, DEEP, 10, 60, 41, 13, '#c08a5a', { rough: 0.08 }), round(0, 0, 10, 42, 40, 33, 13, STRATA[0], { rough: 0.05, bands: STRATA }),
+  round(0, 0, 42, 47, 36, 35, 13, '#a5654a', { rough: 0.04 }), round(0, 0, 47, 48.5, 34.5, 33, 13, '#a9a24c', { rough: 0.03 }),
+  round(41, 30, DEEP, 14, 13, 7, 7, STRATA[1], { rough: 0.12 }), round(-20, -48, DEEP, 19, 12, 5, 7, STRATA[2], { rough: 0.12 }),
 ];
 
 const arch: Block[] = [
@@ -489,7 +489,7 @@ export const LANDMARKS = kind({
   table: { name: 'Table rock', rarity: 'common', home: ['Dry steppe'], place: 'ground', radius: 60, level: 12, open: 0, blocks: table },
   arch: { name: 'Rock arch', rarity: 'rare', home: ['Dry steppe'], place: 'ground', radius: 60, level: 12, open: 30, blocks: arch },
   cairn: { name: 'Stone cairn', rarity: 'common', home: ['Dry steppe'], place: 'ground', radius: 19, level: 4, open: 8, high: true, blocks: cairn(), ribbons: CAIRN_RIBBONS },
-  mound: { name: 'Burial mound', rarity: 'common', home: ['Dry steppe'], place: 'ground', radius: 40, level: 5, open: 32, blocks: mound() },
+  mound: { name: 'Burial mound', rarity: 'rare', home: ['Dry steppe'], place: 'ground', radius: 40, level: 5, open: 32, blocks: mound() },
   fortress: { name: 'Clay fortress', rarity: 'rare', home: ['Dry steppe'], place: 'ground', radius: 42, level: 5, open: 46, blocks: fortress() },
   domedCity: { name: 'City of blue domes', rarity: 'legendary', home: ['Dry steppe'], place: 'ground', radius: 68, level: 7, open: 62, blocks: domedCity() },
   spires: { name: 'Ice spires', rarity: 'common', home: ['Snowfield'], place: 'ground', radius: 24, level: 9, open: 24, blocks: spires() },

@@ -20,7 +20,7 @@ const rowboat = (x: number, z: number, turn: number, color: string) => [box(x, z
 export function fishingHut(): Model {
   const y = 3, e = y + 5.4, net = { x: 11.5, y: 4.2, z: 1, r: 4.6 }, tip = [11.5, 12.6, 1];
   const corners = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => [net.x + a * net.r, net.y + 0.6, net.z + b * net.r]);
-  const mesh = (k: number, way: boolean): Log => { const at = (s: number): Knot => { const u = way ? k : s, v = way ? s : k; return [net.x + u * net.r, net.y + 0.6 - 1.9 * (1 - u * u) * (1 - v * v), net.z + v * net.r, 0.05]; }; return { path: [-1, -0.5, 0, 0.5, 1].map(at), sides: 3, color: '#d9d2b8' }; };
+  const mesh = (k: number, way: boolean): Log => { const at = (s: number): Knot => { const u = way ? k : s, v = way ? s : k; return [net.x + u * net.r, net.y + 0.6 - 1.9 * (1 - u * u) * (1 - v * v), net.z + v * net.r, 0.05]; }; return { path: [-1, -0.33, 0.33, 1].map(at), sides: 3, color: '#d9d2b8' }; };
   return {
     blocks: [
       ...[-5, 0, 5].flatMap((x) => [-3.8, 0, 3.8].map((z) => round(x, z, DEEP, y, 0.3, 0.26, 6, BEAM, { lean: [x * 0.02, 0] }))), box(0.4, 0, y - 0.4, y, 6.6, 5, GREY),
@@ -35,7 +35,7 @@ export function fishingHut(): Model {
       ...[-1, 1].map((s) => box(2.8 + s * 0.4, 5, -0.5, y, 0.06, 0.06, BEAM, thin)),
       ...[0, 1, 2, 3, 4].map((i) => box(-5.4 + i * 0.75, 4.8, y + 0.35, y + 1.1, 0.06, 0.18, '#c8cfcf', thin)),
     ],
-    logs: [line([3.4, 5, 1], tip, 0.16, WOOD), line([5.6, 7.4, 1], [5.9, 3.9, 1], 0.2, BEAM), ...corners.map((c) => line(tip, c, 0.06, '#7a6a55')), ...corners.map((c, i) => line(c, corners[(i + 1) % 4], 0.1, WOOD)), ...[-0.66, -0.33, 0, 0.33, 0.66].flatMap((k) => [mesh(k, true), mesh(k, false)]), line(tip, [5.4, 4.2, 1], 0.05, '#7a6a55')],
+    logs: [line([3.4, 5, 1], tip, 0.16, WOOD), line([5.6, 7.4, 1], [5.9, 3.9, 1], 0.2, BEAM), ...corners.map((c) => line(tip, c, 0.06, '#7a6a55')), ...corners.map((c, i) => line(c, corners[(i + 1) % 4], 0.1, WOOD)), ...[-0.5, 0, 0.5].flatMap((k) => [mesh(k, true), mesh(k, false)]), line(tip, [5.4, 4.2, 1], 0.05, '#7a6a55')],
     glow: [front(-3.2, 2.78, y + 1.85, 1.3, 0.55, LIT), side(3.08, -0.8, y + 1.85, 1.3, 0.55, LIT)], lights: [{ x: -3, y: y + 2.5, z: 3, r: 8 }], smoke: [{ x: -3.6, y: e + 5.7, z: -2, color: '#d6d2cc' }],
   };
 }

@@ -100,7 +100,7 @@ For something new, add a field to `LandmarkKind` and draw it in landmarkView.ts.
 
 - No names on the screen, and no exception from the haze (decided by the user).
 
-**Cost.** Small ones have 200 to 2,000 facets, large ones up to 8,000, the clay fortress and the city of domes 11,000 and 16,000. There is no simpler version for far away, so this is drawn at every distance. The two largest are the Heart of the wood (about 40,000) and the treehouse village (about 23,000); ask before going there. Large crowns cost most, with 320 facets each.
+**Cost.** A common landmark has at most 1,000 facets, what glows counted too, because it is the most often drawn (decided by the user). The limit is soft, as for birds: more only for what makes it special, with the reason beside `LANDMARK_LIMITS` in the test in `tests/drawing.test.ts`. Rare and legendary ones are free: small ones have 200 to 4,000 facets, large ones up to 8,000, the clay fortress and the city of domes 11,000 and 16,000. There is no simpler version for far away, so this is drawn at every distance. The two largest are the Heart of the wood (about 40,000) and the treehouse village (about 23,000); ask before going there. Large crowns cost most, with 320 facets each.
 
 ## 4. Look at it
 

@@ -9,9 +9,9 @@ import { put } from './steppeland';
 const SNOW = '#d6dde1', SHADE = '#c6d2da', ROOFSNOW = ['#d3dade', '#d7dde1', '#d0d8dc', '#d9dfe2'], LOGS = ['#7a5540', '#6d4b39', '#855f47'], FRAME = '#4c382c', STONE = '#8a8580', LAMP = '#ffcf73', PALEWOOD = '#c79c6c', HIDE = ['#b08863', '#8f6c50'];
 
 /** A drift of snow with a flat, soft back. */
-const drift = (x: number, z: number, rx: number, rz: number, tall: number, turn = 0, color = SNOW): Block[] => [
-  { x, z, y: DEEP / 3, top: tall * 0.55, half: [rx * 1.1, rz * 1.1], taper: [0.86, 0.86], sides: 10, color, turn, rough: 0.03 },
-  { x, z, y: tall * 0.55, top: tall, half: [rx * 0.946, rz * 0.946], taper: [0.5, 0.5], sides: 10, color, turn, rough: 0.03 },
+const drift = (x: number, z: number, rx: number, rz: number, tall: number, turn = 0, color = SNOW, sides = 10): Block[] => [
+  { x, z, y: DEEP / 3, top: tall * 0.55, half: [rx * 1.1, rz * 1.1], taper: [0.86, 0.86], sides, color, turn, rough: 0.03 },
+  { x, z, y: tall * 0.55, top: tall, half: [rx * 0.946, rz * 0.946], taper: [0.5, 0.5], sides, color, turn, rough: 0.03 },
 ];
 /** A ball of snow, y at its foot. */
 const ball = (x: number, z: number, y: number, r: number, color = SNOW, sides = 10): Block[] => {
@@ -28,7 +28,7 @@ const sledge = (load: Block[] = []): Block[] => [
 
 /** A small log cabin under deep snow, with a sledge and wood for the winter. */
 export function cabin(): Place {
-  const blocks: Block[] = [], glow: Block[] = [], hx = 5.2, hz = 3.8, course = 0.62, rows = 8, E = course * rows + 0.3, tall = 4.9;
+  const blocks: Block[] = [], glow: Block[] = [], hx = 5.2, hz = 3.8, course = 0.83, rows = 6, E = course * rows + 0.3, tall = 4.9;
   blocks.push(box(0, 0, DEEP, 0.1, hx + 0.3, hz + 0.3, STONE, { rough: 0.03 }), box(0, 0, 0, E, hx - 0.1, hz - 0.1, FRAME));
   blocks.push(...logWalls({ x: 0, z: 0, hx, hz }, rows, course, 0.7, LOGS));
   // boards under a thick load of snow that hangs over the eaves
@@ -38,9 +38,9 @@ export function cabin(): Place {
     blocks.push(
       box(0, s * o, E - 1.05, E + tall - 0.35, hx + 1.1, 0.2, FRAME, { lean: [0, -s * o] }),
       // it hangs lower in some places than in others
-      ...[0, 1, 2, 3, 4].flatMap((i) => { const w = (hx + 1.25) / 5, x = (i - 2) * 2 * w, d = 0.62, c = ROOFSNOW[(i + (s > 0 ? 0 : 1)) % 4]; return [
+      ...[0, 1, 2].flatMap((i) => { const w = (hx + 1.25) / 3, x = (i - 1) * 2 * w, d = 0.62, c = ROOFSNOW[(i + (s > 0 ? 0 : 1)) % 4]; return [
         box(x, s * (o - 0.05), E - 0.75, E + tall + 0.35, w, d, c, { lean: [0, -s * (o - 0.05)], taper: [1, 0.8] }), box(x, s * (o + 0.1), E - 1.1 - 0.16 * sin(i * 3), E - 0.45, w, d - 0.08, c, { taper: [1, 1.1] })]; }),
-      ...[-5.4, -4.1, -3.2, 2.9, 4.4, 5.5].map((x, i) => box(x, s * (o + 0.3), E - 1.8 - 0.35 * sin(i * 5), E - 1.05, 0.02, 0.02, '#bfe0ee', { ...thin, taper: [5, 5] })), // icicles
+      ...[-4.9, -3.2, 4.4].map((x, i) => box(x, s * (o + 0.3), E - 1.8 - 0.35 * sin(i * 5), E - 1.05, 0.02, 0.02, '#bfe0ee', { ...thin, taper: [5, 5] })), // icicles
     );
   }
   blocks.push(box(0, 0, E + tall - 0.35, E + tall + 0.62, hx + 1.2, 0.85, SNOW, { taper: [0.99, 0.45] }));
@@ -55,16 +55,16 @@ export function cabin(): Place {
   // chimney
   blocks.push(box(3, -1.4, E, E + 6.4, 0.8, 0.8, STONE, { rough: 0.05 }), box(3, -1.4, E + 6.3, E + 6.7, 1, 1, '#6f6964'), ...[-1, 1].map((s) => box(3 + s * 0.78, -1.4, E + 6.7, E + 6.95, 0.22, 1, SNOW, thin)));
   // snow has blown up against the back and the side, and lies to both sides of the way in
-  blocks.push(...drift(-0.5, -hz - 1.2, 7.2, 2.6, 2.9, 0.05), ...drift(-hx - 1.4, -1.6, 2.2, 4, 2.2, 0.1, SHADE), ...drift(1.9, front + 1.5, 2.3, 0.9, 0.95), ...drift(-4.6, front + 1.4, 2, 1, 1.05, 0.2));
+  blocks.push(...drift(-0.5, -hz - 1.2, 7.2, 2.6, 2.9, 0.05, SNOW, 8), ...drift(-hx - 1.4, -1.6, 2.2, 4, 2.2, 0.1, SHADE, 7), ...drift(1.9, front + 1.5, 2.3, 0.9, 0.95, 0, SNOW, 6), ...drift(-4.6, front + 1.4, 2, 1, 1.05, 0.2, SNOW, 6));
   // firewood under a roof of its own
   const W = hx + 1.6;
-  for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++) blocks.push(box(W, -3 + i * 0.72, j * 0.5 - (j ? 0 : 2), j * 0.5 + 0.45, 0.75, 0.31, (i + j) % 2 ? '#dcb583' : PALEWOOD, thin));
+  for (let j = 0; j < 2; j++) for (let i = 0; i < 2; i++) blocks.push(box(W, -2.6 + i * 1.44, j - (j ? 0 : 2), j + 0.92, 0.75, 0.66, (i + j) % 2 ? '#dcb583' : PALEWOOD, thin));
   blocks.push(box(W, -1.9, 2.05, 2.5, 1.05, 1.75, SNOW, { taper: [0.8, 0.9] }));
   // skis and a shovel by the door
   for (const [x, l] of [[0.25, 0.1], [0.6, 0.22]] as const) blocks.push(box(x, front + 0.75, 0, 3.3, 0.11, 0.05, PALEWOOD, { ...thin, lean: [l, -0.5] }));
   // a loaded sledge, and trunks waiting for the axe
   blocks.push(...put(sledge([box(-0.3, 0, 0.72, 1.25, 1.2, 0.55, HIDE[1], { ...thin, taper: [0.9, 0.8] }), box(-0.7, 0, 1.2, 1.6, 0.6, 0.5, '#8a9a8a', { ...thin, taper: [0.8, 0.7] }), ...[-0.9, 0.3].map((x) => box(x, 0, 0.7, 1.3, 0.05, 0.6, PALEWOOD, thin))]), 5.6, 9.2, 0.5));
-  blocks.push(...put(heap(0, 0, 0.42, 2.6, 4, 3, 'x'), 12.2, 1.6, 1.25), ...put([box(0, 0, 2.05, 2.5, 2.3, 0.9, SNOW, { taper: [0.92, 0.6] })], 12.2, 1.6, 1.25), round(8.4, 5.4, -1.5, 0.95, 0.7, 0.66, 8, LOGS[1]), box(8.3, 5.4, 0.9, 2.1, 0.06, 0.06, PALEWOOD, { ...thin, lean: [-0.75, 0] }), box(8.5, 5.4, 0.9, 1.35, 0.32, 0.06, '#c9ced2', thin));
+  blocks.push(...put(heap(0, 0, 0.72, 2.6, 2, 2, 'x'), 12.2, 1.6, 1.25), ...put([box(0, 0, 2.05, 2.5, 2.3, 0.9, SNOW, { taper: [0.92, 0.6] })], 12.2, 1.6, 1.25), round(8.4, 5.4, -1.5, 0.95, 0.7, 0.66, 8, LOGS[1]), box(8.3, 5.4, 0.9, 2.1, 0.06, 0.06, PALEWOOD, { ...thin, lean: [-0.75, 0] }), box(8.5, 5.4, 0.9, 1.35, 0.32, 0.06, '#c9ced2', thin));
   // a lantern on a post shows the way home
   blocks.push(box(-5.6, 12.6, -1.5, 4.2, 0.13, 0.13, FRAME, thin), box(-5.1, 12.6, 4, 4.14, 0.7, 0.08, FRAME, thin), box(-4.6, 12.6, 3.75, 3.95, 0.34, 0.34, FRAME, { ...thin, taper: [0.3, 0.3] }), box(-4.6, 12.6, 3, 3.1, 0.3, 0.3, FRAME, thin));
   glow.push(box(-4.6, 12.6, 3.1, 3.75, 0.24, 0.24, LAMP, thin));
@@ -161,15 +161,16 @@ export function snowmen(): { blocks: Block[]; scarves: Ribbon[] } {
 /** Crystals of ice with cut points, deep blue at the foot and nearly white above, in a bank of snow. */
 export function spires(): Block[] {
   const out: Block[] = [], TONES = [['#76b3d0', '#85bfd8', '#97cbdf', '#abd6e5', '#bfdfe9', '#cfe5ea'], ['#83bcd6', '#93c7dc', '#a5d2e3', '#b7dbe7', '#c6e1e9', '#d3e6ea'], ['#6caaca', '#7bb6d2', '#8dc3da', '#a1cfe0', '#b6dae6', '#c9e3ea']];
-  const K = [0, 0.16, 0.32, 0.48, 0.62, 0.76, 1], WIDE = [1, 1.05, 1.08, 1.04, 0.97, 0.86, 0];
-  const crystal = (x: number, z: number, h: number, r: number, lx: number, lz: number, i: number) => {
+  /** `parts` are the lengths one above another: how far up each ends, and how wide it is there. */
+  const BIG = [[0.42, 1.08], [0.74, 0.88], [1, 0]] as const, SMALL = [[0.6, 1], [1, 0]] as const;
+  const crystal = (x: number, z: number, h: number, r: number, lx: number, lz: number, i: number, parts: readonly (readonly [number, number])[] = BIG) => {
     const sides = 5 + (i % 2), turn = i * 1.3, c = TONES[i % 3];
     out.push(round(x - lx * 0.12, z - lz * 0.12, -h * 0.12 - 2, 0, r * 0.95, r, sides, c[0], { turn, lean: [lx * 0.12, lz * 0.12] }));
-    c.forEach((color, j) => { const a = K[j], d = K[j + 1] - a; out.push(round(x + lx * a, z + lz * a, h * a, h * K[j + 1], r * WIDE[j], Math.max(0.04, r * WIDE[j + 1]), sides, color, { turn, lean: [lx * d, lz * d] })); });
+    parts.forEach(([b, wide], j) => { const [a, was] = j ? parts[j - 1] : [0, 1]; out.push(round(x + lx * a, z + lz * a, h * a, h * b, r * was, Math.max(0.04, r * wide), sides, c[Math.round((j * 5) / (parts.length - 1))], { turn, lean: [lx * (b - a), lz * (b - a)] })); });
   };
   ([[0, 0, 48, 5.6, 2, 1], [8, 4, 33, 4.4, 8, 4], [-8, 5, 38, 4.8, -8, 4], [-5, -8, 27, 4, -6, -8], [7, -7, 30, 4.2, 8, -7], [1, 9, 21, 3.4, 1, 9], [15, -1, 17, 2.8, 9, -1], [-14, -2, 19, 3, -10, -1]] as const).forEach(([x, z, h, r, lx, lz], i) => crystal(x, z, h, r, lx, lz, i));
   // small ones around the foot
-  for (let i = 0; i < 16; i++) { const a = i * 2.4, q = 11 + (i % 4) * 2.4, h = 4 + 4.5 * Math.abs(sin(i * 3.1)); crystal(cos(a) * q, sin(a) * q, h, 0.8 + h * 0.09, cos(a) * h * 0.45, sin(a) * h * 0.45, i + 3); }
-  out.push(...drift(0, 0, 15, 14, 2.6), ...drift(9, 9, 7, 5, 2.2, 0.6, SHADE), ...drift(-11, -8, 7, 5, 2.4, 0.4), ...drift(-9, 11, 5, 4, 1.6, 0.2, SHADE));
+  for (let i = 0; i < 9; i++) { const a = i * 2.4, q = 11 + (i % 4) * 2.4, h = 4.5 + 4.5 * Math.abs(sin(i * 3.1)); crystal(cos(a) * q, sin(a) * q, h, 0.9 + h * 0.1, cos(a) * h * 0.45, sin(a) * h * 0.45, i + 3, SMALL); }
+  out.push(...drift(0, 0, 15, 14, 2.6), ...drift(9, 9, 7, 5, 2.2, 0.6, SHADE, 7), ...drift(-11, -8, 7, 5, 2.4, 0.4, SNOW, 7));
   return out;
 }
