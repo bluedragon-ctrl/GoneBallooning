@@ -106,6 +106,8 @@ export const PEAK_GLOW = {
 export const NIGHT_LIGHTS = {
   /** Windows, lanterns, runes and the like. They breathe a little. */
   lamp: { power: 0.022, breathe: 0.004 },
+  /** Windows of villages: the panes themselves, how they look as they are lit, and the light around a house. */
+  village: { pane: '#ffcb73', unlit: '#2b2521', forge: '#ff8a3c', color: '#ffb35c', power: 0.013 },
   /** By day one colour; at night it goes through the others and stays with each for some seconds. */
   magic: { power: 0.026, day: '#66c4b6', night: ['#22b8a0', '#3f74f0', '#8a45e0', '#e0458c', '#e89a28', '#46b850'], seconds: 12 },
   animal: { power: 0.026, wide: 13 },

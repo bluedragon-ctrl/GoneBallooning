@@ -1,12 +1,14 @@
 import { CFG } from '../config';
 import { BIOMES, SITES } from '../data/biomes';
 import { BANK, landmarkKind, LANDMARKS, type Block, type LandmarkId, type LandmarkKind, type Rarity } from '../data/landmarks';
+import { VILLAGE } from '../data/villages';
 import { inSite, type Land } from './land';
 import { cellsWithin, circleOf, clamp, mix, TAU } from './math';
 import type { Rng, Stream } from './random';
 import { Recent } from './recent';
 import type { Rivers } from './rivers';
 import type { Start } from './start';
+import type { Villages } from './villages';
 
 export interface Landmark {
   /** The same for the same seed, whichever way you come. */
@@ -21,6 +23,19 @@ export interface Landmark {
   stretch: number;
   /** Built the other way that its kind has. */
   other?: true;
+}
+
+/** Something built, as the balloon and the eye meet it. */
+export interface Standing {
+  x: number;
+  y: number;
+  z: number;
+  turn: number;
+  stretch: number;
+  blocks: readonly Block[];
+  crowns?: LandmarkKind['crowns'];
+  /** No part of it lies farther than this from its middle. */
+  wide: number;
 }
 
 interface Layer {
@@ -41,6 +56,8 @@ const LAYERS: readonly Layer[] = [
 ];
 
 const CACHED = 400;
+/** A landmark as something built. */
+export const standing = (l: Landmark): Standing => ({ x: l.x, y: l.y, z: l.z, turn: l.turn, stretch: l.stretch, blocks: blocksOf(l), crowns: landmarkKind(l.kind).crowns, wide: WIDEST });
 /** Heights and roughness of a block are drawn a little differently than they are felt; plants keep this far away. */
 const MARGIN = 2.5;
 /** What stands there, solid for the balloon. */
@@ -84,7 +101,7 @@ export function gapTo(b: Block, x: number, z: number, y: number, stretch: number
 }
 
 /** A world place as the landmark sees it, before stretching. */
-export function toLocal(l: Landmark, x: number, z: number): [number, number] {
+export function toLocal(l: Pick<Landmark, 'x' | 'z' | 'turn'>, x: number, z: number): [number, number] {
   const c = Math.cos(l.turn), s = Math.sin(l.turn), dx = x - l.x, dz = z - l.z;
   return [dx * c - dz * s, dx * s + dz * c];
 }
@@ -110,6 +127,8 @@ const SHORE = { look: 260, out: [20, 18, 16, 14], on: [0, 4, -4, 8] };
 export class Landmarks {
   /** A tall, common one in view of the starting place. */
   readonly first: Landmark | null;
+  /** The villages of the same world: covers() without a list and built() include them. They look for places between the landmarks, so they come later. */
+  villages: Villages | null = null;
   private readonly cells = new Recent<string, Landmark | null>(CACHED);
 
   constructor(
@@ -136,8 +155,18 @@ export class Landmarks {
     return out;
   }
 
-  /** Whether something solid stands here, up to this far away. For plants and animals. */
-  covers(x: number, z: number, near: readonly Landmark[] = this.around(x, z, WIDEST), room = MARGIN): boolean {
+  /** All that is built up to this far from a place, landmarks and houses alike. */
+  built(x: number, z: number, reach: number): Standing[] {
+    const houses = this.villages?.around(x, z, reach + VILLAGE.reach).flatMap((v) => v.solids.filter((s) => Math.hypot(s.x - x, s.z - z) <= reach + s.wide)) ?? [];
+    return [...this.around(x, z, reach + WIDEST).map(standing), ...houses];
+  }
+
+  /** Whether something solid stands here, up to this far away. For plants and animals. With a list only landmarks in it count. */
+  covers(x: number, z: number, near?: readonly Landmark[], room = MARGIN): boolean {
+    if (!near) {
+      if (this.villages?.covers(x, z, room)) return true;
+      near = this.around(x, z, WIDEST);
+    }
     const gap: Gap = { distance: 0, nx: 0, nz: 0 };
     return near.some((l) => {
       const kind = landmarkKind(l.kind);
@@ -150,9 +179,9 @@ export class Landmarks {
   /** Whether a point in the air lies inside a landmark, or this close to it. */
   inside(x: number, y: number, z: number, room = 0): boolean {
     const gap: Gap = { distance: 0, nx: 0, nz: 0 };
-    return this.around(x, z, WIDEST).some((l) => {
+    return this.built(x, z, 0).some((l) => {
       const [lx, lz] = toLocal(l, x, z), h = y - l.y;
-      return blocksOf(l).some((b) => !b.thin && h > b.y - room && h < b.top + room && gapTo(b, lx, lz, h, l.stretch, gap).distance < room);
+      return l.blocks.some((b) => !b.thin && h > b.y - room && h < b.top + room && gapTo(b, lx, lz, h, l.stretch, gap).distance < room);
     });
   }
 

@@ -3,7 +3,7 @@ import { SPECIES } from '../data/animals';
 import { FISH as SCHOOLING } from '../data/fish';
 import { landmarkKind, type LandmarkId } from '../data/landmarks';
 import { SIGHTS } from '../data/nightSky';
-import { BODIES, DISGUISED, rarityOf, RATING, YOUNG, type SkyId, type Subject } from '../data/photos';
+import { BODIES, DISGUISED, rarityOf, RATING, YOUNG, type SkyId, type Subject, VILLAGE_ID } from '../data/photos';
 import { FISHERS } from '../data/shores';
 import { AIR_BIRDS, BUTTERFLIES, JAYS, OWLS, RAVENS, SKYLARKS, STORKS, type TreeBirds } from '../data/smallLife';
 import type { Animal, Herd } from './animals';
@@ -61,7 +61,7 @@ function lens({ yaw, pitch, half }: Shot): Eye {
 /** What is in a photo, the most striking first. Works from the simulation alone, at the moment the shutter is pressed. */
 export function recognise(sim: Simulation, shot: Shot): Subject[] {
   const eye = lens(shot), best = new Map<string, Seen>();
-  for (const s of [...animals(sim, shot, eye), ...airBirds(sim, shot, eye), ...fishers(sim, shot, eye), ...smallBirds(sim, shot, eye), ...starlings(sim, shot, eye), ...fish(sim, shot, eye), ...landmarks(sim, shot, eye), ...sky(sim, shot, eye)]) {
+  for (const s of [...animals(sim, shot, eye), ...airBirds(sim, shot, eye), ...fishers(sim, shot, eye), ...smallBirds(sim, shot, eye), ...starlings(sim, shot, eye), ...fish(sim, shot, eye), ...landmarks(sim, shot, eye), ...villages(sim, shot, eye), ...sky(sim, shot, eye)]) {
     const key = `${s.subject.kind} ${s.subject.id} ${s.subject.place ?? ''}`, old = best.get(key), { stars = 0 } = s.subject, was = old?.subject.stars ?? 0;
     if (!old || stars > was || (stars === was && s.score > old.score)) best.set(key, s);
   }
@@ -288,6 +288,19 @@ function* landmarks(sim: Simulation, shot: Shot, eye: Eye): Generator<Seen> {
     if (!isSeen(seen, fills)) continue;
     const stars = starsOf(fills, seen, false, flat - (long * l.stretch) / 2 > RATING.close);
     yield { subject: { kind: 'landmark', id: l.kind, stars, place: l.id }, fills, score: scoreOf(stars, off, kind.rarity !== 'common', false) };
+  }
+}
+
+/** A village is one thing, however many of its houses are in the picture. */
+function* villages(sim: Simulation, shot: Shot, eye: Eye): Generator<Seen> {
+  const { eye: from } = shot;
+  for (const v of sim.villages.around(from.x, from.z, Math.min(shot.fog.far, CFG.world.view))) {
+    const { houses } = v.plan, far = Math.max(...houses.map((h) => Math.hypot(h.x, h.z))), flat = Math.hypot(v.x - from.x, v.z - from.z), d = Math.max(1, Math.hypot(flat, v.y + 5 - from.y)), fills = filled(shot, 2 * far, 11, d);
+    if (fills < RATING.fills[0] || hazy(shot, d)) continue;
+    const { seen, off } = look(sim, shot, eye, houses.flatMap((h) => [4, 8].map((up) => ({ x: v.x + h.x, y: h.y + up, z: v.z + h.z, share: h.half[0] * h.half[1] }))), 2, v.id);
+    if (!isSeen(seen, fills)) continue;
+    const stars = starsOf(fills, seen, false, flat - far > RATING.close);
+    yield { subject: { kind: 'landmark', id: VILLAGE_ID, stars, place: v.id }, fills, score: scoreOf(stars, off, true, false) };
   }
 }
 

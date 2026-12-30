@@ -3,9 +3,11 @@ import { SITES } from '../data/biomes';
 import { SMOKE } from '../data/fires';
 import { landmarkKind } from '../data/landmarks';
 import { LIT_THROUGH } from '../data/light';
+import { HEARTH } from '../data/villages';
 import { toWorld } from '../sim/landmarks';
 import { fade, mix, nearest, smooth } from '../sim/math';
 import type { Simulation } from '../sim/simulation';
+import { hearthAt, hearths } from '../sim/villageLife';
 import { Refresh, type Frame } from './frame';
 import { Puffs } from './puffs';
 import type { Sky } from './sky';
@@ -36,13 +38,18 @@ interface Source {
   z: number;
   color: THREE.Color;
   thick: number;
+  /** Share of the usual height it rises to. */
+  tall?: number;
+  /** How strong its fire burns now, 0 to 1. */
+  burns?: () => number;
 }
 
+const HOME = new THREE.Color(HEARTH.color);
 const nameOf = (c: Source) => c.x + ',' + c.z;
 
 const ball = (detail: number) => new THREE.IcosahedronGeometry(1, detail);
 
-/** The smoke of landmarks, such as from a chimney, and the steam of hot springs. It bends with each wind layer it rises through. */
+/** The smoke of landmarks, such as from a chimney, and of the hearths of villages, and the steam of hot springs. It bends with each wind layer it rises through. */
 export class SmokeView {
   private sources: Source[] = [];
   private readonly smokeMaterial = new THREE.MeshLambertMaterial({ color: '#f4efe9', transparent: true, opacity: 0.55, flatShading: true });
@@ -71,6 +78,10 @@ export class SmokeView {
         const { steam } = SITES[p.type];
         if (steam) this.sources.push({ x: p.x, y: 0.5, z: p.z, color: new THREE.Color(steam.color), thick: steam.thick });
       }
+      for (const v of sim.villages.around(f.x, f.z, f.reach)) for (const h of hearths(v)) {
+        const burns = () => hearthAt(h, sim.hour);
+        if (burns() > 0) this.sources.push({ x: h.x, y: h.y, z: h.z, color: HOME, thick: SMOKE.thick * (h.always ? 1 : HEARTH.thick), tall: h.always ? 1 : HEARTH.tall, burns });
+      }
       this.sources = nearest(this.sources, f, MAX);
       const now = new Set(this.sources.map(nameOf));
       for (const name of this.plumes.keys()) if (!now.has(name)) this.plumes.delete(name);
@@ -96,12 +107,13 @@ export class SmokeView {
     const { path, goal } = p, soft = 1 - Math.exp(-f.gameDt * 8); // glides over to the new path, so it never jumps
     for (let i = 0; i < path.length; i++) path[i] += (goal[i] - path[i]) * soft;
     const born = Math.floor(sim.time / GAP), part = sim.time / GAP - born;
-    const thick = c.thick * (1 - 0.45 * sim.weather.wet) * fade(away, f.reach, 0.85);
+    const thick = c.thick * (1 - 0.45 * sim.weather.wet) * fade(away, f.reach, 0.85) * (c.burns?.() ?? 1), tall = c.tall ?? 1;
+    if (thick < 0.01) return;
     const early = mix(EARLY[0], EARLY[1], thin);
     for (let i = 0; i < PUFFS; i++) {
       const id = born - i, stays = id % THIN === 0;
       if (thin === 1 && !stays) continue;
-      const age = (i + part) / PUFFS, luck = id * 0.618, life = 1 - early * (luck - Math.floor(luck));
+      const age = (i + part) / PUFFS, luck = id * 0.618, life = tall * (1 - early * (luck - Math.floor(luck)));
       if (age >= life) continue;
       const k = Math.min(KNOTS - 1, Math.floor(age * KNOTS)), q = age * KNOTS - k;
       const a = id * 2.4, full = mix(0.5, 8, Math.sqrt(age)) * (0.8 + 0.2 * Math.sin(id * 5.1)) * (1 - smooth(0.6 * life, life, age)) * thick;
