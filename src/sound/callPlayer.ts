@@ -7,7 +7,7 @@ interface Playing { called: Called; source: AudioBufferSourceNode; loud: GainNod
 /** Calls that are made are kept: so many of each kind, each a little different. */
 const KINDS = 3;
 
-/** Plays animal calls from where the animals are. A worker makes the sounds; without one the animals stay silent. */
+/** Plays animal calls and bells from where they are. A worker makes the sounds; without one they stay silent. */
 export class CallPlayer {
   private worker: Worker | null = null;
   /** null while the worker is making it. */
@@ -40,7 +40,7 @@ export class CallPlayer {
     const { ctx, made } = this, now = ctx.currentTime;
     this.out.gain.setTargetAtTime(CFG.sound.calls * loudness, now, 0.1);
     for (const c of called) {
-      const turn = Math.floor(Math.random() * KINDS), key = c.call + turn;
+      const turn = c.pitch ? 0 : Math.floor(Math.random() * KINDS), key = c.call + turn;
       if (!made.has(key) && this.worker) {
         made.set(key, null);
         this.worker.postMessage({ call: c.call, turn, rate: ctx.sampleRate });
@@ -56,7 +56,7 @@ export class CallPlayer {
   }
 
   private play(called: Called, buffer: AudioBuffer, ear: Place, yaw: number): void {
-    const { ctx } = this, source = new AudioBufferSourceNode(ctx, { buffer, playbackRate: 0.96 + 0.08 * Math.random() });
+    const { ctx } = this, source = new AudioBufferSourceNode(ctx, { buffer, playbackRate: called.pitch ?? 0.96 + 0.08 * Math.random() });
     const p: Playing = { called, source, loud: new GainNode(ctx), air: new BiquadFilterNode(ctx, { type: 'lowpass', Q: 0.3 }), side: new StereoPannerNode(ctx), echo: new GainNode(ctx) };
     source.connect(p.air).connect(p.loud).connect(p.side).connect(this.out);
     p.loud.connect(p.echo).connect(this.hall);

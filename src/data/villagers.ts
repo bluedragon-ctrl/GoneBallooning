@@ -89,9 +89,9 @@ export const PENNED: Readonly<Record<Pen, readonly (readonly [id: string, many: 
 };
 /** Half the size of each pen, metres. */
 export const PEN_SIZE: Readonly<Record<Pen, readonly [number, number]>> = { sheep: [7.5, 5.5], goats: [6.5, 5], cattle: [8, 6], horses: [7.5, 5.5], pigs: [4.2, 3.4] };
-/** Those that go free: around a door or on the green, up to so many metres from there, and the hours they are out. */
-export const FREE: readonly { of: readonly (readonly [id: string, many: number])[]; at: 'door' | 'open'; roam: number; out: Hours; share: number }[] = [
-  { of: [['hen', 3], ['whiteHen', 2], ['cock', 1]], at: 'door', roam: 6, out: [5.8, 19], share: 1 },
+/** Those that go free: around a door or on the green, up to so many metres from there, and the hours they are out; some of them have hours of their own. */
+export const FREE: readonly { of: readonly (readonly [id: string, many: number, out?: Hours])[]; at: 'door' | 'open'; roam: number; out: Hours; share: number }[] = [
+  { of: [['hen', 3], ['whiteHen', 2], ['cock', 1, [3.9, 19]]], at: 'door', roam: 6, out: [5.8, 19], share: 1 },
   { of: [['whiteGoose', 4]], at: 'open', roam: 8, out: [6.5, 18.8], share: 0.7 },
   { of: [['dog', 1]], at: 'door', roam: 11, out: [6, 21], share: 0.9 },
 ];
