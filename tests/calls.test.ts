@@ -8,7 +8,7 @@ import { CALL_SOUNDS, render } from '../src/sound/callSounds';
 
 const NO_BIRDS = () => [];
 const herdOf = (id: string, n: number, x = 40) => ({ all: Array.from({ length: n }, () => ({ species: SPECIES[id], x, z: 0, up: 0 })) });
-const simWith = (herds: object[], hour: number) => ({ hour, land: { surface: () => 0 }, wildlife: { herds: new Set(herds) } }) as unknown as Simulation;
+const simWith = (herds: object[], hour: number) => ({ hour, land: { surface: () => 0 }, wildlife: { herds: new Set(herds) }, folk: { herds: () => [] } }) as unknown as Simulation;
 function listen(sim: Simulation, seconds: number, birds: () => readonly Bird[] = NO_BIRDS, y = 30): (Called & { t: number })[] {
   const callers = new Callers(sim, mulberry(5)), out: (Called & { t: number })[] = [];
   for (let t = 0; t < seconds; t += 0.05) out.push(...callers.update(0.05, { x: 0, y, z: 0 }, birds).map((c) => ({ ...c, t })));
@@ -116,4 +116,32 @@ test('left is left, also after turning around', () => {
   expect(sideOf(east, ear, Math.PI)).toBeCloseTo(-1);
   expect(sideOf(east, ear, -Math.PI / 2)).toBeCloseTo(0);
   expect(sideOf({ x: 0, y: 0, z: 0 }, ear, 1)).toBeCloseTo(0);
+});
+
+test('village animals call: the cock mostly in the early morning, in its own time and with one voice', () => {
+  const flock = () => ({ all: [...herdOf('hen', 3).all, ...herdOf('cock', 1).all] });
+  const inVillage = (hour: number, herd: object) => ({ ...simWith([], hour), folk: { herds: () => [herd] } }) as unknown as Simulation;
+  const crows = (hour: number) => listen(inVillage(hour, flock()), 1200).map((c) => c.call).filter((c) => c.startsWith('cock'));
+  const [early, noon] = [crows(5), crows(12)];
+  expect(early.length).toBeGreaterThan(30);
+  expect(noon.length).toBeGreaterThan(5);
+  expect(noon.length).toBeLessThan(early.length / 3);
+  expect(new Set(early).size).toBe(1);
+  expect(crows(22)).toEqual([]);
+  expect(new Set(listen(inVillage(12, flock()), 1200).map((c) => c.call))).toContain('henCluck');
+});
+
+test('a dog barks more as the balloon comes near, then calms down', () => {
+  const heard = (x: number, from: number) => { const t = listen(simWith([herdOf('dog', 1, x)], 12), 600).map((c) => c.t); return t.filter((v) => v >= from && v < from + 40).length; };
+  expect(heard(30, 0)).toBeGreaterThanOrEqual(3);
+  expect(heard(30, 300)).toBeLessThanOrEqual(1);
+  expect(heard(150, 0)).toBeLessThanOrEqual(1);
+});
+
+test('young pigs, sheep and goats have the voice of young ones', () => {
+  for (const [id, call] of [['pig', 'piglet'], ['sheep', 'lamb'], ['goat', 'goatSoft']]) {
+    const herd = herdOf(id, 2);
+    for (const a of herd.all) Object.assign(a, { size: SPECIES[id].size * 0.6 });
+    expect(new Set(listen(simWith([herd], 12), 300).map((c) => c.call)), id).toEqual(new Set([call]));
+  }
 });

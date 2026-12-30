@@ -1,4 +1,4 @@
-import { SPECIES, within } from '../data/animals';
+import { SPECIES, within, type Hours } from '../data/animals';
 import { FOLK, FREE, LIVES, PENNED, VILLAGERS, type Aim, type Role } from '../data/villagers';
 import type { Animal, Herd } from './animals';
 import type { Balloon } from './flight';
@@ -99,14 +99,14 @@ export class VillageFolk {
       else p.stop = this.indoors(l, p);
       Object.assign(p, { px: p.x, pz: p.z, pdir: p.dir });
     }
-    const herd = (list: readonly (readonly [string, number, number?])[], where: Pick<Kept, 'pen' | 'x' | 'z' | 'roam' | 'out'>) => {
+    const herd = (list: readonly (readonly [id: string, many: number, size?: number, out?: Hours])[], where: Pick<Kept, 'pen' | 'x' | 'z' | 'roam' | 'out'>) => {
       const h: Herd = { all: [] };
-      for (const [id, many, size = 1] of list) for (let i = 0; i < many; i++) {
+      for (const [id, many, size = 1, out = where.out] of list) for (let i = 0; i < many; i++) {
         const to = this.spotFor(l, where), species = SPECIES[id], [least, most] = species.sizes ?? [1, 1], full = species.size * size * mix(least, most, r()), dir = r() * TAU;
-        const x = village.x + to[0], z = village.z + to[1], away = !!where.out && !within(where.out, hour);
+        const x = village.x + to[0], z = village.z + to[1], away = !!out && !within(out, hour);
         const animal: Animal = { id, species, look: 0, size: away ? 0 : full, x, z, dir, px: x, pz: z, pdir: dir, turnTo: dir, state: 'graze', left: 1 + r() * 9, speed: 0, stride: r() * TAU, homeX: x, homeZ: z, up: away ? -2 : 0, pup: 0 };
         h.all.push(animal);
-        l.kept.push({ ...where, animal, full, to: null });
+        l.kept.push({ ...where, out, animal, full, to: null });
       }
       l.herds.push(h);
     };
@@ -114,7 +114,7 @@ export class VillageFolk {
     FREE.forEach((f, i) => {
       if (own(village, i, 42) > f.share) return;
       const [x, z] = f.at === 'open' ? outOf(plan.open, 0, plan.open.half[1] * 0.35) : porch(plan.houses[homes[Math.floor(own(village, i, 43) * homes.length)]], 3.5);
-      herd(f.of, { x, z, roam: f.roam, out: f.out });
+      herd(f.of.map(([id, many, out]) => [id, many, 1, out]), { x, z, roam: f.roam, out: f.out });
     });
     return l;
   }
