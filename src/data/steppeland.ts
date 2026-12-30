@@ -38,27 +38,28 @@ const niche = (x: number, z: number, y: number, w: number, spring: number, point
 /* ---------- Stone cairn ---------- */
 
 /** Ribbons on the pole, and shorter ones on the branches around it. */
-export const CAIRN_RIBBONS: readonly Ribbon[] = ([[0, 14.2, 0, 4.4], [0, 13.2, 0, 5], [0, 12.2, 0, 4.2], [0, 11.2, 0, 4.8], [0, 10.2, 0, 3.8], [0, 9.2, 0, 4.2], [0.9, 9.8, 0.5, 2.8], [-0.9, 9.4, 0.4, 3], [0.3, 9.9, -1, 2.6]] as const).map(([x, y, z, long]) => ({ x, y, z, long }));
+export const CAIRN_RIBBONS: readonly Ribbon[] = ([[0, 9.7, 0, 3.2], [0, 8.9, 0, 3.6], [0, 8.1, 0, 3], [0, 7.3, 0, 3.4], [0, 6.5, 0, 2.8], [0, 5.7, 0, 3], [0.65, 6.7, 0.35, 2], [-0.65, 6.4, 0.3, 2.2], [0.2, 6.8, -0.7, 1.9]] as const).map(([x, y, z, long]) => ({ x, y, z, long }));
 /** A heap of stones that every traveller adds to, with four small ones in line. */
 export function cairn(): Block[] {
   const out: Block[] = [];
   // a heap of field stones in uneven courses
-  const heap = (x: number, z: number, r: number, tall: number, rows: number) => {
-    out.push(round(x, z, DEEP, tall * 0.96, r * 0.95, r * 0.2, 9, ROCK[1], { rough: 0.05 }));
+  const heap = (x: number, z: number, r: number, tall: number, rows: number, least: number) => {
     for (let j = 0; j < rows; j++) {
-      const k = j / rows, q = r * (1 - k * 0.84), n = Math.max(5, Math.round(q * 4.2)), h = tall / rows, size = (Math.PI * q) / n;
+      const k = j / rows, q = r * (1 - k * 0.8), n = Math.max(least, Math.round(q * 2)), h = tall / rows, size = (Math.PI * q) / n;
       out.push(...ring(n, (a, i) => {
-        const b = a + j * 0.9 + sin(i * 7 + j) * 0.08, u = q + sin(i * 5.3 + j * 2) * 0.22, s = size * (1.12 + 0.3 * sin(i * 3.7 + j * 1.3)), y = k * tall + sin(i * 4.1 + j) * 0.16;
-        return round(x + cos(b) * u, z + sin(b) * u, j ? y - 0.15 : -2, y + h * (0.95 + 0.35 * Math.abs(sin(i * 2.9 + j))), s * 1.1, s * 0.66, 5 + ((i + j) % 2), ROCK[(i * 2 + j) % 3], { turn: i * 1.7 + j, rough: 0.16 });
+        const b = a + j * 0.9 + sin(i * 7 + j) * 0.08, u = q + sin(i * 5.3 + j * 2) * 0.22, s = size * (1.12 + 0.2 * sin(i * 3.7 + j * 1.3)), y = k * tall + sin(i * 4.1 + j) * 0.12;
+        return round(x + cos(b) * u, z + sin(b) * u, j ? y - 0.15 : -2, y + h * (0.95 + 0.35 * Math.abs(sin(i * 2.9 + j))), s * 1.1, s * 0.66, 5, ROCK[(i * 2 + j) % 3], { turn: i * 1.7 + j, rough: 0.16 });
       }));
     }
-    out.push(round(x, z, tall * 0.86, tall * 1.06, r * 0.24, r * 0.1, 6, ROCK[2], { rough: 0.12 }));
+    out.push(round(x, z, tall * 0.8, tall * 1.08, r * 0.3, r * 0.12, 6, ROCK[2], { rough: 0.12 }));
   };
-  heap(0, 0, 5.6, 6.4, 8);
-  for (const [x, z, r, h] of [[-12, 1, 2, 2], [12, -1, 2.1, 2.2], [-18, 1.6, 1.5, 1.5], [18, -1.6, 1.5, 1.4]] as const) heap(x, z, r, h, 4);
+  // a core that fills the gaps of the great heap
+  out.push(round(0, 0, DEEP, 4.1, 4.6, 1.2, 9, ROCK[1], { rough: 0.05 }));
+  heap(0, 0, 5.6, 4.4, 4, 5);
+  for (const [x, z, r, h] of [[-12, 1, 1.8, 1.6], [12, -1, 1.9, 1.7], [-18, 1.6, 1.4, 1.2], [18, -1.6, 1.4, 1.1]] as const) heap(x, z, r, h, 1, 3);
   // the pole, and leaning branches around it
-  out.push(...limb([[0, 5, 0, 0.24], [0.1, 10, 0, 0.2], [0, 15, 0, 0.11]], 6, WOOD, thin), round(0, 0, 14.9, 15.5, 0.3, 0.1, 6, GOLD, thin));
-  out.push(...ring(7, (a, i) => box(cos(a) * 0.8, sin(a) * 0.8, 5.4, 9.4 + (i % 3) * 0.7, 0.09, 0.09, WOOD, { ...thin, lean: [cos(a) * 1, sin(a) * 1] })));
+  out.push(...limb([[0, 3.5, 0, 0.22], [0.1, 7, 0, 0.18], [0, 10.3, 0, 0.1]], 6, WOOD, thin), round(0, 0, 10.2, 10.7, 0.28, 0.09, 6, GOLD, thin));
+  out.push(...ring(6, (a, i) => box(cos(a) * 0.7, sin(a) * 0.7, 3.7, 6.5 + (i % 3) * 0.5, 0.09, 0.09, WOOD, { ...thin, lean: [cos(a) * 0.8, sin(a) * 0.8] })));
   return out;
 }
 

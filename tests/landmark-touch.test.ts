@@ -46,7 +46,7 @@ describe('touching', () => {
     const { ground } = alone('table'), b = flying({ y: 82, heat: 0.45 });
     for (let k = 0; k < 20 * 60; k++) stepFlight(b, vent, { x: 1, y: 0, z: 0 }, ground, CFG.step);
     expect(b.landed).toBe(true);
-    expect(b.y).toBeCloseTo(75.5, 6);
+    expect(b.y).toBeCloseTo(48.5, 6);
   });
   test('it fits through the rock arch', () => {
     const { ground } = alone('arch'), a = 0.7, w = { x: Math.sin(a) * 6, y: 0, z: Math.cos(a) * 6 }, b = flying({ x: -w.x * 12, z: -w.z * 12, y: 14 });

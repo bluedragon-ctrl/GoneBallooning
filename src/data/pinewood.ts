@@ -36,7 +36,7 @@ export const logWalls = ({ x, z, hx, hz }: { x: number; z: number; hx: number; h
 
 /** A cabin of crossed logs under turf, stacked timber, a saw on its trestle and a fire. */
 export function woodcutters(): Place {
-  const blocks: Block[] = [], glow: Block[] = [], C = { x: -8, z: -5, hx: 5.6, hz: 4 }, course = 0.62, rows = 9, eaves = course * rows + 0.3;
+  const blocks: Block[] = [], glow: Block[] = [], C = { x: -8, z: -5, hx: 5.6, hz: 4 }, course = 0.93, rows = 6, eaves = course * rows + 0.3;
   blocks.push(box(C.x, C.z, DEEP, 0.1, C.hx + 0.35, C.hz + 0.35, STONE, { rough: 0.03 }), box(C.x, C.z, 0, eaves, C.hx - 0.1, C.hz - 0.1, '#5a3f2e'));
   blocks.push(...logWalls(C, rows, course, 0.75, LOGS));
   // turf on boards, with gables of upright planks
@@ -57,10 +57,10 @@ export function woodcutters(): Place {
     glow.push(box(x, front + 0.06, 1.55, 3.35, 0.75, 0.1, LAMP, thin));
   }
   // timber: one heap shows its cut ends to the front, a longer one lies behind
-  blocks.push(...heap(8.5, -5.5, 0.62, 5.2, 6, 4, 'z'), ...heap(3.4, 13.2, 0.5, 3.6, 4, 3, 'x'));
+  blocks.push(...heap(8.5, -5.5, 0.85, 5.2, 4, 2, 'z'), ...heap(3.4, 13.2, 0.65, 3.6, 2, 2, 'x'));
   for (const s of [-1, 1]) for (const z of [-9, -2]) blocks.push(box(8.5 + s * 4.15, z, -2, 2.4, 0.17, 0.17, FRAME, thin));
   // firewood under the eaves
-  for (let j = 0; j < 4; j++) for (let i = 0; i < 6; i++) blocks.push(box(C.x + C.hx + 1.1, C.z - 2.4 + i * 0.75, j * 0.5 - (j ? 0 : 2), j * 0.5 + 0.45, 0.62, 0.32, (i + j) % 2 ? CUT : '#c79c6c', thin));
+  for (let j = 0; j < 2; j++) for (let i = 0; i < 3; i++) blocks.push(box(C.x + C.hx + 1.1, C.z - 1.6 + i * 1.5, j - (j ? 0 : 2), j + 0.92, 0.62, 0.68, (i + j) % 2 ? CUT : '#c79c6c', thin));
   // a trunk on two trestles, half sawn through
   const T = { x: 9.2, z: 6.5 };
   for (const s of [-1, 1]) for (const q of [-1, 1]) blocks.push(box(T.x + s * 2, T.z + q * 0.9, -1.5, 2.1, 0.13, 0.13, FRAME, { thin: true, lean: [0, -q * 1.5] }));
@@ -69,10 +69,10 @@ export function woodcutters(): Place {
   blocks.push(round(-1.2, 5.2, -2, 0.95, 0.75, 0.7, 8, LOGS[1]), round(-1.2, 5.2, 0.95, 1, 0.64, 0.64, 8, CUT, thin), box(-1.05, 5.2, 0.98, 1.45, 0.34, 0.06, '#c9ced2', thin), box(-1.3, 5.2, 1.3, 2.5, 0.06, 0.06, '#c79c6c', { thin: true, lean: [-0.9, 0] }));
   // the fire, with logs to sit on
   const F = { x: -8.5, z: 8.5 };
-  blocks.push(...ring(8, (a) => round(F.x + cos(a) * 1.25, F.z + sin(a) * 1.25, -1, 0.42, 0.38, 0.24, 5, STONE, { rough: 0.1 })), ...ring(5, (a) => box(F.x + cos(a) * 0.7, F.z + sin(a) * 0.7, 0, 1.1, 0.13, 0.13, '#4a3529', { thin: true, lean: [-cos(a) * 0.6, -sin(a) * 0.6] })));
+  blocks.push(...ring(6, (a) => round(F.x + cos(a) * 1.25, F.z + sin(a) * 1.25, -1, 0.42, 0.38, 0.24, 5, STONE, { rough: 0.1 })), ...ring(5, (a) => box(F.x + cos(a) * 0.7, F.z + sin(a) * 0.7, 0, 1.1, 0.13, 0.13, '#4a3529', { thin: true, lean: [-cos(a) * 0.6, -sin(a) * 0.6] })));
   blocks.push(...log(F.x, F.z + 3.4, 0, 0.42, 2, 'x', LOGS[0]), ...log(F.x - 3.5, F.z, 0, 0.42, 1.8, 'z', LOGS[1]));
   // stumps, all around
-  for (const [x, z, r] of [[-18, 6, 0.6], [-16, 13, 0.5], [-3, 17.5, 0.62], [13, 14, 0.55], [18, 7, 0.65], [18.5, -3, 0.5], [2.5, -16.5, 0.6], [-10, -16, 0.55], [-19, -8, 0.6], [1.6, 0.5, 0.5], [12, -15, 0.6]] as const)
+  for (const [x, z, r] of [[-18, 6, 0.65], [-3, 17.5, 0.62], [18, 7, 0.65], [2.5, -16.5, 0.6], [-19, -8, 0.6]] as const)
     blocks.push(round(x, z, -2, 0.75, r * 1.35, r, 7, LOGS[1], thin), round(x, z, 0.74, 0.8, r * 0.88, r * 0.88, 7, CUT, thin));
   return { blocks, glow, fires: [{ x: F.x, y: 0.1, z: F.z, kind: 'campfire' }], lights: [{ x: C.x, y: 2.5, z: front, r: 7 }], smoke: [{ x: C.x - 3, y: eaves + 5.9, z: C.z - 1.6, color: '#eceef2' }] };
 }
