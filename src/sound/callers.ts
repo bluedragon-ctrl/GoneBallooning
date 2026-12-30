@@ -9,7 +9,7 @@ export interface Place { x: number; y: number; z: number }
 /** A bird that is only drawn and could call now. `of` stays the same for as long as it is the same bird or party. */
 export interface Bird extends Place { of: object; kind: keyof typeof BIRD_CALLS }
 /** A call that begins now, and where it comes from while it lasts. */
-export interface Called { call: CallId; from: () => Place }
+export interface Called { call: CallId; from: () => Place; /** Times its usual pitch, for a bell that always sounds the same. Without it each call differs a little. */ pitch?: number }
 
 const HABITS = new Map(Object.entries(HERD_CALLS).map(([id, habit]) => [SPECIES[id], habit]));
 /** Not those that fly to another water by themselves. */

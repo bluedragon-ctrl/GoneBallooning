@@ -404,6 +404,32 @@ function gruntsAndSqueal(r: Rng): Voice[] {
   }];
 }
 
+/** Partials of a church bell: times its pitch, loudness, seconds until it has faded to a third. The third above the pitch is a minor one, which makes a bell sound like a bell. */
+const PARTIALS: readonly (readonly [by: number, loud: number, fades: number])[] = [
+  [0.5, 0.4, 1.7], [1, 0.55, 1.05], [1.003, 0.25, 1.05], [1.19, 0.5, 0.9], [1.195, 0.2, 0.9], [1.5, 0.18, 0.5], [2, 0.8, 0.55], [2.51, 0.22, 0.28], [3.01, 0.35, 0.24], [4.17, 0.2, 0.13], [5.43, 0.12, 0.08],
+];
+const FADES: Curve = Array.from({ length: 13 }, (_, i) => [i / 12, i < 12 ? Math.exp((-4 * i) / 12) : 0] as const);
+
+/** One stroke. lasts = how long it rings next to others, hard = how bright the stroke is. */
+function stroke(r: Rng, at: number, pitch: number, lasts: number, peak = 1, hard = 1): Voice[] {
+  const voices: Voice[] = [
+    ...PARTIALS.map(([by, loud, fades]): Voice => ({ at, still: true, tones: [1], pitch: pitch * by, peak: peak * loud * (by > 2 ? hard : 1), long: Math.min(4.2, 4 * fades * lasts), loud: FADES })),
+    { at, long: 0.06, peak: 0.16 * peak * hard, pitch: 200, breath: 0.95, soft: 6000, loud: [[0, 1], [0.3, 0.4], [1, 0]], throat: [[pitch * 4, pitch, 1], [pitch * 7, 2 * pitch, 0.6]] },
+  ];
+  return voices.map((v) => ({ ...v, peak: v.peak! * mix(0.95, 1.05, r()) }));
+}
+
+/** A bell that swings: its strokes come in pairs, swell and fade away. */
+function swinging(r: Rng, pitch: number): Voice[] {
+  const loud = [0.35, 0.6, 0.85, 1, 0.95, 0.75, 0.5, 0.28];
+  return loud.flatMap((l, i) => stroke(r, i * 0.62 + (i % 2 ? 0.07 : 0), pitch, 0.8, l, mix(0.5, 1, l)));
+}
+
+function pair(r: Rng): Voice[] {
+  const p = 430, high = p * 1.335;
+  return Array.from({ length: 8 }, (_, i) => stroke(r, i * 0.58 + 0.03 * r(), i % 2 ? p : high, 0.75, i % 2 ? 1 : 0.8)).flat();
+}
+
 type Sing = (r: Rng) => Voice[];
 
 export const CALL_SOUNDS: Readonly<Record<CallId, Sing>> = {
@@ -459,6 +485,13 @@ export const CALL_SOUNDS: Readonly<Record<CallId, Sing>> = {
   goatNasal: (r) => [nasalBleat(r)],
   pigCalm: (r) => boarGrunts(r, 105, 1.2),
   pigSqueal: gruntsAndSqueal,
+  bellSmall: (r) => stroke(r, 0, 640, 0.8),
+  bellMiddle: (r) => stroke(r, 0, 430, 1),
+  bellDeep: (r) => stroke(r, 0, 290, 1.25),
+  ringSmall: (r) => swinging(r, 640),
+  ringMiddle: (r) => swinging(r, 430),
+  ringDeep: (r) => swinging(r, 290),
+  bellPair: pair,
 };
 
 /** One call. The same number always gives the same call; other numbers give other animals of the kind. */

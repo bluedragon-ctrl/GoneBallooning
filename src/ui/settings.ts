@@ -10,7 +10,7 @@ export interface Settings {
   /** Loudness on the slider, 0 to 1. */
   burner: number;
   wind: number;
-  /** Calls of animals, and frogs. */
+  /** Calls of animals, frogs, and the bells of villages. */
   animals: number;
   windPanel: boolean;
   /** The same with touch controls, where it covers more of the view. */

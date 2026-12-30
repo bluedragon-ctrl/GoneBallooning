@@ -113,7 +113,7 @@ export const CFG = {
      * seconds; while it pours most are quiet. They are half as loud from `reach` metres above, and not heard above `high`.
      */
     frogs: { loud: 0.3, hours: [18.5, 20, 23.5, 25] as const, damp: 300, reach: 32, high: 130 },
-    /** All calls of animals. Who calls, how often and how far it is heard is in src/data/calls.ts. */
+    /** All calls of animals, and the bells of villages. Who calls, how often and how far it is heard is in src/data/calls.ts. */
     calls: 0.4,
     /** Rain: its rush all around, and its patter on the balloon, which is half as loud from `reach` metres away. Snow is silent. */
     rain: { rush: 0.11, patter: 0.5, reach: 12 },

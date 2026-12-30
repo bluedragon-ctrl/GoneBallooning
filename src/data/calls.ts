@@ -8,7 +8,8 @@ import type { Hours } from './animals';
 export type CallId = 'sheep' | 'lamb' | 'cow' | 'whinny' | 'snort' | 'wolf' | 'pack' | 'eagleOwl' | 'tawnyOwl' | 'raven' | 'duck' | 'goose' | 'crane' | 'skylark'
   | 'stag' | 'bark' | 'mooseCow' | 'boar' | 'piglet' | 'marmot' | 'grouse' | 'hiss' | 'jay' | 'fishingEagle' | 'goldenEagle' | 'swan' | 'seal' | 'stork' | 'mooseBull' | 'mooseBullNasal' | 'wings' | 'heavyWings'
   | 'mammothRumble' | 'mammothTrumpet' | 'mammothTrumpetDeep' | 'mammothCalf' | 'mammothCalfDeep' | 'griffin' | 'northernWolf' | 'longNeck' | 'lanternBeast' | 'grovewalker'
-  | 'henCluck' | 'henCackle' | 'cockBright' | 'cockHoarse' | 'dogLarge' | 'dogSmall' | 'goatSoft' | 'goatNasal' | 'pigCalm' | 'pigSqueal';
+  | 'henCluck' | 'henCackle' | 'cockBright' | 'cockHoarse' | 'dogLarge' | 'dogSmall' | 'goatSoft' | 'goatNasal' | 'pigCalm' | 'pigSqueal'
+  | 'bellSmall' | 'bellMiddle' | 'bellDeep' | 'ringSmall' | 'ringMiddle' | 'ringDeep' | 'bellPair';
 
 /** Metres from the ear beyond which a call is not heard, in height too, and its loudness close by. */
 export const CALLS: Readonly<Record<CallId, { reach: number; loud: number }>> = {
@@ -64,6 +65,14 @@ export const CALLS: Readonly<Record<CallId, { reach: number; loud: number }>> = 
   goatNasal: { reach: 150, loud: 0.75 },
   pigCalm: { reach: 90, loud: 0.65 },
   pigSqueal: { reach: 120, loud: 0.65 },
+  // the bells of the villages are played like calls; when they ring is in BELLS in villages.ts
+  bellSmall: { reach: 900, loud: 0.8 },
+  bellMiddle: { reach: 900, loud: 0.85 },
+  bellDeep: { reach: 900, loud: 0.9 },
+  ringSmall: { reach: 900, loud: 0.8 },
+  ringMiddle: { reach: 900, loud: 0.85 },
+  ringDeep: { reach: 900, loud: 0.9 },
+  bellPair: { reach: 900, loud: 0.85 },
 };
 
 export interface CallHabit {
