@@ -1,18 +1,19 @@
-import { box, cos, DEEP, ring, round, sin, thin, type Block } from '../src/data/blocks';
-import { BEAM, DARKWOOD, frame, OLD, pane, panel, PLASTER, roof, SHINGLES, start, STONE, TILES, type Building } from '../src/data/timber';
-import { TAU } from '../src/sim/math';
+import { box, cos, DEEP, ring, round, sin, thin, type Block } from './blocks';
+import type { Light } from './landmarks';
+import { BEAM, DARKWOOD, frame, lit, OLD, pane, panel, PLASTER, roof, SHINGLES, start, STONE, TILES, type Building } from './timber';
+import { TAU } from '../sim/math';
 
 /*
- * Draft of the lake palace as a water castle in the look of the villages: stone below, storeys of timber above, steep
- * roofs of tiles and shingles, a gatehouse, and a roofed way to a tower in the water. Same island and size as the palace.
+ * The lake palace: a water castle in the look of the villages (look approved by the user), with stone below, storeys of
+ * timber above, steep roofs, a gatehouse and a roofed way to a tower in the water. Its foot is the water, y = 0.
  */
 
-const PALE = '#b3a596', GOLD = '#d8ac4c', BANDS = [STONE, '#9e9184', PALE];
+const LIT = '#ffc766', PALE = '#b3a596', GOLD = '#d8ac4c', BANDS = [STONE, '#9e9184', PALE];
 const rowboat = (x: number, z: number, turn: number, color: string) => [box(x, z, -0.4, 0.75, 2.3, 0.75, color, { turn, taper: [1.25, 1.35] }), box(x, z, 0.75, 0.8, 2.6, 0.82, '#5a4338', { turn, thin: true })];
 
 /** A round tower with a room of timber under a tall pointed cap. Its windows go to b.windows. */
 function turret(b: Building, x: number, z: number, from: number, h: number, r: number, cap: number, cover: readonly string[]): void {
-  const R = r + 0.6, lit = (a: number, at: number, y: number, half: number, tall: number) => {
+  const R = r + 0.6, window = (a: number, at: number, y: number, half: number, tall: number) => {
     const p = (q: number) => [x + cos(a) * q, z + sin(a) * q] as const;
     b.blocks.push(box(...p(at), y - 0.2, y + tall + 0.2, 0.12, half + 0.18, BEAM, { turn: -a, thin: true }));
     b.windows.push(box(...p(at + 0.1), y, y + tall, 0.12, half, '#4a5666', { turn: -a, thin: true }));
@@ -21,8 +22,8 @@ function turret(b: Building, x: number, z: number, from: number, h: number, r: n
     round(x, z, h + 1.1, h + 1.3, R + 0.07, R + 0.07, 8, BEAM, thin), ...ring(8, (a) => box(x + cos(a) * R, z + sin(a) * R, h, h + 3.8, 0.18, 0.18, BEAM, { turn: -a, thin: true })),
     round(x, z, h + 3.5, h + 5.8, R + 1.1, R * 0.7, 8, cover[1]), round(x, z, h + 5.8, h + 3.8 + cap, R * 0.7, 0.12, 8, cover[0]),
     box(x, z, h + 3.6 + cap, h + 6 + cap, 0.08, 0.08, BEAM, thin), box(x, z, h + 5.4 + cap, h + 5.9 + cap, 0.3, 0.3, GOLD, thin));
-  for (let i = 0; i < 8; i++) lit((i + 0.5) * (TAU / 8), R * cos(Math.PI / 8), h + 1.7, 0.4, 1.3);
-  for (let y = Math.max(5, from + 4), i = 0; y < h - 4; y += 4.5, i++) for (const k of [0, 1, 2]) lit(0.5 + i * 0.5 + k * 2.09, r * (1 - 0.07 * ((y - from) / (h - from))) * 0.96, y, 0.45, 1.7);
+  for (let i = 0; i < 8; i++) window((i + 0.5) * (TAU / 8), R * cos(Math.PI / 8), h + 1.7, 0.4, 1.3);
+  for (let y = Math.max(5, from + 4), i = 0; y < h - 4; y += 4.5, i++) for (const k of [0, 1, 2]) window(0.5 + i * 0.5 + k * 2.09, r * (1 - 0.07 * ((y - from) / (h - from))) * 0.96, y, 0.45, 1.7);
 }
 
 /** A wing of the castle: walls of stone, storeys of timber that jut out, a steep roof with its ridge along x or z. */
@@ -43,8 +44,8 @@ function wing(b: Building, x: number, z: number, hx: number, hz: number, stone: 
   roof(b, x, z, top, W, D, cover, wall, along, 1.3);
 }
 
-export function waterCastle(): { blocks: Block[]; glow: Block[] } {
-  const b = start(1, 1, [0, 0]), lit = '#ffc766';
+export function waterCastle(): { blocks: Block[]; glow: Block[]; lights: Light[] } {
+  const b = start(1, 1, [0, 0]);
   b.blocks.push(round(0, 0, DEEP * 1.6, 1.2, 33, 28.5, 13, '#a9a49b', { rough: 0.08 }), round(0, 0, 1, 1.9, 28.4, 27.4, 13, '#86a052', { rough: 0.03 }), ...[[31, 12, 5, 2], [-30, 14, 6, 3], [-24, -25, 6, 4]].map(([x, z, r, h]) => round(x, z, DEEP * 1.6, h, r, r * 0.5, 7, '#9b958c', { rough: 0.13 })));
   // the outer wall, open at the front for the gatehouse
   for (let i = 0; i < 18; i++) {
@@ -78,6 +79,6 @@ export function waterCastle(): { blocks: Block[]; glow: Block[] } {
   b.blocks.push(panel(0, 19, 1.9, 4.2, 1.6, 'front', BEAM, 0.14), panel(0, 19, 1.9, 3.9, 1.35, 'front', DARKWOOD, 0.22));
   for (let i = 0; i < 6; i++) b.blocks.push(box(0, 25.4 + i * 1.3, DEEP, 1.9 - i * 0.36, 3.6, 0.75, i % 2 ? STONE : OLD));
   b.blocks.push(...rowboat(8, 34, 0.3, '#75523f'), ...rowboat(-7.5, 36, -0.5, '#8a3f3a'), ...[[26, 0.8], [26, 2.0], [26, 2.4], [26, 3.7], [26, 5.5]].map(([r, a]) => round(cos(a) * r, sin(a) * r, 1.4, 8 + sin(a * 9), 1.1, 0.1, 7, '#4f7440')));
-  // a window is dark by day and lit at night: the same panes a little before the dark ones
-  return { blocks: [...b.blocks, ...b.windows], glow: b.windows.map((w): Block => ({ ...w, half: [w.half[0] * 1.15, w.half[1] * 0.96], color: lit })) };
+  const lights = [{ x: 0, y: 10, z: 0, r: 34 }, { x: 0, y: 36, z: -6, r: 22 }, { x: 47, y: 10, z: 4, r: 13 }];
+  return { blocks: [...b.blocks, ...b.windows], glow: b.windows.map((w) => lit(w, LIT)), lights };
 }

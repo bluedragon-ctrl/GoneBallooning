@@ -1,9 +1,9 @@
-import { box, DEEP, round, thin, type Block } from '../src/data/blocks';
-import type { Light, Place } from '../src/data/landmarks';
-import { SCALE } from '../src/data/scale';
-import { frame, pane, panel, PLASTER, roof, SHINGLES, start, STONE as STONE_WALL, TILES } from '../src/data/timber';
+import { box, DEEP, round, thin, type Block } from './blocks';
+import type { Light, Place } from './landmarks';
+import { SCALE } from './scale';
+import { frame, lit, pane, panel, PLASTER, roof, SHINGLES, start, STONE as STONE_WALL, TILES } from './timber';
 
-/* Draft of the cliff monastery in the look of the villages: its rock, stilts and stairs stay, the houses are new. */
+/* The cliff monastery: houses in the look of the villages (approved by the user), on wooden posts high on a wall of rock. */
 
 const ROCK = ['#8f8a82', '#817c76', '#9b948a', '#76726e'], BEAM = '#5e4334', PLANK = '#9a7250', LAMP = '#ffcf73', GOLD = '#d8a83c', BRASS = '#cf9a3a';
 const hash = (i: number) => { const q = Math.sin(i * 127.1 + 3.7) * 43758.5; return q - Math.floor(q); };
@@ -35,7 +35,7 @@ export function monastery(): Place {
     // a gallery of wood below the windows of the upper floor
     if (floors > 1) { const g = low - 0.1; t.blocks.push(box(x, front + 0.7, g - 0.25, g, W + 0.3, 0.8, PLANK, thin), box(x, front + 1.4, g + 1.1, g + 1.25, W + 0.3, 0.07, PLANK, thin));
       for (let i = 0; i <= n; i++) { const u = x - W + (i * 2 * W) / n; t.blocks.push(box(u, front + 1.4, g, g + 1.2, 0.08, 0.08, BEAM, thin), box(u, front, g - 1.6, g - 0.25, 0.1, 0.1, BEAM, { thin: true, lean: [0, 1.3] })); } }
-    b.push(...t.blocks, ...t.windows); glow.push(...t.windows.map((q): Block => ({ ...q, color: LAMP, half: [q.half[0] * 0.96, q.half[1] * 1.15] })));
+    b.push(...t.blocks, ...t.windows); glow.push(...t.windows.map((q) => lit(q, LAMP)));
     lights.push({ x, y: y + h / 2, z: F + 1, r: 7 });
     // slanting posts that stand on the rock below, and upright ones that reach far down
     const m = Math.max(2, Math.round(w / 2));

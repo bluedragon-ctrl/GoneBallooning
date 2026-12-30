@@ -2,15 +2,17 @@ import type { FireKind } from './fires';
 import { TAU } from '../sim/math';
 import type { PlantKind } from './plants';
 import { bridge, lighthouse, PEN, postMill, shepherd, sunkenVillage, waterMill, woodenBridge } from './countryside';
-import { CASTLE_TOP, castleRuin } from './castle';
+import { CASTLE_TOP, castleRuin, islandRuin } from './castle';
 import { box, cos, DEEP, limb, ring, round, sin, thin, type Block, type Crown, type Log } from './blocks';
 import { longhouse, PADDOCK, peatCutter, runeStone, shipGraves, tor } from './heathland';
-import { ferry, fishingHut, GATE, guardians, islandRuin, palace, shipwreck } from './lakeland';
+import { ferry, fishingHut, GATE, guardians, shipwreck } from './lakeland';
 import { fallenTrees, hagHut } from './marshland';
-import { dwarfGate, monastery, prayerFlags, wizardTower } from './mountland';
+import { monastery } from './monastery';
+import { dwarfGate, prayerFlags, wizardTower } from './mountland';
 import { sleepingGiant, staveChurch, woodcutters } from './pinewood';
 import { abbey, leaning, LEANING_TOP } from './ruins';
 import { SCALE } from './scale';
+import { waterCastle } from './waterCastle';
 import { cabin, snowHouse, snowmen, spires } from './snowland';
 import { cairn, CAIRN_RIBBONS, domedCity, fortress, mound } from './steppeland';
 import { charcoal, heart, stairway, treehouses } from './wildwood';
@@ -307,7 +309,7 @@ const runes = runeStone(), graves = shipGraves(), hall = longhouse(), peat = pea
 const heather = garden('heather', [0.8, 1.4], ['#ffffff', '#fff2fa', '#f0e8ea']), dry = garden('tuft', [0.7, 1.3], ['#c9b568', '#b9a658', '#a3a052']);
 
 const lodge = cabin(), dome = snowHouse(), men = snowmen(), prayers = prayerFlags(), wizard = wizardTower(), monks = monastery(), gate = dwarfGate(), hag = hagHut(), deadwood = fallenTrees();
-const mill = postMill(), fisher = fishingHut(), raft = ferry(), keep = islandRuin(), drowned = sunkenVillage(), wreck = shipwreck(), towers = palace(), kings = guardians();
+const mill = postMill(), fisher = fishingHut(), raft = ferry(), keep = islandRuin(), drowned = sunkenVillage(), wreck = shipwreck(), towers = waterCastle(), kings = guardians();
 
 const kind = <T extends Record<string, LandmarkKind>>(kinds: T) => kinds;
 
@@ -417,7 +419,7 @@ export const LANDMARKS = kind({
     glow: { blocks: wizard.glow, color: '#ffb84a', lights: [] }, magic: wizard.magic,
   },
   castle: { name: 'Castle ruin', rarity: 'rare', home: ['Mountains'], place: 'ground', radius: 34, level: 24, open: 38, high: true, blocks: castleRuin(), ravens: CASTLE_TOP },
-  monastery: { name: 'Cliff monastery', rarity: 'rare', home: ['Mountains'], place: 'ground', radius: 36, level: 0, against: 14, open: 20, blocks: monks.blocks, glow: { blocks: monks.glow, color: '#ffb84a', lights: monks.lights } },
+  monastery: { name: 'Cliff monastery', rarity: 'rare', home: ['Mountains'], place: 'ground', radius: 36, level: 0, against: 14, open: 20, blocks: monks.blocks, glow: { blocks: monks.glow, color: '#ffb84a', lights: monks.lights, windows: true } },
   dwarfGate: { name: 'Dwarf gate', rarity: 'legendary', home: ['Mountains'], place: 'ground', radius: 44, level: 0, against: 14, open: 34, blocks: gate.blocks, fires: gate.fires, glow: { blocks: gate.glow, color: '#ffb84a', lights: gate.lights } },
   fallenTrees: { name: 'Fallen trees', rarity: 'common', home: ['Marsh'], place: 'marsh', radius: 17, level: 0.9, open: 0, blocks: deadwood.blocks, logs: deadwood.logs },
   hagHut: {
@@ -437,14 +439,14 @@ export const LANDMARKS = kind({
     name: 'Ferry', rarity: 'common', home: ['River'], place: 'across', radius: 32, level: 4, road: 3, stretch: [0.75, 1.25], open: 44, blocks: raft.blocks, logs: raft.logs, smoke: raft.smoke,
     needs: [[5, 0, -12, -0.8], [-32, -8, 2, 5.4], [-26, -14, -5, 5], [-38, -14, 2, 9.5], [-28.5, 6, 0, 5]], glow: { blocks: raft.glow!, color: '#ffb04a', lights: raft.lights!, windows: true },
   },
-  islandRuin: { name: 'Island ruin', rarity: 'rare', home: ['Lake'], place: 'water', radius: 30, level: 0, open: 0, blocks: keep.blocks, crowns: keep.crowns, ravens: [-8.5, 33.5, -10.1] },
+  islandRuin: { name: 'Island ruin', rarity: 'rare', home: ['Lake'], place: 'water', radius: 30, level: 0, open: 0, blocks: keep.blocks, crowns: keep.crowns, ravens: [-6, 38, -5] },
   sunkenVillage: {
     name: 'Sunken village', rarity: 'rare', home: ['Lake'], place: 'water', radius: 38, level: -5, open: 0, blocks: drowned.blocks,
     glow: { blocks: drowned.glow, color: '#8fe8d0', lights: drowned.lights, windows: true },
   },
   shipwreck: { name: 'Shipwreck', rarity: 'rare', home: ['Lake', 'River'], place: 'shoal', radius: 14, level: 1.7, open: 20, blocks: wreck.blocks, logs: wreck.logs, ribbons: wreck.ribbons, needs: [[0, 0, -0.6, 1.2], [-9, 0, -1.2, 1.4], [9, 0, -1.2, 1.4]] },
   guardians: { name: 'River guardians', rarity: 'legendary', home: ['River'], place: 'across', radius: GATE, level: 6, open: 0, blocks: kings.blocks, fires: kings.fires, needs: [[-20, 0, -12, -0.5], [20, 0, -12, -0.5], [-GATE, 0, -3, 5], [GATE, 0, -3, 5]] },
-  palace: { name: 'Lake palace', rarity: 'legendary', home: ['Lake'], place: 'water', radius: 52, level: 0, open: 0, blocks: towers.blocks, glow: { blocks: towers.glow!, color: '#ffb04a', lights: towers.lights!, windows: true } },
+  palace: { name: 'Lake palace', rarity: 'legendary', home: ['Lake'], place: 'water', radius: 52, level: 0, open: 0, blocks: towers.blocks, glow: { blocks: towers.glow, color: '#ffb04a', lights: towers.lights, windows: true } },
 });
 
 export type LandmarkId = keyof typeof LANDMARKS;

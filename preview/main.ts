@@ -3,9 +3,6 @@ import * as THREE from 'three';
 import { merge } from '../src/render/geometry';
 import { PLANT_GEOMETRY } from '../src/render/plants/models';
 import * as A from './animals';
-import { islandRuin } from './islandRuin';
-import { monastery } from './monastery';
-import { waterCastle } from './waterCastle';
 import { person, Sheet, solid } from './sheet';
 import type { Structure } from '../src/data/countryside';
 import { PLASTER, SHINGLES, STRAW, TILES, type Building, type Look } from '../src/data/timber';
@@ -29,17 +26,7 @@ const birds = (kind: A.SmallBird, title: string) => {
 /** What the villages of the game are built from. */
 const LOOK = [STRAW[0], STRAW[1], SHINGLES[0], TILES[0]].map((roof, i): Look => ({ wall: PLASTER[i], roof }));
 const built = (b: Building) => solid(buildingGeometry(b));
-/** A draft beside what the game has today. */
-const beside = (title: string, id: LandmarkId, draft: { blocks: readonly Parameters<typeof blocksGeometry>[0][number][] }, apart: number) => {
-  const s = new Sheet(title).shadows(apart * 2).plants('tuft', 1500, apart * 2.5, GRASS);
-  s.add(solid(blocksGeometry(draft.blocks, [], [])), -apart, 0, 0.35, 'Draft', 0, apart * 1.6); s.add(solid(LANDMARK_GEOMETRY[id]), apart, 0, 0.35, 'Today', 0, apart * 1.6);
-  s.add(person(), 0, apart, 0, 'Person', 0, 4);
-  return s.look([0, apart * 1.5, apart * 4.2], [0, apart * 0.45, 0]);
-};
 const sheets: Record<string, () => Sheet> = {
-  'draft-water-castle': () => beside('Lake palace as a water castle: draft', 'palace', waterCastle(), 52),
-  'draft-monastery': () => beside('Cliff monastery: draft', 'monastery', monastery(), 45),
-  'draft-island-ruin': () => beside('Island ruin: draft', 'islandRuin', islandRuin(), 33),
   'village-houses': () => {
     const s = new Sheet('Village houses').shadows(60).plants('tuft', 2500, 80, GRASS).plants('bloom', 200, 80, FLOWERS);
     s.add(built(V.cottage(LOOK[0])), -31, 0, 0.35, 'Cottage', 0, 14); s.add(built(V.longhouse(LOOK[1])), -10.5, -2, 0.3, 'Longhouse', 0, 14.5);

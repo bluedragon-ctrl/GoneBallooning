@@ -7,7 +7,6 @@ import { put } from './steppeland';
 const place = (p: Partial<Place>): Place => ({ blocks: [], glow: [], lights: [], smoke: [], fires: [], ...p });
 
 const ROCK = ['#8f8a82', '#817c76', '#9b948a', '#76726e'], STONE = '#a89f92', PALE = '#b9b0a2', OLD = '#8f877d', DARK = '#5d5652', BEAM = '#5e4334', PLANK = '#9a7250', DOOR = '#6b4a35', LAMP = '#ffcf73', GOLD = '#d8a83c', BRASS = '#cf9a3a';
-const hash = (i: number) => { const q = Math.sin(i * 127.1 + 3.7) * 43758.5; return q - Math.floor(q); };
 
 /* ---------- Prayer flags ---------- */
 
@@ -64,44 +63,6 @@ export function wizardTower(): Place & { magic: { blocks: Block[]; lights: Light
   // a crooked chimney
   b.push(box(X - 3.4, -2.4, F + 7, F + 12.4, 0.6, 0.6, OLD, { lean: [-0.7, 0] }), box(X - 4.1, -2.4, F + 12.2, F + 12.7, 0.8, 0.8, DARK));
   return { ...place({ blocks: b, glow }), magic: { blocks: magic, lights: [{ x: X, y: wy, z: wz + 1, r: 13 }] }, smoke: [{ x: X - 4.1, y: F + 13, z: -2.4, color: '#b9a6d8' }] };
-}
-
-/* ---------- Cliff monastery ---------- */
-
-/** White houses on wooden posts, high on a wall of rock. */
-export function monastery(): Place {
-  const b: Block[] = [], glow: Block[] = [], lights: Light[] = [], WHITE = ['#efe8da', '#e9e1d1', '#f3ecdf'], TILE = ['#8f4336', '#9b4b3b', '#843c31'];
-  // the rock: tall slabs side by side, its face near z = 0
-  for (const [x, h, w, d, c, l] of [[-27, 41, 9, 14, 1, 3], [-14, 58, 10, 17, 0, 2], [1, 67, 11, 19, 2, 1], [15, 61, 9, 17, 0, -2], [27, 45, 9, 14, 3, -4]] as const) b.push(box(x, -d - 0.4, DEEP * 2, h, w, d, ROCK[c], { rough: 0.035, taper: [0.72, 0.6], lean: [l, -d * 0.32] }));
-  for (const [x, z, h, r] of [[-35, -8, 22, 9], [36, -9, 26, 9], [-23, 1, 6, 5], [22, 1, 7, 8], [6, 1, 4, 7], [-4, 0, 3, 6]] as const) b.push(round(x, z - 3, DEEP * 2, h, r * 1.2, r * 0.5, 7, ROCK[(h | 0) % 4], { rough: 0.08, lean: [0, -2] }));
-  for (const [x, y, h, w, d, c] of [[-21, -5, 34, 5, 6, 2], [-6.5, -10, 52, 4.5, 6, 1], [8.5, -10, 55, 4, 6, 3], [21.5, -6, 40, 5, 6, 0], [-4, -19, 71, 6, 8, 3], [12, -16, 65, 5, 7, 2], [-17, -14, 54, 5, 7, 3], [31, -7, 30, 5, 7, 1], [-32, -7, 27, 5, 7, 2]] as const) b.push(box(x, y - 3.5, DEEP * 2, h, w, d, ROCK[c], { rough: 0.05, taper: [0.55, 0.5], lean: [x * -0.05, -d * 0.55 - h * 0.09], turn: 0.12 * Math.sin(x) }));
-  const zAt = (y: number) => -0.2 - (y + 18) * 0.16; // how far the face has moved back at this height
-  const house = (x: number, y: number, w: number, d: number, floors: number, roof: number, door = false) => {
-    const z = zAt(y), h = floors * SCALE.storey, F = z + d, tall = roof;
-    b.push(box(x, z + d / 2 - 2, y - 0.5, y, w + 0.7, d / 2 + 2.9, BEAM), box(x, z + d / 2 - 3, y, y + h, w, d / 2 + 3, WHITE[Math.round(x + 40) % 3]));
-    for (let f = 1; f < floors; f++) b.push(box(x, z + d / 2 - 3, y + f * SCALE.storey - 0.35, y + f * SCALE.storey, w + 0.12, d / 2 + 3.12, BEAM));
-    // a roof with wide eaves, flatter at its edge
-    b.push(box(x, z + d / 2 - 3, y + h - 0.1, y + h + 0.3, w + 1.5, d / 2 + 4.5, BEAM), box(x, z + d / 2 - 3, y + h + 0.3, y + h + 0.3 + tall * 0.35, w + 1.7, d / 2 + 4.7, TILE[0], { taper: [0.74, 0.76] }), box(x, z + d / 2 - 3, y + h + 0.3 + tall * 0.35, y + h + tall, (w + 1.7) * 0.74, (d / 2 + 4.7) * 0.76, TILE[1], { taper: [0.5, 0.06] }));
-    const n = Math.max(1, Math.round((w * 2) / 3.1));
-    for (let f = 0; f < floors; f++) for (let i = 0; i < n; i++) { const u = x + ((i + 0.5) / n - 0.5) * w * 1.86, v = y + f * SCALE.storey + 1.35;
-      if (door && !f && i === n >> 1) { b.push(box(u, F, y, y + SCALE.door + 0.2, SCALE.doorHalf + 0.2, 0.12, BEAM, thin), box(u, F + 0.08, y, y + SCALE.door, SCALE.doorHalf, 0.12, '#a5493a', thin)); continue; }
-      b.push(box(u, F, v - 0.22, v + 2.02, 0.8, 0.12, BEAM, thin), box(u, F + 0.14, v, v + 1.8, 0.05, 0.06, BEAM, thin)); glow.push(box(u, F + 0.05, v, v + 1.8, 0.58, 0.12, LAMP, thin)); }
-    for (const s of [-1, 1]) { b.push(box(x + s * w, F - 1.7, y + 1.1, y + 3.4, 0.12, 0.8, BEAM, thin)); glow.push(box(x + s * (w + 0.05), F - 1.7, y + 1.35, y + 3.15, 0.12, 0.58, LAMP, thin)); }
-    lights.push({ x, y: y + h / 2, z: F + 1, r: 7 });
-    // slanting posts that stand on the rock below, and upright ones that reach far down
-    const m = Math.max(2, Math.round(w / 2));
-    for (let i = 0; i < m; i++) { const u = x + (i / (m - 1) - 0.5) * 2 * (w - 0.3), drop = 9 + 3 * hash(i + x), foot = zAt(y - drop) - 0.6; b.push(box(u, foot, y - drop, y - 0.3, 0.24, 0.24, BEAM, { lean: [0, F - 0.3 - foot] }), box(u, F - 0.3 - 0.35 * (F - foot), y - drop * 0.42, y - 0.3, 0.16, 0.16, PLANK, { ...thin })); }
-  };
-  house(-14, 21, 5, 6, 1, 3.4, true); house(-1.5, 25, 5.6, 7.5, 2, 4.4); house(12.5, 29, 4.6, 6.5, 2, 3.8, true); house(3, 42.5, 4, 6, 1, 3.4);
-  // a tower for the bell on the middle house
-  const by = 25 + 9 + 4, bz = zAt(25) + 0.7;
-  b.push(box(-3.6, bz, by - 3, by + 0.6, 1.5, 1.5, WHITE[0]), ...[-1, 1].flatMap((s) => [-1, 1].map((q) => box(-3.6 + s * 1.2, bz + q * 1.2, by + 0.6, by + 3.4, 0.17, 0.17, BEAM, thin))), round(-3.6, bz, by + 1.4, by + 2.8, 0.85, 0.35, 8, BRASS, thin), box(-3.6, bz, by + 3.3, by + 6, 2.3, 2.3, TILE[2], { taper: [0.05, 0.05] }), box(-3.6, bz, by + 5.8, by + 7.6, 0.09, 0.09, GOLD, thin));
-  // galleries from house to house, some of them stairs
-  const way = (x0: number, y0: number, x1: number, y1: number, out = 2.6) => { const n = Math.max(2, Math.round(Math.max(Math.abs(x1 - x0) / 0.9, Math.abs(y1 - y0) / 0.5))), w = Math.abs(x1 - x0) / n / 2 + 0.04; for (let i = 0; i < n; i++) { const k = (i + 0.5) / n, x = x0 + (x1 - x0) * k, y = y0 + (y1 - y0) * k, z = zAt(y); b.push(box(x, z + out / 2 - 0.8, y - 0.25, y, w, out / 2 + 0.8, PLANK, { ...thin })); if (i % 2 === 0) b.push(box(x, z + out - 0.1, y, y + 1.3, 0.08, 0.08, BEAM, thin)); if (i % 4 === 1) b.push(box(x, z - 0.6, y - 3.6, y - 0.2, 0.15, 0.15, BEAM, { ...thin, lean: [0, out + 0.3] })); b.push(box(x, z + out - 0.1, y + 1.2, y + 1.34, w + 0.05, 0.07, PLANK, thin)); } };
-  way(-9, 21, -7, 25); way(4.1, 25, 7.9, 29); way(12, 38.8, 7, 42.5, 2.2); way(-25, 10.5, -19, 21, 2.6); way(-17, 1, -25, 10.5, 3.4);
-  // a lantern hangs at the foot of the stairs
-  b.push(box(-15.5, 3.2, -2, 3.6, 0.14, 0.14, BEAM, thin), box(-15.5, 3.2, 3.6, 3.9, 0.5, 0.5, TILE[0], { ...thin, taper: [0.3, 0.3] })); glow.push(box(-15.5, 3.2, 2.9, 3.6, 0.28, 0.28, LAMP, thin)); lights.push({ x: -15.5, y: 3.2, z: 3.2, r: 5 });
-  return place({ blocks: b, glow, lights });
 }
 
 /* ---------- Dwarf gate ---------- */

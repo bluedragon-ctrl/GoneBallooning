@@ -43,6 +43,8 @@ export const pane = (b: Building, x: number, z: number, y: number, side: Side, h
   if (half > 0.5) b.blocks.push(panel(x, z, y, tall, 0.08, side, BEAM, 0.2));
   b.windows.push(panel(x, z, y, tall, half, side, GLASS, 0.15));
 };
+/** A pane that shines at night: the dark one again, a little thicker, so that it lies in front of it. */
+export const lit = (w: Block, color: string): Block => ({ ...w, color, half: w.half[0] < w.half[1] ? [w.half[0] * 1.2, w.half[1] * 0.96] : [w.half[0] * 0.96, w.half[1] * 1.2] });
 /** Beams on a wall between two heights: posts at each place, a beam above and below, and slanting braces in the outer bays. */
 export function frame(b: Building, wall: number, side: Side, at: readonly number[], from: number, to: number, braces = true): void {
   const long = NEXT_TO[side][0] === 0, put = (c: number, y: number, top: number, half: number, lean = 0) => b.blocks.push(long
