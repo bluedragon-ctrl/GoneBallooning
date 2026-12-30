@@ -272,6 +272,8 @@ test('land built behind the starting screen is drawn once it leaves, and is the 
 
 /** Common landmarks that may have more than 1000 facets, and what for. */
 const LANDMARK_LIMITS: Readonly<Record<string, readonly [number, string]>> = {
+  bridge: [2450, 'five round arches, pointed piers and a humped road'],
+  abbey: [2050, 'pointed window arch, broken edges and ivy'],
   runeStone: [2150, 'carved runes and a ship, each stroke a piece that glows'],
   woodcutters: [1900, 'a whole camp: cabin, stacks of round timber, trestle and fire'],
   cabin: [1600, 'log walls, loaded roof, sledge and lantern'],
