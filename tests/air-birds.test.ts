@@ -1,7 +1,9 @@
 import { expect, test } from 'vitest';
 import { CFG } from '../src/config';
 import { discoveryName, subjectName } from '../src/data/photos';
-import { FLOCKS } from '../src/data/smallLife';
+import { FLOCKS, SOARERS } from '../src/data/smallLife';
+import { formation } from '../src/sim/formation';
+import { mulberry } from '../src/sim/random';
 import type { AirBird, AirGroup } from '../src/sim/airBirds';
 import { HALF } from '../src/render/glass';
 import { recognise } from '../src/sim/recognise';
@@ -45,6 +47,20 @@ test('flocks of geese and of cranes fly with the wind of their height, without j
   expect([...kinds].sort()).toEqual(['crane', 'goose']);
 });
 
+test('flocks differ in shape, and no two birds take one place', () => {
+  const r = mulberry(7);
+  let lines = 0, even = 0;
+  for (let i = 0; i < 200; i++) {
+    const places = formation(11, r), one = places.filter(([, side]) => side > 0).length;
+    expect(places).toHaveLength(11);
+    for (const [j, [back, side]] of places.entries()) for (const [b, s] of places.slice(j + 1)) expect(Math.hypot(back - b, side - s)).toBeGreaterThan(0.5);
+    if (one === 0 || one === 10) lines++;
+    if (one === 5) even++;
+  }
+  expect(lines).toBeGreaterThan(20);
+  expect(even).toBeLessThan(60);
+});
+
 test('buzzards or eagles circle where the sun makes the air rise, and none are there at night', () => {
   const met: AirGroup[] = [];
   for (const seed of ['alpha', 'heron', '3', 'bravo', 'cedar', 'delta']) {
@@ -53,6 +69,7 @@ test('buzzards or eagles circle where the sun makes the air rise, and none are t
       const [{ id, x, z }] = g.birds;
       met.push(g);
       expect(['buzzard', 'goldenEagle']).toContain(id);
+      expect(g.birds.length).toBeLessThanOrEqual(SOARERS.birds[id as 'buzzard' | 'goldenEagle'].length);
       // the air rises in the middle of the circle, not always all the way around
       const lift = [0, 1, 2, 3, 4, 5, 6, 7].map((i) => s.sunLift(x + 40 * Math.cos(i * 0.785), z + 40 * Math.sin(i * 0.785), s.land.surface(x, z) + 30));
       expect(Math.max(...lift)).toBeGreaterThan(0);
