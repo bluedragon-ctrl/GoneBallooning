@@ -11,7 +11,7 @@ const entry = (stars: number, more: Partial<Entry> = {}): Entry => ({ ...entries
 
 describe('the journal', () => {
   test('counts herds as one, and every landmark and sight', () => {
-    expect(DISCOVERIES).toEqual({ animal: 62, landmark: Object.keys(LANDMARKS).length, sky: 18 });
+    expect(DISCOVERIES).toEqual({ animal: 71, landmark: Object.keys(LANDMARKS).length, sky: 18 });
     expect(entryKey(animal('fawn', 1))).toBe(entryKey(animal('buck', 1)));
     const ids = [...Object.keys(SPECIES), ...Object.keys(AIR_BIRDS)];
     expect(new Set(ids.map((id) => discoveryName(animal(id, 1)))).size).toBe(DISCOVERIES.animal);

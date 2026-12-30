@@ -1,11 +1,10 @@
 import * as THREE from 'three';
 import { FISH, LEAPS, type SchoolKind } from '../data/fish';
 import { FISH_LOOKS } from '../data/fishLooks';
-import { within } from '../data/animals';
 import { CFG } from '../config';
 import type { Animal } from '../sim/animals';
 import { dayLife, dryness } from '../sim/daylight';
-import { along, type School, type Spot } from '../sim/fish';
+import { inAir, leaps, swimmer, type School, type Swimmer } from '../sim/fish';
 import { fishing, type Fisher, type Flight } from '../sim/shores';
 import { clamp, fade, mix, smooth, TAU, turn } from '../sim/math';
 import { fixedChance as chance } from '../sim/random';
@@ -88,7 +87,7 @@ export class FishView {
   private readonly drops: THREE.InstancedMesh;
   private readonly dummy = new THREE.Object3D();
   private readonly color = new THREE.Color();
-  private readonly spot: Spot = { x: 0, z: 0, dir: 0 };
+  private readonly fish: Swimmer = { x: 0, y: 0, z: 0, dir: 0, long: 0, hurry: 0 };
   private readonly look = new Refresh(3, 25);
   private schools: School[] = [];
   private fishers: Fisher[] = [];
@@ -131,62 +130,51 @@ export class FishView {
   }
 
   private drawSchool(s: School, f: Frame): void {
-    const { sim, spot, dummy } = this, { kind: k } = s, time = sim.time, far = FISH.far[k.long > 1.8 ? 1 : 0], high = f.y - s.water;
-    const see = fade(Math.hypot(s.x - f.x, s.z - f.z, high), far + s.a, 0.7);
+    const { sim, fish: one, dummy } = this, { kind: k } = s, time = sim.time, far = FISH.far[k.long > 1.8 ? 1 : 0];
+    const see = fade(Math.hypot(s.x - f.x, s.z - f.z, f.y - s.water), far + s.a, 0.7);
     if (see < 0.03) return;
     this.leaps(s, f, see);
-    const b = this.bunch(k.fish, () => fish(FISH_LOOKS[k.fish], isSmall(k) ? 4 : 8, isSmall(k)), isSmall(k) ? 512 : 64);
-    const { within: near, by, below } = FISH.shy, shy = smooth(below[0], below[1], high) * Math.min(1, s.b / 5), t = f.calm ? 0 : time, narrow = Math.min(1, s.b / (1.4 * k.spread[1] + 0.1));
+    const b = this.school(k), t = f.calm ? 0 : time;
     for (let i = 0; i < s.many; i++) {
-      const own = s.own + i * 1.618, a = TAU * chance(own, 1), r = Math.sqrt(chance(own, 2)), ahead = r * Math.cos(a) * k.spread[0] * Math.min(1, s.a / (1.3 * k.spread[0] + 0.1)) + 0.6 * Math.sin(t * 0.23 + own);
-      const side = (r * Math.sin(a) * k.spread[1] + 0.35 * k.long * Math.sin(t * 0.31 + own * 3)) * mix(0.4, 1, narrow);
-      along(s, time, ahead, spot);
-      let x = spot.x + side * Math.sin(spot.dir), z = spot.z + side * Math.cos(spot.dir), dir = spot.dir + 0.13 * Math.sin(t * 0.47 + own * 5), hurry = 0;
-      const dx = x - f.x, dz = z - f.z, d = Math.hypot(dx, dz);
-      if (shy > 0 && d < near) {
-        hurry = shy * (1 - d / near);
-        x += (dx / (d + 0.1)) * by * hurry;
-        z += (dz / (d + 0.1)) * by * hurry;
-        dir = turn(dir, Math.atan2(-dz, dx), 0.8 * hurry);
-      }
+      const own = s.own + i * 1.618, { x, y, z, dir, long, hurry } = swimmer(s, i, time, t, f, one);
       // now and then one turns on its side, and its silver flank catches the light; more do as they make way
       const flash = k.silver ? smooth(0.93 - 0.5 * hurry, 1, Math.sin(t * mix(0.5, 1.1, chance(own, 3)) + own * 7)) : 0;
-      dummy.position.set(x - f.origin.x, s.water - Math.min(mix(k.under[0], k.under[1], chance(own, 4)), s.deep - 0.4), z - f.origin.z);
+      dummy.position.set(x - f.origin.x, y, z - f.origin.z);
       dummy.rotation.set(1.1 * flash, dir, 0);
-      dummy.scale.setScalar(k.long * mix(0.8, 1.2, chance(own, 5)) * see);
+      dummy.scale.setScalar(long * see);
       dummy.updateMatrix();
       b.add(dummy.matrix, mix(k.back, 1.1, flash), t * mix(5, 7, chance(own, 6)) * Math.min(1.3, 1.6 / k.long + 0.3) + own * 9, 0.42 + 0.3 * hurry, 0);
     }
   }
 
-  /** Jumps and rings. All follow from the time, so they need no memory. */
+  private school(k: SchoolKind): Bunch {
+    return this.bunch(k.fish, () => fish(FISH_LOOKS[k.fish], isSmall(k) ? 4 : 8, isSmall(k)), isSmall(k) ? 512 : 64);
+  }
+
+  /** Jumps and rings. */
   private leaps(s: School, f: Frame, see: number): void {
-    const { sim, spot, dummy } = this, { every, lanes, jump, ring, busy, hours, high, last, wide } = LEAPS, { kind: k } = s;
-    const calm = dryness(sim.weather.wet), often = calm * (hours.some((h) => within(h, sim.hour)) ? busy : 1);
-    if (often < 0.02 || f.calm) return;
-    for (let lane = 0; lane < lanes; lane++) {
-      const own = s.own + lane * 31.7, beat = sim.time / every + chance(own, 7), n = Math.floor(beat), luck = chance(own + n * 0.731, 8), jumps = !!k.jumps && luck < jump * often;
-      if (!jumps && luck > (jump + ring) * Math.min(often, 2.5)) continue;
-      const age = (beat - n) * every, start = sim.time - age;
-      along(s, start, (chance(own + n, 9) - 0.5) * 1.6 * k.spread[0], spot);
-      const { x, z, dir } = spot, c = Math.cos(dir), q = Math.sin(dir);
-      if (!jumps) {
-        this.ring(x, s.water, z, age, last, wide * mix(0.5, 0.8, luck / (jump + ring)), see, f);
+    const { sim, dummy } = this, { last, wide } = LEAPS, { kind: k } = s;
+    if (f.calm) return;
+    for (const leap of leaps(s, sim.time, sim.hour, dryness(sim.weather.wet))) {
+      const { x, z, dir, age, own, luck, jump } = leap;
+      if (!jump) {
+        this.ring(x, s.water, z, age, last, wide * mix(0.5, 0.8, luck), see, f);
         continue;
       }
-      const up = high * k.long + 0.3, vy = Math.sqrt(2 * GRAVITY * up), lasts = (2 * vy) / GRAVITY, go = (1.7 * k.long) / lasts, fell = age - lasts;
       this.ring(x, s.water, z, age, last, wide * 0.7, see, f);
-      this.splash(x, s.water, z, age, k.long, own + n, see, f);
-      if (fell >= 0) {
-        this.ring(x + c * go * lasts, s.water, z - q * go * lasts, fell, last, wide, see, f);
-        this.splash(x + c * go * lasts, s.water, z - q * go * lasts, fell, 1.4 * k.long, own + n + 0.5, see, f);
+      this.splash(x, s.water, z, age, k.long, own, see, f);
+      const up = inAir(leap, s.water);
+      if (!up) {
+        const go = jump.on * jump.lasts, down = x + Math.cos(dir) * go, by = z - Math.sin(dir) * go, fell = age - jump.lasts;
+        this.ring(down, s.water, by, fell, last, wide, see, f);
+        this.splash(down, s.water, by, fell, 1.4 * k.long, own + 0.5, see, f);
         continue;
       }
-      dummy.position.set(x + c * go * age - f.origin.x, s.water + vy * age - 0.5 * GRAVITY * age * age, z - q * go * age - f.origin.z);
-      dummy.rotation.set(0, dir, Math.atan2(vy - GRAVITY * age, go * 1.6));
+      dummy.position.set(up.x - f.origin.x, up.y, up.z - f.origin.z);
+      dummy.rotation.set(0, dir, up.tilt);
       dummy.scale.setScalar(k.long * see);
       dummy.updateMatrix();
-      this.bunch(k.fish, () => fish(FISH_LOOKS[k.fish], isSmall(k) ? 4 : 8, isSmall(k)), isSmall(k) ? 512 : 64).add(dummy.matrix, 1, age * 22, 0.7, 0);
+      this.school(k).add(dummy.matrix, 1, age * 22, 0.7, 0);
     }
   }
 

@@ -1,5 +1,6 @@
 import { CFG } from '../config';
 import { SPECIES } from '../data/animals';
+import { FISH as SCHOOLING } from '../data/fish';
 import { landmarkKind, type LandmarkId } from '../data/landmarks';
 import { SIGHTS } from '../data/nightSky';
 import { BODIES, DISGUISED, rarityOf, RATING, YOUNG, type SkyId, type Subject } from '../data/photos';
@@ -7,8 +8,9 @@ import { FISHERS } from '../data/shores';
 import { AIR_BIRDS, BUTTERFLIES } from '../data/smallLife';
 import type { Animal, Herd } from './animals';
 import { nightAt } from './aurora';
-import { dayLife, daylightAt } from './daylight';
+import { inAir, leaps, swimmer, type Swimmer } from './fish';
 import { heightOf, toWorld, type Landmark } from './landmarks';
+import { dayLife, daylightAt, dryness } from './daylight';
 import { clamp, fade, mix, nearest } from './math';
 import { direction } from './nightSky';
 import { fisherHeight, fishing, type Flight } from './shores';
@@ -32,10 +34,12 @@ export interface Shot {
   moon: number;
   /** Strength of the northern lights as drawn. */
   lights: number;
+  /** Set when the player asks for less motion: no fish jumps then. */
+  calm?: boolean;
 }
 
 const WIDE = CFG.camera.width / CFG.camera.height;
-/** Giant fish show through the water only from above: the least slope to look down on them, and how far away they are drawn. */
+/** Fish show through the water only from above: the least slope to look down on them, and how far away the giant ones are drawn. */
 const FISH = { slope: 0.3, far: 480 };
 
 interface Seen { subject: Subject; fills: number; score: number }
@@ -56,7 +60,7 @@ function lens({ yaw, pitch, half }: Shot): Eye {
 /** What is in a photo, the most striking first. Works from the simulation alone, at the moment the shutter is pressed. */
 export function recognise(sim: Simulation, shot: Shot): Subject[] {
   const eye = lens(shot), best = new Map<string, Seen>();
-  for (const s of [...animals(sim, shot, eye), ...airBirds(sim, shot, eye), ...fishers(sim, shot, eye), ...landmarks(sim, shot, eye), ...sky(sim, shot, eye)]) {
+  for (const s of [...animals(sim, shot, eye), ...airBirds(sim, shot, eye), ...fishers(sim, shot, eye), ...fish(sim, shot, eye), ...landmarks(sim, shot, eye), ...sky(sim, shot, eye)]) {
     const key = `${s.subject.kind} ${s.subject.id} ${s.subject.place ?? ''}`, old = best.get(key), { stars = 0 } = s.subject, was = old?.subject.stars ?? 0;
     if (!old || stars > was || (stars === was && s.score > old.score)) best.set(key, s);
   }
@@ -156,6 +160,41 @@ function* bird(sim: Simulation, shot: Shot, eye: Eye, a: Point & { id: keyof typ
   if (!isSeen(seen, fills)) return;
   const stars = starsOf(fills, seen, special, false);
   yield { subject: { kind: 'animal', id: a.id, stars }, fills, score: scoreOf(stars, off, rarityOf({ kind: 'animal', id: a.id }) !== 'common', true) };
+}
+
+/** The fish of the schools, rated one by one like the animals of a herd. One that jumps is a special moment. */
+function* fish(sim: Simulation, shot: Shot, eye: Eye): Generator<Seen> {
+  const { eye: from } = shot, b = sim.balloon, one: Swimmer = { x: 0, y: 0, z: 0, dir: 0, long: 0, hurry: 0 };
+  const [, farthest] = SCHOOLING.far;
+  if (b.y >= farthest) return;
+  for (const s of sim.fishes.within(b.x, b.z, farthest)) {
+    const { kind } = s, far = SCHOOLING.far[kind.long > 1.8 ? 1 : 0];
+    if (Math.hypot(s.x - b.x, s.z - b.z, b.y - s.water) > 0.85 * (far + s.a)) continue;
+    const [long, high] = BODIES.fish, id = kind.fish, rare = rarityOf({ kind: 'animal', id }) !== 'common';
+    function* rate(p: Point & { dir: number }, size: number, jumps: boolean): Generator<Seen> {
+      const d = Math.max(1, Math.hypot(p.x - from.x, p.y - from.y, p.z - from.z)), fills = filled(shot, long * size, high * size, d);
+      if (fills < RATING.fills[0] || hazy(shot, d)) return;
+      // Under water it is seen where the line of sight goes through the surface.
+      const down = from.y - p.y, k = p.y < s.water ? (from.y - s.water) / down : 1;
+      if (p.y < s.water && down < FISH.slope * Math.hypot(p.x - from.x, p.z - from.z)) return;
+      const parts = [-0.35, 0, 0.35].map((on) => {
+        const x = p.x + Math.cos(p.dir) * on * long * size, z = p.z - Math.sin(p.dir) * on * long * size;
+        return { x: from.x + (x - from.x) * k, y: Math.max(p.y, s.water + 0.1), z: from.z + (z - from.z) * k, share: 1 };
+      });
+      const { seen, off } = look(sim, shot, eye, parts, 1);
+      if (!isSeen(seen, fills)) return;
+      const stars = starsOf(fills, seen, jumps, false);
+      yield { subject: { kind: 'animal', id, stars }, fills, score: scoreOf(stars, off, rare, true) };
+    }
+    for (let i = 0; i < s.many; i++) {
+      const f = swimmer(s, i, sim.time, shot.calm ? 0 : sim.time, b, one);
+      yield* rate(f, f.long, false);
+    }
+    for (const leap of shot.calm ? [] : leaps(s, sim.time, sim.hour, dryness(sim.weather.wet))) {
+      const up = inAir(leap, s.water);
+      if (up) yield* rate({ ...up, dir: leap.dir }, kind.long, true);
+    }
+  }
 }
 
 interface Shape { long: number; high: number; parts: readonly (readonly [x: number, y: number, z: number, share: number])[] }
