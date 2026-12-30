@@ -65,7 +65,7 @@ export class AnimalView {
     halos.count = 0;
     this.serpents.start();
     const { giants, vanish, shows } = CFG.animals, ends = Math.min(vanish, shows * closerIn(f));
-    for (const h of this.sim.wildlife.herds) {
+    for (const herds of [this.sim.wildlife.herds, this.sim.folk.herds()]) for (const h of herds) {
       const [first] = h.all, near = fade(Math.hypot(first.x - f.x, first.z - f.z), h.giant ? giants.vanish : ends, GROW.shrinks);
       for (const a of h.all) {
         if (a.trail) this.serpents.draw(a, f);

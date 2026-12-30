@@ -156,6 +156,7 @@ const seal = { body: 'seal', sizes: SIZES, lowest: 0.1, walk: 0.5, run: 3.4, div
 
 const chamois = { body: 'chamois', sizes: SIZES, lowest: 0.7, walk: 1.3, run: 10, travels: ONE_BY_ONE } as const;
 const ibex = { body: 'ibex', sizes: SIZES, lowest: 0.7, walk: 1.1, run: 8, travels: ONE_BY_ONE } as const;
+const hen = { body: 'snowGrouse', size: 0.72, sizes: SIZES, lowest: 0.7, walk: 0.6, run: 3.4, flies: { high: 0.9, shy: 18, below: 16 } } as const, HEN = { bill: '#e0b04a', legs: '#e0b04a', feet: '#d9a441' };
 const DOE = { coat: '#ac8a66', belly: '#e6d5b6', dark: '#6a5040', horns: '#97816a' };
 
 export const SPECIES: Readonly<Record<string, Species>> = {
@@ -227,6 +228,16 @@ export const SPECIES: Readonly<Record<string, Species>> = {
   centaurElder: { ...centaur, name: 'Old centaur', colors: { coat: '#b9b4b0', hair: '#ece8e2', skin: '#b97f5c', cloth: '#c79a4a' }, rider: { beard: true }, size: 1.04 },
   centaurGuard: { ...centaur, name: 'Centaur guard', colors: { coat: '#54463f', skin: '#b97f5c', cloth: '#7d6a4a' }, rider: { holds: 'spear', beard: true, short: true } },
   centaurYoung: { ...centaur, name: 'Young centaur', colors: { coat: '#a5683f', hair: '#6b4028', skin: '#d6a07a', cloth: '#a3503d' }, size: 0.62 },
+  // Kept in the villages (villagers.ts). Hens and geese only flutter out of the way.
+  cow: { ...cattle, name: 'Cow', colors: { coat: '#a8683c', dark: '#96592f', light: '#b87a4a' }, size: 0.86 },
+  goat: { ...ibex, name: 'Goat', colors: { coat: '#efe9dc', belly: '#fbf7ee', dark: '#8d8073', horns: '#8a7a64', ridges: '#6f5c48' }, size: 0.68 },
+  pig: { ...boar, name: 'Pig', colors: { coat: '#e2a48f', stripes: '#e2a48f', tail: '#d0907b', ears: '#d0907b', snout: '#eebaa8', hooves: '#7a5548' }, size: 0.82, marked: true, walk: 0.7 },
+  workHorse: { ...pony, name: 'Work horse', colors: { coat: '#6d5344', mane: '#e8dcc2', light: '#f1e8d6' }, size: 1.05 },
+  dog: { ...wolf, name: 'Dog', colors: { coat: '#6d4a34', back: '#4c3226', belly: '#f0e4cc', eyes: '#2a1a14' }, size: 0.6 },
+  whiteGoose: { name: 'White goose', body: 'goose', colors: { coat: '#f6f3ea', dark: '#e2ddd0', belly: '#fffdf6' }, size: 0.8, sizes: SIZES, lowest: 0.15, walk: 0.6, run: 3, flies: { high: 0.5, shy: 16, below: 14 } },
+  hen: { ...hen, name: 'Hen', colors: { ...HEN, coat: '#a8623a', breast: '#c07f4c', wings: '#8c4d2c', white: '#c07f4c', tail: '#5e3524' } },
+  whiteHen: { ...hen, name: 'White hen', colors: { ...HEN, coat: '#f3efe4', breast: '#fdfaf2', wings: '#e2dccd', white: '#fdfaf2', tail: '#d6cfbd' } },
+  cock: { ...hen, name: 'Cock', body: 'blackGrouse', colors: { ...HEN, coat: '#b5562a', breast: '#7a3420', wings: '#d08a3c', white: '#2f5a4c', comb: '#e23a2c' }, size: 0.8 },
   serpent: { name: 'Earth serpent', body: 'serpent', size: 1, lowest: 1.5, walk: 1.1, run: 1.1, long: 55, room: 3.5, top: 7 },
   muskOx: { ...muskOx, name: 'Musk ox', size: 1 },
   muskCalf: { ...muskOx, name: 'Musk ox calf', colors: { coat: '#64483a', dark: '#483429' }, size: 0.55, marked: true },

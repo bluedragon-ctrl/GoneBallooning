@@ -290,6 +290,7 @@ test('common landmarks stay cheap, as they are the most often drawn', () => {
 
 /** Birds that may have more than 300 facets, and what for. */
 const BIRDS: Readonly<Record<string, readonly [number, string]>> = {
+  cock: [340, 'a tail and comb of its own, and one in a village'],
   capercaillie: [350, 'raised fan'], blackcock: [335, 'tail like a lyre'], cob: [315, 'raised wings'], bustard: [315, 'bars and whiskers'], owl: [345, 'face'],
 };
 test('no bird is much finer or plainer than the others', () => {

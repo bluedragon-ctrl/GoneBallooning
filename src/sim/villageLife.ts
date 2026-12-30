@@ -28,7 +28,7 @@ function burning(times: Times, hour: number, ease: number): number {
 }
 
 /** A number of its own for a house and a purpose, always the same. */
-const own = (v: Village, n: number, what: number) => fixedChance(Math.round(v.x) * 31 + Math.round(v.z) + n * 7, what);
+export const own = (v: Village, n: number, what: number) => fixedChance(Math.round(v.x) * 31 + Math.round(v.z) + n * 7, what);
 const within = (r: Range, k: number) => mix(r[0], r[1], k);
 /** The house that stays up late. */
 function lateOne(v: Village): number {
@@ -36,7 +36,7 @@ function lateOne(v: Village): number {
   return lived[Math.floor(own(v, 0, 1) * lived.length)];
 }
 const bedOf = (v: Village, n: number) => (n === lateOne(v) ? DAY.late : within(DAY.bed, own(v, n, 2)));
-const riseOf = (v: Village, n: number) => within(DAY.rise, own(v, n, 3));
+export const riseOf = (v: Village, n: number) => within(DAY.rise, own(v, n, 3));
 
 export function hearths(v: Village): Hearth[] {
   const smoking = v.plan.houses.map((h, n) => ({ h, n })).filter(({ h }) => h.model.smoke.length), kept = smoking.find(({ h }) => h.id !== 'smithy' && h.id !== 'bakehouse');

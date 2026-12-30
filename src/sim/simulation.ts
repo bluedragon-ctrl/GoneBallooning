@@ -9,6 +9,7 @@ import { mend } from './damage';
 import { levelLever, newBalloon, stepFlight, type Balloon, type FlightInput, type Ground } from './flight';
 import { Land } from './land';
 import { Landmarks } from './landmarks';
+import { VillageFolk } from './villageFolk';
 import { Villages } from './villages';
 import { Fishes } from './fish';
 import { groundAirAt } from './groundAir';
@@ -64,6 +65,8 @@ export class Simulation {
   readonly wildlife: Wildlife;
   readonly landmarks: Landmarks;
   readonly villages: Villages;
+  /** People and animals in the villages. */
+  readonly folk: VillageFolk;
   readonly lilies: GiantLilies;
   readonly fishes: Fishes;
   readonly shores: Shores;
@@ -117,6 +120,7 @@ export class Simulation {
     const start = this.start = findStart(this.land);
     this.landmarks = new Landmarks(this.land, this.rivers, stream('landmarks'), start);
     this.villages = this.landmarks.villages = new Villages(this.land, this.rivers, stream('villages'), start, this.landmarks);
+    this.folk = new VillageFolk(this.land, this.villages, stream('village folk').rng());
     this.lilies = new GiantLilies(this.land, stream('lilies'), this.landmarks);
     this.fishes = new Fishes(this.land, stream('fish'), this.landmarks);
     this.shores = new Shores(this.land, stream('shores'), this.landmarks);
@@ -152,6 +156,7 @@ export class Simulation {
       this.wildlife.add(start.x - s * 26 - c * 17, start.z - c * 26 + s * 17, ['buck', 'doe', 'fawn', 'doe'], stream('first herd').rng());
     }
     this.wildlife.populate(this.balloon, this.moment);
+    this.folk.populate(this.balloon, this.hour, this.weather.wet);
   }
 
   get hour(): number {
@@ -320,8 +325,12 @@ export class Simulation {
     this.collect(dt);
     stepFlight(b, input, this.windAt(b.x, b.z, b.y, this.windHere), this.ground, dt);
     stepTrip(this.trip, b, this.rivers.at(b.x, b.z, b.y) > IN_RIVER, dt);
-    if (this.steps++ % 15 === 0) this.wildlife.populate(b, this.moment);
+    if (this.steps++ % 15 === 0) {
+      this.wildlife.populate(b, this.moment);
+      this.folk.populate(b, this.hour, this.weather.wet);
+    }
     this.wildlife.step(b, dt);
+    this.folk.step(b, this.hour, this.weather.wet, dt);
     this.airBirds.step(dt);
     this.treeBirds.step(dt);
     this.starlings.step(dt);
@@ -343,6 +352,7 @@ export class Simulation {
       this.wildlife.populate(b, this.moment);
     }
     this.wildlife.step(b, CFG.step);
+    this.folk.step(b, this.hour, this.weather.wet, CFG.step, true);
     this.airBirds.step(CFG.step);
     this.treeBirds.step(CFG.step);
     this.starlings.step(CFG.step);
@@ -363,6 +373,7 @@ export class Simulation {
     this.trip = newTrip(true);
     this.levelLever();
     this.wildlife.populate(b, this.moment);
+    this.folk.populate(b, this.hour, this.weather.wet);
   }
 
   private levelLever(): void {

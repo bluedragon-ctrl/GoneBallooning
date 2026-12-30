@@ -35,7 +35,8 @@ const HERDS: Readonly<Record<string, readonly string[]>> = {
   Horses: ['bay', 'dun', 'grey', 'foal'], Ponies: ['duncoat', 'chestnut', 'darkPony', 'ponyFoal'], Sheep: ['sheep', 'darkSheep', 'lamb'], Hares: ['hare'], 'Wild boar': ['boar', 'piglet'],
   Foxes: ['fox', 'foxCub'], Bears: ['bear', 'bearCub'], 'Polar bears': ['polarBear', 'polarCub'], 'Arctic foxes': ['arcticFox'], 'White hares': ['whiteHare'], Moose: ['mooseBull', 'mooseCow', 'mooseCalf'],
   Wolves: ['wolf', 'darkWolf'], 'White wolves': ['whiteWolf'], Capercaillies: ['capercaillie'], 'Long-haired cattle': ['redCow', 'darkCow', 'cowCalf'], 'Black grouse': ['blackcock', 'greyhen'],
-  'Ground squirrels': ['squirrel'], 'Great bustards': ['bustard'], Vipers: ['viper'], 'Musk oxen': ['muskOx', 'muskCalf'], 'Snow grouse': ['snowGrouse'], Chamois: ['chamois', 'chamoisKid'],
+  'Ground squirrels': ['squirrel'], 'Great bustards': ['bustard'], Vipers: ['viper'], Cows: ['cow'], Goats: ['goat'], Pigs: ['pig'], 'Work horses': ['workHorse'], Dogs: ['dog'], 'White geese': ['whiteGoose'], Hens: ['hen', 'whiteHen', 'cock'],
+  'Musk oxen': ['muskOx', 'muskCalf'], 'Snow grouse': ['snowGrouse'], Chamois: ['chamois', 'chamoisKid'],
   Ibex: ['ibexBuck', 'ibexDoe', 'ibexKid'], Marmots: ['marmot'], Swans: ['swan', 'cob', 'cygnet'], 'Grey geese': ['goose'], Pelicans: ['pelican'], Otters: ['otter', 'otterAfloat'], Beavers: ['beaver'], Seals: ['seal', 'sealPup'],
 };
 export const HERD_NAMES: ReadonlyMap<string, string> = new Map(Object.entries(HERDS).flatMap(([name, ids]) => ids.map((id) => [id, name] as const)));

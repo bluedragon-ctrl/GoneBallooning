@@ -1,5 +1,6 @@
 import { PLASTER, SHINGLES, STRAW, TILES, type Building, type Look } from '../data/timber';
 import { BUILDINGS, STALLS, VILLAGE, type BuildingId, type Crop, type VillageKind } from '../data/villages';
+import { PEN_SIZE, type Pen } from '../data/villagers';
 import { TAU } from './math';
 import type { Rng } from './random';
 
@@ -14,12 +15,15 @@ export interface Plot { x: number; z: number; turn: number; half: readonly [numb
 export interface Built extends Plot { id: BuildingId; look: Look; model: Building; /** Height of its threshold. */ y: number }
 export interface Field extends Plot { crop: Crop }
 export interface Orchard extends Plot { fruit: 'apple' | 'plum' }
+export interface Fold extends Plot { of: Pen }
 export interface Path { points: readonly Spot[]; /** Half its width. */ wide: number }
 export interface Plan {
   houses: Built[];
   small: Built[];
   fields: Field[];
   orchards: Orchard[];
+  /** Fenced, for the animals. */
+  pens: Fold[];
   paths: Path[];
   /** The green, the square or another free place in the middle. */
   open: Plot;
@@ -194,5 +198,15 @@ export function layOut(kind: VillageKind, r: Rng, ground: (x: number, z: number)
   beside('washing', 3, lived);
   beside('woodpile', number.woodpiles, lived, 0.3);
   beside('haystack', number.haystacks, houses);
-  return { houses, small, fields, orchards, paths, open, paved: layout === 'road', fences, oak };
+  // pens last, wherever there is still room
+  const pens: Fold[] = [];
+  for (const of of [r() < (clearing ? 0.35 : 0.75) ? 'sheep' : 'goats', r() < 0.65 ? 'cattle' : 'horses', 'pigs'] as const) for (let t = 0; t < 400; t++) {
+    const a = r() * TAU, d = 32 + r() * (clearing ? clearing - 45 : 50), p: Fold = { x: cos(a) * d, z: sin(a) * d, turn: r() * TAU, half: PEN_SIZE[of], of };
+    if (pens.some((q) => meets(p, q, 1.5)) || !suits(p, 1.4, most * 0.7)) continue;
+    pens.push(p);
+    const [k, l, m, n] = corners(p);
+    fences.push([k, l, m, n, k]);
+    break;
+  }
+  return { houses, small, fields, orchards, pens, paths, open, paved: layout === 'road', fences, oak };
 }
