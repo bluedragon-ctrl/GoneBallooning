@@ -5,7 +5,7 @@ import { dayLife, daylightAt, dryness } from './daylight';
 import { formation, type Place } from './formation';
 import { strongest } from './land';
 import { clamp, fade, mix, TAU } from './math';
-import type { Rng } from './random';
+import { pickBy, type Rng } from './random';
 import type { Simulation } from './simulation';
 import { Wanderers } from './wanderers';
 import { layerHeight } from './wind';
@@ -64,14 +64,17 @@ export function put(a: AirBird, x: number, y: number, z: number, dir: number, si
   a.size = size;
 }
 
+/** How one bird circles: how wide, how fast, where on the circle it starts and how far above the lowest. */
+interface Soaring { radius: number; speed: number; from: number; above: number }
+
 interface Flock { band: number; group: AirGroup; places: Place[]; /** The way it flies, radians from x towards z. */ way: number; x: number; y: number; z: number; /** The wind it flies in, and the lowest it may fly here. */ vx: number; vy: number; vz: number; low: number }
-interface Circle { group: AirGroup; x: number; y: number; z: number; seen: number; stays: boolean; down: boolean; rise: number; ground: number; there: boolean; tries: number; best: number; bx: number; bz: number }
+interface Circle { group: AirGroup; own: Soaring[]; x: number; y: number; z: number; seen: number; stays: boolean; down: boolean; rise: number; ground: number; there: boolean; tries: number; best: number; bx: number; bz: number }
 
 export class AirBirds {
   /** All that are about now. */
   groups: AirGroup[] = [];
   private readonly flocks: Flock[] = Array.from({ length: FLOCKS.flocks }, (_, band) => ({ band, group: { birds: [], circles: false }, places: [], way: 0, x: Infinity, y: 0, z: 0, vx: 0, vy: 0, vz: 0, low: 0 }));
-  private readonly circles: Circle[] = Array.from({ length: SOARERS.groups }, () => ({ group: { birds: [], circles: true }, x: 0, y: 0, z: 0, seen: 0, stays: false, down: false, rise: 0, ground: 0, there: false, tries: 0, best: 0, bx: 0, bz: 0 }));
+  private readonly circles: Circle[] = Array.from({ length: SOARERS.groups }, () => ({ group: { birds: [], circles: true }, own: [], x: 0, y: 0, z: 0, seen: 0, stays: false, down: false, rise: 0, ground: 0, there: false, tries: 0, best: 0, bx: 0, bz: 0 }));
   private readonly w = { x: 0, y: 0, z: 0 };
   private steps = 0;
   readonly wanderers: Wanderers;
@@ -162,16 +165,16 @@ export class AirBirds {
     g.y = Math.max(g.ground + LOW - 1, g.y + (g.down ? -GLIDE : g.rise) * dt);
     const shown = size * g.seen * fade(away, far);
     g.group.birds.forEach((o, i) => {
-      const r = 15 + i * 6, a = (sim.time * 9) / r + (i * TAU) / SOARERS.birds + n;
+      const { radius: r, speed, from, above } = g.own[i], a = (sim.time * speed) / r + from;
       o.roll = LEANS;
-      put(o, g.x + Math.cos(a) * r, g.y + i * 5, g.z + Math.sin(a) * r, -a - Math.PI / 2, shown);
+      put(o, g.x + Math.cos(a) * r, g.y + above, g.z + Math.sin(a) * r, -a - Math.PI / 2, shown);
     });
     return isNew;
   }
 
   /** Looks for rising air in the sun, a few places at a time. */
   private seek(g: Circle): boolean {
-    const { sim, r } = this, { balloon: b, land } = sim, { far, good, eagles, birds } = SOARERS;
+    const { sim, r } = this, { balloon: b, land } = sim, { far, good, eagles, birds, radius, speed, stack, uneven } = SOARERS;
     if (sim.sun.power <= 0 || !dryness(sim.weather.wet)) return false;
     for (let i = 0; i < LOOKS; i++, g.tries++) {
       const a = r() * TAU, d = mix(NEAR, 0.8 * far, r()), x = b.x + Math.cos(a) * d, z = b.z + Math.sin(a) * d;
@@ -184,7 +187,9 @@ export class AirBirds {
     if (found) {
       const share = eagles[BIOMES[strongest(land.at(g.bx, g.bz).biome)].name] ?? 0, id = r() < share ? 'goldenEagle' as const : 'buzzard' as const;
       // where eagles are rare they are alone
-      g.group = { circles: true, birds: Array.from({ length: id === 'goldenEagle' && share < 1 ? 1 : birds }, () => newBird(id)) };
+      const many = id === 'goldenEagle' && share < 1 ? 1 : 1 + pickBy(birds[id], r);
+      g.group = { circles: true, birds: Array.from({ length: many }, () => newBird(id)) };
+      g.own = Array.from({ length: many }, (_, i) => ({ radius: mix(radius[0], radius[1], r()), speed: mix(speed[0], speed[1], r()), from: r() * TAU, above: i * stack + uneven * r() }));
       Object.assign(g, { there: true, down: false, x: g.bx, z: g.bz, y: land.surface(g.bx, g.bz) + mix(LOW, CFG.sunLift.low, r()) });
     }
     g.tries = g.best = 0;

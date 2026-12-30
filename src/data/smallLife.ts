@@ -42,7 +42,11 @@ export const FORMATION = { line: 0.2, hook: 0.25, longer: [0.5, 0.65], hooked: [
 
 /** Common buzzards and golden eagles that circle where the air rises. */
 export const SOARERS = {
-  groups: 4, birds: 3, far: 1000, size: 1.3,
+  groups: 4, far: 1000, size: 1.3,
+  /** Chances of one, two, three or four circling together. */
+  birds: { buzzard: [8, 7, 3, 2], goldenEagle: [7, 3] },
+  /** Each circles in its own way: least and most radius, m, and speed, m/s. stack = m from one up to the next, uneven = m more or less. */
+  radius: [15, 34], speed: [8, 10], stack: 6, uneven: 1,
   /** Lift, m/s, that is worth circling in, and lift too weak to stay. */
   good: 0.7, weak: 0.35,
   /** Share of the groups that are golden eagles, by large biome. Elsewhere none are. */

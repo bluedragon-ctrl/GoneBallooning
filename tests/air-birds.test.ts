@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 import { CFG } from '../src/config';
 import { discoveryName, subjectName } from '../src/data/photos';
-import { FLOCKS } from '../src/data/smallLife';
+import { FLOCKS, SOARERS } from '../src/data/smallLife';
 import { formation } from '../src/sim/formation';
 import { mulberry } from '../src/sim/random';
 import type { AirBird, AirGroup } from '../src/sim/airBirds';
@@ -69,6 +69,7 @@ test('buzzards or eagles circle where the sun makes the air rise, and none are t
       const [{ id, x, z }] = g.birds;
       met.push(g);
       expect(['buzzard', 'goldenEagle']).toContain(id);
+      expect(g.birds.length).toBeLessThanOrEqual(SOARERS.birds[id as 'buzzard' | 'goldenEagle'].length);
       // the air rises in the middle of the circle, not always all the way around
       const lift = [0, 1, 2, 3, 4, 5, 6, 7].map((i) => s.sunLift(x + 40 * Math.cos(i * 0.785), z + 40 * Math.sin(i * 0.785), s.land.surface(x, z) + 30));
       expect(Math.max(...lift)).toBeGreaterThan(0);
