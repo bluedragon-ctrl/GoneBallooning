@@ -10,8 +10,8 @@ const photo = (...subjects: Subject[]) => ({ subjects }) as unknown as Entry['ph
 const entry = (stars: number, more: Partial<Entry> = {}): Entry => ({ ...entriesOf(photo(animal('fox', stars)))[0], ...more });
 
 describe('the journal', () => {
-  test('counts herds as one, and every landmark and sight', () => {
-    expect(DISCOVERIES).toEqual({ animal: 76, landmark: Object.keys(LANDMARKS).length, sky: 18 });
+  test('counts herds as one, every landmark, the villages and every sight', () => {
+    expect(DISCOVERIES).toEqual({ animal: 76, landmark: Object.keys(LANDMARKS).length + 1, sky: 18 });
     expect(entryKey(animal('fawn', 1))).toBe(entryKey(animal('buck', 1)));
     const ids = [...Object.keys(SPECIES), ...Object.keys(AIR_BIRDS), ...Object.keys(FISH_NAMES)];
     expect(new Set(ids.map((id) => discoveryName(animal(id, 1)))).size).toBe(DISCOVERIES.animal);

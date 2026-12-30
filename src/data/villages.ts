@@ -1,6 +1,6 @@
 import { box, cos, DEEP, ring, round, sin, thin, type Block } from './blocks';
 import { SCALE } from './scale';
-import { BEAM, chimney, cottage, DARKWOOD, door, foot, frame, NEXT_TO, OLD, pane, panel, PLANK, roof, SHINGLES, start, STONE, STRAW, WOOD, type Building, type Look } from './timber';
+import { BEAM, chimney, cottage, DARKWOOD, door, EMBERS, foot, frame, NEXT_TO, OLD, pane, panel, PLANK, roof, SHINGLES, start, STONE, STRAW, WOOD, type Building, type Look } from './timber';
 
 /*
  * Villages: where they lie, how large they are, and what they are built from (looks approved by the user). A new building is
@@ -27,6 +27,34 @@ export const VILLAGE = {
   /** Wild herds keep out of the part this close to the middle. */
   core: 48,
 };
+
+/** The day of a village, in hours; past 24 is after midnight. Each house has times of its own between the two numbers. Worked out in src/sim/villageLife.ts. */
+export const VILLAGE_DAY = {
+  /** The first one up in each house, and when it is light enough without a lamp. */
+  rise: [4.8, 6.2],
+  bright: [6.3, 6.8],
+  /** The baker is up long before. */
+  baker: [2.8, 13],
+  smith: [7, 18.6],
+  /** Windows are lit, and the last one of each house goes out. The others go out up to so many hours before it. */
+  dusk: [18.7, 20],
+  bed: [21.2, 23.6],
+  before: 1.9,
+  /** One house in each village stays up this long. */
+  late: 25.4,
+  /** Share of the windows with a lamp behind them. */
+  lamps: 0.8,
+  /** Fires in the hearth: how long in the morning; at noon in some houses; and in others in the evening from then on until bed. */
+  morning: [1.6, 3],
+  noon: { from: [11, 12], long: 1.4, share: 0.45 },
+  supper: { from: [17.2, 18.6], share: 0.55 },
+  /** Hours in which a lamp and the smoke of a fire come and go. */
+  lights: 0.03,
+  fires: 0.5,
+} as const;
+
+/** Smoke of a village: its colour, how thick it is, and how high it rises, both as shares of that of landmarks. One fire in each village never goes out and rises to the full height, so that a village in the woods can be found. */
+export const HEARTH = { color: '#ece6de', thick: 1.15, tall: 0.4 };
 
 export type Crop = 'wheat' | 'green' | 'ploughed' | 'cabbage' | 'stubble';
 export type Extra = 'tower' | 'barn' | 'smithy' | 'bakehouse' | 'stalls' | 'oak';
@@ -139,7 +167,7 @@ function smithy(): Building {
   for (const x of [1, 5.7]) b.blocks.push(box(x, 2.7, DEEP, top - 0.3, 0.26, 0.26, BEAM), box(x + (x < 3 ? 0.2 : -0.2), 2.7, 3.7, top - 0.3, 0.13, 0.13, BEAM, { thin: true, lean: [x < 3 ? 1.1 : -1.1, 0] }));
   const ridge = roof(b, 0, -0.4, top, 5.9, 3.5, SHINGLES[1], PLANK, 'x', 1.3);
   b.blocks.push(box(3.4, -2.4, 0, 1.4, 1.5, 0.95, OLD), round(2.6, 0.9, 0, 0.9, 0.42, 0.36, 7, WOOD, thin), box(2.6, 0.9, 0.9, 1.35, 0.62, 0.22, '#3b3d44', thin), round(4.8, 1.4, 0, 1.1, 0.55, 0.5, 8, PLANK, thin));
-  b.windows.push(box(3.4, -2.4, 1.4, 1.55, 1.1, 0.7, '#ff8a3c', thin));
+  b.windows.push(box(3.4, -2.4, 1.4, 1.55, 1.1, 0.7, EMBERS, thin));
   chimney(b, 3.4, -4.3, ridge + 1, 0.9); door(b, -2.7, 3.1); pane(b, -5.9, -0.4, 2, 'left', 0.45);
   return b;
 }
@@ -174,10 +202,10 @@ const woodpile = () => small([
   box(0, 0, -2, 1.7, 2.3, 0.6, WOOD, thin), ...[0, 1].flatMap((r) => Array.from({ length: 5 }, (_, i) => box(-1.8 + i * 0.9, 0.62, 0.15 + r * 0.8, 0.75 + r * 0.8, 0.32, 0.06, (i + r) % 3 ? '#d6b184' : '#c39a6c', thin))),
   box(0, 0, 1.9, 2.4, 2.6, 1, '#7d6a5a', { thin: true, taper: [1, 0.3] }),
 ], 2.8, 1.2);
-/** Washing on a line. */
-const washing = (long = 7) => small([
-  ...[-1, 1].map((s) => box(s * long / 2, 0, -1, 2.9, 0.09, 0.09, WOOD, thin)), box(0, 0, 2.72, 2.76, long / 2, 0.02, '#efe6d2', thin),
-  ...([[0.14, 0.7, 1.6, '#eee4cd'], [0.36, 0.5, 1.2, '#6f86a0'], [0.63, 0.75, 1.7, '#e6d9bd'], [0.87, 0.42, 1.2, '#9c4a3a']] as const).map(([k, half, tall, c]) => box((k - 0.5) * long, 0, 2.72 - tall, 2.72, half, 0.035, c, thin)),
+/** Washing on a line: where along it, half as wide, how long and which colour. The wind moves it, so it is drawn by src/render/washing.ts. */
+export const WASHING = { long: 7, y: 2.72, cloths: [[0.14, 0.7, 1.6, '#eee4cd'], [0.36, 0.5, 1.2, '#6f86a0'], [0.63, 0.75, 1.7, '#e6d9bd'], [0.87, 0.42, 1.2, '#9c4a3a']] } as const;
+const washing = ({ long, y } = WASHING) => small([
+  ...[-1, 1].map((s) => box(s * long / 2, 0, -1, 2.9, 0.09, 0.09, WOOD, thin)), box(0, 0, y, y + 0.04, long / 2, 0.02, '#efe6d2', thin),
 ], long / 2 + 0.4, 0.8);
 /** Around the foot of the old oak on the green. */
 const bench = () => small(ring(8, (a) => box(cos(a) * 2.9, sin(a) * 2.9, -1, 0.75, 0.4, 1.12, PLANK, { turn: -a })), 3.4, 3.4);

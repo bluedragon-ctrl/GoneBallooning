@@ -61,7 +61,7 @@ test('near things are named with their way, rare ones far off are only hinted at
     const sim = landed(seed), b = sim.balloon, all = sim.landmarks.around(b.x, b.z, LANDING.reach);
     const told = surroundings(sim), named = told.filter((s) => s.where).map((s) => s.what);
     for (const l of all) if (landmarkKind(l.kind).rarity !== 'common' && Math.hypot(l.x - b.x, l.z - b.z) > LANDING.plain) expect(named).not.toContain(landmarkKind(l.kind).name);
-    expect(told.length).toBeLessThanOrEqual(LANDING.landmarks + LANDING.animals + 2);
+    expect(told.length).toBeLessThanOrEqual(LANDING.landmarks + LANDING.animals + 3);
   }
   const sim = landed('one'), b = sim.balloon, put = (id: string, dx: number, dz: number) => sim.wildlife.herds.add({ all: [{ species: SPECIES[id], x: b.x + dx, z: b.z + dz } as Animal] });
   sim.wildlife.herds.clear();

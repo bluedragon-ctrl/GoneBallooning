@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { DIRT, FURROWS, PAVED, VILLAGE, WICKER } from '../data/villages';
+import { DIRT, FURROWS, PAVED, VILLAGE, WASHING, WICKER } from '../data/villages';
 import type { Building } from '../data/timber';
 import type { Block } from '../data/blocks';
 import { finish, type Pieces } from '../sim/pieces';
@@ -12,12 +12,16 @@ import { closerIn, Refresh, type Frame } from './frame';
 import { merge, part, type Part } from './geometry';
 import { blocksGeometry } from './landmarkModels';
 import { material } from './stage';
+import { lampsOf, VillageLights, type Lamps } from './villageLights';
+import { Washing } from './washing';
 
 type Ground = (x: number, z: number) => number;
-interface Shown { village: Village; group: THREE.Group; floor: THREE.Mesh }
+interface Shown { village: Village; group: THREE.Group; floor: THREE.Mesh; washing?: Washing; lamps: Lamps }
 
 /** Milliseconds per frame for building a village ahead, and the distance from which on it has to be there at once, metres. */
 const BUILD_MS = 2, SOON = 900;
+/** Washing shows up to this far, metres. Beyond, it is as small as a point on the screen. */
+const CLOTH = 1000;
 /** Fields and paths lie this high above the ground, metres, so that they never flicker. */
 const LIFT = { field: 0.16, square: 0.2, path: 0.23 };
 
@@ -92,7 +96,7 @@ function fenceParts(lines: readonly Spot[][], ground: Ground): Part[] {
 
 /**
  * Draws villages as far as the land is drawn: one mesh for all that stands and one for fields and paths. Trees and crops
- * are plants and come with the land (chunks.ts). A village is built in pieces while it is still far away.
+ * are plants and come with the land (chunks.ts), washing and lit windows are drawn apart. A village is built in pieces while it is still far away.
  */
 export class VillageView {
   private readonly shown = new Map<string, Shown>();
@@ -103,7 +107,12 @@ export class VillageView {
   /** Fields win against the ground they lie on, also far away. */
   private readonly floor = Object.assign(material.clone(), { polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 });
 
-  constructor(private readonly scene: THREE.Scene, private readonly sim: Simulation) {}
+  private readonly lights: VillageLights;
+  private readonly w = { x: 0, y: 0, z: 0 };
+
+  constructor(private readonly scene: THREE.Scene, private readonly sim: Simulation) {
+    this.lights = new VillageLights(scene);
+  }
 
   update(f: Frame): void {
     const far = (v: Village) => hypot(v.x - f.x, v.z - f.z);
@@ -111,7 +120,7 @@ export class VillageView {
       this.wanted = this.sim.villages.around(f.x, f.z, f.reach + VILLAGE.reach).sort((a, b) => far(a) - far(b));
       for (const [id, s] of this.shown) if (!this.wanted.includes(s.village)) {
         this.scene.remove(s.group);
-        for (const o of s.group.children) (o as THREE.Mesh).geometry.dispose();
+        for (const o of s.group.children) (o as THREE.Mesh).geometry.dispose(); // the washing too
         this.shown.delete(id);
       }
     }
@@ -130,10 +139,20 @@ export class VillageView {
         this.work = null;
       }
     }
-    for (const { village: v, group, floor } of this.shown.values()) {
+    this.lights.start();
+    for (const { village: v, group, floor, washing, lamps } of this.shown.values()) {
       group.position.set(v.x - f.origin.x, 0, v.z - f.origin.z);
       floor.position.y = 3 * smooth(250, 900, far(v) / closerIn(f)); // far land is drawn with larger facets that may stand above the real ground
+      if (washing) {
+        washing.mesh.visible = far(v) < CLOTH * closerIn(f);
+        if (washing.mesh.visible) {
+          this.sim.windAt(v.x, v.z, v.y + WASHING.y, this.w);
+          washing.update(this.w.x, this.w.z, f.t, f.gameDt, f.calm);
+        }
+      }
+      this.lights.add(lamps, group.position, this.sim.hour, f);
     }
+    this.lights.finish();
   }
 
   private *build(village: Village): Pieces<Shown> {
@@ -150,7 +169,9 @@ export class VillageView {
     const body = new THREE.Mesh(mergeGeometries(all), material);
     body.castShadow = body.receiveShadow = floor.receiveShadow = true;
     group.add(body, floor);
-    return { village, group, floor };
+    const lines = plan.small.filter((h) => h.id === 'washing'), washing = lines.length ? new Washing(lines) : undefined;
+    if (washing) group.add(washing.mesh);
+    return { village, group, floor, washing, lamps: lampsOf(village) };
   }
 
   /** Buildings of one kind and one look share a model. */
