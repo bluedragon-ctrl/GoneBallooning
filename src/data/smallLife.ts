@@ -29,8 +29,8 @@ export const AIR_BIRDS = {
 } as const;
 export type AirBirdId = keyof typeof AIR_BIRDS;
 
-/** Flocks at all heights, each flying the way the wind blows there. air = their own speed, m/s. birds = the least and most in one, sizes between them the most common. cranes = share of the flocks, the others are geese. gap = metres from one bird to the next, back and to the side. beats = of the wings, radians per second. */
-export const FLOCKS = { flocks: 7, birds: [3, 24], far: 480, air: 6, size: 1.25, cranes: 0.45, gap: { goose: [3.2, 2.8], crane: [3.8, 3.6] }, beats: { goose: 9, crane: 5 } } as const;
+/** Flocks at all heights, each flying the way the wind blows there. air = their own speed, m/s. birds = the least and most in one, sizes between them the most common. alone = share that are a single bird. cranes = share of the flocks, the others are geese. gap = metres from one bird to the next, back and to the side. beats = of the wings, radians per second. */
+export const FLOCKS = { flocks: 4, birds: [3, 24], alone: 0.12, far: 480, air: 6, size: 1.25, cranes: 0.25, gap: { goose: [3.2, 2.8], crane: [3.8, 3.6] }, beats: { goose: 9, crane: 5 } } as const;
 
 /**
  * The shape of flocks of geese and cranes, here and on their flights from water to water (src/sim/formation.ts). line = share of

@@ -130,9 +130,9 @@ export class AirBirds {
 
   /** Comes in from the side that lets it pass close to the balloon. */
   private arrive(q: Flock): void {
-    const { sim, w, r } = this, { balloon: b } = sim, { flocks, air, far, birds, cranes } = FLOCKS;
-    const id = r() < cranes ? 'crane' : 'goose';
-    q.group = { circles: false, birds: Array.from({ length: Math.round(mix(birds[0], birds[1], (r() + r()) / 2)) }, () => newBird(id)) };
+    const { sim, w, r } = this, { balloon: b } = sim, { flocks, air, far, birds, cranes, alone } = FLOCKS;
+    const id = r() < cranes ? 'crane' : 'goose', many = r() < alone ? 1 : Math.round(mix(birds[0], birds[1], (r() + r()) / 2));
+    q.group = { circles: false, birds: Array.from({ length: many }, () => newBird(id)) };
     q.places = formation(q.group.birds.length, r);
     q.y = Math.max(sim.land.surface(b.x, b.z) + 20, layerHeight(mix(LOWEST, HIGHEST, (q.band + r()) / flocks)));
     sim.windAt(b.x, b.z, q.y, w);

@@ -1,4 +1,4 @@
-import type { HerdKind } from './animals';
+import { ALONE, type HerdKind } from './animals';
 
 /*
  * Animals of lakes, rivers and streams, besides the fish (fish.ts). Their species are in animals.ts. Where they live is worked
@@ -34,12 +34,12 @@ const COLD = { Snowfield: 0, Mountains: 0.3 };
 export const SHORE_HERDS: readonly ShoreKind[] = [
   { name: 'Swans', share: 26, of: [['swan', 1, 1], ['cob', 1, 1], ['cygnet', 0, 4]], waters: { Lake: 1, Pond: 0.6, River: 0.35 }, lands: { ...COLD, 'Dry steppe': 0.4 } },
   // without young they all fly, and go about together
-  { name: 'Swans', share: 12, of: [['swan', 4, 8]], waters: { Lake: 1, River: 0.35 }, lands: { ...COLD, 'Dry steppe': 0.4 } },
-  { name: 'Grey geese', share: 28, of: [['goose', 8, 16]], waters: { Lake: 1, River: 1, Pond: 0.3 }, lands: { Mountains: 0.3, Snowfield: 0.5 } },
-  { name: 'Ducks', share: 32, of: [['drake', 2, 4], ['duck', 3, 7]], waters: { Lake: 0.8, River: 1, Pond: 1.2, Stream: 0.7, 'Mountain lake': 1 }, lands: { Snowfield: 0.3 } },
+  { name: 'Swans', share: 12, of: [['swan', 4, 8]], waters: { Lake: 1, River: 0.35 }, lands: { ...COLD, 'Dry steppe': 0.4 }, alone: ALONE },
+  { name: 'Grey geese', share: 28, of: [['goose', 8, 16]], waters: { Lake: 1, River: 1, Pond: 0.3 }, lands: { Mountains: 0.3, Snowfield: 0.5 }, alone: ALONE },
+  { name: 'Ducks', share: 32, of: [['drake', 2, 4], ['duck', 3, 7]], waters: { Lake: 0.8, River: 1, Pond: 1.2, Stream: 0.7, 'Mountain lake': 1 }, lands: { Snowfield: 0.3 }, alone: ALONE },
   { name: 'Otters', share: 24, of: [['otter', 2, 3], ['otterAfloat', 0, 1]], waters: { River: 1, Stream: 1.2, Lake: 0.5 }, lands: { 'Dry steppe': 0.3, Snowfield: 0.5 }, hours: [4.5, 22] },
   { name: 'Grey heron', share: 16, of: [['heron', 1, 2]], waters: { Lake: 1, River: 1, Pond: 1.2, Stream: 0.6 }, lands: { ...COLD, 'Dry steppe': 0 } },
-  { name: 'Pelicans', share: 60, of: [['pelican', 7, 14]], waters: { Lake: 1, 'Salt lake': 1.4, River: 0.3 }, lands: { 'Dry steppe': 1 }, elsewhere: 0 },
+  { name: 'Pelicans', share: 60, of: [['pelican', 7, 14]], waters: { Lake: 1, 'Salt lake': 1.4, River: 0.3 }, lands: { 'Dry steppe': 1 }, elsewhere: 0, alone: ALONE },
   { name: 'Seals', share: 60, of: [['seal', 3, 5], ['sealPup', 0, 2]], waters: { Lake: 1, River: 0.7 }, lands: { Snowfield: 1 }, elsewhere: 0 },
 ];
 

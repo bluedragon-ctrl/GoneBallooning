@@ -263,6 +263,9 @@ export const SPECIES: Readonly<Record<string, Species>> = {
 export type Hours = readonly [from: number, to: number];
 export const within = ([from, to]: Hours, hour: number) => (from < to ? hour >= from && hour < to : hour >= from || hour < to);
 
+/** Chance that birds that mostly go in company are met alone. */
+export const ALONE = 0.12;
+
 export interface HerdKind {
   name: string;
   /** Chance compared with the other herds of the same land. */
@@ -274,6 +277,8 @@ export interface HerdKind {
   patches?: readonly number[];
   /** Only where the land is at least and less than so warm, 0 to 1: `warm` of Land.at. The Snowfield lies below about 0.24, the steppe above 0.6. */
   warm?: readonly [from: number, to: number];
+  /** Chance that only one of them comes, of any of the species. */
+  alone?: number;
 }
 
 const herd = (name: string, share: number, of: HerdKind['of'], hours?: Hours, patches?: readonly number[], warm?: HerdKind['warm']): HerdKind => ({ name, share, of, hours, patches, warm });
@@ -288,8 +293,8 @@ export const HERDS = {
     DEER,
     herd('Sheep', 26, [['sheep', 4, 8], ['darkSheep', 0, 1], ['lamb', 0, 3]]),
     herd('Hares', 24, [['hare', 2, 5]]),
-    herd('Storks', 18, [['stork', 2, 5]], [5, 20.5]),
-    herd('Cranes', 9, [['crane', 3, 7]]),
+    herd('Storks', 18, [['stork', 1, 2]], [5, 20.5]),
+    { ...herd('Cranes', 9, [['crane', 2, 4]]), alone: ALONE },
     herd('Wild horses', 9, [['bay', 1, 3], ['dun', 1, 2], ['grey', 0, 2], ['foal', 0, 1]]),
     herd('Wild boar', 9, [['boar', 1, 3], ['piglet', 0, 5]]),
     herd('Foxes', 9, [['fox', 1, 2], ['foxCub', 0, 3]]),
@@ -326,7 +331,7 @@ export const HERDS = {
     herd('Pooka among ponies', 1.2, [['chestnut', 1, 1], ['darkPony', 1, 2], ['duncoat', 1, 1], ['pooka', 1, 1]], [21, 4.5]),
   ],
   dell: [DEER, herd('Hares', 20, [['hare', 2, 4]]), herd('Foxes', 12, [['fox', 1, 2], ['foxCub', 0, 3]])],
-  bog: [herd('Moose', 40, [['mooseBull', 1, 1]]), herd('Moose with calves', 35, [['mooseCow', 1, 1], ['mooseCalf', 1, 2]]), herd('Cranes', 35, [['crane', 4, 8]])],
+  bog: [herd('Moose', 40, [['mooseBull', 1, 1]]), herd('Moose with calves', 35, [['mooseCow', 1, 1], ['mooseCalf', 1, 2]]), { ...herd('Cranes', 35, [['crane', 2, 4]]), alone: ALONE }],
   pool: [DEER, herd('Wild boar', 18, [['boar', 1, 3], ['piglet', 0, 5]]), herd('Foxes', 12, [['fox', 1, 2], ['foxCub', 0, 3]])],
   steppe: [
     herd('Antelopes', 30, [['antelope', 5, 10]]),
@@ -369,9 +374,9 @@ export const HERDS = {
   ],
   marsh: [
     herd('Flock of cranes', 32, [['crane', 6, 13]]),
-    herd('Ducks', 32, [['drake', 2, 4], ['duck', 3, 7]]),
+    { ...herd('Ducks', 32, [['drake', 2, 4], ['duck', 3, 7]]), alone: ALONE },
     herd('Grey heron', 22, [['heron', 1, 3]]),
-    herd('Storks', 14, [['stork', 2, 5]], [5, 20.5]),
+    herd('Storks', 14, [['stork', 1, 2]], [5, 20.5]),
     herd('Moose', 9, [['mooseBull', 1, 1]], undefined, undefined, MILD),
     herd('Moose with calves', 7, [['mooseCow', 1, 1], ['mooseCalf', 1, 2]], undefined, undefined, MILD),
     herd('Wild boar', 11, [['boar', 1, 3], ['piglet', 0, 5]]),

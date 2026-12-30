@@ -154,7 +154,7 @@ describe('animals of the shores', () => {
         lakes++;
         expect(shore.y).toBeGreaterThan(0);
         expect(s.shores.above(shore.bank.x, shore.bank.z, shore.y)).toBeLessThan(3);
-        if (s.shores.herdAt(a, b, 12)?.ids[0] === 'drake') ducks++;
+        if (['drake', 'duck'].includes(s.shores.herdAt(a, b, 12)?.ids[0] ?? '')) ducks++;
       }
     }
     expect(lakes).toBeGreaterThan(3);

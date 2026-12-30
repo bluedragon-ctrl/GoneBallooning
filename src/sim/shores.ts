@@ -141,7 +141,11 @@ export class Shores {
   }
 }
 
-export const members = (kind: HerdKind, r: () => number) => kind.of.flatMap(([id, least, most]) => Array<string>(least + Math.floor(r() * (most - least + 1))).fill(id));
+export function members({ of, alone }: HerdKind, r: () => number): string[] {
+  const q = alone ? r() : 1;
+  if (alone && q < alone) return [of[Math.floor((q / alone) * of.length)][0]];
+  return of.flatMap(([id, least, most]) => Array<string>(least + Math.floor(r() * (most - least + 1))).fill(id));
+}
 
 /** Where a fishing eagle is at this time: round its circle, and once in each turn down to the water and up again. */
 export function fishing(e: Fisher, time: number, out: Flight): Flight {

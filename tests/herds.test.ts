@@ -28,7 +28,7 @@ test('herds go from place to place and stay together, the young near the others'
       moved.push(apart(middle(h), from[i]));
       if (h.all.length > 1) wide.push(Math.max(...h.all.map((a) => apart(a, middle(h)))));
       for (const a of h.all) if (YOUNG.includes(a.id) && h.all.length > 1) young.push(Math.min(...h.all.filter((o) => o !== a).map((o) => apart(o, a))));
-      for (const a of h.all) if (!a.species.swims) expect(s.land.footing(a.x, a.z)).toBeGreaterThan(a.species.lowest - 0.5);
+      for (const a of h.all) if (!a.species.swims && !a.up) expect(s.land.footing(a.x, a.z)).toBeGreaterThan(a.species.lowest - 0.5); // those in the air may be over water
     });
   }
   expect(median(moved)).toBeGreaterThan(40);
