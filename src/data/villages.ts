@@ -53,6 +53,23 @@ export const VILLAGE_DAY = {
   fires: 0.5,
 } as const;
 
+/** Bells in the towers. Each village keeps one of them, at a pitch of its own. Hours and bells approved by the user. */
+export const BELLS = {
+  /** every = seconds between two strokes. */
+  kinds: [{ stroke: 'bellSmall', ring: 'ringSmall', every: 1.5 }, { stroke: 'bellMiddle', ring: 'ringMiddle', every: 1.8 }, { stroke: 'bellDeep', ring: 'ringDeep', every: 2.1 }],
+  /** How much higher or lower than its kind a bell can be. */
+  pitch: [0.93, 1.07],
+  /** It strikes only at these hours, as often as a clock with twelve hours says. */
+  strikes: [6, 9, 12, 15, 18],
+  /** It rings once in the evening. */
+  evening: 18.5,
+  /** Two bells, on one day in so many, after the strokes of noon. */
+  pair: { hour: 12.7, days: 7 },
+  reach: 900,
+  /** Metres of a bell above the foot of its tower. */
+  height: 20.5,
+} as const;
+
 /** Smoke of a village: its colour, how thick it is, and how high it rises, both as shares of that of landmarks. One fire in each village never goes out and rises to the full height, so that a village in the woods can be found. */
 export const HEARTH = { color: '#ece6de', thick: 1.15, tall: 0.4 };
 

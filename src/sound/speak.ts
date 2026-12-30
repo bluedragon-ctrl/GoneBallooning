@@ -32,6 +32,8 @@ export interface Voice {
   shake?: readonly [rate: number, pitch: number, loud: number];
   /** A second, unrelated tone in Hz and its loudness, as in a whinny. */
   second?: readonly [hz: Curve, loud: number];
+  /** Metal, not a throat: its pitch never wanders. */
+  still?: boolean;
   /** Peak next to the other voices of the call. */
   peak?: number;
 }
@@ -62,7 +64,7 @@ function speak(v: Voice, rate: number, r: Rng): Float32Array<ArrayBuffer> {
   for (let i = 0; i < n; i++) {
     const t = i / n, s = i / rate, [sr, sp, sl] = v.shake ?? [0, 0, 0];
     shakePhase += (2 * Math.PI * sr * (1 + 0.12 * Math.sin(5.3 * s + from))) / rate;
-    const hz = read(v.pitch, t) * (1 + 0.008 * Math.sin(2 * Math.PI * wander * s + from)) * (1 + sp * Math.sin(shakePhase)) * pitchOff, dp = hz / rate;
+    const hz = read(v.pitch, t) * (1 + (v.still ? 0 : 0.008) * Math.sin(2 * Math.PI * wander * s + from)) * (1 + sp * Math.sin(shakePhase)) * pitchOff, dp = hz / rate;
     phase += dp;
     if (phase >= 1) {
       phase -= 1;

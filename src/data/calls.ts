@@ -7,7 +7,9 @@ import type { Hours } from './animals';
 
 export type CallId = 'sheep' | 'lamb' | 'cow' | 'whinny' | 'snort' | 'wolf' | 'pack' | 'eagleOwl' | 'tawnyOwl' | 'raven' | 'duck' | 'goose' | 'crane' | 'skylark'
   | 'stag' | 'bark' | 'mooseCow' | 'boar' | 'piglet' | 'marmot' | 'grouse' | 'hiss' | 'jay' | 'fishingEagle' | 'goldenEagle' | 'swan' | 'seal' | 'stork' | 'mooseBull' | 'mooseBullNasal' | 'wings' | 'heavyWings'
-  | 'mammothRumble' | 'mammothTrumpet' | 'mammothTrumpetDeep' | 'mammothCalf' | 'mammothCalfDeep' | 'griffin' | 'northernWolf' | 'longNeck' | 'lanternBeast' | 'grovewalker';
+  | 'mammothRumble' | 'mammothTrumpet' | 'mammothTrumpetDeep' | 'mammothCalf' | 'mammothCalfDeep' | 'griffin' | 'northernWolf' | 'longNeck' | 'lanternBeast' | 'grovewalker'
+  | 'henCluck' | 'henCackle' | 'cockBright' | 'cockHoarse' | 'dogLarge' | 'dogSmall' | 'goatSoft' | 'goatNasal' | 'pigCalm' | 'pigSqueal'
+  | 'bellSmall' | 'bellMiddle' | 'bellDeep' | 'ringSmall' | 'ringMiddle' | 'ringDeep' | 'bellPair';
 
 /** Metres from the ear beyond which a call is not heard, in height too, and its loudness close by. */
 export const CALLS: Readonly<Record<CallId, { reach: number; loud: number }>> = {
@@ -53,6 +55,24 @@ export const CALLS: Readonly<Record<CallId, { reach: number; loud: number }>> = 
   longNeck: { reach: 450, loud: 0.9 },
   lanternBeast: { reach: 260, loud: 0.7 },
   grovewalker: { reach: 300, loud: 0.9 },
+  henCluck: { reach: 70, loud: 0.4 },
+  henCackle: { reach: 130, loud: 0.6 },
+  cockBright: { reach: 380, loud: 0.85 },
+  cockHoarse: { reach: 380, loud: 0.85 },
+  dogLarge: { reach: 260, loud: 0.85 },
+  dogSmall: { reach: 260, loud: 0.8 },
+  goatSoft: { reach: 150, loud: 0.7 },
+  goatNasal: { reach: 150, loud: 0.75 },
+  pigCalm: { reach: 90, loud: 0.65 },
+  pigSqueal: { reach: 120, loud: 0.65 },
+  // the bells of the villages are played like calls; when they ring is in BELLS in villages.ts
+  bellSmall: { reach: 900, loud: 0.8 },
+  bellMiddle: { reach: 900, loud: 0.85 },
+  bellDeep: { reach: 900, loud: 0.9 },
+  ringSmall: { reach: 900, loud: 0.8 },
+  ringMiddle: { reach: 900, loud: 0.85 },
+  ringDeep: { reach: 900, loud: 0.9 },
+  bellPair: { reach: 900, loud: 0.85 },
 };
 
 export interface CallHabit {
@@ -61,6 +81,16 @@ export interface CallHabit {
   /** Seconds from one call of the herd to the next. */
   every: readonly [least: number, most: number];
   hours?: Hours;
+  /** Outside these hours it waits so many times longer. */
+  keen?: { hours: Hours; else: number };
+  /** Each animal keeps to one of the calls, its own voice. */
+  own?: boolean;
+  /** Calls in its own time, whatever the rest of its herd does. */
+  apart?: boolean;
+  /** What animals of less than YOUNG of the usual size call instead. */
+  young?: CallId;
+  /** Calls more often while the ear is this near, metres, but only for so many seconds after it came. */
+  stirs?: { near: number; every: readonly [least: number, most: number]; lasts: number };
   /** Goes on without a pause, so it does not keep others silent, and only the nearest one sings. */
   song?: boolean;
   /** Calls as it flees into the air or its burrow. All others flee without a call. */
@@ -69,8 +99,11 @@ export interface CallHabit {
   bursts?: CallId;
 }
 
+/** Share of the size of its species below which an animal has the voice of a young one. */
+export const YOUNG = 0.75;
+
 const HERD = [15, 40] as const, DAY: Hours = [5, 21.5];
-const sheep: CallHabit = { calls: [['sheep', 1]], every: HERD, hours: DAY };
+const sheep: CallHabit = { calls: [['sheep', 1]], every: HERD, hours: DAY, young: 'lamb' };
 const cow: CallHabit = { calls: [['cow', 1]], every: HERD, hours: DAY };
 const horse: CallHabit = { calls: [['whinny', 2], ['snort', 3]], every: HERD, hours: DAY };
 const wolf: CallHabit = { calls: [['wolf', 1], ['pack', 1, 3]], every: [35, 80], hours: [19.5, 5.5] };
@@ -81,6 +114,8 @@ const swan: CallHabit = { calls: [['swan', 1]], every: HERD, hours: DAY };
 const stag: CallHabit = { calls: [['stag', 1]], every: [40, 90], hours: [17.5, 8.5] };
 
 const mammoth: CallHabit = { calls: [['mammothRumble', 4], ['mammothTrumpet', 1], ['mammothTrumpetDeep', 1]], every: [20, 45] };
+
+const hen: CallHabit = { calls: [['henCluck', 5], ['henCackle', 1]], every: [10, 28], hours: DAY };
 
 /** By species of src/data/animals.ts. All others are silent. */
 export const HERD_CALLS: Readonly<Record<string, CallHabit>> = {
@@ -103,6 +138,13 @@ export const HERD_CALLS: Readonly<Record<string, CallHabit>> = {
   swan, cob: swan,
   seal: { calls: [['seal', 1]], every: [20, 50] },
   stork: { calls: [['stork', 1]], every: [20, 50], hours: DAY },
+  // in the villages
+  cow, workHorse: horse, hen, whiteHen: hen,
+  cock: { calls: [['cockBright', 1], ['cockHoarse', 1]], every: [14, 35], hours: [4, 19], keen: { hours: [4, 8], else: 5 }, own: true, apart: true },
+  dog: { calls: [['dogLarge', 1], ['dogSmall', 1]], every: [45, 110], stirs: { near: 70, every: [6, 14], lasts: 40 }, own: true },
+  whiteGoose: { calls: [['goose', 1]], every: HERD, hours: DAY, warns: true },
+  goat: { calls: [['goatSoft', 1], ['goatNasal', 1]], every: HERD, hours: DAY, own: true, young: 'goatSoft' },
+  pig: { calls: [['pigCalm', 3], ['pigSqueal', 1]], every: HERD, hours: DAY, young: 'piglet' },
   // the rare ones are only about at their own hours, see GIANTS
   mammoth, mammothCow: mammoth, mammothRed: mammoth, mammothCalf: { calls: [['mammothCalf', 1], ['mammothCalfDeep', 1]], every: [20, 45] },
   griffin: { calls: [['griffin', 1]], every: [25, 60] },

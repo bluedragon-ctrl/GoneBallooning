@@ -5,6 +5,7 @@ import { clamp } from '../sim/math';
 import type { Simulation } from '../sim/simulation';
 import { SteadyClock } from '../sim/time';
 import type { Settings } from '../ui/settings';
+import { Bells } from './bells';
 import { CallPlayer } from './callPlayer';
 import { Callers, type Bird } from './callers';
 import { gustAt, levelsOf, thunderOf } from './levels';
@@ -21,6 +22,7 @@ export class Sound {
   private voices: Voices | null = null;
   private calls: CallPlayer | null = null;
   private readonly callers: Callers;
+  private readonly bells: Bells;
   private broken = false;
   private t = 0;
   /** How damp the last rain has left the land, 1 while it rains. Only for the frogs, so it need not be saved. */
@@ -31,6 +33,7 @@ export class Sound {
 
   constructor(private readonly sim: Simulation, private readonly rig: CameraRig, private readonly settings: Readonly<Settings>, private readonly birds: () => readonly Bird[]) {
     this.callers = new Callers(sim);
+    this.bells = new Bells(sim);
     // browsers only allow sound once the player has pressed something
     for (const n of ['keydown', 'pointerdown', 'pointerup']) addEventListener(n, () => this.wake(), true);
     document.addEventListener('visibilitychange', () => {
@@ -76,7 +79,7 @@ export class Sound {
     l.frogs *= settings.animals ** 2;
     voices.set(l);
     if (steady) this.thunder(voices);
-    this.calls?.update(this.callers.update(dt, eye, this.birds), eye, rig.yaw, settings.animals ** 2);
+    this.calls?.update([...this.callers.update(dt, eye, this.birds), ...this.bells.update(steady, eye)], eye, rig.yaw, settings.animals ** 2);
   }
 
   /** Each lightning has its thunder, also while the player has turned the flashes off. */
