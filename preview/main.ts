@@ -19,26 +19,26 @@ const birds = (kind: A.SmallBird, title: string) => {
   return s.look([1, 2.6, 14], [0.8, 2.2, 0]);
 };
 /** Villages. Whole ones in the game itself: villageScene.ts. */
-const LOOK = V.PLASTER.map((wall, i) => ({ wall, roof: V.TILES[i % 3], shutters: ['#5f7f8c', '#6f8f5a', '#9c5a48', '#c0a060'][i] }));
+const LOOK = [V.STRAW[0], V.STRAW[1], V.SHINGLES[0], V.TILES[0]].map((roof, i): V.Look => ({ wall: V.PLASTER[i], roof }));
 const built = (b: V.Building) => solid(blocksGeometry([...b.blocks, ...b.windows]));
 const sheets: Record<string, () => Sheet> = {
   'village-houses': () => {
     const s = new Sheet('Draft: Village houses').shadows(60).plants('tuft', 2500, 80, GRASS).plants('bloom', 200, 80, FLOWERS);
-    s.add(built(V.cottage(LOOK[0])), -31, 0, 0.35, 'Cottage', 0, 13); s.add(built(V.farmhouse(LOOK[1])), -10.5, -2, 0.3, 'Farmhouse', 0, 13);
-    s.add(built(V.corner(LOOK[2])), 12, -2, -0.35, 'Corner house', 0, 13); s.add(built(V.tallHouse(LOOK[3])), 31, 0, -0.35, 'Two-storey house', 0, 17);
+    s.add(built(V.cottage(LOOK[0])), -31, 0, 0.35, 'Cottage', 0, 14); s.add(built(V.longhouse(LOOK[1])), -10.5, -2, 0.3, 'Longhouse', 0, 14.5);
+    s.add(built(V.corner(LOOK[2])), 12, -2, -0.35, 'Corner house', 0, 15.5); s.add(built(V.townHouse(LOOK[3])), 30, 0, -0.4, 'Town house', 0, 17.5);
     s.add(person(), -21, 9, 0, 'Person', 0, 3.6); s.add(person(), 22, 9, 0, 'Person', 0, 3.6); s.add(solid(PLANT_GEOMETRY.birch.near), 1, -16);
     return s.look([0, 17, 74], [0, 6.5, 0]);
   },
   'village-extras': () => {
     const s = new Sheet('Draft: Buildings some villages have').shadows(60).plants('tuft', 2500, 80, GRASS);
-    s.add(built(V.barn()), -31, 0, 0.35, 'Barn', 0, 14); s.add(built(V.smithy()), -9, 2, 0.1, 'Smithy', 0, 13.5);
-    s.add(built(V.bellTower()), 11, -4, -0.4, 'Bell tower', 0, 31); s.add(built(V.bakehouse(LOOK[1])), 30, 2, -0.3, 'Bakehouse', 0, 13);
+    s.add(built(V.barn()), -31, 0, 0.35, 'Barn', 0, 15); s.add(built(V.smithy()), -9, 2, 0.1, 'Smithy', 0, 13.5);
+    s.add(built(V.bellTower()), 11, -4, -0.4, 'Bell tower', 0, 34); s.add(built(V.bakehouse(LOOK[1])), 30, 2, -0.3, 'Bakehouse', 0, 13);
     s.add(person(), -18, 10, 0, 'Person', 0, 3.6); s.add(person(), 18, 9, 0, 'Person', 0, 3.6);
-    return s.look([0, 20, 84], [0, 13, 0]);
+    return s.look([0, 20, 88], [0, 15, 0]);
   },
   'village-small': () => {
     const s = new Sheet('Draft: Small things').shadows(36).plants('tuft', 1500, 40, GRASS);
-    s.add(built(V.well()), -13, 2, 0.4, 'Well', 0, 6); s.add(built(V.stall()), -6.4, 3, 0.3, 'Market stalls', 0, 5); s.add(built(V.stall('#5f7fa8')), -1, 1, 0.1);
+    s.add(built(V.well()), -13, 2, 0.4, 'Well', 0, 6); s.add(built(V.stall()), -6.4, 3, 0.3, 'Market stalls', 0, 5); s.add(built(V.stall('#566f8c')), -1, 1, 0.1);
     s.add(built(V.haystack()), 5, 1, 0, 'Haystack', 0, 6); s.add(built(V.woodpile()), 10.6, 3, -0.3, 'Woodpile', 0, 3.7); s.add(built(V.washing()), 16, 0, -0.35, 'Washing', 0, 4.2);
     s.add(solid(PLANT_GEOMETRY.oak.near), -21, -13); s.add(built(V.bench()), -21, -13, 0, 'Old oak with a bench', 0, 19);
     s.add(person(), -9.6, 5, 0, 'Person', 0, 3); s.add(person(), 13, 6, 0, '');

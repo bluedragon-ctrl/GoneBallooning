@@ -120,14 +120,14 @@ export function layOut(set: Setting, seed: number, ground: (x: number, z: number
     for (let i = 0; i < places.length; i++) { const [x, z, turn] = places[i], h = put(model, x, z, turn, room); if (h) { places.splice(i, 1); return h; } }
     return null;
   };
-  const shutters = ['#5f7f8c', '#6f8f5a', '#9c5a48', '#c0a060', ''], look = (): V.Look => ({ wall: pick(V.PLASTER), roof: pick(V.TILES), shutters: pick(shutters) });
+  const look = (rich = false): V.Look => ({ wall: pick(V.PLASTER), roof: rich ? (r() < 0.55 ? pick(V.TILES) : pick(V.SHINGLES)) : r() < 0.75 ? pick(V.STRAW) : pick(V.SHINGLES) }); // tiles only for those who can pay
   const middle = open[0];
   if (set.tower) settle(V.bellTower);
   if (set.layout === 'green') for (let i = places.length - 1; i > 0; i--) if (i < 40) { const j = Math.floor(r() * (i + 1)); [places[i], places[j]] = [places[j], places[i]]; }
   if (set.extras.includes('bakehouse')) settle(() => V.bakehouse(look()));
   if (set.extras.includes('smithy')) settle(V.smithy);
-  const kinds = [V.tallHouse, V.corner, V.cottage, V.farmhouse, V.cottage, V.corner, V.farmhouse, V.cottage];
-  for (let i = 0; i < set.houses; i++) settle(() => kinds[i % kinds.length](look()), set.layout === 'slope' ? 5 : 3);
+  const kinds = [V.townHouse, V.corner, V.cottage, V.longhouse, V.cottage, V.townHouse, V.longhouse, V.cottage];
+  for (let i = 0; i < set.houses; i++) settle(() => { const kind = kinds[i % kinds.length]; return kind(look(kind === V.townHouse || kind === V.corner)); }, set.layout === 'slope' ? 5 : 3);
   if (set.extras.includes('barn')) { places.sort((a, b) => hypot(b[0], b[1]) - hypot(a[0], a[1])); for (let i = 0; i < 200; i++) { const a = r() * TAU, d = 50 + r() * 45; if (put(V.barn(), cos(a) * d, sin(a) * d, r() * TAU, 4)) break; } }
   for (const h of [...houses]) join(h);
 
@@ -136,7 +136,7 @@ export function layOut(set: Setting, seed: number, ground: (x: number, z: number
   const oak: Point | null = set.extras.includes('oak') ? out(middle, 10.5, 5) : null;
   inOpen(V.well(), set.layout === 'green' ? -13 : -8, set.layout === 'green' ? -6 : -4, 0.5);
   if (oak) inOpen(V.bench(), 10.5, 5, 0);
-  if (set.extras.includes('stalls')) for (const [i, c] of ['#c9503f', '#5f7fa8', '#d9a441'].entries()) inOpen(V.stall(c), set.layout === 'green' ? -8 + i * 6.5 : 9, set.layout === 'green' ? -12.4 : -7 + i * 6.3, set.layout === 'green' ? 0 : -PI / 2);
+  if (set.extras.includes('stalls')) for (const [i, c] of ['#9c4a3a', '#566f8c', '#b08a44'].entries()) inOpen(V.stall(c), set.layout === 'green' ? -8 + i * 6.5 : 9, set.layout === 'green' ? -12.4 : -7 + i * 6.3, set.layout === 'green' ? 0 : -PI / 2);
 
   // fields lie side by side in groups, orchards beside them
   const crops: Crop[] = ['wheat', 'green', 'ploughed', 'wheat', 'cabbage', 'stubble', 'green'], most = set.steep * 0.62 + 1;
@@ -190,7 +190,7 @@ function groundParts(plan: Plan, ground: (x: number, z: number) => number): Part
   return [...tones].map(([color, pos]) => ({ pos: new Float32Array(pos), color, vary: 0.09 }));
 }
 
-/** Posts with two rails that follow the ground. */
+/** Woven fences of willow that follow the ground. */
 function fenceParts(lines: Point[][], ground: (x: number, z: number) => number): Part[] {
   const parts: Part[] = [];
   for (const line of lines) for (let i = 1; i < line.length; i++) {
@@ -198,7 +198,7 @@ function fenceParts(lines: Point[][], ground: (x: number, z: number) => number):
     for (let k = 0; k < n; k++) {
       const p = [k, k + 1].map((q): Point => [a[0] + ((b[0] - a[0]) * q) / n, a[1] + ((b[1] - a[1]) * q) / n]), [y0, y1] = p.map((q) => ground(...q)), tilt = Math.atan2(y1 - y0, long / n);
       parts.push(part(new THREE.CylinderGeometry(0.1, 0.12, 1.9, 4, 1, true), '#8a6248', { at: [p[0][0], y0 + 0.4, p[0][1]] }));
-      for (const y of [0.6, 1.1]) parts.push(part(new THREE.CylinderGeometry(0.09, 0.09, long / n / cos(tilt), 3, 1, true).rotateZ(PI / 2 + tilt).rotateY(turn), '#a07a58', { at: [(p[0][0] + p[1][0]) / 2, (y0 + y1) / 2 + y, (p[0][1] + p[1][1]) / 2] }));
+      parts.push(part(new THREE.BoxGeometry(long / n / cos(tilt), 1, 0.12).rotateZ(tilt).rotateY(turn), '#8c7050', { at: [(p[0][0] + p[1][0]) / 2, (y0 + y1) / 2 + 0.6, (p[0][1] + p[1][1]) / 2], vary: 0.2 }));
     }
   }
   return parts;
@@ -207,6 +207,13 @@ function fenceParts(lines: Point[][], ground: (x: number, z: number) => number):
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Game = any;
 const shown: { group?: THREE.Group; undo?: () => void } = {};
+
+/** A building without the facets nobody can see. */
+function trimmed(blocks: Block[]): THREE.BufferGeometry {
+  const g = blocksGeometry(blocks), gone = V.unseen(blocks, g.attributes.position.array), out = new THREE.BufferGeometry();
+  for (const name of ['position', 'normal', 'color']) { const a = g.attributes[name].array; out.setAttribute(name, new THREE.BufferAttribute(new Float32Array(Array.from(a).filter((_, i) => !gone[Math.floor(i / 9)])), 3)); }
+  return out;
+}
 
 /** Finds a place that suits, clears it and puts a village there. lit = 0 (day) to 1 (all windows bright). */
 export function showVillage(game: Game, biome: string, { seed = 5, lit = 0, smoke = true, skip = 0, people = true } = {}) {
@@ -243,7 +250,7 @@ export function showVillage(game: Game, biome: string, { seed = 5, lit = 0, smok
   // buildings: one mesh with all that stands, one with the windows, one for the ground, one for the light
   const geo: THREE.BufferGeometry[] = [], panes: THREE.BufferGeometry[] = [], lights: { x: number; y: number; z: number; r: number }[] = [], bright = new THREE.Color('#ffc163');
   const place = (g: THREE.BufferGeometry, h: House) => g.applyMatrix4(new THREE.Matrix4().makeRotationY(h.turn).setPosition(h.x, h.y, h.z));
-  const add = (h: House, blocks: Block[]) => { if (blocks.length) geo.push(place(blocksGeometry(blocks), h)); };
+  const add = (h: House, blocks: Block[]) => { if (blocks.length) geo.push(place(trimmed(blocks), h)); };
   for (const h of [...p.houses, ...p.small]) {
     add(h, h.model.blocks);
     if (!h.model.windows.length) continue;
