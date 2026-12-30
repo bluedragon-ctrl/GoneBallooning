@@ -1,3 +1,4 @@
+import { blocksGeometry } from '../src/render/landmarkModels';
 import * as THREE from 'three';
 import { describe, expect, test } from 'vitest';
 import { CFG } from '../src/config';
@@ -133,12 +134,13 @@ test('hearts of the wood stand around forest pools, each pool at most once, with
   for (const c of landmarkKind('heart').crowns!) if (c.wide > 2) expect(Math.hypot(c.x, c.z) - c.wide, 'the gap in the leaves').toBeGreaterThan(8);
 }); // looks through three worlds, 64 km wide
 
-test('the treehouse village smokes, shines, and its huts have room for people', () => {
-  const { smoke, glow, blocks } = landmarkKind('treehouses');
-  expect(smoke!.length).toBe(3);
-  for (const q of smoke!) expect(blocks.some((b) => Math.abs(b.top - q.y) < 0.01 && Math.hypot(b.x - q.x, b.z - q.z) < 0.01)).toBe(true); // from a chimney
+test('the elven village shines, shows the wind with ribbons at several heights, and stays below 20,000 facets', () => {
+  const { blocks, crowns, logs, glow, ribbons } = landmarkKind('elvenVillage');
   expect(glow!.lights.length).toBeGreaterThan(5);
-  expect(worlds.some((s) => s.landmarks.around(0, 0, 13000).some((l) => l.kind === 'treehouses'))).toBe(true);
+  expect(new Set(ribbons!.map((r) => Math.round(r.y))).size).toBeGreaterThan(3);
+  const facets = [blocksGeometry(blocks, crowns, logs), blocksGeometry(glow!.blocks)].reduce((sum, g) => sum + g.getAttribute('position').count / 3, 0);
+  expect(facets).toBeLessThan(20000);
+  expect(worlds.some((s) => s.landmarks.around(0, 0, 13000).some((l) => l.kind === 'elvenVillage'))).toBe(true);
 });
 
 test('charcoal burners\' kilns smoke in the wood, and sunken stairways lead down to a gate', () => {

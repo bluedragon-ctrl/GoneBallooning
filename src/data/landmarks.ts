@@ -8,6 +8,7 @@ import { longhouse, PADDOCK, peatCutter, runeStone, shipGraves, tor } from './he
 import { ferry, fishingHut, GATE, guardians, shipwreck } from './lakeland';
 import { fallenTrees, hagHut } from './marshland';
 import { monastery } from './monastery';
+import { elvenVillage } from './elven';
 import { dwarfGate, prayerFlags, wizardTower } from './mountland';
 import { sleepingGiant, staveChurch, woodcutters } from './pinewood';
 import { abbey, leaning, LEANING_TOP } from './ruins';
@@ -15,7 +16,7 @@ import { SCALE } from './scale';
 import { waterCastle } from './waterCastle';
 import { cabin, snowHouse, snowmen, spires } from './snowland';
 import { cairn, CAIRN_RIBBONS, domedCity, fortress, mound } from './steppeland';
-import { charcoal, heart, stairway, treehouses } from './wildwood';
+import { charcoal, heart, stairway } from './wildwood';
 
 export type { Block, Crown, Log } from './blocks';
 
@@ -303,7 +304,7 @@ const witchHut: Block[] = [
 const garden = (kind: PlantKind, size: Garden['size'], tints: readonly string[]) => (per: number, from: number, to: number, more: Partial<Garden> = {}): Garden => ({ kind, per, from, to, size, tints, ...more });
 const tufts = garden('tuft', [0.8, 1.4], ['#4f7a3a', '#5d8842', '#446e36']), ferns = garden('fern', [0.8, 1.5], ['#ffffff']), foxgloves = garden('foxglove', [0.8, 1.2], ['#ffffff']), berries = garden('blueberry', [0.8, 1.3], ['#ffffff']);
 
-const village = treehouses(), old = heart(), kiln = charcoal(), stairs = stairway(), camp = woodcutters(), church = staveChurch(), sleeper = sleepingGiant();
+const elves = elvenVillage(), old = heart(), kiln = charcoal(), stairs = stairway(), camp = woodcutters(), church = staveChurch(), sleeper = sleepingGiant();
 const runes = runeStone(), graves = shipGraves(), hall = longhouse(), peat = peatCutter(), granite = tor();
 /* and of the Heath */
 const heather = garden('heather', [0.8, 1.4], ['#ffffff', '#fff2fa', '#f0e8ea']), dry = garden('tuft', [0.7, 1.3], ['#c9b568', '#b9a658', '#a3a052']);
@@ -339,10 +340,10 @@ export const LANDMARKS = kind({
     glow: { blocks: [...witchGlow, round(6, 6.2, 1.6, 1.74, 0.66, 0.66, 8, GLOW, thin)], color: '#7dff6a', lights: [{ x: 0, y: 3.5, z: 0, r: 13 }] },
     gardens: [tufts(0.35, 10, 28, { tints: ['#4f7a3a', '#446e36'], ragged: 5 }), ferns(0.04, 9, 28, { size: [0.8, 1.4] }), foxgloves(0.03, 9, 24)],
   },
-  treehouses: {
-    name: 'Treehouse village', rarity: 'rare', home: ['Wild wood'], place: 'ground', radius: 27, level: 6, open: 40, blocks: village.blocks, crowns: village.crowns, smoke: village.smoke,
-    glow: { blocks: village.glow, color: '#ffb45a', lights: village.lights },
-    gardens: [ferns(0.035, 3, 42), tufts(0.2, 0, 42), foxgloves(0.014, 8, 40)],
+  elvenVillage: {
+    name: 'Elven village', rarity: 'rare', home: ['Wild wood'], place: 'ground', radius: 34, level: 6, open: 44, blocks: elves.blocks, crowns: elves.crowns, logs: elves.logs, ribbons: elves.ribbons,
+    glow: { blocks: elves.glow, color: '#ffcf7a', lights: elves.lights },
+    gardens: [ferns(0.035, 3, 46), tufts(0.2, 0, 46), foxgloves(0.014, 8, 44)],
   },
   charcoal: {
     name: 'Charcoal burner\'s hut', rarity: 'common', home: ['Wild wood'], place: 'ground', radius: 14, level: 3.5, open: 27, blocks: kiln.blocks, smoke: kiln.smoke,

@@ -3,9 +3,7 @@ import * as THREE from 'three';
 import { merge } from '../src/render/geometry';
 import { PLANT_GEOMETRY } from '../src/render/plants/models';
 import * as A from './animals';
-import { balloon, person, Sheet, solid } from './sheet';
-import * as E from './elfVillage';
-import { treehouses } from '../src/data/wildwood';
+import { person, Sheet, solid } from './sheet';
 import type { Structure } from '../src/data/countryside';
 import { PLASTER, SHINGLES, STRAW, TILES, type Building, type Look } from '../src/data/timber';
 import { BUILDINGS as V } from '../src/data/villages';
@@ -85,24 +83,6 @@ const standing = (id: LandmarkId, draft?: Structure, name = '') => () => {
   return s.look([far * 0.42, tall * 0.55 + far * 0.2, far], [side * 0.3, tall * 0.42, 0]);
 };
 for (const id of Object.keys(LANDMARKS) as LandmarkId[]) sheets['landmark-' + id] = standing(id);
-
-/** An elven draft: near by day, by night, from far off above the Wild wood, or beside the village of the game it replaces. */
-const elven = (draft: () => E.Elven | ReturnType<typeof treehouses>, title: string, view: 'near' | 'night' | 'far' | 'front' | 'high') => () => {
-  const d = draft(), s = new Sheet(title, view === 'night', () => 0, view === 'far' ? 900 : 500, 100, ['#466838', '#3a5832', '#4f7040']);
-  s.shadows(view === 'far' ? 200 : 60);
-  s.add(solid(blocksGeometry(d.blocks, d.crowns, 'logs' in d ? d.logs : [])), 0, 0);
-  s.shine(blocksGeometry(d.glow), d.lights, '#ffcf7a', 0.02);
-  const open = (x: number, z: number) => Math.hypot(x, z) > 46 && !(view !== 'far' && z > 0 && Math.abs(x) < 60);
-  if (view === 'far') s.trees('beech', 900, 330, 8, open).trees('lime', 500, 330, 7, open).trees('elder', 40, 330, 12, open);
-  else s.trees('beech', 140, 110, 9, open).trees('lime', 90, 110, 8, open).plants('fern', 260, 60, ['#ffffff']).plants('tuft', 1800, 70, ['#4f7a3a', '#5d8842']);
-  s.add(person(), view === 'front' ? 9 : 14, 40);
-  if (view === 'far') { s.add(balloon(), 66, 40, 0, '', 34); return s.look([150, 62, 360], [6, 22, 0]); }
-  if (view === 'front') return s.look([10, 10, 78], [0, 17, 0], 42);
-  if (view === 'high') return s.look([52, 78, 80], [0, 12, 0], 38);
-  return s.look([48, 34, 100], [0, 20, 0]);
-};
-for (const [key, make, name] of [['a', E.flets, 'A: Elven flets'], ['b', E.court, 'B: Elven court'], ['old', treehouses, 'Today: Treehouse village']] as const)
-  for (const view of ['near', 'front', 'high', 'far', 'night'] as const) sheets[`elf-${key}-${view}`] = elven(make, `${name} (${view})`, view);
 
 const only = new URLSearchParams(location.search).get('only'), pictures: Record<string, string> = {};
 for (const [name, make] of Object.entries(sheets)) if (!only || name.startsWith(only)) {

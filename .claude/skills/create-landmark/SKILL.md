@@ -11,7 +11,7 @@ A landmark is a reason to choose a wind: seen from far away, reached by height a
 |---|---|
 | The list of landmarks, all fields with comments, most models | [landmarks.ts](../../../src/data/landmarks.ts): `LandmarkKind`, `LANDMARKS` |
 | Pieces they are made of | [blocks.ts](../../../src/data/blocks.ts) |
-| Large ones made from steps, for the Wild wood, the Pine forest, the Heath, the Dry steppe, the Snowfield, the Mountains and the Marshes | [wildwood.ts](../../../src/data/wildwood.ts), [pinewood.ts](../../../src/data/pinewood.ts), [heathland.ts](../../../src/data/heathland.ts), [steppeland.ts](../../../src/data/steppeland.ts), [snowland.ts](../../../src/data/snowland.ts), [mountland.ts](../../../src/data/mountland.ts), [marshland.ts](../../../src/data/marshland.ts), [lakeland.ts](../../../src/data/lakeland.ts) for lakes and rivers, [countryside.ts](../../../src/data/countryside.ts) for buildings in the look of the villages, [ruins.ts](../../../src/data/ruins.ts) for old walls with ivy |
+| Large ones made from steps, for the Wild wood, the Pine forest, the Heath, the Dry steppe, the Snowfield, the Mountains and the Marshes | [wildwood.ts](../../../src/data/wildwood.ts), [pinewood.ts](../../../src/data/pinewood.ts), [heathland.ts](../../../src/data/heathland.ts), [steppeland.ts](../../../src/data/steppeland.ts), [snowland.ts](../../../src/data/snowland.ts), [mountland.ts](../../../src/data/mountland.ts), [marshland.ts](../../../src/data/marshland.ts), [lakeland.ts](../../../src/data/lakeland.ts) for lakes and rivers, [elven.ts](../../../src/data/elven.ts) for the elven village, [countryside.ts](../../../src/data/countryside.ts) for buildings in the look of the villages, [ruins.ts](../../../src/data/ruins.ts) for old walls with ivy |
 | Medieval houses: `frame`, `roof`, `pane`, `door`, `chimney`, `cottage` | [timber.ts](../../../src/data/timber.ts) |
 | Sizes | [scale.ts](../../../src/data/scale.ts) |
 | Placement | [sim/landmarks.ts](../../../src/sim/landmarks.ts), `CFG.landmarks` in [config.ts](../../../src/config.ts) |
@@ -66,7 +66,7 @@ Measure against `SCALE`, never against real life: trees here are about half as t
 
 ## 3. Build it
 
-A landmark is a list of blocks and a line in `LANDMARKS`. Blocks are drawn and solid at once, so there is no separate collision shape. A large one made of many steps gets a function of its own, like `treehouses()` in wildwood.ts, split into named parts such as `hut` and `ropeBridge`.
+A landmark is a list of blocks and a line in `LANDMARKS`. Blocks are drawn and solid at once, so there is no separate collision shape. A large one made of many steps gets a function of its own, like `elvenVillage()` in elven.ts, split into named parts such as `pavilion` and `bridge`.
 
 - Helpers in blocks.ts: `round` (tower, rock, cone), `box`, `limb` (chain of leaning pieces for arms, ribs, branches), `ring`. In landmarks.ts: `door`, `pane`. In steppeland.ts: `put`, to move and turn a group of blocks. Look there before writing a new one.
 - y counts from the foot. Start blocks at `DEEP`, or gaps show on slopes. The front looks along +z.
@@ -93,7 +93,7 @@ A landmark is a list of blocks and a line in `LANDMARKS`. Blocks are drawn and s
 | `turns` | blocks that turn into the wind with the sails | windmill |
 | `fires` | flames that bend in the wind, with light at night; kinds and looks are in fires.ts (torch, campfire, bonfire, bowl, beacon) | woodcutters, dwarfGate |
 | `glow`, `magic` | shine at night; `glow` has blocks, a colour and lights; `magic` changes its colour | witchHut, wizardTower |
-| `smoke` | rises and shows the wind at every height | charcoal, treehouses |
+| `smoke` | rises and shows the wind at every height | charcoal, witchHut |
 | `ribbons` | stream with the wind, hang down when it is calm; with a `color` of their own if you like | cairn, snowmen |
 | `flags` | lines of small flags from a pole to the ground, moved by the wind | prayerFlags |
 | `gardens` | plants around it | fairyRing, heart |
@@ -104,7 +104,7 @@ For something new, add a field to `LandmarkKind` and draw it in landmarkView.ts.
 
 - No names on the screen, and no exception from the haze (decided by the user).
 
-**Cost.** A common landmark has at most 1,000 facets, what glows counted too, because it is the most often drawn (decided by the user). The limit is soft, as for birds: more only for what makes it special, with the reason beside `LANDMARK_LIMITS` in the test in `tests/drawing.test.ts`. Rare and legendary ones are free: small ones have 200 to 4,000 facets, large ones up to 8,000, the clay fortress and the city of domes 11,000 and 16,000. There is no simpler version for far away, so this is drawn at every distance. The two largest are the Heart of the wood (about 40,000) and the treehouse village (about 23,000); ask before going there. Large crowns cost most, with 320 facets each.
+**Cost.** A common landmark has at most 1,000 facets, what glows counted too, because it is the most often drawn (decided by the user). The limit is soft, as for birds: more only for what makes it special, with the reason beside `LANDMARK_LIMITS` in the test in `tests/drawing.test.ts`. Rare and legendary ones are free: small ones have 200 to 4,000 facets, large ones up to 8,000, the clay fortress and the city of domes 11,000 and 16,000. There is no simpler version for far away, so this is drawn at every distance. The two largest are the Heart of the wood (about 40,000) and the elven village (kept below 20,000, decided by the user); ask before going there. Large crowns cost most, with 320 facets each.
 
 ## 4. Look at it
 

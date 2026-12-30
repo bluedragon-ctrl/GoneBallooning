@@ -75,7 +75,7 @@ export const FISH_NAMES: Readonly<Record<string, string>> = Object.fromEntries(S
 
 /** Told like landmarks without being one: villages, and what is no longer in the game but in photos taken earlier. */
 export const VILLAGE_ID = 'village';
-const OTHERS: Readonly<Record<string, { name: string; rarity: Rarity }>> = { [VILLAGE_ID]: { name: 'Village', rarity: 'rare' }, viaduct: { name: 'Viaduct', rarity: 'rare' } };
+const OTHERS: Readonly<Record<string, { name: string; rarity: Rarity }>> = { [VILLAGE_ID]: { name: 'Village', rarity: 'rare' }, viaduct: { name: 'Viaduct', rarity: 'rare' }, treehouses: { name: 'Treehouse village', rarity: 'rare' } };
 
 /** The name of one of it, or null if this version of the game does not know it. */
 export function subjectName({ kind, id }: Pick<Subject, 'kind' | 'id'>): string | null {
