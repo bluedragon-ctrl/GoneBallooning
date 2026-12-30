@@ -6,6 +6,7 @@ import { PLANTS, type PlantKind } from '../src/data/plants';
 import { landmarkKind } from '../src/data/landmarks';
 import type { Frame } from '../src/render/frame';
 import { WoodBirds } from '../src/render/woodBirds';
+import { nextTimeAt } from '../src/sim/time';
 import { Simulation } from '../src/sim/simulation';
 
 const S = CFG.world.chunk, WOOD = BIOMES.findIndex((b) => b.name === 'Wild wood'), POOL = SITES.findIndex((s) => s.name === 'Forest pool');
@@ -64,9 +65,11 @@ describe('birds of the wood', () => {
     const scene = new THREE.Scene(), view = new WoodBirds(scene, s), at: THREE.Vector3[] = [], m = new THREE.Matrix4();
     const f: Frame = { dt: 9, t: 0, gameDt: 0.25, alpha: 1, x, y, z, dx: 0, dz: 0, origin: { x: 0, z: 0 }, daylight, reach: 2500, calm: false };
     s.weatherOverride = 'clear';
+    Object.assign(s.balloon, { x, y, z });
     for (let i = 0; i < turns; i++) {
       s.time += 0.25;
       f.t += 0.25;
+      s.treeBirds.step(0.25);
       view.update(f);
       scene.traverse((o) => { if (o instanceof THREE.InstancedMesh) for (let k = 0; k < o.count; k++) { o.getMatrixAt(k, m); at.push(new THREE.Vector3().setFromMatrixPosition(m)); } });
     }
@@ -75,6 +78,7 @@ describe('birds of the wood', () => {
   test('jays by day and an owl by night live in the treetops and leave room for the balloon', () => {
     const { s, cx, cz } = deep[5], x = (cx + 0.5) * S, z = (cz + 0.5) * S, y = s.land.surface(x, z) + 25;
     for (const daylight of [1, 0]) {
+      s.time = nextTimeAt(s.time, daylight ? 12 : 0);
       const all = fly(s, x, y, z, daylight, 600);
       expect(all.length).toBeGreaterThan(600);
       for (const p of all) {
@@ -89,9 +93,12 @@ describe('birds of the wood', () => {
     s.wildlife.herds.clear();
     const [tree] = s.wildlife.add(x, z, ['livingTree'], () => 0.5)!.all, m = new THREE.Matrix4(), p = new THREE.Vector3();
     const f: Frame = { dt: 9, t: 0, gameDt: 0.1, alpha: 1, x: x - 80, y: s.land.surface(x, z) + 60, z, dx: 0, dz: 0, origin: { x: 0, z: 0 }, daylight: 1, reach: 2500, calm: false };
+    s.time = nextTimeAt(s.time, 12);
+    Object.assign(s.balloon, { x: f.x, y: f.y, z: f.z });
     const inCrown = () => {
       const at = new Set<string>();
       f.t += 0.1;
+      s.treeBirds.step(0.1);
       view.update(f);
       scene.traverse((o) => { if (o instanceof THREE.InstancedMesh) for (let k = 0; k < o.count; k++) { o.getMatrixAt(k, m); p.setFromMatrixPosition(m); if (Math.hypot(p.x - tree.x, p.z - tree.z) < 5 && p.y > s.land.ground(tree.x, tree.z) + 15) at.add(p.x.toFixed(1) + p.z.toFixed(1)); } });
       return at.size;

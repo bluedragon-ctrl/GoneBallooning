@@ -111,6 +111,7 @@ describe('birds', () => {
   const draw = (s: Simulation, x: number, y: number, z: number, turns = 1) => {
     const scene = new THREE.Scene(), view = new BirdView(scene, s), at: THREE.Vector3[] = [], m = new THREE.Matrix4();
     const f: Frame = { dt: 9, t: 0, gameDt: 0.5, alpha: 1, x, y, z, dx: 0, dz: 0, origin: { x: 0, z: 0 }, daylight: 1, reach: 2500, calm: false };
+    Object.assign(s.balloon, { x, y, z });
     for (let i = 0; i < turns; i++) {
       s.time += 0.5;
       f.t += 0.5;

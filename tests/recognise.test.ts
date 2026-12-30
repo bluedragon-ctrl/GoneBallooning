@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { describe, expect, test } from 'vitest';
 import { CFG } from '../src/config';
 import { SPECIES } from '../src/data/animals';
-import { LANDMARKS, type LandmarkId } from '../src/data/landmarks';
+import { LANDMARKS, landmarkKind, type LandmarkId } from '../src/data/landmarks';
 import { SIGHTS } from '../src/data/nightSky';
 import { BODIES, subjectName, YOUNG, type Subject } from '../src/data/photos';
 import { buildAnimal } from '../src/render/animals/models';
@@ -13,6 +13,7 @@ import { nightAt } from '../src/sim/aurora';
 import { swimmer } from '../src/sim/fish';
 import { recognise, shapeOf, type Shot } from '../src/sim/recognise';
 import { fisherHeight, fishing } from '../src/sim/shores';
+import { ravens, storks } from '../src/sim/smallBirds';
 import { Simulation } from '../src/sim/simulation';
 import { skyWay } from '../src/sim/sun';
 import { DAY_SECONDS, nextTimeAt } from '../src/sim/time';
@@ -56,6 +57,29 @@ test('a fishing eagle is recognised, with a star more when it carries its catch'
   };
   expect(taken(false, 250)).toBe(2);
   expect(taken(true, 250)).toBe(3);
+});
+
+test('the small birds that are about are recognised', () => {
+  const found = (s: Simulation, at: { x: number; y: number; z: number }) => {
+    const eye = { x: at.x, y: at.y + 25, z: at.z + 1 };
+    return recognise(s, shotAt(eye, at, MOST)).map((what) => what.id);
+  };
+  const s = new Simulation('2');
+  s.weatherOverride = 'clear';
+  s.time = nextTimeAt(0, 12);
+  const nest = s.landmarks.around(0, 0, 13000).find((l) => l.kind === 'storkNest')!;
+  Object.assign(s.balloon, { x: nest.x, y: nest.y + 60, z: nest.z });
+  expect(found(s, storks(s, nest, 700, 1).sits)).toContain('stork');
+  const wall = s.landmarks.around(0, 0, 13000).find((l) => landmarkKind(l.kind).ravens)!;
+  Object.assign(s.balloon, { x: wall.x, y: wall.y + 120, z: wall.z });
+  expect(found(s, ravens(s, wall, 700, 1).flies)).toContain('raven');
+  const to = { x: wall.x, y: wall.y + 90, z: wall.z };
+  Object.assign(s.balloon, { x: to.x, y: to.y + 40, z: to.z + 50 });
+  s.treeBirds.jays.push({ left: 9, birds: [{ from: to, to, t: 9, lasts: 1, dir: 0, own: 0 }] });
+  expect(found(s, to)).toContain('jay');
+  const cloud = { x: s.balloon.x, y: s.balloon.y + 100, z: s.balloon.z };
+  Object.assign(s.starlings, { ...cloud, seen: 1 });
+  expect(recognise(s, shotAt({ x: cloud.x, y: cloud.y, z: cloud.z + 150 }, cloud, 1)).map((what) => what.id)).toContain('starling');
 });
 
 test('a tree right in front of an animal hides it', () => {
