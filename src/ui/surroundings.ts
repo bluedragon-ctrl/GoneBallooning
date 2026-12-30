@@ -1,6 +1,7 @@
 import { SPECIES } from '../data/animals';
 import { HERD_NAMES, LANDING, RARE_ANIMALS } from '../data/landing';
 import { landmarkKind } from '../data/landmarks';
+import { subjectName, VILLAGE_ID } from '../data/photos';
 import type { Animal } from '../sim/animals';
 import type { Simulation } from '../sim/simulation';
 import { heading } from './words';
@@ -10,7 +11,7 @@ const IDS = new Map(Object.entries(SPECIES).map(([id, species]) => [species, id]
 /** Something near the landed balloon. Without `where` it is only a hint. */
 export interface Sight { what: string; where?: string }
 
-/** What is around the balloon, the nearest first: landmarks, then animals. Rare ones are hinted at, and a rare animal without any direction, because there are no trails that lead to them. */
+/** What is around the balloon, the nearest first: landmarks, the nearest village, then animals. Rare ones are hinted at, and a rare animal without any direction, because there are no trails that lead to them. */
 export function surroundings(sim: Simulation): Sight[] {
   const { balloon: b } = sim, { reach, plain } = LANDING, out: Sight[] = [];
   const far = (p: { x: number; z: number }) => Math.hypot(p.x - b.x, p.z - b.z), way = (p: { x: number; z: number }) => heading(p.x - b.x, p.z - b.z);
@@ -20,6 +21,9 @@ export function surroundings(sim: Simulation): Sight[] {
   const known = marks.filter(({ l, kind }) => kind.rarity === 'common' || far(l) < plain), secret = marks.find((m) => !known.includes(m));
   for (const { l, kind } of known.slice(0, LANDING.landmarks)) out.push({ what: kind.name, where: where(l) });
   if (secret) out.push({ what: `Something unusual to the ${way(secret.l)}` });
+
+  const [v] = sim.villages.around(b.x, b.z, reach).sort((p, q) => far(p) - far(q));
+  if (v) out.push(v.kind.clearing && far(v) > plain ? { what: `${LANDING.smoke} ${way(v)}` } : { what: subjectName({ kind: 'landmark', id: VILLAGE_ID })!, where: far(v) < LANDING.inVillage ? 'right here' : where(v) });
 
   const herds = [...sim.wildlife.herds].map((h) => ({ rare: h.all.find((a) => h.giant || RARE_ANIMALS.includes(IDS.get(a.species)!)), one: h.all[0] }));
   const named = new Map<string, Animal>();

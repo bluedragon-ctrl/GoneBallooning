@@ -1,3 +1,5 @@
+import { landmarkKind, LANDMARKS, type LandmarkId } from '../src/data/landmarks';
+import { blocksGeometry } from '../src/render/landmarkModels';
 import * as THREE from 'three';
 import { expect, test } from 'vitest';
 import { CFG } from '../src/config';
@@ -266,6 +268,22 @@ test('land built behind the starting screen is drawn once it leaves, and is the 
   const once = build(false), after = build(true);
   expect(after.hidden).toBeLessThan(after.shown);
   expect(after).toEqual({ ...once, hidden: after.hidden });
+});
+
+/** Common landmarks that may have more than 1000 facets, and what for. */
+const LANDMARK_LIMITS: Readonly<Record<string, readonly [number, string]>> = {
+  runeStone: [2150, 'carved runes and a ship, each stroke a piece that glows'],
+  woodcutters: [1900, 'a whole camp: cabin, stacks of round timber, trestle and fire'],
+  cabin: [1600, 'log walls, loaded roof, sledge and lantern'],
+  spires: [1300, 'seventeen crystals, each with cut points'],
+};
+test('common landmarks stay cheap, as they are the most often drawn', () => {
+  for (const id of Object.keys(LANDMARKS) as LandmarkId[]) {
+    const k = landmarkKind(id);
+    if (k.rarity !== 'common') continue;
+    const n = [blocksGeometry(k.blocks, k.crowns, k.logs), ...(k.glow?.blocks.length ? [blocksGeometry(k.glow.blocks)] : [])].reduce((sum, g) => sum + g.getAttribute('position').count / 3, 0);
+    expect(n, id).toBeLessThanOrEqual(LANDMARK_LIMITS[id]?.[0] ?? 1000);
+  }
 });
 
 /** Birds that may have more than 300 facets, and what for. */

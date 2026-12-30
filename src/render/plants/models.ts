@@ -10,9 +10,10 @@ import { shadowShape, type PlantModel } from './parts';
 import { PINEWOOD } from './pinewood';
 import { SNOWLAND } from './snowland';
 import { STEPPE } from './steppe';
+import { VILLAGE } from './village';
 import { WILDWOOD } from './wildwood';
 
-const MODELS: Record<PlantKind, PlantModel> = { ...COMMON, ...WILDWOOD, ...MARSHES, ...PINEWOOD, ...HEATHLAND, ...STEPPE, ...SNOWLAND, ...MOUNTAINS };
+const MODELS: Record<PlantKind, PlantModel> = { ...COMMON, ...WILDWOOD, ...MARSHES, ...PINEWOOD, ...HEATHLAND, ...STEPPE, ...SNOWLAND, ...MOUNTAINS, ...VILLAGE };
 
 type Version = 'near' | 'mid' | 'far';
 /** nearShadow and farShadow cast the shadows of near and far; where they are the same geometry, the plant casts its own. */

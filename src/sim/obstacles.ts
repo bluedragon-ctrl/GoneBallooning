@@ -1,10 +1,10 @@
 import { CFG } from '../config';
 import { BASKET, ENVELOPE } from '../data/balloon';
-import { landmarkKind, type Block } from '../data/landmarks';
+import type { Block } from '../data/landmarks';
 import { PLANTS, type PlantShape } from '../data/plants';
 import type { Falls } from './falls';
 import type { Balloon } from './flight';
-import { blocksOf, gapTo, TALLEST, toLocal, WIDEST, type Gap, type Landmark, type Landmarks } from './landmarks';
+import { gapTo, standing, TALLEST, toLocal, WIDEST, type Gap, type Landmarks, type Standing } from './landmarks';
 import { cellsWithin, clamp, smooth } from './math';
 import type { Solid } from './plants';
 
@@ -55,12 +55,12 @@ export class Obstacles {
   brushed: Solid | null = null;
   /** Whether what stop() last hit hardest was the trunk of a tree. */
   trunk = false;
-  private built: Landmark[] = [];
+  private built: Standing[] = [];
   private builtX = NaN;
   private builtZ = NaN;
   private readonly gap: Gap = { distance: 0, nx: 0, nz: 0 };
 
-  constructor(private readonly solidsOf: (cx: number, cz: number) => readonly Solid[], private readonly landmarks?: Pick<Landmarks, 'around'>) {}
+  constructor(private readonly solidsOf: (cx: number, cz: number) => readonly Solid[], private readonly landmarks?: Pick<Landmarks, 'around'> & Partial<Pick<Landmarks, 'built'>>) {}
 
   /** Whether a landmark is close enough to touch. They reach much higher than anything that grows. */
   tall(b: Balloon): boolean {
@@ -93,7 +93,7 @@ export class Obstacles {
       }
       felt(s);
     });
-    for (const l of this.standing(b)) for (const c of landmarkKind(l.kind).crowns ?? []) {
+    for (const l of this.standing(b)) for (const c of l.crowns ?? []) {
       const [x, z] = toLocal(l, b.x, b.z), d = Math.hypot(x - c.x, z - c.z), foot = l.y + c.y - b.y;
       const leaves = (h: number) => c.wide * Math.sqrt(Math.max(0, 1 - ((h - foot) / c.tall) ** 2));
       for (const h of [0, BASKET_TOP]) basket = Math.max(basket, smooth(0, 1.2, leaves(h) && leaves(h) + RADIUS - d));
@@ -139,7 +139,7 @@ export class Obstacles {
   }
 
   /** Moves the balloon out of a block the shortest way: sideways, or down if it rose against it. */
-  private keepOut(b: Balloon, l: Landmark, k: Block, x: number, z: number): number {
+  private keepOut(b: Balloon, l: Standing, k: Block, x: number, z: number): number {
     const foot = l.y + k.y - b.y, top = l.y + k.top - b.y, low = Math.max(0, foot), high = Math.min(CROWN, top), { gap } = this;
     if (top < STEP || low >= high) return 0;
     let deep = 0, nx = 0, nz = 0;
@@ -165,11 +165,12 @@ export class Obstacles {
     return bounce(b, wx, wz);
   }
 
-  /** Landmarks near enough to touch. */
-  private standing(b: Balloon): Landmark[] {
+  /** Landmarks and houses near enough to touch. */
+  private standing(b: Balloon): Standing[] {
     if (!this.landmarks) return this.built;
     if (!(Math.hypot(b.x - this.builtX, b.z - this.builtZ) < LOOK_AGAIN)) {
-      this.built = this.landmarks.around(b.x, b.z, WIDEST + REACH + LOOK_AGAIN);
+      const reach = REACH + LOOK_AGAIN;
+      this.built = this.landmarks.built?.(b.x, b.z, reach) ?? this.landmarks.around(b.x, b.z, WIDEST + reach).map(standing);
       this.builtX = b.x;
       this.builtZ = b.z;
     }
@@ -177,8 +178,8 @@ export class Obstacles {
   }
 
   /** Every solid block of the landmarks around, with the balloon's place as that landmark sees it. */
-  private blocks(b: Balloon, visit: (l: Landmark, k: Block, x: number, z: number) => void): void {
-    for (const l of this.standing(b)) for (const k of blocksOf(l)) {
+  private blocks(b: Balloon, visit: (l: Standing, k: Block, x: number, z: number) => void): void {
+    for (const l of this.standing(b)) for (const k of l.blocks) {
       if (k.thin || b.y > l.y + k.top + STEP || b.y + CROWN < l.y + k.y) continue;
       const [x, z] = toLocal(l, b.x, b.z); // again for each block, as the last one may have moved the balloon
       visit(l, k, x, z);

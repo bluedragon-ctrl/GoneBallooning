@@ -211,7 +211,7 @@ export function peatCutter(): Place {
   }
   blocks.push(box(0, 0, E - 0.2, E + 3.8, hx - 0.5, hz + 0.6, TURFDARK, { taper: [1, 0.04] }), box(0, 0, E + 3.6, E + 4.3, hx - 0.5, 0.5, GRASS));
   // ropes with stones hold the turf down
-  for (const x of [-3, 0, 3]) for (const s of [-1, 1]) blocks.push(box(x, s * (hz + 1.2), E - 0.6, E + 4.35, 0.07, 0.1, '#d8c59a', { ...thin, lean: [0, -s * (hz + 1.2)] }), round(x, s * (hz + 1.3), E - 1.3, E - 0.55, 0.24, 0.3, 6, '#b3a99e', thin));
+  for (const x of [-2.2, 2.2]) for (const s of [-1, 1]) blocks.push(box(x, s * (hz + 1.2), E - 0.6, E + 4.35, 0.07, 0.1, '#d8c59a', { ...thin, lean: [0, -s * (hz + 1.2)] }), round(x, s * (hz + 1.3), E - 1.3, E - 0.55, 0.24, 0.3, 6, '#b3a99e', thin));
   blocks.push(box(-hx + 0.3, 0, E, E + 6.4, 0.95, 0.95, FIELD, { rough: 0.04, taper: [0.85, 0.85] }), box(-hx + 0.3, 0, E + 6.3, E + 6.7, 1, 1, '#756b62'));
   const f = hz + 0.36;
   blocks.push(box(0.8, f, 0, SCALE.door + 0.3, SCALE.doorHalf + 0.28, 0.1, OAKDARK, thin), box(0.8, f + 0.08, 0, SCALE.door, SCALE.doorHalf, 0.1, '#5f7f86', thin), box(0.8, f + 0.7, -2, 0.12, 1.3, 0.6, '#a0958a'));
@@ -223,10 +223,10 @@ export function peatCutter(): Place {
   const rick = (x: number, z: number, half: number, turn: number) => { for (let j = 0; j < 6; j++) blocks.push(box(x, z, j ? j * 0.58 : -2, (j + 1) * 0.58, half - [0, 0, 0.1, 0.25, 0.5, 0.95][j], [1.5, 1.5, 1.42, 1.25, 0.95, 0.5][j], PEAT[j % 3], { turn, rough: 0.015 })); };
   rick(10.6, -2.6, 4, Math.PI / 2 + 0.1); rick(8.2, 8.2, 3, 0.25);
   // the cut: dark steps in the ground, and turfs leaning against each other
-  blocks.push(box(-6, 15, DEEP, 0.25, 8.5, 4.2, PEAT[2], { turn: 0.12, rough: 0.03 }), box(-6.4, 17.9, DEEP, 0.75, 8.2, 1.7, PEAT[1], { turn: 0.12, rough: 0.03 }), box(-6.6, 19.6, DEEP, 1.2, 8.6, 1.4, PEAT[0], { turn: 0.12, rough: 0.03 }), ...[-13.5, -9, -4.5, 0].map((x, i) => round(x, 21.8 - i * 0.55, -1.5, 1.2 + (i % 2) * 0.15, 5.4, 1.3, 9, i % 2 ? GRASS : '#97904c', { rough: 0.05 })));
-  for (let i = 0; i < 6; i++) for (let j = 0; j < 2; j++) {
-    const x = -12.4 + i * 2.5 + j * 0.8, z = 14.4 - i * 0.3 - j * 2.1 + 0.8;
-    blocks.push(...ring(4, (a) => box(x + cos(a) * 0.42, z + sin(a) * 0.42, 0, 1.15, 0.13, 0.24, PEAT[(i + j) % 3], { ...thin, turn: -a, lean: [-cos(a) * 0.3, -sin(a) * 0.3] })), box(x, z, 1.1, 1.32, 0.42, 0.22, PEAT[1], { ...thin, turn: i }));
+  blocks.push(box(-6, 15, DEEP, 0.25, 8.5, 4.2, PEAT[2], { turn: 0.12, rough: 0.03 }), box(-6.4, 17.9, DEEP, 0.75, 8.2, 1.7, PEAT[1], { turn: 0.12, rough: 0.03 }), box(-6.6, 19.6, DEEP, 1.2, 8.6, 1.4, PEAT[0], { turn: 0.12, rough: 0.03 }), ...[-12.5, -6.7, -0.9].map((x, i) => round(x, 21.7 - i * 0.7, -1.5, 1.2 + (i % 2) * 0.15, 6, 1.5, 7, i % 2 ? GRASS : '#97904c', { rough: 0.05 })));
+  for (let i = 0; i < 5; i++) {
+    const j = i % 2, x = -12.4 + i * 3 + j * 0.8, z = 14.4 - i * 0.3 - j * 2.1 + 0.8;
+    blocks.push(...ring(3, (a) => box(x + cos(a) * 0.42, z + sin(a) * 0.42, 0, 1.15, 0.13, 0.24, PEAT[(i + j) % 3], { ...thin, turn: -a, lean: [-cos(a) * 0.3, -sin(a) * 0.3] })), box(x, z, 1.1, 1.32, 0.42, 0.22, PEAT[1], { ...thin, turn: i }));
   }
   // a barrow and a spade
   blocks.push(box(3.6, 13.2, 0.55, 1.2, 1.1, 0.6, PLANK, { ...thin, taper: [1.2, 1.25] }), box(3.6, 13.2, 1.1, 1.6, 1, 0.55, PEAT[0], { ...thin, taper: [0.7, 0.6] }), box(5, 13.2, 0, 0.8, 0.4, 0.08, OAKDARK, thin), ...[-1, 1].flatMap((s) => [box(2, 13.2 + s * 0.55, 0.75, 0.88, 1, 0.06, OAKDARK, thin), box(2.9, 13.2 + s * 0.5, -0.5, 0.7, 0.07, 0.07, OAKDARK, thin)]));

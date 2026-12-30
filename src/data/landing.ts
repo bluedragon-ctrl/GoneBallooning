@@ -23,6 +23,10 @@ export const LANDING = {
   animals: 3,
   /** Rare landmarks and animals this close are named, because the player sees them anyway. Farther ones are only hinted at. */
   plain: 250,
+  /** A village in the woods is hidden: farther away than that, only its smoke is told, and the direction. */
+  smoke: 'Smoke above the trees to the',
+  /** This close to the middle of a village one is in it. */
+  inVillage: 90,
 } as const;
 
 /** What a herd is called, by its species. */

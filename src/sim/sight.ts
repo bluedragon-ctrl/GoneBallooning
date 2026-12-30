@@ -1,6 +1,7 @@
 import { CFG } from '../config';
 import { PLANTS } from '../data/plants';
-import { blocksOf, gapTo, TALLEST, toLocal, WIDEST, type Gap } from './landmarks';
+import { VILLAGE } from '../data/villages';
+import { gapTo, standing, TALLEST, toLocal, WIDEST, type Gap } from './landmarks';
 import { smooth } from './math';
 import type { Simulation } from './simulation';
 
@@ -54,17 +55,18 @@ export function toFirst(seen: Seen, from: Point, dir: Point, reach: number, but?
 
 function toLandmark({ landmarks }: Seen, from: Point, dir: Point, reach: number, but?: string): number {
   const gap: Gap = { distance: 0, nx: 0, nz: 0 }, flat = Math.hypot(dir.x, dir.z);
+  /** Whether the ray passes something of this width. */
+  const beside = (l: { x: number; z: number }, wide: number) => { const at = flat > 0.01 ? Math.max(0, ((l.x - from.x) * dir.x + (l.z - from.z) * dir.z) / flat ** 2) : 0; return Math.hypot(from.x + dir.x * at - l.x, from.z + dir.z * at - l.z) > wide; };
   let first = Infinity;
-  for (const l of landmarks.around(from.x, from.z, reach * flat + WIDEST)) {
-    if (l.id === but) continue;
-    const middle = flat > 0.01 ? ((l.x - from.x) * dir.x + (l.z - from.z) * dir.z) / flat ** 2 : 0, half = flat > 0.01 ? WIDEST / flat : reach;
-    if (Math.hypot(from.x + dir.x * middle - l.x, from.z + dir.z * middle - l.z) > WIDEST) continue;
-    const blocks = blocksOf(l);
+  const houses = landmarks.villages?.around(from.x, from.z, reach * flat + VILLAGE.reach).flatMap((v) => (v.id === but || beside(v, VILLAGE.reach) ? [] : v.solids)) ?? [];
+  for (const l of [...landmarks.around(from.x, from.z, reach * flat + WIDEST).filter((l) => l.id !== but && !beside(l, WIDEST)).map(standing), ...houses]) {
+    const middle = flat > 0.01 ? ((l.x - from.x) * dir.x + (l.z - from.z) * dir.z) / flat ** 2 : 0, half = flat > 0.01 ? l.wide / flat : reach;
+    if (Math.hypot(from.x + dir.x * middle - l.x, from.z + dir.z * middle - l.z) > l.wide) continue;
     for (let t = Math.max(0, middle - half); t < Math.min(reach, middle + half, first); t++) {
       const y = from.y + dir.y * t - l.y;
       if (y > TALLEST || y < -20) continue;
       const [x, z] = toLocal(l, from.x + dir.x * t, from.z + dir.z * t);
-      if (blocks.some((b) => !b.thin && y > b.y && y < b.top && gapTo(b, x, z, y, l.stretch, gap).distance < 0.3)) first = t;
+      if (l.blocks.some((b) => !b.thin && y > b.y && y < b.top && gapTo(b, x, z, y, l.stretch, gap).distance < 0.3)) first = t;
     }
   }
   return first;

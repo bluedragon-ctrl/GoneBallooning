@@ -1,6 +1,7 @@
 import { CFG } from '../config';
 import { BIOMES, FLOWER_FIELDS, REEDS, SITES, TRIES_BIG, TRIES_SMALL, type Cover, type Patches } from '../data/biomes';
 import { landmarkKind, type Garden } from '../data/landmarks';
+import { VILLAGE } from '../data/villages';
 import { PLANTS, type PlantKind } from '../data/plants';
 import { RAGGED } from './flowers';
 import { finish, type Pieces } from './pieces';
@@ -11,6 +12,7 @@ import { patchAt } from './patches';
 import type { Rng, Stream } from './random';
 import { snowLineIn } from './snow';
 import { Recent } from './recent';
+import type { Village } from './villages';
 
 export interface Plant {
   kind: PlantKind;
@@ -96,12 +98,31 @@ export class Plants {
         break;
       }
     }
+    const towns = this.landmarks?.villages?.around((cx + 0.5) * S, (cz + 0.5) * S, S * 0.71 + VILLAGE.reach + 15) ?? [];
     yield* this.addShores(cx, cz, big, built, out);
     if (!big) {
       yield* this.addFields(cx, cz, built, out);
       yield* this.addGardens(cx, cz, built, out);
     }
-    return lone.length ? out.filter((p) => PLANTS[p.kind].rock || !big || lone.every((o) => o === p || Math.hypot(o.lx - p.lx, o.lz - p.lz) > PLANTS[o.kind].room!)) : out;
+    const all = lone.length ? out.filter((p) => PLANTS[p.kind].rock || !big || lone.every((o) => o === p || Math.hypot(o.lx - p.lx, o.lz - p.lz) > PLANTS[o.kind].room!)) : out;
+    return towns.length ? yield* this.settled(cx, cz, big, towns, all) : all;
+  }
+
+  /** What is left of the wild plants around villages, and what people grow there. */
+  private *settled(cx: number, cz: number, big: boolean, towns: readonly Village[], wild: readonly Plant[]): Pieces<Plant[]> {
+    const S = CFG.world.chunk, { villages } = this.landmarks!, out: Plant[] = [];
+    let n = 0;
+    for (const p of wild) {
+      if (++n % PIECE === 0) yield;
+      if (!towns.some((v) => villages!.clears(v, cx * S + p.lx, cz * S + p.lz, big))) out.push(p);
+    }
+    for (const v of towns) for (const p of big ? v.trees : v.crops) {
+      const lx = p.x - cx * S, lz = p.z - cz * S;
+      if (lx < 0 || lx >= S || lz < 0 || lz >= S) continue;
+      if (++n % PIECE === 0) yield;
+      out.push({ kind: p.kind, lx, y: this.land.ground(p.x, p.z), lz, size: p.size, turn: p.turn, tint: p.tint });
+    }
+    return out;
   }
 
   /** Reeds in the shallows, and boulders below cliffs and on banks of gravel. */

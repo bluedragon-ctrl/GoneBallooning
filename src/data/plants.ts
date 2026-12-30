@@ -108,6 +108,13 @@ const ALL = {
   larch: tree('trees', 0.011, { top: 9.6, wide: 1.85, from: 1.6, trunk: 0.26, pointed: true }),
   dwarfPine: tree(null, 0.012, { top: 1.95, wide: 1.9, from: 0, trunk: 0 }),
   alpenrose: low(0.02),
+
+  // fields and orchards of the villages
+  apple: tree('trees', 0.009, { top: 6.3, wide: 2.4, from: 2.5, trunk: 0.3 }),
+  plum: tree('trees', 0.009, { top: 6.3, wide: 2.4, from: 2.5, trunk: 0.3 }),
+  wheat: low(0.04),
+  cabbage: low(0.004, { sinks: 0.05 }),
+  sheaf: low(0, { shadow: true, sinks: 0 }),
 };
 
 export type PlantKind = keyof typeof ALL;

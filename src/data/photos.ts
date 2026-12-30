@@ -73,13 +73,14 @@ const ONE: Readonly<Record<string, string>> = { centaur: 'Centaur', mammoth: 'Ma
 /** Fish of the schools by their look, which is also their id in photos. */
 export const FISH_NAMES: Readonly<Record<string, string>> = Object.fromEntries(SCHOOLS.map((k) => [k.fish, k.fish[0].toUpperCase() + k.fish.slice(1)]));
 
-/** Landmarks that are no longer in the game, but in photos taken earlier. */
-const GONE: Readonly<Record<string, { name: string; rarity: Rarity }>> = { viaduct: { name: 'Viaduct', rarity: 'rare' } };
+/** Told like landmarks without being one: villages, and what is no longer in the game but in photos taken earlier. */
+export const VILLAGE_ID = 'village';
+const OTHERS: Readonly<Record<string, { name: string; rarity: Rarity }>> = { [VILLAGE_ID]: { name: 'Village', rarity: 'rare' }, viaduct: { name: 'Viaduct', rarity: 'rare' } };
 
 /** The name of one of it, or null if this version of the game does not know it. */
 export function subjectName({ kind, id }: Pick<Subject, 'kind' | 'id'>): string | null {
   if (kind === 'animal') return ONE[id] ?? SPECIES[id]?.name ?? inAir(id)?.name ?? FISH_NAMES[id] ?? null;
-  if (kind === 'landmark') return (landmarkKind(id as LandmarkId) ?? GONE[id])?.name ?? null;
+  if (kind === 'landmark') return (landmarkKind(id as LandmarkId) ?? OTHERS[id])?.name ?? null;
   return (SKY as Record<string, string>)[id] ?? (PLANETS as Record<string, { name: string }>)[id]?.name ?? (SIGHTS as Record<string, { name: string }>)[id]?.name ?? null;
 }
 
@@ -92,7 +93,7 @@ const RARE_SKY: Readonly<Record<string, Rarity>> = { comet: 'rare', aurora: 'rar
 
 /** How rare something is to meet. Photos and journal say so, unless it is common (decided by the user). */
 export function rarityOf({ kind, id }: Pick<Subject, 'kind' | 'id'>): Rarity {
-  if (kind === 'landmark') return (landmarkKind(id as LandmarkId) ?? GONE[id])?.rarity ?? 'common';
+  if (kind === 'landmark') return (landmarkKind(id as LandmarkId) ?? OTHERS[id])?.rarity ?? 'common';
   if (kind === 'sky') return RARE_SKY[id] ?? 'common';
   const air = (AIR_BIRDS as Record<string, { rarity?: Rarity }>)[id]?.rarity;
   if (air) return air;
@@ -106,6 +107,6 @@ const count = (kind: Subject['kind'], ids: readonly string[]) => new Set(ids.map
 /** How many discoveries there are of each kind. */
 export const DISCOVERIES: Readonly<Record<Subject['kind'], number>> = {
   animal: count('animal', [...Object.keys(SPECIES), ...Object.keys(AIR_BIRDS), ...Object.keys(FISH_NAMES)]),
-  landmark: count('landmark', Object.keys(LANDMARKS)),
+  landmark: count('landmark', [...Object.keys(LANDMARKS), VILLAGE_ID]),
   sky: count('sky', [SKY, PLANETS, SIGHTS].flatMap((all) => Object.keys(all))),
 };

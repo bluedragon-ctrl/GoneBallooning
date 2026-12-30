@@ -20,6 +20,8 @@ export interface Building {
 }
 
 export const STONE = '#a89a8c', OLD = '#8f8479', BEAM = '#5d4435', DARKWOOD = '#6b4a35', WOOD = '#7d5f48', PLANK = '#8f7053', GLASS = '#4a5666';
+/** Of a forge while no fire burns in it. */
+export const EMBERS = '#5c4438';
 export const PLASTER = ['#e9dcc2', '#dfcfae', '#d8c4a0', '#e4dccb'];
 /** Old straw, grey shingles, and here and there tiles in the red of the other buildings. */
 export const STRAW = ['#b99a5c', '#a98c55', '#c2a566'], SHINGLES = ['#75665a', '#6a5f58'], TILES = ['#a34d39', '#944636'];
