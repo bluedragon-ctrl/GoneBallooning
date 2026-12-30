@@ -1,83 +1,32 @@
 import * as THREE from 'three';
-import { within } from '../data/animals';
 import { AIR_COATS } from '../data/coats';
 import { STARLINGS } from '../data/smallLife';
-import { dryness } from '../sim/daylight';
-import { mix, smooth, TAU } from '../sim/math';
 import type { Simulation } from '../sim/simulation';
 import { starling } from './animals/birds';
-import { aside } from './aside';
 import { addEmpty } from './crowd';
 import type { Frame } from './frame';
 
-const { birds: BIRDS, few: FEW, far: FAR, home: HOME, hours: HOURS, high: HIGH, drift: DRIFT } = STARLINGS;
+const { birds: BIRDS } = STARLINGS;
 
-/** Hundreds of starlings over the heath at dusk, as one cloud that swells and thins and drifts on the wind. Only decoration. */
+/** Draws the cloud of starlings, see src/sim/smallBirds.ts. */
 export class Starlings {
   private readonly mesh: THREE.InstancedMesh;
-  /** Place of each bird in the cloud: along it, and away from its middle line. */
-  private readonly own = new Float32Array(BIRDS * 4);
   /** Where each bird was, to know where it is heading. */
   private readonly last = new Float32Array(BIRDS * 3);
   private readonly dummy = new THREE.Object3D();
-  private readonly w = { x: 0, y: 0, z: 0 };
-  private x = Infinity;
-  private y = 0;
-  private z = 0;
-  private seen = 0;
-  private wait = 0;
+  private readonly at = { x: 0, y: 0, z: 0 };
 
   constructor(scene: THREE.Scene, private readonly sim: Simulation) {
-    const bell = () => (Math.random() + Math.random() + Math.random() - 1.5) / 1.5;
     this.mesh = new THREE.InstancedMesh(starling(), new THREE.MeshBasicMaterial({ color: AIR_COATS.starling.coat, side: THREE.DoubleSide }), BIRDS);
     this.dummy.rotation.order = 'YXZ';
-    for (let i = 0; i < BIRDS; i++) this.own.set([Math.random(), bell(), bell(), bell()], i * 4);
     addEmpty(scene, this.mesh);
   }
 
   update(f: Frame): void {
-    const { sim, w, mesh } = this, { land, weather } = sim, about = within(HOURS, sim.hour) && dryness(weather.wet) > 0;
-    if (!about && this.seen < 0.01) {
-      this.x = Infinity;
-      mesh.count = 0;
-      return;
-    }
-    if (!(Math.hypot(this.x - f.x, this.z - f.z) < FAR)) this.arrive(f);
-    if (this.x === Infinity) {
-      mesh.count = 0;
-      return;
-    }
-    sim.windAt(this.x, this.z, this.y, w);
-    this.x += w.x * DRIFT * f.gameDt;
-    this.z += w.z * DRIFT * f.gameDt;
-    this.y = mix(land.surface(this.x, this.z) + HIGH, this.y, Math.exp(-f.gameDt * 0.25));
-    const stays = about && land.nameAt(this.x, this.z) !== 'Mountains' && Math.hypot(this.x - f.x, this.z - f.z) < 0.9 * FAR;
-    this.seen += ((stays ? 1 : 0) - this.seen) * (1 - Math.exp(-f.gameDt * 0.4));
-    this.draw(f);
-  }
-
-  /** Looks for heath somewhere around the balloon, not too close. */
-  private arrive(f: Frame): void {
-    this.x = Infinity;
-    this.seen = 0;
-    if ((this.wait -= f.dt) > 0) return;
-    this.wait = 1;
-    const a = Math.random() * TAU, d = mix(160, 420, Math.random()), x = f.x + Math.cos(a) * d, z = f.z + Math.sin(a) * d;
-    if (this.sim.land.nameAt(x, z) !== HOME) return;
-    this.x = x;
-    this.z = z;
-    this.y = this.sim.land.surface(x, z) + HIGH;
-  }
-
-  private draw(f: Frame): void {
-    const { own, last, dummy, mesh } = this, t = this.sim.time, turn = t * 0.12, c = Math.cos(turn), s = Math.sin(turn), size = 0.85 * this.seen * (1 - smooth(0.75 * FAR, 0.9 * FAR, Math.hypot(this.x - f.x, this.z - f.z)));
-    const fat = 0.5 + 0.34 * Math.sin(t * 0.21), slim = 0.5 + 0.36 * Math.sin(t * 0.16 + 2.4), long = 80 + 14 * Math.sin(t * 0.13);
-    mesh.count = size < 0.02 ? 0 : f.calm ? FEW : BIRDS;
+    const { last, dummy, mesh, sim: { starlings, time: t } } = this, size = starlings.size;
+    mesh.count = starlings.count(f.calm);
     for (let i = 0; i < mesh.count; i++) {
-      const k = own[i * 4], wide = 4 + 19 * Math.exp(-(((k - fat) / 0.17) ** 2)) + 11 * Math.exp(-(((k - slim) / 0.13) ** 2)), roll = t * 0.4 + k * 3, u = own[i * 4 + 2], v = own[i * 4 + 3];
-      const lx = (k - 0.5) * long + own[i * 4 + 1] * wide * 0.7, lz = Math.cos(k * 4.6 - t * 0.27) * 15 + (u * Math.cos(roll) - v * Math.sin(roll)) * wide;
-      const y = this.y + Math.sin(k * 5.5 + t * 0.33) * 9 + (u * Math.sin(roll) + v * Math.cos(roll)) * wide * 0.7, [x, z] = aside(this.x + lx * c + lz * s, y, this.z - lx * s + lz * c, f);
-      const dx = x - last[i * 3], dy = y - last[i * 3 + 1], dz = z - last[i * 3 + 2];
+      const { x, y, z } = starlings.bird(i, this.at), dx = x - last[i * 3], dy = y - last[i * 3 + 1], dz = z - last[i * 3 + 2];
       dummy.position.set(x - f.origin.x, y, z - f.origin.z);
       if (dx * dx + dz * dz > 1e-6) dummy.rotation.set(0.35 * Math.sin(t * 9 + i), Math.atan2(-dz, dx), Math.atan2(dy, Math.hypot(dx, dz)) * 0.6);
       dummy.scale.setScalar(size);
