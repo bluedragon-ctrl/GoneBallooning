@@ -9,7 +9,7 @@ export const near = (r: Rng, v: number, by = 0.07) => v * (1 + by * (2 * r() - 1
 /** All of a curve higher or lower. */
 export const times = (c: Curve, by: number): Curve => (typeof c === 'number' ? c * by : c.map(([t, v]) => [t, v * by] as const));
 
-function bleat(r: Rng, pitch: number, long: number, size: number): Voice {
+export function bleat(r: Rng, pitch: number, long: number, size: number): Voice {
   return {
     long: near(r, long, 0.18), pitch: times([[0, 0.9], [0.15, 1.08], [0.6, 1], [1, 0.84]], near(r, pitch)), soft: 2600, rough: 0.025, breath: 0.07,
     shake: [near(r, 8.5, 0.12), 0.045, 0.62], loud: [[0, 0], [0.07, 0.8], [0.3, 1], [0.75, 0.75], [1, 0]],
@@ -160,11 +160,12 @@ function mooseMoan(r: Rng, pitch: number): Voice[] {
   }];
 }
 
-function boarGrunts(r: Rng): Voice[] {
-  const p = near(r, 72), out: Voice[] = [];
+/** size = of the resonances, more for a smaller animal. */
+export function boarGrunts(r: Rng, pitch = 72, size = 1): Voice[] {
+  const p = near(r, pitch), out: Voice[] = [];
   for (let i = 0, at = 0, n = 3 + Math.floor(4 * r()); i < n; i++) {
     const long = near(r, 0.21, 0.3);
-    out.push({ at, long, peak: near(r, 0.75, 0.25), pitch: times([[0, 0.9], [0.4, 1.15], [1, 0.8]], near(r, p)), soft: 1500, rough: 0.09, hoarse: 0.3, breath: 0.28, loud: [[0, 0], [0.18, 1], [0.6, 0.7], [1, 0]], throat: [[near(r, 380), 130, 1], [near(r, 950), 220, 0.7], [2000, 400, 0.3]] });
+    out.push({ at, long, peak: near(r, 0.75, 0.25), pitch: times([[0, 0.9], [0.4, 1.15], [1, 0.8]], near(r, p)), soft: 1500, rough: 0.09, hoarse: 0.3, breath: 0.28, loud: [[0, 0], [0.18, 1], [0.6, 0.7], [1, 0]], throat: [[near(r, 380) * size, 130, 1], [near(r, 950) * size, 220, 0.7], [2000 * size, 400, 0.3]] });
     at += long + near(r, 0.24, 0.5);
   }
   return out;
@@ -356,7 +357,7 @@ export const CALL_SOUNDS: Readonly<Record<CallId, Sing>> = {
   stag: roar,
   bark,
   mooseCow: (r) => mooseMoan(r, 170),
-  boar: boarGrunts,
+  boar: (r) => boarGrunts(r),
   piglet: squeals,
   marmot: (r) => whistles(r, 2200, 1 + Math.floor(2 * r()), 0.42),
   grouse: (r) => rookoo(r, 480),
