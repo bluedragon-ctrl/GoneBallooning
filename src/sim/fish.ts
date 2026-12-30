@@ -1,10 +1,11 @@
 import { BIOMES } from '../data/biomes';
-import { FISH, SCHOOLS, type SchoolKind, type Water } from '../data/fish';
+import { FISH, LEAPS, SCHOOLS, type SchoolKind, type Water } from '../data/fish';
+import { within } from '../data/animals';
 import { landmarkKind } from '../data/landmarks';
 import { strongest, type Land } from './land';
 import type { Landmark, Landmarks } from './landmarks';
-import { cellsWithin, mix, TAU } from './math';
-import { pickBy, type Rng, type Stream } from './random';
+import { cellsWithin, mix, smooth, TAU, turn } from './math';
+import { fixedChance as chance, pickBy, type Rng, type Stream } from './random';
 import { Recent } from './recent';
 
 /** The places with fish by name, see Land.nameAt. Marshes, salt lakes, hot springs and the dark pools of the woods show none. */
@@ -39,6 +40,66 @@ export function along(s: School, time: number, ahead: number, out: Spot): Spot {
   out.z = s.z + u * q + v * c;
   out.dir = Math.atan2(-(du * q + dv * c), du * c - dv * q);
   return out;
+}
+
+/** One fish of a school. hurry: how much it makes way, 0 to 1. */
+export interface Swimmer extends Spot { y: number; long: number; hurry: number }
+
+/** Where one fish of a school swims. It makes way for the balloon. At time 0 all keep still in their school. */
+export function swimmer(s: School, i: number, time: number, t: number, balloon: Readonly<{ x: number; y: number; z: number }>, out: Swimmer): Swimmer {
+  const { kind: k } = s, own = s.own + i * 1.618, a = TAU * chance(own, 1), r = Math.sqrt(chance(own, 2));
+  const { within: near, by, below } = FISH.shy, shy = smooth(below[0], below[1], balloon.y - s.water) * Math.min(1, s.b / 5), narrow = Math.min(1, s.b / (1.4 * k.spread[1] + 0.1));
+  const ahead = r * Math.cos(a) * k.spread[0] * Math.min(1, s.a / (1.3 * k.spread[0] + 0.1)) + 0.6 * Math.sin(t * 0.23 + own);
+  const side = (r * Math.sin(a) * k.spread[1] + 0.35 * k.long * Math.sin(t * 0.31 + own * 3)) * mix(0.4, 1, narrow);
+  along(s, time, ahead, out);
+  out.x += side * Math.sin(out.dir);
+  out.z += side * Math.cos(out.dir);
+  out.dir += 0.13 * Math.sin(t * 0.47 + own * 5);
+  out.hurry = 0;
+  const dx = out.x - balloon.x, dz = out.z - balloon.z, d = Math.hypot(dx, dz);
+  if (shy > 0 && d < near) {
+    out.hurry = shy * (1 - d / near);
+    out.x += (dx / (d + 0.1)) * by * out.hurry;
+    out.z += (dz / (d + 0.1)) * by * out.hurry;
+    out.dir = turn(out.dir, Math.atan2(-dz, dx), 0.8 * out.hurry);
+  }
+  out.y = s.water - Math.min(mix(k.under[0], k.under[1], chance(own, 4)), s.deep - 0.4);
+  out.long = k.long * mix(0.8, 1.2, chance(own, 5));
+  return out;
+}
+
+const GRAVITY = 9.8;
+
+/** A jump, or a ring where a fish takes a fly: where and which way it began, how long ago, and for a jump how it flies. */
+export interface Leap extends Spot {
+  age: number;
+  /** A number of its own, for all chances in how it looks. */
+  own: number;
+  /** 0 to 1, the higher the later in the order of rings. */
+  luck: number;
+  /** Null for a ring alone. Upward speed and speed over the water in m/s, and seconds in the air. */
+  jump: { up: number; on: number; lasts: number } | null;
+}
+
+/** The jumps and rings of a school that may still be seen. All follow from the time, so they need no memory. */
+export function leaps(s: School, time: number, hour: number, calm: number): Leap[] {
+  const { every, lanes, jump, ring, busy, hours, high } = LEAPS, { kind: k } = s, often = calm * (hours.some((h) => within(h, hour)) ? busy : 1), out: Leap[] = [];
+  if (often < 0.02) return out;
+  for (let lane = 0; lane < lanes; lane++) {
+    const own = s.own + lane * 31.7, beat = time / every + chance(own, 7), n = Math.floor(beat), luck = chance(own + n * 0.731, 8), jumps = !!k.jumps && luck < jump * often;
+    if (!jumps && luck > (jump + ring) * Math.min(often, 2.5)) continue;
+    const age = (beat - n) * every, spot = along(s, time - age, (chance(own + n, 9) - 0.5) * 1.6 * k.spread[0], { x: 0, z: 0, dir: 0 });
+    const up = Math.sqrt(2 * GRAVITY * (high * k.long + 0.3)), lasts = (2 * up) / GRAVITY;
+    out.push({ ...spot, age, own: own + n, luck: luck / (jump + ring), jump: jumps ? { up, on: (1.7 * k.long) / lasts, lasts } : null });
+  }
+  return out;
+}
+
+/** Where a fish is that has jumped and not yet come down, and how it tilts, or null. */
+export function inAir({ x, z, dir, age, jump }: Leap, water: number): { x: number; y: number; z: number; tilt: number } | null {
+  if (!jump || age >= jump.lasts) return null;
+  const { up, on } = jump;
+  return { x: x + Math.cos(dir) * on * age, y: water + up * age - 0.5 * GRAVITY * age * age, z: z - Math.sin(dir) * on * age, tilt: Math.atan2(up - GRAVITY * age, on * 1.6) };
 }
 
 /** Where the schools of fish live: in squares of the map, and at every landmark on the water. They move nothing and are never saved. */

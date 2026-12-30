@@ -283,7 +283,7 @@ export class WorldView {
   /** What the camera has in its frame now, the most striking first. */
   subjects(): Subject[] {
     const { sim, rig: { eye, glass }, sky, stage: { fog } } = this;
-    return recognise(sim, { eye, yaw: glass.yaw, pitch: glass.pitch, zoom: glass.shown, half: slopeAt(glass.shown), fog, stars: sky.starlight, moon: sky.moonlight, lights: this.aurora.strength });
+    return recognise(sim, { eye, yaw: glass.yaw, pitch: glass.pitch, zoom: glass.shown, half: slopeAt(glass.shown), fog, stars: sky.starlight, moon: sky.moonlight, lights: this.aurora.strength, calm: this.frame.calm });
   }
 
   private recentre(): void {

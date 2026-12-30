@@ -10,6 +10,7 @@ import { photoCamera, slopeAt } from '../src/render/photo';
 import type { Animal } from '../src/sim/animals';
 import { heightOf } from '../src/sim/landmarks';
 import { nightAt } from '../src/sim/aurora';
+import { swimmer } from '../src/sim/fish';
 import { recognise, shapeOf, type Shot } from '../src/sim/recognise';
 import { Simulation } from '../src/sim/simulation';
 import { skyWay } from '../src/sim/sun';
@@ -199,5 +200,29 @@ describe('names', () => {
     expect(subjectWords([{ kind: 'animal', id: 'buck', stars: 2 }, { kind: 'animal', id: 'fawn', stars: 2 }, { kind: 'landmark', id: 'igloo', stars: 1 }, { kind: 'sky', id: 'moon' }, { kind: 'sky', id: 'comet' }]))
       .toMatchObject({ name: 'Buck', stars: 2, others: 'with Igloo and Moon' });
     expect(subjectWords([{ kind: 'sky', id: 'moon' }])).toMatchObject({ name: 'Moon', stars: 0, others: '' });
+  });
+});
+
+describe('fish', () => {
+  /** The nearest school of this kind, photographed from straight above. */
+  const above = (look: string, high: number, zoom = MOST) => {
+    sim.wildlife.herds.clear();
+    sim.time = nextTimeAt(0, 12);
+    const s = sim.fishes.within(0, 0, 6000).find((q) => q.kind.fish === look)!;
+    Object.assign(b, { x: s.x, y: 1000, z: s.z }); // or they would make way for it
+    const f = swimmer(s, 0, sim.time, sim.time, b, { x: 0, y: 0, z: 0, dir: 0, long: 0, hurry: 0 });
+    Object.assign(b, { x: f.x + 1, y: s.water + high, z: f.z });
+    const g = swimmer(s, 0, sim.time, sim.time, b, f);
+    return recognise(sim, shotAt({ ...b }, { x: g.x, y: g.y, z: g.z }, zoom)).filter((q) => q.id === look);
+  };
+
+  test('are recognised from above, the closer the better, and not from too far', () => {
+    for (const look of ['pike', 'roach']) {
+      const [near] = above(look, 30);
+      expect(near, look).toBeDefined();
+      expect(subjectName(near), look).toBe(look[0].toUpperCase() + look.slice(1));
+      expect(above(look, 30)[0].stars!).toBeGreaterThanOrEqual(above(look, 70)[0]?.stars ?? 0);
+      expect(above(look, 270, 1), look).toEqual([]);
+    }
   });
 });
