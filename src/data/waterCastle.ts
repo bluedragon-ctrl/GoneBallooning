@@ -59,13 +59,13 @@ export function waterCastle(): { blocks: Block[]; glow: Block[]; lights: Light[]
   wing(b, 0, 21.5, 6.6, 2.9, 8, 1, TILES[0], 'x', PLASTER[0]);
   // the great hall and the two wings behind it
   wing(b, 0, 2, 11, 5.6, 12, 2, TILES[0], 'x', PLASTER[0]);
-  wing(b, -11.5, -8, 4.4, 6, 10, 2, SHINGLES[0], 'z');
+  wing(b, -11.5, -7, 4.4, 5, 8, 1, SHINGLES[0], 'z');
   wing(b, 11.5, -6, 4, 6.4, 9, 1, TILES[1], 'z', PLASTER[2]);
   // the great tower, and the others around
   turret(b, 0, -8, 1, 40, 5.2, 20, TILES);
   turret(b, 16, 11, -2, 20, 3.6, 11, SHINGLES);
   turret(b, -17, 9, -2, 25, 3.9, 13, TILES);
-  turret(b, -9, -18, -2, 29, 3.6, 12, SHINGLES);
+  turret(b, -9, -20, -2, 29, 3.6, 12, SHINGLES);
   turret(b, 15, -15, -2, 17, 3.8, 10, TILES);
   turret(b, -11, 3.5, 12, 27, 2.2, 9, SHINGLES);
   // the tower in the water and the roofed way to it, on arches of stone
