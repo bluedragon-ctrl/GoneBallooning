@@ -4,7 +4,6 @@ import { merge } from '../src/render/geometry';
 import { PLANT_GEOMETRY } from '../src/render/plants/models';
 import * as A from './animals';
 import { person, Sheet, solid } from './sheet';
-import * as L from './landmarks';
 import type { Structure } from '../src/data/countryside';
 import * as V from './village';
 import { blocksGeometry, LANDMARK_GEOMETRY, sailGeometry, wheelGeometry } from '../src/render/landmarkModels';
@@ -82,8 +81,6 @@ const standing = (id: LandmarkId, draft?: Structure, name = '') => () => {
   return s.look([far * 0.42, tall * 0.55 + far * 0.2, far], [side * 0.3, tall * 0.42, 0]);
 };
 for (const id of Object.keys(LANDMARKS) as LandmarkId[]) sheets['landmark-' + id] = standing(id);
-sheets['draft-wood-open'] = standing('bridge', L.trestle(), 'Draft: Wooden bridge, open');
-sheets['draft-wood-covered'] = standing('bridge', L.covered(), 'Draft: Wooden bridge, roofed');
 
 const only = new URLSearchParams(location.search).get('only'), pictures: Record<string, string> = {};
 for (const [name, make] of Object.entries(sheets)) if (!only || name.startsWith(only)) {

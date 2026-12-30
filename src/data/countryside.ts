@@ -1,11 +1,11 @@
 import { box, cos, DEEP, limb, ring, round, sin, thin, type Block, type Knot, type Log } from './blocks';
-import { BEAM, chimney, cottage, door, frame, pane, panel, PLANK, PLASTER, roof, SHINGLES, start, STONE, STRAW, OLD } from './timber';
+import { BEAM, OLD, PLANK, PLASTER, SHINGLES, STONE, STRAW, chimney, cottage, door, frame, pane, panel, roof, start } from './timber';
 
 /* Bridges and mills in the look of the villages. */
 
 export interface Structure { blocks: Block[]; logs?: Log[] }
 
-const PALE = '#b3a596', EDGE = '#978a7d', WOOD = '#7d5f48', WEATHERED = '#84705d';
+const PALE = '#b3a596', EDGE = '#978a7d', GREY = '#7a6654', WOOD = '#7d5f48', WEATHERED = '#84705d';
 const { sqrt, min, max, SQRT1_2, PI } = Math;
 /** The radius that a square trunk needs, from half its side. */
 const square = (half: number) => half / SQRT1_2;
@@ -60,6 +60,53 @@ export function bridge(gate = false): Structure {
     blocks.push(...b.blocks, ...b.windows);
   }
   return { blocks: [...blocks, ...rails], logs };
+}
+
+/* ---------- Wooden bridge ---------- */
+
+/** Height of its road, as above. */
+const planks = (x: number) => 8.4 - 1.9 * (x / 40) ** 2;
+/** A straight timber, and one that follows the road. */
+const beam = (a: readonly number[], b: readonly number[], half: number, color: string): Log => ({ sides: 4, color, path: [a, b].map(([x, y, z], i): Knot => [x + i * 0.01, y, z, square(half)]) });
+const along = (z: number, up: number, half: number, color: string): Log => ({ sides: 4, color, path: Array.from({ length: 11 }, (_, i): Knot => { const x = -40 + i * 8; return [x, planks(x) + up, z, square(half)]; }) });
+/** Piles in rows of three, the outer ones leaning, with crossed braces. */
+function piles(at: readonly number[], blocks: Block[], logs: Log[]): void {
+  for (const x of at) {
+    const top = planks(x) - 1;
+    blocks.push(box(x, 0, DEEP, top, 0.42, 0.42, BEAM), ...[-1, 1].map((s) => box(x, s * 4.2, DEEP, top, 0.42, 0.42, BEAM, { lean: [0, -s * 1.7] })), box(x, 0, top - 0.1, top + 0.45, 0.5, 3.6, WOOD));
+    for (const s of [-1, 1]) logs.push(beam([x + s * 0.5, 0.9, -s * 3.2], [x + s * 0.5, top - 0.3, s * 2.6], 0.17, WOOD));
+    logs.push(beam([x, 1, -3.6], [x, 1, 3.6], 0.22, WOOD));
+  }
+}
+function deck(half: number, blocks: Block[], logs: Log[]): void {
+  for (let x = -40; x < 40; x += 4) { const y = min(planks(x), planks(x + 4)); blocks.push(box(x + 2, 0, y - 0.55, y - 0.02, 2, half, GREY, { hidden: true })); }
+  for (let i = 0; i < 40; i++) blocks.push(box(-39 + i * 2, 0, planks(-39 + i * 2) - 0.32, planks(-39 + i * 2) + (i % 3) * 0.03, 0.94, half + (i % 2) * 0.12, ['#8f7053', '#84694f', '#987a5c'][i % 3], thin));
+  for (const z of [-1, 0, 1]) logs.push(along(z * half * 0.78, -0.55, 0.26, BEAM));
+}
+
+/** A roofed bridge, dry in any weather, that passes a stone tower in the middle of the river. */
+export function woodenBridge(): Structure {
+  const blocks: Block[] = [], logs: Log[] = [], half = 2.7, eaves = 3.7;
+  piles([-36, -28, -20, -12, -4, 4, 12, 20, 28, 36], blocks, logs); deck(half, blocks, logs);
+  for (const s of [-1, 1]) {
+    logs.push(along(s * half, 1.25, 0.14, BEAM), along(s * half, eaves, 0.2, BEAM));
+    for (let x = -40; x <= 40; x += 4) blocks.push(box(x, s * half, planks(x) - 0.4, planks(x) + eaves, 0.18, 0.18, BEAM, thin));
+    for (let x = -40; x < 40; x += 4) {
+      const y = min(planks(x), planks(x + 4));
+      blocks.push(box(x + 2, s * (half - 0.02), y - 0.4, y + 1.2, 2, 0.09, x % 8 ? PLANK : '#84694f'));
+      for (const q of [0, 4]) logs.push(beam([x + q, planks(x + q) + 2.5, s * half], [x + (q ? 2.9 : 1.1), planks(x + 2) + eaves, s * half], 0.1, WOOD));
+    }
+  }
+  // the roof in lengths of 8 m that follow the hump
+  for (let i = 0; i < 10; i++) { const x = -36 + i * 8, y = planks(x) + eaves - 0.25; blocks.push(box(x, 0, y, y + 3.6, 4.12 + (i % 2) * 0.12, half + 1, SHINGLES[i % 2], { taper: [1, 0.05] })); }
+  for (const s of [-1, 1]) blocks.push(box(s * 40.25, 0, planks(40) + eaves - 0.2, planks(40) + eaves + 2.9, 0.08, half + 0.5, PLASTER[1], { thin: true, taper: [1, 0.05] }));
+  // the tower stands beside it, joined by a few planks
+  const z = -8.6, r = 4.6;
+  blocks.push(round(0, z, DEEP, 3, r + 0.7, r + 0.4, 8, OLD, { rough: 0.03 }), round(0, z, 3, 21, r, r * 0.93, 8, STONE, { bands: [STONE, '#9e9184', '#b0a294'] }), round(0, z, 21, 21.6, r + 0.35, r + 0.35, 8, BEAM), round(0, z, 21.6, 24.2, r + 0.1, r + 0.1, 8, PLANK), round(0, z, 24, 25.6, r + 1, r * 0.8, 8, SHINGLES[0]), round(0, z, 25.6, 33, r * 0.8, 0.12, 8, SHINGLES[1]), box(0, z, 32.8, 34.4, 0.06, 0.06, BEAM, thin));
+  blocks.push(...ring(8, (a) => box(cos(a + 0.39) * (r + 0.05), z + sin(a + 0.39) * (r + 0.05), 21.6, 24.2, 0.17, 0.17, BEAM, thin)));
+  for (const y of [8, 14]) for (const [u, v, side] of [[0, 1, 'front'], [0, -1, 'back'], [1, 0, 'right'], [-1, 0, 'left']] as const) if (y > 8 || v < 1) blocks.push(panel(u * r * 0.9, z + v * r * 0.9, y, 2, 0.26, side, '#3b3f48', 0.2));
+  blocks.push(box(0, -3.6, planks(0) - 0.5, planks(0), 1.3, 1.1, PLANK));
+  return { blocks, logs };
 }
 
 /* ---------- Water mill ---------- */

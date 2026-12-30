@@ -1,7 +1,7 @@
 import type { FireKind } from './fires';
 import { TAU } from '../sim/math';
 import type { PlantKind } from './plants';
-import { bridge, postMill, waterMill } from './countryside';
+import { bridge, postMill, waterMill, woodenBridge } from './countryside';
 import { box, cos, DEEP, limb, ring, round, sin, thin, type Block, type Crown, type Log } from './blocks';
 import { longhouse, PADDOCK, peatCutter, runeStone, shipGraves, tor } from './heathland';
 import { ferry, fishingHut, GATE, guardians, islandRuin, palace, shipwreck, sunkenVillage } from './lakeland';
@@ -237,16 +237,6 @@ const ribs: Block[] = [
     ...limb([[72, 0.5, s * 5, 1.6], [81, 5, s * 9, 1.3], [85, 14, s * 8, 0.8], [83, 22, s * 5, 0.2]], 5, '#efe2c4'),
   ]),
 ];
-
-const viaduct: Block[] = Array.from({ length: 7 }, (_, i) => {
-  const x = -66 + i * 22, broken = i === 0 || i === 6;
-  return [
-    box(x, 0, DEEP, 2.5, 4.2, 5, OLD), box(x, 0, 2.5, 27, 3.6, 4.2, i % 2 ? STONE : '#b3a596', { taper: [0.86, 0.86] }),
-    box(x, 0, 27, 34, 3.1, 3.5, STONE, broken ? { taper: [2.1, 1], lean: [i ? -3 : 3, 0], rough: 0.05 } : { taper: [3.56, 1] }),
-    box(broken ? x + (i ? -4 : 4) : x, 0, 34, 38, broken ? 7 : 11, 3.7, i % 2 ? '#b3a596' : STONE, broken ? { rough: 0.06, taper: [0.8, 1] } : {}),
-    ...(broken ? [] : [-1, 1].map((s) => box(x, s * 3.5, 38, 39.4, 11, 0.4, OLD))),
-  ];
-}).flat();
 
 const rowboat = (x: number, z: number, turn: number, color: string) => [
   box(x, z, -0.4, 0.75, 1.9, 0.65, color, { turn, taper: [1.25, 1.35] }), box(x, z, 0.75, 0.8, 2.1, 0.7, '#5a4338', { turn, thin: true }),
@@ -491,7 +481,7 @@ export const LANDMARKS = kind({
   },
   bridge: { name: 'Stone bridge', rarity: 'common', home: ['River'], place: 'across', radius: 40, level: 0, road: 6.5, open: 0, ...bridge(), other: { share: 1 / 3, ...bridge(true) } },
   waterMill: { name: 'Water mill', rarity: 'common', home: ['River'], place: 'bank', radius: 13, level: 3.4, open: 11, ...waterMill(), wheel: { x: -1, y: 2.4, z: 6.4, radius: 4.6 } },
-  viaduct: { name: 'Viaduct', rarity: 'rare', home: ['River'], place: 'across', radius: 76, level: 18, open: 0, blocks: viaduct },
+  woodenBridge: { name: 'Wooden bridge', rarity: 'rare', home: ['River'], place: 'across', radius: 40, level: 0, road: 6.5, stretch: [0.75, 1.3], open: 0, ...woodenBridge() },
   boats: { name: 'Moored boats', rarity: 'common', home: ['Lake', 'Pond', 'River'], place: 'water', radius: 10, level: 0, open: 0, blocks: boats, afloat: true },
   lighthouse: { name: 'Lighthouse', rarity: 'rare', home: ['Lake'], place: 'water', radius: 17, level: 0, open: 0, blocks: lighthouse, fires: [{ x: 0, y: 39.3, z: 0, kind: 'beacon' }] },
   fishingHut: {
