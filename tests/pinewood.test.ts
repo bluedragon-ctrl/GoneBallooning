@@ -121,6 +121,13 @@ describe('capercaillies', () => {
   });
 });
 
+test('the lookout tower carries a beacon whose smoke shows the wind, high above the pines', () => {
+  const tower = landmarkKind('lookout'), [fire] = tower.fires!, [smoke] = tower.smoke!;
+  expect(fire.kind).toBe('bowl');
+  expect(fire.y).toBeGreaterThan(2 * SCALE.north[1]);
+  expect(smoke.y).toBeGreaterThan(fire.y);
+});
+
 test('the camp smokes from its chimney, the church rises far above the forest, and the giant breathes', () => {
   const camp = landmarkKind('woodcutters'), [chimney] = camp.smoke!;
   expect(camp.blocks.some((b) => Math.abs(b.top - chimney.y) < 0.01 && b.x === chimney.x && b.z === chimney.z)).toBe(true);
