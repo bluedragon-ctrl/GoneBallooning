@@ -113,7 +113,7 @@ function moment({ up, state, speed, species, dived }: Animal, giant: boolean): b
 
 function* animals(sim: Simulation, shot: Shot, eye: Eye): Generator<Seen> {
   const { giants, vanish, shows } = CFG.animals, b = sim.balloon;
-  for (const h of sim.wildlife.herds) {
+  for (const all of [sim.wildlife.herds, sim.folk.herds()]) for (const h of all) {
     const [first] = h.all, ends = h.giant ? giants.vanish : Math.min(vanish, shows * shot.zoom);
     if (Math.hypot(first.x - b.x, first.z - b.z) > 0.95 * ends) continue;
     const met = h.all.flatMap((a) => meet(sim, shot, eye, h, a));

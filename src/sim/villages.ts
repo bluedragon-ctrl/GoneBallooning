@@ -53,11 +53,11 @@ export class Villages {
     return out;
   }
 
-  /** Whether herds keep away from here: the middle of a village, its buildings and its fenced orchards. */
+  /** Whether herds keep away from here: the middle of a village, its buildings, its fenced orchards and its pens. */
   covers(x: number, z: number, room: number): boolean {
     return this.around(x, z, VILLAGE.reach + room).some((v) => {
       const dx = x - v.x, dz = z - v.z, at = (p: Plot) => holds(p, dx, dz, room);
-      return Math.hypot(dx, dz) < VILLAGE.core || v.plan.houses.some(at) || v.plan.orchards.some(at) || v.plan.small.some(at);
+      return Math.hypot(dx, dz) < VILLAGE.core || v.plan.houses.some(at) || v.plan.orchards.some(at) || v.plan.pens.some(at) || v.plan.small.some(at);
     });
   }
 
@@ -66,7 +66,7 @@ export class Villages {
     const dx = x - vx, dz = z - vz, d = Math.hypot(dx, dz), room = big ? 4.5 : 0.6, at = (p: Plot) => holds(p, dx, dz, room);
     if (d > VILLAGE.reach + 15) return false;
     if (big && kind.clearing && d < kind.clearing * (1.04 + 0.2 * this.land.noise(x / 38, z / 38))) return true;
-    return (big && holds(plan.open, dx, dz, 3)) || plan.houses.some(at) || plan.fields.some(at) || plan.orchards.some(at) || plan.small.some(at) || plan.paths.some((l) => toPath(l, dx, dz) < l.wide + room * 0.4);
+    return (big && (holds(plan.open, dx, dz, 3) || plan.pens.some(at))) || plan.houses.some(at) || plan.fields.some(at) || plan.orchards.some(at) || plan.small.some(at) || plan.paths.some((l) => toPath(l, dx, dz) < l.wide + room * 0.4);
   }
 
   private find(i: number, j: number): Village | null {
