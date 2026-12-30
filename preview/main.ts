@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { merge } from '../src/render/geometry';
 import { PLANT_GEOMETRY } from '../src/render/plants/models';
 import * as A from './animals';
+import { castle } from './castle';
 import { person, Sheet, solid } from './sheet';
 import type { Structure } from '../src/data/countryside';
 import { PLASTER, SHINGLES, STRAW, TILES, type Building, type Look } from '../src/data/timber';
@@ -27,6 +28,12 @@ const birds = (kind: A.SmallBird, title: string) => {
 const LOOK = [STRAW[0], STRAW[1], SHINGLES[0], TILES[0]].map((roof, i): Look => ({ wall: PLASTER[i], roof }));
 const built = (b: Building) => solid(buildingGeometry(b));
 const sheets: Record<string, () => Sheet> = {
+  'castle-draft': () => {
+    const s = new Sheet('Castle ruin: draft').shadows(70).plants('tuft', 1500, 90, GRASS), draft = castle();
+    s.add(solid(blocksGeometry(draft.blocks, [], [])), -34, 0, 0.45, 'Draft', 0, 56); s.add(solid(LANDMARK_GEOMETRY.castle), 34, 0, 0.45, 'Today', 0, 48);
+    s.add(person(), 0, 34, 0, 'Person', 0, 4);
+    return s.look([0, 48, 140], [0, 14, 0]);
+  },
   'village-houses': () => {
     const s = new Sheet('Village houses').shadows(60).plants('tuft', 2500, 80, GRASS).plants('bloom', 200, 80, FLOWERS);
     s.add(built(V.cottage(LOOK[0])), -31, 0, 0.35, 'Cottage', 0, 14); s.add(built(V.longhouse(LOOK[1])), -10.5, -2, 0.3, 'Longhouse', 0, 14.5);
