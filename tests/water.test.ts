@@ -49,6 +49,29 @@ describe('fish', () => {
       expect(d / 0.1).toBeLessThan(2 * q.kind.speed);
     }
   });
+  test('swim from place to place, without a jump, and come round again', () => {
+    for (const { s, schools } of all) {
+      const roaming = schools.filter((q) => q.track);
+      expect(roaming.length / schools.length).toBeGreaterThan(0.4);
+      for (const q of roaming.slice(0, 40)) {
+        const { lasts } = q.track!, was = along(q, 0, 0, { x: 0, z: 0, dir: 0 }), p = { ...was };
+        let far = 0;
+        for (let t = 0.5; t < lasts; t += 0.5) {
+          along(q, t, 0, p);
+          expect(Math.hypot(p.x - was.x, p.z - was.z), q.kind.name).toBeLessThan(q.kind.speed * 1.2);
+          expect(Math.cos(p.dir - was.dir), q.kind.name).toBeGreaterThan(0.6);
+          expect(s.land.footing(p.x, p.z), q.kind.name).toBeLessThan(-0.6);
+          far = Math.max(far, Math.hypot(p.x - q.x, p.z - q.z));
+          Object.assign(was, p);
+        }
+        expect(far).toBeGreaterThan(15);
+        expect(far).toBeLessThan(FISH.travel.roam + 40);
+        along(q, lasts, 0, p);
+        along(q, 0, 0, was);
+        expect(Math.hypot(p.x - was.x, p.z - was.z)).toBeLessThan(0.01);
+      }
+    }
+  });
   test('are always in the same places', () => {
     const { s } = all[0], near = s.fishes.within(500, 500, 800);
     expect(new Simulation(s.seed).fishes.within(500, 500, 800)).toEqual(near);

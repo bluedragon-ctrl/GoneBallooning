@@ -4,14 +4,33 @@ import { within } from '../data/animals';
 import { landmarkKind } from '../data/landmarks';
 import { strongest, type Land } from './land';
 import type { Landmark, Landmarks } from './landmarks';
-import { cellsWithin, mix, smooth, TAU, turn } from './math';
+import { cellsWithin, clamp, mix, mod, smooth, TAU, turn } from './math';
 import { fixedChance as chance, pickBy, type Rng, type Stream } from './random';
 import { Recent } from './recent';
 
 /** The places with fish by name, see Land.nameAt. Marshes, salt lakes, hot springs and the dark pools of the woods show none. */
 const WATERS: Readonly<Record<string, Water>> = { Lake: 'lake', River: 'river', Stream: 'stream', Pond: 'pond', 'Mountain lake': 'high' };
 
-/** A school of fish that swims round and round a long loop. */
+/*
+ * How schools go about, much like the herds: they stay around a place for a while, swimming round a long loop, then swim off
+ * along the water to another one, and in time come back the same way. The whole round is one closed track, so where a school
+ * is follows from the time alone: nothing is stepped or saved.
+ */
+
+/** A loop around a place, or the way between two, points FISH.travel.step metres apart. from, sweep: angles on the loop. */
+type Piece = { starts: number } & ({ stop: Stop; from: number } | { way: readonly Spot[] });
+interface Stop { x: number; z: number; a: number; turn: number }
+export interface Track {
+  pieces: readonly Piece[];
+  /** Seconds once round. */
+  lasts: number;
+  /** A circle around all of it. */
+  x: number;
+  z: number;
+  r: number;
+}
+
+/** A school of fish that stays in a long loop, and may swim from there to others. */
 export interface School {
   kind: SchoolKind;
   /** The middle of its loop, half its length and width, how it lies, and the height of the water. */
@@ -28,17 +47,40 @@ export interface School {
   way: number;
   /** A number of its own, for all chances in how it moves. */
   own: number;
+  /** Null if it stays in its one loop. */
+  track: Track | null;
 }
 
 export interface Spot { x: number; z: number; dir: number }
 
-/** Where along its loop a school is, so many metres ahead of its middle. The same at the same time, whoever asks. */
-export function along(s: School, time: number, ahead: number, out: Spot): Spot {
-  const w = s.way * ((time * s.kind.speed + ahead) / s.a) * 1.25 + s.own, c = Math.cos(s.turn), q = Math.sin(s.turn);
-  const u = s.a * Math.cos(w), v = s.b * Math.sin(w), du = -s.way * s.a * Math.sin(w), dv = s.way * s.b * Math.cos(w);
-  out.x = s.x + u * c - v * q;
-  out.z = s.z + u * q + v * c;
+/** A loop is left at its side, where it swims this much faster than `speed`, and so it does on its way. */
+const PACE = 1.25;
+
+/** A point of a loop and the way it goes there, by the angle on the loop. */
+function onLoop(s: School, stop: Stop, w: number, out: Spot): Spot {
+  const c = Math.cos(stop.turn), q = Math.sin(stop.turn);
+  const u = stop.a * Math.cos(w), v = s.b * Math.sin(w), du = -s.way * stop.a * Math.sin(w), dv = s.way * s.b * Math.cos(w);
+  out.x = stop.x + u * c - v * q;
+  out.z = stop.z + u * q + v * c;
   out.dir = Math.atan2(-(du * q + dv * c), du * c - dv * q);
+  return out;
+}
+
+/** Where a school is, so many metres ahead of its middle. The same at the same time, whoever asks. */
+export function along(s: School, time: number, ahead: number, out: Spot): Spot {
+  const { track, kind: { speed } } = s;
+  if (!track) return onLoop(s, s, s.way * ((time * speed + ahead) / s.a) * PACE + s.own, out);
+  const t = mod(time + ahead / speed + s.own, track.lasts);
+  let n = track.pieces.length - 1;
+  while (track.pieces[n].starts > t) n--;
+  const piece = track.pieces[n], since = t - piece.starts;
+  if ('stop' in piece) return onLoop(s, piece.stop, piece.from + s.way * ((since * speed) / piece.stop.a) * PACE, out);
+  const { way } = piece, at = Math.min((since * speed * PACE) / FISH.travel.step, way.length - 1.000001), k = Math.floor(at), f = at - k, p = way[k], q = way[k + 1];
+  // each way keeps to its own side of the line, so that it joins the sides of the loops
+  const dir = turn(p.dir, q.dir, f), side = s.way * s.b;
+  out.x = mix(p.x, q.x, f) - side * Math.sin(dir);
+  out.z = mix(p.z, q.z, f) - side * Math.cos(dir);
+  out.dir = dir;
   return out;
 }
 
@@ -108,10 +150,15 @@ export class Fishes {
 
   constructor(private readonly land: Land, private readonly stream: Stream, private readonly landmarks: Landmarks) {}
 
+  /** All schools that come within reach on their rounds. */
   within(x: number, z: number, reach: number): School[] {
-    const near = (s: School | null) => (s && Math.hypot(s.x - x, s.z - z) < reach + s.a ? [s] : []);
+    const near = (s: School | null) => {
+      if (!s) return [];
+      const { x: sx, z: sz } = s.track ?? s, r = s.track?.r ?? s.a;
+      return Math.hypot(sx - x, sz - z) < reach + r ? [s] : [];
+    };
     return [
-      ...cellsWithin(x, z, reach, FISH.cell).flatMap(([i, j]) => near(this.cells.of(i + ',' + j, () => this.inCell(i, j)))),
+      ...cellsWithin(x, z, reach + FISH.travel.roam, FISH.cell).flatMap(([i, j]) => near(this.cells.of(i + ',' + j, () => this.inCell(i, j)))),
       ...this.landmarks.around(x, z, reach).filter((l) => ['water', 'across', 'bank', 'shore', 'shoal'].includes(landmarkKind(l.kind).place)).flatMap((l) => near(this.cells.of('at ' + l.id, () => this.atLandmark(l)))),
     ];
   }
@@ -122,7 +169,7 @@ export class Fishes {
     const near = this.landmarks.around((i + 0.5) * cell, (j + 0.5) * cell, cell);
     for (let t = 0; t < tries; t++) {
       const s = this.settle((i + r()) * cell, (j + r()) * cell, r, near);
-      if (s) return s;
+      if (s) return this.roam(s, this.stream.rngAt(i, j, 2));
     }
     return null;
   }
@@ -147,15 +194,128 @@ export class Fishes {
     const where = this.waterAt(x, z);
     if (!where) return null;
     const l = this.land.at(x, z), water = l.water, cold = FISH.cold.includes(BIOMES[strongest(l.biome)].name);
-    const odds = SCHOOLS.map((k) => (k.share[where] ?? 0) * (cold ? k.cold ?? 1 : 1)), solid = near.filter((n) => landmarkKind(n.kind).place !== 'across' && !landmarkKind(n.kind).afloat);
+    const odds = SCHOOLS.map((k) => (k.share[where] ?? 0) * (cold ? k.cold ?? 1 : 1)), solid = this.solid(near);
     const kind = SCHOOLS[Math.max(0, pickBy(odds, r))], many = r(), way = r() < 0.5 ? 1 : -1, own = r() * 1000, lies = r() * Math.PI, wide = kind.spread[1] + 0.5 * kind.long;
     for (const a of FISH.loops) for (const slim of FISH.slim) for (let k = 0; k < 4; k++) {
       const turn = lies + (k * Math.PI) / 4, b = a * slim, deep = this.depth(x, z, a, b, turn, wide, kind.deep, water, solid);
       if (!deep) continue;
       const share = Math.min(1, a / (1.3 * kind.spread[0])); // a short loop has room for fewer
-      return { kind, x, z, a, b, turn, water, many: Math.max(1, Math.round(mix(kind.many[0], kind.many[1], many) * share)), deep, way, own };
+      return { kind, x, z, a, b, turn, water, many: Math.max(1, Math.round(mix(kind.many[0], kind.many[1], many) * share)), deep, way, own, track: null };
     }
     return null;
+  }
+
+  /** Gives a school places to swim to from its home, if the water leads anywhere. */
+  private roam(s: School, r: Rng): School {
+    const { stops, roam } = FISH.travel, solid = this.solid(this.landmarks.around(s.x, s.z, roam + 60));
+    const all: Stop[] = [{ x: s.x, z: s.z, a: s.a, turn: s.turn + (r() < 0.5 ? Math.PI : 0) }], ways: Spot[][] = [];
+    let deep = s.deep;
+    while (all.length < stops) {
+      const next = this.swimOff(s, all[all.length - 1], r, solid);
+      if (!next) break;
+      all.push(next.stop);
+      ways.push(next.way);
+      deep = Math.min(deep, next.deep);
+    }
+    // a home that leads nowhere may still lead the other way
+    if (all.length === 1) {
+      const back = { ...all[0], turn: all[0].turn + Math.PI }, next = this.swimOff(s, back, r, solid);
+      if (!next) return s;
+      all[0] = back;
+      all.push(next.stop);
+      ways.push(next.way);
+      deep = Math.min(deep, next.deep);
+    }
+    return { ...s, deep, track: this.track(s, all, ways, r) };
+  }
+
+  /** A way from a stop, on along its loop's length, turning as the water does, to a place with room for another loop. */
+  private swimOff(s: School, from: Stop, r: Rng, solid: readonly Landmark[]): { stop: Stop; way: Spot[]; deep: number } | null {
+    const { step, roam } = FISH.travel, { kind, b, water } = s, [least, most] = kind.travels.far, long = mix(least, most, r());
+    const way: Spot[] = [{ x: from.x, z: from.z, dir: -from.turn }], depths: number[] = [s.deep];
+    // gently, or the fish on the inner side of a wide loop's lane would have to swim backwards
+    const sharpest = Math.min(0.34, (0.45 * step) / b);
+    let h = from.turn, bend = 0;
+    for (let n = 1; n * step <= long; n++) {
+      if (n % 5 === 1) bend = (r() - 0.5) * sharpest;
+      const last = way[n - 1];
+      let found = false;
+      // first the way it leans to, then more and more to either side; the first step goes straight out of the loop
+      for (const off of n === 1 ? [0] : [0, 0.5, -0.5, 1, -1]) {
+        const g = h + (n === 1 ? 0 : clamp(bend + off * sharpest, -sharpest, sharpest)), x = last.x + step * Math.cos(g), z = last.z + step * Math.sin(g);
+        if (Math.hypot(x - s.x, z - s.z) > roam) continue;
+        const room = this.room(x, z, g, b, kind.deep, water, solid);
+        if (!room || !this.room(x + 2 * step * Math.cos(g), z + 2 * step * Math.sin(g), g, b, kind.deep, water, solid)) continue;
+        way.push({ x, z, dir: -g });
+        depths.push(room);
+        h = g;
+        found = true;
+        break;
+      }
+      if (!found) break;
+    }
+    // the loop at its end lies along the last step; if there is no room, it turns back sooner
+    for (let n = way.length - 1; n * step >= least * 0.6; n--) {
+      const end = way[n], lies = -end.dir;
+      if (!WATERS[this.land.nameAt(end.x, end.z)]) continue;
+      for (const a of FISH.loops) {
+        if (a < 1.5 * b) break; // the loops come longest first; one wider than long would be raced round at its ends
+        const deep = this.depth(end.x, end.z, a, b, lies, kind.spread[1] + 0.5 * kind.long, kind.deep, water, solid);
+        if (!deep) continue;
+        const points = way.slice(0, n + 1);
+        // each point looks halfway between the step to it and the step on
+        for (let i = 1; i < n; i++) points[i] = { ...points[i], dir: turn(way[i].dir, way[i + 1].dir, 0.5) };
+        points[n] = { ...end };
+        return { stop: { x: end.x, z: end.z, a, turn: lies }, way: points, deep: Math.min(deep, ...depths.slice(0, n + 1)) };
+      }
+    }
+    return null;
+  }
+
+  /** Depth here if a school can pass, both on its way there and back, or 0. */
+  private room(x: number, z: number, heading: number, side: number, least: number, water: number, solid: readonly Landmark[]): number {
+    let deep = Infinity;
+    for (const k of [-side - 1, 0, side + 1]) {
+      const px = x - k * Math.sin(heading), pz = z + k * Math.cos(heading), l = this.land.at(px, pz);
+      deep = Math.min(deep, l.water === water ? l.water - l.h : 0);
+      if (deep < least || (solid.length && this.landmarks.covers(px, pz, solid, 1))) return 0;
+    }
+    return deep;
+  }
+
+  /** The whole round: out from home to the last stop and back, staying a while at each. */
+  private track(s: School, stops: readonly Stop[], ways: readonly Spot[][], r: Rng): Track {
+    const { kind: { speed, travels: { stays } }, way: round } = s, pieces: Piece[] = [], last = stops.length - 1;
+    // angles at which a loop is left, on the way out and on the way back
+    const out = (-round * Math.PI) / 2, home = -out;
+    let lasts = 0;
+    const stay = (n: number, from: number) => {
+      const stop = stops[n], once = (TAU * stop.a) / (PACE * speed), end = n === 0 || n === last;
+      // at either end of the round it comes in on one side and leaves on the other
+      const turns = Math.round(mix(stays[0], stays[1], r()) / once) + (end ? 0.5 : 0);
+      pieces.push({ starts: lasts, stop, from });
+      lasts += turns * once;
+    };
+    const go = (way: readonly Spot[]) => {
+      pieces.push({ starts: lasts, way });
+      lasts += ((way.length - 1) * FISH.travel.step) / (PACE * speed);
+    };
+    stay(0, home);
+    for (let n = 0; n < last; n++) {
+      go(ways[n]);
+      stay(n + 1, out);
+    }
+    for (let n = last - 1; n >= 0; n--) {
+      go([...ways[n]].reverse().map((p) => ({ ...p, dir: p.dir + Math.PI })));
+      if (n) stay(n, home);
+    }
+    const x = stops.reduce((v, p) => v + p.x, 0) / stops.length, z = stops.reduce((v, p) => v + p.z, 0) / stops.length;
+    const reach = Math.max(...[...stops, ...ways.flat()].map((p) => Math.hypot(p.x - x, p.z - z) + ('a' in p ? p.a : s.b)));
+    return { pieces, lasts, x, z, r: reach };
+  }
+
+  private solid(near: readonly Landmark[]): Landmark[] {
+    return near.filter((n) => landmarkKind(n.kind).place !== 'across' && !landmarkKind(n.kind).afloat);
   }
 
   /** Least depth along a loop, or 0 if somewhere it is too shallow or a landmark is in the way. */

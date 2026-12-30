@@ -8,7 +8,7 @@ import { FISHERS } from '../data/shores';
 import { AIR_BIRDS, BUTTERFLIES, JAYS, OWLS, RAVENS, SKYLARKS, STORKS, type TreeBirds } from '../data/smallLife';
 import type { Animal, Herd } from './animals';
 import { nightAt } from './aurora';
-import { inAir, leaps, swimmer, type Swimmer } from './fish';
+import { along, inAir, leaps, swimmer, type Swimmer } from './fish';
 import { heightOf, toWorld, type Landmark } from './landmarks';
 import { dayLife, daylightAt, dryness, nightLife } from './daylight';
 import { clamp, fade, mix, nearest } from './math';
@@ -217,7 +217,8 @@ function* fish(sim: Simulation, shot: Shot, eye: Eye): Generator<Seen> {
   if (b.y >= farthest) return;
   for (const s of sim.fishes.within(b.x, b.z, farthest)) {
     const { kind } = s, far = SCHOOLING.far[kind.long > 1.8 ? 1 : 0];
-    if (Math.hypot(s.x - b.x, s.z - b.z, b.y - s.water) > 0.85 * (far + s.a)) continue;
+    const at = along(s, sim.time, 0, { x: 0, z: 0, dir: 0 });
+    if (Math.hypot(at.x - b.x, at.z - b.z, b.y - s.water) > 0.85 * (far + s.a)) continue;
     const [long, high] = BODIES.fish, id = kind.fish, rare = rarityOf({ kind: 'animal', id }) !== 'common';
     function* rate(p: Point & { dir: number }, size: number, jumps: boolean): Generator<Seen> {
       const d = Math.max(1, Math.hypot(p.x - from.x, p.y - from.y, p.z - from.z)), fills = filled(shot, long * size, high * size, d);

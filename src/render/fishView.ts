@@ -4,7 +4,7 @@ import { FISH_LOOKS } from '../data/fishLooks';
 import { CFG } from '../config';
 import type { Animal } from '../sim/animals';
 import { dayLife, dryness } from '../sim/daylight';
-import { inAir, leaps, swimmer, type School, type Swimmer } from '../sim/fish';
+import { along, inAir, leaps, swimmer, type School, type Swimmer } from '../sim/fish';
 import { fishing, type Fisher, type Flight } from '../sim/shores';
 import { clamp, fade, mix, smooth, TAU, turn } from '../sim/math';
 import { fixedChance as chance } from '../sim/random';
@@ -77,7 +77,7 @@ const MODELS: Readonly<Record<string, () => Part[]>> = { oldCatfish, giantKoi };
 const isSmall = (k: SchoolKind) => k.many[1] > 100;
 
 /**
- * Fish under the water: schools that swim round their loops, make way for a low balloon, jump, and leave rings where they take
+ * Fish under the water: schools that swim round their loops and from place to place, make way for a low balloon, jump, and leave rings where they take
  * a fly; and the giant ones, which live in the simulation like all giants. The water is drawn over them and hides them at a
  * flat angle, so one sees them best from above.
  */
@@ -89,6 +89,7 @@ export class FishView {
   private readonly color = new THREE.Color();
   private readonly fish: Swimmer = { x: 0, y: 0, z: 0, dir: 0, long: 0, hurry: 0 };
   private readonly look = new Refresh(3, 25);
+  private readonly middle = { x: 0, z: 0, dir: 0 };
   private schools: School[] = [];
   private fishers: Fisher[] = [];
   private readonly strike: Flight = { x: 0, z: 0, up: 0, low: 0, fish: 0, since: 0 };
@@ -130,8 +131,8 @@ export class FishView {
   }
 
   private drawSchool(s: School, f: Frame): void {
-    const { sim, fish: one, dummy } = this, { kind: k } = s, time = sim.time, far = FISH.far[k.long > 1.8 ? 1 : 0];
-    const see = fade(Math.hypot(s.x - f.x, s.z - f.z, f.y - s.water), far + s.a, 0.7);
+    const { sim, fish: one, dummy } = this, { kind: k } = s, time = sim.time, far = FISH.far[k.long > 1.8 ? 1 : 0], at = along(s, time, 0, this.middle);
+    const see = fade(Math.hypot(at.x - f.x, at.z - f.z, f.y - s.water), far + s.a, 0.7);
     if (see < 0.03) return;
     this.leaps(s, f, see);
     const b = this.school(k), t = f.calm ? 0 : time;
