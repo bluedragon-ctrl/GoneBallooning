@@ -142,7 +142,7 @@ describe('the griffin', () => {
       expect(jump, what).toBeLessThan(35); // no leaps
       expect(Math.hypot(a.x - p.x, a.z - p.z), what).toBeLessThan(0.01);
     }
-  }, 30000);
+  });
   test('rests while the balloon is far away', () => {
     const { s, a } = meet(0, 300);
     for (let i = 0; i < 20 / CFG.step; i++) s.wildlife.step(s.balloon, CFG.step);

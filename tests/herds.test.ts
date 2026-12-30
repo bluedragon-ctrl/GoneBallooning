@@ -60,7 +60,7 @@ test('water birds swim along the shore and never leave the water', () => {
     });
   }
   expect(trips).toBeGreaterThan(0);
-}, 60000);
+});
 
 test('a scared herd gives up its way and gathers where the first one stops', () => {
   const { s, herds } = above('alpha'), h = herds.find(({ all }) => all.length > 3 && !all[0].species.flies && !all[0].species.swims && all[0].species.body !== 'hare')!, [lead] = h.all;
