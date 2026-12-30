@@ -118,7 +118,7 @@ Done when a stranger can play for an hour without problems.
 
 Moved here from phases 3 and 4, at the user's wish.
 
-- [ ] **Villages,** as small biomes. They look lived in before any people exist: chimney smoke in the morning, windows lit at dusk that go out one by one, washing on lines, turning windmills. Fires are ready in `src/data/fires.ts`: torches, campfires and bonfires whose flames bend in the wind. They change what a seed generates, so existing worlds need a thought then.
+- [ ] **Villages,** as small biomes. They look lived in before any people exist: chimney smoke in the morning, windows lit at dusk that go out one by one, washing on lines, turning windmills. Fires are ready in `src/data/fires.ts`: torches, campfires and bonfires whose flames bend in the wind. They change what a seed generates, so existing worlds need a thought then. Begun early, at the user's wish: one style for Meadow, Wild wood and Pine forest, in the woods in a clearing and always with a bell tower without signs. Drafts wait for the user's approval in `preview/village.ts`, whole villages in the running game with `preview/villageScene.ts`. Animals and people follow in a later step.
 - [ ] **Living animals, reasons to go:** herds go to water at dusk and lie down at night (new poses, as pictures first), and rain sends them under trees. Shyness by species. The other steps come before 1.0, see phase 6.
 - [ ] **Very rare animals** that belong to no single biome, some of them fantasy. Idea with a draft in `preview/`: a petal dragon drifting on the wind.
 - [ ] **Small surprises,** at the user's wish: geese that fly beside the basket for a while, a small bird that rests on its rim, a flock bursting from a tree. Built: fish rings, and the long neck of the lakes.
