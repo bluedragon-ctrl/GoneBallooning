@@ -4,7 +4,6 @@ import { merge } from '../src/render/geometry';
 import { PLANT_GEOMETRY } from '../src/render/plants/models';
 import * as A from './animals';
 import { person, Sheet, solid } from './sheet';
-import { square, timber, walled } from './watchTower';
 import type { Structure } from '../src/data/countryside';
 import { PLASTER, SHINGLES, STRAW, TILES, type Building, type Look } from '../src/data/timber';
 import { BUILDINGS as V } from '../src/data/villages';
@@ -84,15 +83,6 @@ const standing = (id: LandmarkId, draft?: Structure, name = '') => () => {
   return s.look([far * 0.42, tall * 0.55 + far * 0.2, far], [side * 0.3, tall * 0.42, 0]);
 };
 for (const id of Object.keys(LANDMARKS) as LandmarkId[]) sheets['landmark-' + id] = standing(id);
-
-sheets['watch-now'] = standing('lookout', undefined, 'Today: Lookout tower');
-sheets['watch-a'] = standing('lookout', square(), 'Draft A: square border tower');
-sheets['watch-b'] = standing('lookout', walled(), 'Draft B: round tower with palisade');
-sheets['wood-c'] = () => {
-  const d = timber(), s = standing('lookout', d, 'Draft C: light timber watchtower')();
-  for (const f of d.fires) for (const [r, h, color] of [[1.25, 4.2, '#ff9d2e'], [0.7, 2.6, '#ffd95e']] as const) { const m = new THREE.Mesh(new THREE.ConeGeometry(r, h, 7), new THREE.MeshBasicMaterial({ color })); m.position.set(f.x, f.y + h / 2, f.z + (h < 3 ? 0.6 : 0)); s.scene.add(m); }
-  return s;
-};
 
 const only = new URLSearchParams(location.search).get('only'), pictures: Record<string, string> = {};
 for (const [name, make] of Object.entries(sheets)) if (!only || name.startsWith(only)) {

@@ -1,5 +1,5 @@
 import { box, cos, DEEP, limb, ring, round, sin, thin, type Block, type Extra } from './blocks';
-import type { Light, Place } from './landmarks';
+import type { Fire, Light, Place, Ribbon, Smoke } from './landmarks';
 import { SCALE } from './scale';
 
 /** Landmarks of the Pine forest that are made of many pieces. */
@@ -235,4 +235,60 @@ export function sleepingGiant(): Place {
     [-72, 5, 16.4, 12], [-75, -3, 15.5, 9.5], [-69, -7, 16.3, 11], [-68, 9, 15, 8], [28, 12, 16, 9.5], [35, 15.5, 15.2, 11.5], [62, 17.5, 11, 9], [69, 16.5, 10, 7.5], [44, -13, 44, 8.5]] as const).forEach(([x, z, y, tall], i) => spruce(x, z, y, tall, i));
   // he has sunk into the ground a little
   return { blocks: blocks.map((b) => ({ ...b, y: b.y - SUNK, top: b.top - SUNK })), glow: [], lights: [], smoke: [{ x: NOSTRILS.x, y: NOSTRILS.y - SUNK, z: 0, color: '#f6f8fa' }] };
+}
+
+/* ---------- Lookout tower ---------- */
+
+const PALE = '#dcbc8c', HONEY = '#c49d6a', TIE = '#ad895c', SLIT = '#2f2a28', CLOTH = '#a8392c', BASKET = '#3d3a3b';
+
+/** A thin panel at distance `out` from the middle, on the side q quarters from the front, `along` it. */
+const onSide = (q: number, out: number, along: number, y: number, tall: number, half: number, color: string, deep: number, more: Extra = thin) => {
+  const c = cos((q * Math.PI) / 2), s = sin((q * Math.PI) / 2);
+  return box(s * out + c * along, c * out - s * along, y, y + tall, q % 2 ? deep : half, q % 2 ? half : deep, color, more);
+};
+
+/** A border watchtower of pale timber: a guard's cabin high up on an open frame, and a beacon on the deck above it (look approved by the user). */
+export function watchtower(): { blocks: Block[]; fires: Fire[]; smoke: Smoke[]; ribbons: Ribbon[] } {
+  const blocks: Block[] = [], deck = 30, top = deck + 4.6, low = 5.5, high = 3.6, out = 5.2, cabin = 3.1, rim = 4.3;
+  const at = (y: number) => low - ((low - high) * y) / deck;
+  for (const x of [-1, 1]) for (const z of [-1, 1]) blocks.push(box(x * low, z * low, DEEP, 0.7, 0.8, 0.8, STONE, { rough: 0.04 }),
+    box(x * low, z * low, 0.6, deck, 0.34, 0.34, HONEY, { lean: [-x * (low - high), -z * (low - high)] }));
+  // braces cross on every side, in two storeys
+  for (let q = 0; q < 4; q++) {
+    const c = cos((q * Math.PI) / 2), n = sin((q * Math.PI) / 2), spot = (o: number, along: number) => [n * o + c * along, c * o - n * along] as const;
+    for (const [from, to] of [[0.8, deck / 2], [deck / 2, deck - 0.3]]) for (const s of [-1, 1]) {
+      const [x, z] = spot(at(from), -s * at(from)), [u, v] = spot(at(to), s * at(to));
+      blocks.push(box(x, z, from, to, 0.14, 0.14, TIE, { thin: true, lean: [u - x, v - z] }));
+    }
+    blocks.push(onSide(q, at(deck / 2), 0, deck / 2 - 0.2, 0.4, at(deck / 2) + 0.3, PALE, 0.2));
+  }
+  // the guard's floor with its railing and round shields, and the cabin
+  blocks.push(box(0, 0, deck, deck + 0.35, out, out, PALE), box(0, 0, deck + 0.35, top, cabin, cabin, PALE));
+  for (let q = 0; q < 4; q++) {
+    blocks.push(onSide(q, out - 0.12, 0, deck + 1.35, 0.2, out, TIE, 0.14), onSide(q, cabin, -cabin, deck + 0.35, top - deck - 0.35, 0.18, TIE, 0.18));
+    if (q) blocks.push(onSide(q, cabin, 0, deck + 1.5, 1.7, 0.5, SLIT, 0.12));
+    if (q !== 2) for (const u of [-2.6, 2.6]) blocks.push(onSide(q, out + 0.06, u, deck + 0.45, 1.2, 0.65, CLOTH, 0.08, { thin: true, taper: [0.75, 0.75] }));
+  }
+  blocks.push(onSide(0, cabin, 0, deck + 0.35, SCALE.door, SCALE.doorHalf, '#6b4a35', 0.18));
+  // the beacon's deck, with pointed planks around it
+  blocks.push(box(0, 0, top, top + 0.4, rim, rim, HONEY));
+  for (let q = 0; q < 4; q++) {
+    blocks.push(onSide(q, rim - 0.15, 0, top + 0.4, 0.8, rim, PALE, 0.15, {}));
+    for (const u of [-2.4, 2.4]) blocks.push(onSide(q, rim - 0.15, u, top + 1.2, 0.9, 1, PALE, 0.15, { taper: q % 2 ? [1, 0.1] : [0.1, 1] }));
+  }
+  // a ladder up the front
+  const rise = deck - 0.2, foot = at(0) + 1.2, head = at(rise) + 0.3;
+  for (const x of [-0.8, 0.8]) blocks.push(box(x, foot, 0, rise, 0.12, 0.12, TIE, { thin: true, lean: [0, head - foot] }));
+  for (let i = 1; i < 12; i++) { const y = (rise * i) / 12; blocks.push(box(0, foot + ((head - foot) * i) / 12, y, y + 0.14, 0.8, 0.1, PALE, thin)); }
+  // an iron basket of logs on a foot, and a pole with two pennants
+  const y = top + 0.4, mast = 45;
+  blocks.push(round(0, 0, y, y + 1.1, 0.5, 0.35, 6, BASKET), round(0, 0, y + 1.1, y + 2.1, 0.9, 1.7, 8, BASKET),
+    ...ring(3, (a) => box(0, 0, y + 2, y + 2.4, 1.6, 0.22, '#6b4a35', { turn: a / 2, thin: true })),
+    box(-3.8, -3.8, y, mast, 0.14, 0.14, FRAME, thin));
+  return {
+    blocks,
+    fires: [{ x: 0, y: y + 2.2, z: 0, kind: 'bowl' }],
+    smoke: [{ x: 0, y: y + 6, z: 0, color: '#8f8a86' }],
+    ribbons: [{ x: -3.8, y: mast - 0.1, z: -3.8, long: 6, color: CLOTH }, { x: -3.8, y: mast - 0.6, z: -3.8, long: 4.5, color: CLOTH }],
+  };
 }
