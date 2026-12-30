@@ -9,6 +9,7 @@ import { mend } from './damage';
 import { levelLever, newBalloon, stepFlight, type Balloon, type FlightInput, type Ground } from './flight';
 import { Land } from './land';
 import { Landmarks } from './landmarks';
+import { Villages } from './villages';
 import { Fishes } from './fish';
 import { groundAirAt } from './groundAir';
 import { GustFront } from './gustFront';
@@ -62,6 +63,7 @@ export class Simulation {
   readonly starlings: StarlingCloud;
   readonly wildlife: Wildlife;
   readonly landmarks: Landmarks;
+  readonly villages: Villages;
   readonly lilies: GiantLilies;
   readonly fishes: Fishes;
   readonly shores: Shores;
@@ -114,6 +116,7 @@ export class Simulation {
     this.rivers = new Rivers(this.land, stream('wind rivers'));
     const start = this.start = findStart(this.land);
     this.landmarks = new Landmarks(this.land, this.rivers, stream('landmarks'), start);
+    this.villages = this.landmarks.villages = new Villages(this.land, this.rivers, stream('villages'), start, this.landmarks);
     this.lilies = new GiantLilies(this.land, stream('lilies'), this.landmarks);
     this.fishes = new Fishes(this.land, stream('fish'), this.landmarks);
     this.shores = new Shores(this.land, stream('shores'), this.landmarks);

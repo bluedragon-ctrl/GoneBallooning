@@ -6,6 +6,7 @@ import { AIR_BIRDS, WANDERERS } from '../data/smallLife';
 import { SCHOOLS } from '../data/fish';
 import { BIOMES, SITES } from '../data/biomes';
 import { LANDMARKS, type LandmarkId } from '../data/landmarks';
+import { VILLAGES } from '../data/villages';
 import { WEATHER, type WeatherId } from '../data/windAndWeather';
 import type { Stage } from '../render/stage';
 import type { WorldView } from '../render/worldView';
@@ -52,6 +53,7 @@ export function createDebug(sim: Simulation, view: WorldView, stage: Stage, stat
   const options = (names: string[]) => names.map((n) => `<option>${n}</option>`).join('');
   box.innerHTML = `<h2>Debug</h2>
     <label>Go to<select id="d-place"><option value="">…</option>${options([...BIOMES, ...SITES].map((b) => b.name).concat('Lake', 'River', 'Stream', BESIDE, INSIDE, SUNNY, NIGHT_WIND, DAY_WIND, BREEZE, FRONT, LIGHTS, FALL, HIGH_FALL, TARN, SEA, RINGS, GLOWING, PLUMES, CAP, WAVE, ROUGH, PASS, GUST, UPDRAFT, GREEN, RAINBOW, HIGH_BOW, MOONBOW, FOGBOW, FAR_RAIN, FAR_STORM))}</select></label>
+    <label>Village<select id="d-village"><option value="">…</option>${Object.keys(VILLAGES).map((home) => `<option>${home}</option>`).join('')}</select></label>
     <label>Landmark<select id="d-landmark"><option value="">…</option>${Object.entries(LANDMARKS).map(([id, k]) => `<option value="${id}">${k.name} (${k.rarity})</option>`).join('')}</select></label>
     <label>Animals<select id="d-animals"><option value="">…</option>${options([...GIANTS.map((g) => SPECIES[g.id].name), ...Object.values(HERDS).flat().map((h) => h.name), ...SHORE_HERDS.map((k) => k.name)].filter((n, i, all) => all.indexOf(n) === i).concat(LODGES.beavers.name, EAGLE, SCHOOLS.map((k) => k.name), WANDERER_IDS.map((id) => AIR_BIRDS[id].name)))}</select></label>
     <label>Night sky<select id="d-sky"><option value="">…</option>${options(['Moon', 'Comet', 'Great comet', 'Many shooting stars', ...sim.nightSky.planets.map((p) => PLANETS[p.id].name), ...sim.nightSky.sights.map((s) => SIGHTS[s.id].name)])}</select></label>
@@ -360,6 +362,16 @@ export function createDebug(sim: Simulation, view: WorldView, stage: Stage, stat
     view.settle();
     return l;
   };
+  /** Beside the nearest village in this land, looking at it. */
+  const goToVillage = (home: string, away = 230, above = 70, side = 0.6) => {
+    const v = search(3000, 60000, away + 20, (reach) => sim.villages.around(sim.balloon.x, sim.balloon.z, reach).filter((q) => q.home === home));
+    if (!v) return;
+    const x = v.x + away * Math.sin(side), z = v.z + away * Math.cos(side);
+    sim.teleport(x, z, Math.max(8, v.y + above - sim.land.surface(x, z)));
+    view.rig.showBalloon(side);
+    view.settle();
+    return v;
+  };
   /** Low over the nearest school of fish of this name. */
   const goToFish = (name: string) => {
     const s = search(400, 13000, 60, (reach) => sim.fishes.within(sim.balloon.x, sim.balloon.z, reach).filter((q) => q.kind.name === name));
@@ -447,7 +459,7 @@ export function createDebug(sim: Simulation, view: WorldView, stage: Stage, stat
     view.rig.yaw = view.rig.glass.yaw;
   };
   /** Lists that show nothing again once something in them was picked. */
-  const travels: [string, (name: string) => void][] = [['d-sky', goToSky], ['d-animals', goToAnimals], ['d-landmark', (id) => goToLandmark(id as LandmarkId)], ['d-place', goTo]];
+  const travels: [string, (name: string) => void][] = [['d-sky', goToSky], ['d-animals', goToAnimals], ['d-landmark', (id) => goToLandmark(id as LandmarkId)], ['d-village', goToVillage], ['d-place', goTo]];
   for (const [id, go] of travels) {
     const list = get<HTMLSelectElement>(id);
     list.onchange = () => { go(list.value); list.value = ''; list.blur(); };
@@ -487,7 +499,7 @@ export function createDebug(sim: Simulation, view: WorldView, stage: Stage, stat
       box.hidden = !on;
       if (!on) state.speed = 1;
     },
-    sim, view, stage, setWeather, goTo, goToLandmark, goToAnimals,
+    sim, view, stage, setWeather, goTo, goToLandmark, goToVillage, goToAnimals,
     update(dt: number, workMs: number): void {
       const b = sim.balloon;
       pointed.update(dt, pointer.checked && !box.hidden);

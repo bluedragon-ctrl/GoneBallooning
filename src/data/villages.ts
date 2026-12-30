@@ -1,17 +1,72 @@
-import * as THREE from 'three';
-import { box, cos, DEEP, ring, round, sin, thin, type Block } from '../src/data/blocks';
-import { SCALE } from '../src/data/scale';
-import { BEAM, chimney, cottage, DARKWOOD, door, foot, frame, NEXT_TO, OLD, pane, panel, PLANK, PLASTER, roof, SHINGLES, start, STONE, STRAW, TILES, WOOD, type Building, type Look } from '../src/data/timber';
-import { part, tube, type Part } from '../src/render/geometry';
-import { ball, cone } from '../src/render/plants/parts';
+import { box, cos, DEEP, ring, round, sin, thin, type Block } from './blocks';
+import { SCALE } from './scale';
+import { BEAM, chimney, cottage, DARKWOOD, door, foot, frame, NEXT_TO, OLD, pane, panel, PLANK, roof, SHINGLES, start, STONE, STRAW, WOOD, type Building, type Look } from './timber';
 
 /*
- * Drafts for the villages: buildings, small things, fruit trees and crops. Not in the game yet, but for the parts in src/data/timber.ts. Buildings are made of
- * the same blocks as landmarks; each looks along +z and stands on y = 0, with a foot that reaches down on slopes.
+ * Villages: where they lie, how large they are, and what they are built from (looks approved by the user). A new building is
+ * a function here and a line in BUILDINGS. How they are laid out is in src/sim/villagePlan.ts, where they lie in
+ * src/sim/villages.ts, how they are drawn in src/render/villageView.ts; fruit trees and crops are plants (plants.ts).
  */
 
+export const VILLAGE = {
+  /** At most one in a map cell of this size, metres. */
+  cell: 3000,
+  /** Share of the cell on each side where none lies, so that two are never close to each other. */
+  edge: 0.15,
+  /** Places tried in each cell, and plans tried on those that suit. */
+  tries: 150,
+  plans: 4,
+  /** Nothing of a village lies farther than this from its middle. */
+  reach: 165,
+  /** Metres from its middle to the next landmark, and to the starting place. */
+  apart: 300,
+  fromStart: 330,
+  /** The ground around the middle lies at least this high, and the lowest corner of whatever is built. */
+  lowest: 2.5,
+  dry: 1.8,
+  /** Wild herds keep out of the part this close to the middle. */
+  core: 48,
+};
+
+export type Crop = 'wheat' | 'green' | 'ploughed' | 'cabbage' | 'stubble';
+export type Extra = 'tower' | 'barn' | 'smithy' | 'bakehouse' | 'stalls' | 'oak';
+type Range = readonly [least: number, most: number];
+
+export interface VillageKind {
+  /** Around a green, along a road with a paved square, or scattered over a slope. */
+  layout: 'green' | 'road' | 'slope';
+  /** Share of the map cells that may have one of this kind, if there is a place for it. */
+  share: number;
+  houses: Range;
+  fields: Range;
+  orchards: Range;
+  woodpiles: Range;
+  haystacks: Range;
+  /** How likely each of these is. */
+  extras: Partial<Record<Extra, number>>;
+  /** Radius of its clearing in the woods; 0 on open land. */
+  clearing: number;
+  /** Most height difference within 70 m of the middle. */
+  steep: number;
+}
+
+/** By large biome. In the woods always with a bell tower, the only thing that shows above the trees. */
+export const VILLAGES: Readonly<Record<string, VillageKind | undefined>> = {
+  'Meadow': { layout: 'green', share: 1, houses: [11, 14], fields: [4, 6], orchards: [1, 2], woodpiles: [1, 3], haystacks: [2, 4], extras: { tower: 0.5, barn: 0.85, bakehouse: 0.6, stalls: 0.75, oak: 0.85, smithy: 0.25 }, clearing: 0, steep: 12 },
+  'Wild wood': { layout: 'road', share: 0.45, houses: [10, 12], fields: [1, 3], orchards: [1, 1], woodpiles: [4, 7], haystacks: [1, 2], extras: { tower: 1, smithy: 0.8, stalls: 0.6 }, clearing: 100, steep: 12 },
+  'Pine forest': { layout: 'slope', share: 0.45, houses: [10, 11], fields: [0, 2], orchards: [0, 0], woodpiles: [5, 8], haystacks: [0, 1], extras: { tower: 1, barn: 0.8 }, clearing: 84, steep: 18 },
+};
+
+/** Colours of the furrows of each crop. */
+export const FURROWS: Readonly<Record<Crop, readonly string[]>> = { wheat: ['#cdaa4e', '#bd9a42'], green: ['#7da345', '#6b9040'], ploughed: ['#8a6a4c', '#7a5c42'], cabbage: ['#8b7350', '#79a05a'], stubble: ['#d8c078', '#cbb168'] };
+export const DIRT = '#b89a6c', PAVED = ['#b7a488', '#ad9a80'], WICKER = ['#8a6248', '#8c7050'];
+/** Cloth of the market stalls. */
+export const STALLS = ['#9c4a3a', '#566f8c', '#b08a44'];
+
+/* ---------- Houses, besides the cottage in timber.ts ---------- */
+
 /** People and cattle under one long roof. */
-export function longhouse({ wall, roof: cover }: Look): Building {
+function longhouse({ wall, roof: cover }: Look): Building {
   const b = start(9.6, 5, [-2.4, 5.3]), top = SCALE.eaves;
   foot(b, 0, 0, 8.4, 3.9);
   b.blocks.push(box(-2.4, 0, 0.9, top, 6, 3.9, wall), box(6, 0, 0.9, top, 2.5, 3.85, PLANK));
@@ -24,7 +79,7 @@ export function longhouse({ wall, roof: cover }: Look): Building {
 }
 
 /** A hall with a taller wing across it, whose upper floor juts out over the yard. */
-export function corner({ wall, roof: cover }: Look): Building {
+function corner({ wall, roof: cover }: Look): Building {
   const b = start(7.4, 7, [-2.6, 2.9]), top = SCALE.eaves, up = 4.1, high = 7.4;
   foot(b, -1.2, -2.4, 5.6, 3.4); b.blocks.push(box(-1.2, -2.4, 0.9, top, 5.6, 3.4, wall));
   const ridge = roof(b, -1.2, -2.4, top, 5.6, 3.4, cover, wall);
@@ -37,7 +92,7 @@ export function corner({ wall, roof: cover }: Look): Building {
 }
 
 /** Narrow and high, its gable to the front: stone below, and each floor wider than the one under it. */
-export function townHouse({ wall, roof: cover }: Look): Building {
+function townHouse({ wall, roof: cover }: Look): Building {
   const b = start(5, 5.9, [-1.3, 6]), low = 4.2, top = 8;
   b.blocks.push(box(0, 0, DEEP, low, 3.6, 4.6, STONE, { rough: 0.01 }), box(0, 0.1, low, top, 4.05, 5.15, wall));
   const ridge = roof(b, 0, 0.35, top, 4.05, 5.4, cover, wall, 'z', 1.5);
@@ -48,13 +103,11 @@ export function townHouse({ wall, roof: cover }: Look): Building {
   door(b, -1.3, 4.6); pane(b, 1.9, 4.6, 1.7, 'front', 0.5); pane(b, 0, 5.25, 5.4, 'front', 0.8); pane(b, 0, -5.05, 5.4, 'back', 0.5); pane(b, -4.05, 2.4, 5.4, 'left', 0.5); pane(b, 4.05, 2.4, 5.4, 'right', 0.5);
   return b;
 }
-export { cottage, PLASTER, SHINGLES, STRAW, TILES, type Building, type Look };
-export const HOUSES = { cottage, longhouse, corner, townHouse };
 
 /* ---------- Buildings some villages have ---------- */
 
 /** Seen above the trees, about 30 m high: old walls with buttresses, a wooden belfry and a steep cap. It carries no signs. */
-export function bellTower(): Building {
+function bellTower(): Building {
   const b = start(5, 5, [0, 5.4]);
   b.blocks.push(
     box(0, 0, DEEP, 17, 3.5, 3.5, STONE, { taper: [0.9, 0.9], bands: [STONE, '#9e9184', '#b0a294'] }),
@@ -70,7 +123,7 @@ export function bellTower(): Building {
   return b;
 }
 
-export function barn(): Building {
+function barn(): Building {
   const b = start(9.4, 6.4, [0, 6.6]), top = 5.6;
   foot(b, 0, 0, 8, 5, 1.1); b.blocks.push(box(0, 0, 1.1, top, 8, 5, PLANK));
   roof(b, 0, 0, top, 8, 5, STRAW[1], PLANK, 'x', 1.4);
@@ -80,7 +133,7 @@ export function barn(): Building {
 }
 
 /** Open to the front, with a hearth that glows. */
-export function smithy(): Building {
+function smithy(): Building {
   const b = start(6.8, 5.4, [2.4, 5.4]), top = SCALE.eaves;
   b.blocks.push(box(-2.7, -0.4, DEEP, top, 3.2, 3.5, STONE, { rough: 0.012 }), box(3.2, -3.6, DEEP, top - 0.2, 2.8, 0.35, STONE), box(3.2, 0, DEEP, 0.08, 2.9, 3.6, '#8d8070'));
   for (const x of [1, 5.7]) b.blocks.push(box(x, 2.7, DEEP, top - 0.3, 0.26, 0.26, BEAM), box(x + (x < 3 ? 0.2 : -0.2), 2.7, 3.7, top - 0.3, 0.13, 0.13, BEAM, { thin: true, lean: [x < 3 ? 1.1 : -1.1, 0] }));
@@ -92,7 +145,7 @@ export function smithy(): Building {
 }
 
 /** Where all bake their bread: a small house with a round oven at its side. */
-export function bakehouse({ wall }: Look): Building {
+function bakehouse({ wall }: Look): Building {
   const b = start(6.4, 4.6, [-1.6, 4.6]), top = SCALE.eaves;
   foot(b, -1.6, 0, 3.5, 3.1, 1.6); b.blocks.push(box(-1.6, 0, 1.6, top, 3.5, 3.1, wall));
   const ridge = roof(b, -1.6, 0, top, 3.5, 3.1, SHINGLES[0], wall);
@@ -102,74 +155,39 @@ export function bakehouse({ wall }: Look): Building {
   return b;
 }
 
-/** Marks the facets of a building that nobody can see: inside its other blocks, or below the ground. Three corners for each facet. */
-export function unseen(blocks: readonly Block[], pos: ArrayLike<number>): boolean[] {
-  const solid = blocks.filter((b) => !b.thin && !b.rough), E = 0.02, out: boolean[] = [];
-  const inside = (b: Block, x: number, y: number, z: number) => {
-    if (y < b.y - E || y > b.top + E) return false;
-    const k = (y - b.y) / (b.top - b.y), u = Math.abs(x - b.x - (b.lean?.[0] ?? 0) * k), v = Math.abs(z - b.z - (b.lean?.[1] ?? 0) * k), hx = b.half[0] * (1 + ((b.taper?.[0] ?? 1) - 1) * k), hz = b.half[1] * (1 + ((b.taper?.[1] ?? 1) - 1) * k);
-    return b.sides ? Math.hypot(u, v) < hx * 0.9 : !b.turn && u < hx - 0.001 && v < hz - 0.001;
-  };
-  for (let i = 0; i < pos.length; i += 9) {
-    const c = [0, 3, 6].map((j) => [pos[i + j], pos[i + j + 1], pos[i + j + 2]] as const);
-    out.push(c.every((p) => p[1] < -1.5) || solid.some((b) => c.every((p) => inside(b, ...p))));
-  }
-  return out;
-}
-
 /* ---------- Small things ---------- */
 
 const small = (blocks: Block[], hx: number, hz: number): Building => ({ blocks, windows: [], smoke: [], half: [hx, hz], door: [0, hz] });
-export const well = () => small([
+const well = () => small([
   round(0, 0, DEEP, 1.15, 1.5, 1.45, 9, STONE), round(0, 0, 1.15, 1.35, 1.65, 1.65, 9, OLD), round(0, 0, 1.3, 1.37, 1.1, 1.1, 9, '#3f5a66', thin),
   ...[-1, 1].map((s) => box(s * 1.45, 0, 0.5, 3.7, 0.14, 0.14, WOOD, thin)), box(0, 0, 2.9, 3.1, 1.6, 0.1, DARKWOOD, thin), box(0, 0, 3.6, 5.6, 2.1, 1.5, SHINGLES[0], { taper: [1, 0.04] }),
   box(0.2, 0, 1.7, 2.9, 0.03, 0.03, '#d8c8a0', thin), round(0.2, 0, 1.4, 1.9, 0.26, 0.32, 7, PLANK, thin),
 ], 2.4, 2.4);
 /** A market stall under a striped cloth. */
-export const stall = (color = '#9c4a3a') => small([
+const stall = (color: string) => small([
   box(0, 0, DEEP / 4, 1.2, 2.1, 0.75, PLANK), ...[-1, 1].flatMap((x) => [box(x * 2.2, 1.1, -1, 3.1, 0.08, 0.08, WOOD, thin), box(x * 2.2, -1.1, -1, 3.8, 0.08, 0.08, WOOD, thin)]),
   ...Array.from({ length: 6 }, (_, i) => box(-2.1 + i * 0.84, 0.05, 2.95, 3.75, 0.42, 1.4, i % 2 ? '#dfd0ae' : color, { thin: true, taper: [1, 0.35], lean: [0, -0.75] })),
   ...[-1.4, -0.4, 0.6, 1.5].map((x, i) => box(x, 0.1, 1.2, 1.55, 0.36, 0.45, ['#d8642f', '#8fae3f', '#e8c04a', '#b5523c'][i], { thin: true, taper: [0.7, 0.7] })),
 ], 2.8, 2);
-export const haystack = () => small([round(0, 0, -2, 2.3, 2, 2.2, 9, '#c2a25c'), round(0, 0, 2.3, 4.9, 2.35, 0.25, 9, '#cfae66')], 2.6, 2.6);
-export const woodpile = () => small([
+const haystack = () => small([round(0, 0, -2, 2.3, 2, 2.2, 9, '#c2a25c'), round(0, 0, 2.3, 4.9, 2.35, 0.25, 9, '#cfae66')], 2.6, 2.6);
+const woodpile = () => small([
   box(0, 0, -2, 1.7, 2.3, 0.6, WOOD, thin), ...[0, 1].flatMap((r) => Array.from({ length: 5 }, (_, i) => box(-1.8 + i * 0.9, 0.62, 0.15 + r * 0.8, 0.75 + r * 0.8, 0.32, 0.06, (i + r) % 3 ? '#d6b184' : '#c39a6c', thin))),
   box(0, 0, 1.9, 2.4, 2.6, 1, '#7d6a5a', { thin: true, taper: [1, 0.3] }),
 ], 2.8, 1.2);
-/** Washing on a line. In the game the wind moves it. */
-export const washing = (long = 7) => small([
+/** Washing on a line. */
+const washing = (long = 7) => small([
   ...[-1, 1].map((s) => box(s * long / 2, 0, -1, 2.9, 0.09, 0.09, WOOD, thin)), box(0, 0, 2.72, 2.76, long / 2, 0.02, '#efe6d2', thin),
   ...([[0.14, 0.7, 1.6, '#eee4cd'], [0.36, 0.5, 1.2, '#6f86a0'], [0.63, 0.75, 1.7, '#e6d9bd'], [0.87, 0.42, 1.2, '#9c4a3a']] as const).map(([k, half, tall, c]) => box((k - 0.5) * long, 0, 2.72 - tall, 2.72, half, 0.035, c, thin)),
 ], long / 2 + 0.4, 0.8);
 /** Around the foot of the old oak on the green. */
-export const bench = () => small(ring(8, (a) => box(cos(a) * 2.9, sin(a) * 2.9, -1, 0.75, 0.4, 1.12, PLANK, { turn: -a })), 3.4, 3.4);
-export const sheaf = () => small([round(0, 0, -0.5, 0.75, 0.55, 0.24, 6, '#d9b04e', thin), round(0, 0, 0.75, 1.5, 0.24, 0.55, 6, '#e6c266', thin)], 0.8, 0.8);
+const bench = () => small(ring(8, (a) => box(cos(a) * 2.9, sin(a) * 2.9, -1, 0.75, 0.4, 1.12, PLANK, { turn: -a })), 3.4, 3.4);
+/** A bed for vegetables, drawn as rows on the ground. */
+const garden = () => small([], 4.5, 3);
 
-/* ---------- Fruit trees and crops ---------- */
-
-/** About 6.5 m high, with a low, round crown. d = 0 gives the plainer one for the middle distance. */
-export function fruitTree(fruit: string, crown: readonly [string, string, string], d = 1): Part[] {
-  const crowns = [[2.15, d, 0, 4.4, 0, 0, 0.9], [1.45, d, 1.25, 3.6, 0.6, 1, 0.85], [1.4, 0, -1.2, 3.7, -0.7, 2, 0.85], [1.2, 0, -0.5, 3.4, 1.35, 1, 0.8]] as const;
-  /** Where a line from the middle of the crown leaves the leaves. */
-  const surface = (x: number, y: number, z: number) => Math.max(...crowns.map(([r, detail, cx, cy, cz, , flat]) => {
-    const R = r * (detail ? 0.97 : 0.86), px = -cx / R, py = (4 - cy) / R / flat, pz = -cz / R, dx = x / R, dy = y / R / flat, dz = z / R;
-    const a = dx * dx + dy * dy + dz * dz, b = px * dx + py * dy + pz * dz, c = px * px + py * py + pz * pz - 1, q = b * b - a * c;
-    return q < 0 ? 0 : (Math.sqrt(q) - b) / a;
-  }));
-  return [
-    tube([[0, -1, 0.34], [0.1, 1.3, 0.24], [-0.05, 2.7, 0.2]], '#7d6553', d ? 6 : 4), ...(d ? [tube([[0, 1.7, 0.14, 0], [1.2, 3.2, 0.08, 0.5]], '#735c4b', 4), tube([[0, 1.9, 0.14, 0], [-1, 3.3, 0.08, -0.6]], '#735c4b', 4)] : []),
-    ...crowns.map(([r, detail, x, y, z, tone, flat]) => ball(r, detail, [x, y, z], crown[tone], [1, flat, 1])),
-    ...Array.from({ length: d ? 18 : 0 }, (_, i) => {
-      const a = i * 2.4, up = -0.35 + 1.15 * ((i * 0.37) % 1), flat = Math.sqrt(1 - up * up), t = surface(cos(a) * flat, up, sin(a) * flat);
-      return part(new THREE.OctahedronGeometry(0.21, 0), fruit, { at: [cos(a) * flat * t, 4 + up * t, sin(a) * flat * t], vary: 0.16 });
-    }),
-  ];
-}
-export const APPLE = ['#d3402f', ['#7fa045', '#6d9140', '#8caa4e']] as const, PLUM = ['#7a4f9c', ['#6c8f4c', '#5f8245', '#7a9b55']] as const;
-
-/** A tuft of ripe wheat with heavy ears. */
-export const wheat = (): Part[] => Array.from({ length: 5 }, (_, i) => {
-  const a = i * 2.51, r = i ? 0.42 : 0, lean = 0.12;
-  return [cone(0.09, 1.0, 0.45, '#cfa948', 3, { at: [cos(a) * r, 0.45, sin(a) * r], rot: [0, a, -cos(a) * lean] }), part(new THREE.OctahedronGeometry(0.1, 0), '#e8c560', { at: [cos(a) * r * 1.2, 1.05, sin(a) * r * 1.2], scale: [1, 2.4, 1] })];
-}).flat();
-export const cabbage = (): Part[] => [ball(0.42, 0, [0, 0.28, 0], '#9cc07a', [1, 0.85, 1]), ...ring(4, (a) => part(new THREE.ConeGeometry(0.34, 0.5, 3), '#7fa866', { at: [cos(a) * 0.42, 0.18, sin(a) * 0.42], rot: [sin(a) * 0.9, 0, -cos(a) * 0.9], scale: [1, 1, 1] }))];
+export const BUILDINGS = {
+  cottage, longhouse, corner, townHouse, bellTower, barn, smithy, bakehouse,
+  well, haystack, woodpile, bench, garden, washing: () => washing(),
+  /** The cloth has the colour of the wall. */
+  stall: ({ wall }: Look) => stall(wall),
+} satisfies Record<string, (look: Look) => Building>;
+export type BuildingId = keyof typeof BUILDINGS;

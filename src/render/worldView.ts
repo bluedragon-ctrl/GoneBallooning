@@ -28,6 +28,7 @@ import { closerIn, type Frame, type Origin } from './frame';
 import { FrostView } from './frostView';
 import { GroundMist } from './groundMist';
 import { LandmarkView } from './landmarkView';
+import { VillageView } from './villageView';
 import { Lightning } from './lightning';
 import { MarshMist } from './marshMist';
 import { MistShadow } from './mistShadow';
@@ -81,6 +82,7 @@ export class WorldView {
   private readonly smoke: SmokeView;
   private readonly falls: FallsView;
   private readonly landmarks: LandmarkView;
+  private readonly villages: VillageView;
   private readonly butterflies: ButterflyView;
   private readonly birds: BirdView;
   private readonly shores: ShoreView;
@@ -131,6 +133,7 @@ export class WorldView {
     this.smoke = new SmokeView(scene, sim);
     this.falls = new FallsView(scene, sim);
     this.landmarks = new LandmarkView(scene, sim);
+    this.villages = new VillageView(scene, sim);
     this.butterflies = new ButterflyView(scene, sim);
     this.birds = new BirdView(scene, sim);
     this.shores = new ShoreView(scene, sim);
@@ -241,6 +244,7 @@ export class WorldView {
     this.smoke.update(f, sky);
     this.falls.update(f, sky);
     this.landmarks.update(f);
+    this.villages.update(f);
     this.butterflies.update(f);
     this.birds.update(f);
     this.shores.update(f);
