@@ -5,7 +5,7 @@ import { PLANT_GEOMETRY } from '../src/render/plants/models';
 import * as A from './animals';
 import { person, Sheet, solid } from './sheet';
 import * as L from './landmarks';
-import type { Draft } from './landmarks';
+import type { Structure } from '../src/data/countryside';
 import * as V from './village';
 import { blocksGeometry, LANDMARK_GEOMETRY, sailGeometry, wheelGeometry } from '../src/render/landmarkModels';
 import { landmarkKind, LANDMARKS, type LandmarkId } from '../src/data/landmarks';
@@ -65,8 +65,8 @@ const sheets: Record<string, () => Sheet> = {
 };
 
 /** Every landmark of the game beside a cottage of the villages and a person: `?only=landmark-` for all, `?only=landmark-windmill` for one. */
-const standing = (id: LandmarkId, draft?: Draft, name = '') => () => {
-  const kind = landmarkKind(id), g = draft ? blocksGeometry([...draft.blocks, ...(draft.turns ?? [])], [], [...(draft.logs ?? []), ...(draft.turnLogs ?? [])]) : LANDMARK_GEOMETRY[id], wet = ['water', 'across', 'shore', 'marsh'].includes(kind.place);
+const standing = (id: LandmarkId, draft?: Structure, name = '') => () => {
+  const kind = landmarkKind(id), g = draft ? blocksGeometry(draft.blocks, [], draft.logs) : kind.turns ? blocksGeometry([...kind.blocks, ...kind.turns.blocks], [], kind.turns.logs) : LANDMARK_GEOMETRY[id], wet = ['water', 'across', 'shore', 'marsh'].includes(kind.place);
   g.computeBoundingBox();
   const box = g.boundingBox!, wide = kind.blocks.length ? Math.max(-box.min.x, box.max.x) : 30, front = kind.blocks.length ? box.max.z : 20, tall = Math.max(9, box.max.y), side = wide + 11;
   const land = (x: number, z: number) => (wet ? (Math.abs(x) > wide * 0.97 && kind.place !== 'marsh' ? 2.5 : -4) : 0) + 0.1 * Math.sin(x * 0.2) * Math.cos(z * 0.17);
@@ -82,11 +82,8 @@ const standing = (id: LandmarkId, draft?: Draft, name = '') => () => {
   return s.look([far * 0.42, tall * 0.55 + far * 0.2, far], [side * 0.3, tall * 0.42, 0]);
 };
 for (const id of Object.keys(LANDMARKS) as LandmarkId[]) sheets['landmark-' + id] = standing(id);
-sheets['draft-bridge'] = standing('bridge', L.bridge(), 'Draft: Stone bridge');
-sheets['draft-bridge-gate'] = standing('bridge', L.bridge(true), 'Draft: Stone bridge with a gate tower');
-sheets['draft-windmill'] = standing('windmill', L.postMill(), 'Draft: Post mill');
-sheets['draft-viaduct'] = standing('viaduct', L.aqueduct(), 'Draft: Aqueduct');
-sheets['draft-waterMill'] = standing('waterMill', L.waterMill(), 'Draft: Water mill');
+sheets['draft-wood-open'] = standing('bridge', L.trestle(), 'Draft: Wooden bridge, open');
+sheets['draft-wood-covered'] = standing('bridge', L.covered(), 'Draft: Wooden bridge, roofed');
 
 const only = new URLSearchParams(location.search).get('only'), pictures: Record<string, string> = {};
 for (const [name, make] of Object.entries(sheets)) if (!only || name.startsWith(only)) {

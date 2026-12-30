@@ -59,7 +59,7 @@ function blockParts(b: Block, id: number): Part[] {
 
 export const blocksGeometry = (blocks: readonly Block[], crowns: readonly Crown[] = [], logs: readonly Log[] = []): THREE.BufferGeometry =>
   merge([
-    ...blocks.flatMap(blockParts),
+    ...blocks.flatMap((b, i) => (b.hidden ? [] : blockParts(b, i))),
     ...crowns.map((c, i) => part(new THREE.IcosahedronGeometry(1, c.wide < 1.5 ? 1 : 2), c.color, { jitter: 0.07, id: i, vary: 0.17, scale: [c.wide, c.tall, c.wide], at: [c.x, c.y, c.z] })),
     ...logs.map((l) => part(loft(l.path.map(([x, y, z, r]) => [x, y, r, z]), l.sides), l.color, { vary: 0.16 })),
   ]);

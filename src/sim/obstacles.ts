@@ -4,7 +4,7 @@ import { landmarkKind, type Block } from '../data/landmarks';
 import { PLANTS, type PlantShape } from '../data/plants';
 import type { Falls } from './falls';
 import type { Balloon } from './flight';
-import { gapTo, TALLEST, toLocal, WIDEST, type Gap, type Landmark, type Landmarks } from './landmarks';
+import { blocksOf, gapTo, TALLEST, toLocal, WIDEST, type Gap, type Landmark, type Landmarks } from './landmarks';
 import { cellsWithin, clamp, smooth } from './math';
 import type { Solid } from './plants';
 
@@ -178,7 +178,7 @@ export class Obstacles {
 
   /** Every solid block of the landmarks around, with the balloon's place as that landmark sees it. */
   private blocks(b: Balloon, visit: (l: Landmark, k: Block, x: number, z: number) => void): void {
-    for (const l of this.standing(b)) for (const k of landmarkKind(l.kind).blocks) {
+    for (const l of this.standing(b)) for (const k of blocksOf(l)) {
       if (k.thin || b.y > l.y + k.top + STEP || b.y + CROWN < l.y + k.y) continue;
       const [x, z] = toLocal(l, b.x, b.z); // again for each block, as the last one may have moved the balloon
       visit(l, k, x, z);

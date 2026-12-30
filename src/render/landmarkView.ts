@@ -15,7 +15,7 @@ interface Shown {
   landmark: Landmark;
   group: THREE.Group;
   sails?: THREE.Mesh;
-  /** Turns with the wind around the tower. */
+  /** Turns with the wind: the sails, and the mill house if it is on a post. */
   cap?: THREE.Group;
   /** Parts that change their colour, and the light around them. */
   magic?: { pane: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>; light: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial> };
@@ -111,7 +111,7 @@ export class LandmarkView {
   }
 
   private build(landmark: Landmark): Shown {
-    const kind = landmarkKind(landmark.kind), group = new THREE.Group(), body = new THREE.Mesh(LANDMARK_GEOMETRY[landmark.kind], material), out: Shown = { landmark, group };
+    const kind = landmarkKind(landmark.kind), group = new THREE.Group(), body = new THREE.Mesh(landmark.other && kind.other ? this.extra('other ' + landmark.kind, () => blocksGeometry(kind.other!.blocks, [], kind.other!.logs)) : LANDMARK_GEOMETRY[landmark.kind], material), out: Shown = { landmark, group };
     body.castShadow = body.receiveShadow = true;
     if (kind.blocks.length) group.add(body);
     group.rotation.order = 'YXZ';
@@ -126,6 +126,11 @@ export class LandmarkView {
       out.sails.castShadow = true;
       out.sails.position.set(0, y, ahead);
       out.cap.add(out.sails);
+      if (kind.turns) {
+        const { blocks, logs } = kind.turns, house = new THREE.Mesh(this.extra('turns ' + landmark.kind, () => blocksGeometry(blocks, [], logs)), material);
+        house.castShadow = house.receiveShadow = true;
+        out.cap.add(house);
+      }
       this.sim.windAt(landmark.x, landmark.z, landmark.y + y, this.w);
       out.cap.rotation.y = Math.atan2(-this.w.x, -this.w.z) - landmark.turn;
       group.add(out.cap);

@@ -11,7 +11,8 @@ A landmark is a reason to choose a wind: seen from far away, reached by height a
 |---|---|
 | The list of landmarks, all fields with comments, most models | [landmarks.ts](../../../src/data/landmarks.ts): `LandmarkKind`, `LANDMARKS` |
 | Pieces they are made of | [blocks.ts](../../../src/data/blocks.ts) |
-| Large ones made from steps, for the Wild wood, the Pine forest, the Heath, the Dry steppe, the Snowfield, the Mountains and the Marshes | [wildwood.ts](../../../src/data/wildwood.ts), [pinewood.ts](../../../src/data/pinewood.ts), [heathland.ts](../../../src/data/heathland.ts), [steppeland.ts](../../../src/data/steppeland.ts), [snowland.ts](../../../src/data/snowland.ts), [mountland.ts](../../../src/data/mountland.ts), [marshland.ts](../../../src/data/marshland.ts), [lakeland.ts](../../../src/data/lakeland.ts) for lakes and rivers |
+| Large ones made from steps, for the Wild wood, the Pine forest, the Heath, the Dry steppe, the Snowfield, the Mountains and the Marshes | [wildwood.ts](../../../src/data/wildwood.ts), [pinewood.ts](../../../src/data/pinewood.ts), [heathland.ts](../../../src/data/heathland.ts), [steppeland.ts](../../../src/data/steppeland.ts), [snowland.ts](../../../src/data/snowland.ts), [mountland.ts](../../../src/data/mountland.ts), [marshland.ts](../../../src/data/marshland.ts), [lakeland.ts](../../../src/data/lakeland.ts) for lakes and rivers, [countryside.ts](../../../src/data/countryside.ts) for bridges and mills |
+| Medieval houses: `frame`, `roof`, `pane`, `door`, `chimney`, `cottage` | [timber.ts](../../../src/data/timber.ts) |
 | Sizes | [scale.ts](../../../src/data/scale.ts) |
 | Placement | [sim/landmarks.ts](../../../src/sim/landmarks.ts), `CFG.landmarks` in [config.ts](../../../src/config.ts) |
 | What the balloon feels | [obstacles.ts](../../../src/sim/obstacles.ts) |
@@ -58,7 +59,7 @@ Measure against `SCALE`, never against real life: trees here are about half as t
 | Natural or legendary wonder | 40 to 95 |
 
 - Everything built for people gets a door or windows of the normal size. They tell the eye how large the rest is. Never scale a door or window up with the building; add more of them.
-- Use `house()`, `door()` and `pane()` in landmarks.ts instead of plain boxes. `house()` starts at walls that rise above the antlers of the largest animal.
+- New buildings of people use the parts in timber.ts, so that they match the villages (decided by the user). Older ones use `house()`, `door()` and `pane()` in landmarks.ts. `house()` starts at walls that rise above the antlers of the largest animal.
 - Make things larger by adding storeys, arches or columns, not by stretching the parts.
 - In the Wild wood, whatever should be seen from afar has to rise well above 23 m.
 - To fly through an opening it must be at least 16 m wide and 20 m high.
@@ -71,6 +72,8 @@ A landmark is a list of blocks and a line in `LANDMARKS`. Blocks are drawn and s
 - y counts from the foot. Start blocks at `DEEP`, or gaps show on slopes. The front looks along +z.
 - `thin: true` for what should not stop the balloon: doors, windows, sails, masts, railings.
 - `logs` are round trunks that lie along the ground, which blocks cannot. They are only drawn: hide blocks inside them.
+- `hidden: true` for a block that is solid but not drawn: it stands for logs, or for what turns.
+- `other` is a second way to build a kind, and how many have it, such as bridges with a gate tower. Use `blocksOf(l)` for what stands at a place, not `landmarkKind(l.kind).blocks`.
 - `crowns` are clouds of leaves: they slow the balloon and let it through.
 - `rough` for rock and ruins, 0.03 to 0.13; `bands` for layers; a few colours from the constants at the top. Rough blocks take their shape from their number in the list, so putting one in between changes those after it.
 
@@ -87,6 +90,7 @@ A landmark is a list of blocks and a line in `LANDMARKS`. Blocks are drawn and s
 | Field | What it does | Example |
 |---|---|---|
 | `sails`, `wheel`, `afloat` | move with wind or water | windmill, waterMill, boats |
+| `turns` | blocks that turn into the wind with the sails | windmill |
 | `fires` | flames that bend in the wind, with light at night; kinds and looks are in fires.ts (torch, campfire, bonfire, bowl, beacon) | woodcutters, dwarfGate |
 | `glow`, `magic` | shine at night; `glow` has blocks, a colour and lights; `magic` changes its colour | witchHut, wizardTower |
 | `smoke` | rises and shows the wind at every height | charcoal, treehouses |
