@@ -2,11 +2,12 @@ import type { FireKind } from './fires';
 import { TAU } from '../sim/math';
 import type { PlantKind } from './plants';
 import { bridge, lighthouse, PEN, postMill, shepherd, sunkenVillage, waterMill, woodenBridge } from './countryside';
+import { CASTLE_TOP, castleRuin } from './castle';
 import { box, cos, DEEP, limb, ring, round, sin, thin, type Block, type Crown, type Log } from './blocks';
 import { longhouse, PADDOCK, peatCutter, runeStone, shipGraves, tor } from './heathland';
 import { ferry, fishingHut, GATE, guardians, islandRuin, palace, shipwreck } from './lakeland';
 import { fallenTrees, hagHut } from './marshland';
-import { castleRuin, dwarfGate, monastery, prayerFlags, wizardTower } from './mountland';
+import { dwarfGate, monastery, prayerFlags, wizardTower } from './mountland';
 import { sleepingGiant, staveChurch, woodcutters } from './pinewood';
 import { abbey, leaning, LEANING_TOP } from './ruins';
 import { SCALE } from './scale';
@@ -415,7 +416,7 @@ export const LANDMARKS = kind({
     name: 'Wizard tower', rarity: 'rare', home: ['Mountains'], place: 'ground', radius: 15, level: 14, open: 22, high: true, blocks: wizard.blocks, smoke: wizard.smoke,
     glow: { blocks: wizard.glow, color: '#ffb84a', lights: [] }, magic: wizard.magic,
   },
-  castle: { name: 'Castle ruin', rarity: 'rare', home: ['Mountains'], place: 'ground', radius: 34, level: 24, open: 38, high: true, blocks: castleRuin().blocks, ravens: [-1.5, 40.6, -15.9] },
+  castle: { name: 'Castle ruin', rarity: 'rare', home: ['Mountains'], place: 'ground', radius: 34, level: 24, open: 38, high: true, blocks: castleRuin(), ravens: CASTLE_TOP },
   monastery: { name: 'Cliff monastery', rarity: 'rare', home: ['Mountains'], place: 'ground', radius: 36, level: 0, against: 14, open: 20, blocks: monks.blocks, glow: { blocks: monks.glow, color: '#ffb84a', lights: monks.lights } },
   dwarfGate: { name: 'Dwarf gate', rarity: 'legendary', home: ['Mountains'], place: 'ground', radius: 44, level: 0, against: 14, open: 34, blocks: gate.blocks, fires: gate.fires, glow: { blocks: gate.glow, color: '#ffb84a', lights: gate.lights } },
   fallenTrees: { name: 'Fallen trees', rarity: 'common', home: ['Marsh'], place: 'marsh', radius: 17, level: 0.9, open: 0, blocks: deadwood.blocks, logs: deadwood.logs },

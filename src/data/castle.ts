@@ -1,23 +1,25 @@
-import { box, cos, DEEP, ring, round, sin, thin, type Block } from '../src/data/blocks';
-import type { Structure } from '../src/data/countryside';
-import { SCALE } from '../src/data/scale';
-import { put } from '../src/data/steppeland';
-import { BEAM, DARKWOOD, frame, OLD, pane, panel, PLANK, PLASTER, roof, SHINGLES, start, STONE, TILES, type Building, type Side } from '../src/data/timber';
+import { box, cos, DEEP, ring, round, sin, thin, type Block } from './blocks';
+import { SCALE } from './scale';
+import { put } from './steppeland';
+import { BEAM, DARKWOOD, frame, OLD, pane, panel, PLANK, PLASTER, roof, SHINGLES, start, STONE, TILES, type Building, type Side } from './timber';
 
 /*
- * Draft of the castle ruin in the look of the villages, for the user's approval: a half-ruined hill stronghold of warm
- * stone, with what is left of its timber and roofs. Same room and rock as the castle of the game.
+ * The castle ruin of the Mountains, in the look of the villages (look approved by the user): a half-ruined hill
+ * stronghold of warm stone on its rock, with what is left of its timber and roofs.
  */
 
 const PALE = '#b3a596', ROCK = ['#8f8a82', '#817c76'], SLIT = '#3b3f48', IVY = ['#5f7f3a', '#6c8c42', '#53712f'];
 const STONES = [STONE, PALE, '#9e9184', OLD];
 /** Height of the yard. */
 const G = 1;
+/** The tall tower: where it stands, the height of its stone and that of its cap. A raven perches on top. */
+const TALL = { x: -17, z: -13, r: 5.2, h: 29, cap: 17 };
+export const CASTLE_TOP = [TALL.x, TALL.h + TALL.cap + 6.2, TALL.z] as const;
 const hash = (i: number) => { const q = Math.sin(i * 127.1 + 3.7) * 43758.5; return q - Math.floor(q); };
 
-const slit = (x: number, z: number, y: number, side: Side) => panel(x, z, y, 2.1, 0.34, side, SLIT, 0.14);
+export const slit = (x: number, z: number, y: number, side: Side) => panel(x, z, y, 2.1, 0.34, side, SLIT, 0.14);
 /** A patch of ivy on a wall that looks along z (or x): ragged clumps, wide above and thin below. */
-const ivy = (x: number, z: number, y: number, long: number, alongX: boolean): Block[] => Array.from({ length: 14 }, (_, k) => {
+export const ivy = (x: number, z: number, y: number, long: number, alongX: boolean): Block[] => Array.from({ length: 14 }, (_, k) => {
   const t = hash(k + x), u = (hash(k * 3 + z) - 0.5) * 4.6 * (1 - t * 0.7), foot = y - t * long, w = 0.55 + hash(k + 40) * 0.6;
   return box(x + (alongX ? u : 0), z + (alongX ? 0 : u), foot - 0.9, foot + 1.2 + hash(k + 9), alongX ? w : 0.22 + (k % 3) * 0.05, alongX ? 0.22 + (k % 3) * 0.05 : w, IVY[k % 3], { thin: true, rough: 0.25, taper: alongX ? [0.45, 1] : [1, 0.45] });
 });
@@ -43,7 +45,7 @@ function curtain(x0: number, z0: number, x1: number, z1: number, tops: readonly 
 }
 
 /** A round tower. Whole, it carries a room of timber under a tall cap of tiles; broken, it ends in a jagged wall. */
-function tower(x: number, z: number, r: number, h: number, cap: number): Block[] {
+export function tower(x: number, z: number, r: number, h: number, cap: number): Block[] {
   const b: Block[] = [round(x, z, -5, 2.5, r * 1.18, r * 1.04, 10, OLD, { rough: 0.02 }), round(x, z, 2.5, h, r * 1.04, r * 0.95, 10, STONE, { bands: [STONE, '#9e9184', PALE] })];
   for (let y = 5; y < h - 3; y += SCALE.storey) b.push(slit(x, z + r * 0.93, y, 'front'));
   if (!cap) {
@@ -126,7 +128,7 @@ function hall(x: number, z: number): Block[] {
   return [...b.blocks, ...b.windows];
 }
 
-export function castle(): Structure {
+export function castleRuin(): Block[] {
   const b: Block[] = [
     round(0, 0, -30, -2.5, 47, 37, 12, ROCK[0], { rough: 0.05 }), round(0, 0, -2.6, 0.6, 37, 31, 12, ROCK[1], { rough: 0.05 }), round(0, 0, 0.5, G, 28.5, 28, 12, '#8a9060'),
     ...gatehouse(21),
@@ -136,7 +138,7 @@ export function castle(): Structure {
     ...curtain(-22, 12, -22, -9, ['walk', 'walk', 'walk', 6.4]), ...curtain(22, 10, 21, -10, [5, 2.2, 'walk', 'walk']),
     ...curtain(-14, -18, 0, -21, [6.5, 4, 2.6]), ...curtain(6, -20, 19, -14, [3, 5.5, 8]),
     // the tall tower, the landmark from afar; by the gate one tower with its cap and one broken
-    ...tower(-17, -13, 5.2, 29, 17), ...tower(21, 13.5, 3.6, 12.5, 9), ...tower(-21, 14, 3.8, 13, 0),
+    ...tower(TALL.x, TALL.z, TALL.r, TALL.h, TALL.cap), ...tower(21, 13.5, 3.6, 12.5, 9), ...tower(-21, 14, 3.8, 13, 0),
     ...keep(7, -10), ...hall(-12.5, 1.5),
     // ivy, and a small tree that took root in the broken tower
     ...ivy(3, -3.35, 16, 9, true), ...ivy(-18.5, -8.1, 17, 14, true), ...ivy(23.3, 4, 6, 4, false), ...ivy(-23.4, -5, 7, 5, false), ...ivy(-5.5, 24.25, 8, 6, true),
@@ -145,5 +147,5 @@ export function castle(): Structure {
   // fallen stones and beams in the yard and below the walls
   for (let i = 0; i < 26; i++) { const a = i * 2.4, q = 5 + 26 * hash(i + 9), r = 0.5 + hash(i + 77), x = cos(a) * q, z = sin(a) * q; if (Math.abs(x) > 4 || z < 14) b.push(box(x, z, -3, q > 27 ? r * 0.3 : G + r * 0.9, r, r * 0.7, STONES[i % 4], { turn: i, rough: 0.08 })); }
   b.push(...put([box(0, 0, G, G + 0.4, 2.6, 0.2, BEAM, thin), box(0.6, 1.1, G, G + 0.4, 2, 0.18, BEAM, { ...thin, turn: 0.5 })], -2, 4, 0.7));
-  return { blocks: b };
+  return b;
 }

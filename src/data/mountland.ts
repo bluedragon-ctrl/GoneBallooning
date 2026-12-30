@@ -66,66 +66,6 @@ export function wizardTower(): Place & { magic: { blocks: Block[]; lights: Light
   return { ...place({ blocks: b, glow }), magic: { blocks: magic, lights: [{ x: X, y: wy, z: wz + 1, r: 13 }] }, smoke: [{ x: X - 4.1, y: F + 13, z: -2.4, color: '#b9a6d8' }] };
 }
 
-/* ---------- Castle ruin ---------- */
-
-/** Walls of a castle on its rock, broken to different heights. */
-export function castleRuin(): Place {
-  const b: Block[] = [], W = ['#a39a8c', '#989083', '#aca395', '#8f877b'], T = 1.3;
-  b.push(round(0, 0, -30, -2.5, 47, 37, 12, ROCK[0], { rough: 0.05 }), round(0, 0, -2.6, 0.6, 37, 31, 12, ROCK[1], { rough: 0.05 }), round(0, 0, 0.5, 1, 28.5, 28, 12, '#8a9060'));
-  let n = 0;
-  /** A wall from one point to the next; each share of it has its own height, and full ones keep their battlements. */
-  const wall = (x0: number, z0: number, x1: number, z1: number, tops: number[], full = 12) => {
-    const L = Math.hypot(x1 - x0, z1 - z0), turn = -Math.atan2(z1 - z0, x1 - x0), w = L / tops.length;
-    tops.forEach((h, i) => { const k = (i + 0.5) / tops.length, x = x0 + (x1 - x0) * k, z = z0 + (z1 - z0) * k; n++;
-      b.push(box(x, z, -4, h, w / 2 + 0.05, T, W[n % 4], { turn, ...(h < full ? { taper: [1, 0.86], rough: 0.035 } : {}) }));
-      if (h >= full) { b.push(box(x, z, h - 0.9, h, w / 2 + 0.05, T + 0.3, W[(n + 1) % 4], { turn })); for (const s of [-0.25, 0.25]) b.push(box(x + cos(turn) * s * w, z - sin(turn) * s * w, h, h + 1.5, w * 0.14, T, W[2], { turn })); }
-      else if (h > 3) b.push(box(x + 0.4, z, h - 0.3, h + 0.5 + hash(n) * 1.4, w * 0.2, T * 0.75, W[(n + 2) % 4], { turn, rough: 0.06 }));
-    });
-  };
-  const slit = (x: number, z: number, y: number, side: 'z' | 'x') => b.push(box(x, z, y, y + 2.1, side === 'z' ? 0.4 : 0.14, side === 'z' ? 0.14 : 0.4, DARK, thin));
-  const tower = (x: number, z: number, r: number, h: number, crown = true) => {
-    b.push(round(x, z, -5, 2, r * 1.16, r * 1.02, 12, W[3], { rough: 0.02 }), round(x, z, 2, h, r * 1.02, r * 0.95, 12, W[n++ % 4], crown ? {} : { rough: 0.03 }));
-    if (crown) b.push(round(x, z, h - 1.1, h, r * 0.96, r * 1.13, 12, OLD), round(x, z, h, h + 0.5, r * 1.13, r * 1.13, 12, W[2]), ...ring(6, (a) => box(x + cos(a) * r, z + sin(a) * r, h + 0.5, h + 2, 0.5, r * 0.26, W[1], { turn: -a })));
-    for (let y = 5; y < h - 4; y += SCALE.storey) slit(x, z + r * 0.965, y, 'z');
-  };
-  // the front with its gate between two towers
-  for (const s of [-1, 1]) tower(s * 6.4, 21, 3.7, s < 0 ? 19 : 14, s < 0);
-  b.push(box(0, 20.4, 7.6, 14, 3.2, 2.2, W[0]), box(0, 20.4, 13.2, 14, 3.4, 2.5, OLD), ...[-2.4, 0, 2.4].map((x) => box(x, 22.2, 14, 15.4, 0.7, 0.5, W[2])));
-  for (const s of [-1, 1]) b.push(box(s * 2.85, 20.4, 5.4, 7.7, 0.12, 2.2, W[1], { taper: [12, 1], lean: [-s * 1.3, 0] }));
-  for (const x of [-1.6, -0.5, 0.6, 1.7]) b.push(box(x, 21.4, 4.9 + Math.abs(x) * 0.2, 8, 0.12, 0.12, '#4a403c', { ...thin, taper: [1, 1] })); // what is left of the portcullis
-  for (let i = 0; i < 4; i++) b.push(box(0, 23.4 + i * 1.6, -5, 1.05 - i * 0.42, 2.6, 0.82, i % 2 ? '#8d8477' : '#968c7f'));
-  tower(-22, 16, 4.2, 22); tower(-20, -15, 4.6, 12, false);
-  wall(-18, 17, -9.8, 20, [12, 12]); wall(9.8, 20, 20, 14, [10.5, 7.5, 4]); wall(-22.4, 12, -21, -11, [12, 12, 9.6, 6.2, 3.2]);
-  wall(-15.6, -17, -2, -20, [8.4, 5, 3.4]); wall(22, 9, 22.5, -9, [2.2, 2.8, 6.4, 9]);
-  // a tower whose outer half has fallen
-  [7, 4, 4, 5, 8, 11, 16, 19, 19, 16, 13, 10].forEach((h, i) => { const a = (i / 12) * Math.PI * 2; for (let y = -5; y < h; y += 4) b.push(box(22 + cos(a) * 4, -13 + sin(a) * 4, y, Math.min(h, y + 4), 0.8, 1.2, W[((y + 5) / 4) % 4], { turn: -a })); });
-  b.push(round(22, -13, -4, 3.4, 3.6, 3.2, 9, ROCK[1], { rough: 0.08 }));
-  // the keep: whole up to the third floor, then only two walls are left
-  const kx = 3, kz = -10, K = 7;
-  b.push(box(kx, kz, -4, 3, K + 0.7, K + 0.7, W[3], { taper: [0.95, 0.95] }), box(kx, kz, 3, 25, K, K, '#9d9486', { taper: [0.97, 0.97] }), box(kx, kz, 13.3, 13.9, K + 0.15, K + 0.15, OLD));
-  const R = K * 0.97 - 0.8;
-  // walls that broke off in steps, course by course
-  const top = (along: 'x' | 'z', s: number, hs: number[]) => { const wide = (K * 0.97 * 2) / hs.length, step = 2;
-    for (let y = 0; y < 14; y += step) for (let i = 0; i < hs.length;) { if (hs[i] <= y) { i++; continue; } let j = i; while (j < hs.length && hs[j] > y) j++;
-      const u = ((i + j) / 2) * wide - K * 0.97, w = ((j - i) * wide) / 2, h = Math.min(step, 14 - y); b.push(box(kx + (along === 'x' ? u : s * R), kz + (along === 'x' ? s * R : u), 25 + y - 0.1, 25 + y + h, along === 'x' ? w : 0.8, along === 'x' ? 0.8 : w, W[(y / 2 + (along === 'x' ? 0 : 1)) % 4])); i = j; } };
-  top('x', -1, [14, 14, 14, 14, 11, 8, 5]); top('z', -1, [14, 14, 14, 11, 8, 5, 2]); top('z', 1, [6, 4, 2, 0, 0, 1, 2]); top('x', 1, [3, 1, 0, 0, 0, 1, 2]);
-  b.push(box(kx - 1.2, kz - R + 1, 33, 33.5, 5, 0.5, OLD), box(kx - R + 1, kz - 1.8, 33, 33.5, 0.5, 4.2, OLD), box(kx - 2, kz - R + 0.85, 29.2, 31.4, 0.55, 0.1, DARK, thin), box(kx + 1.6, kz - R + 0.85, 29.2, 31.4, 0.55, 0.1, DARK, thin), box(kx - R + 0.85, kz - 2, 29.2, 31.4, 0.1, 0.55, DARK, thin));
-  for (const i of [0, 2, 4]) b.push(box(kx - K * 0.97 + 0.95 + i * 1.0, kz - R, 39, 40.6, 0.6, 0.8, W[2]));
-  for (const i of [2, 4]) b.push(box(kx - R, kz - K * 0.97 + 0.95 + i, 39, 40.6, 0.8, 0.6, W[1]));
-  for (const x of [-3.4, 0, 3.4]) { slit(kx + x, kz + K, 17.5, 'z'); if (x) slit(kx + x, kz + K, 8.5, 'z'); }
-  for (const z of [-3, 3]) { slit(kx + K, kz + z, 9, 'x'); slit(kx + K, kz + z, 18, 'x'); slit(kx - K, kz + z, 18, 'x'); }
-  b.push(box(kx, kz + K + 0.05, 5, 5 + SCALE.door + 0.6, SCALE.doorHalf + 0.5, 0.25, OLD, thin), box(kx, kz + K + 0.2, 5, 5 + SCALE.door, SCALE.doorHalf, 0.2, '#3f3835', thin));
-  for (let i = 0; i < 9; i++) b.push(box(kx + 1.8 + i * 0.8, kz + K + 1.4, -1, 4.9 - i * 0.48, 0.42, 1.2, W[i % 4]));
-  b.push(box(kx, kz + K + 1.4, -1, 5, 1.8, 1.4, W[0]));
-  // the hall has lost its roof, but the arches of its windows still stand
-  for (let i = 0; i < 4; i++) { const x = -16.5 + i * 3.6; b.push(box(x, 3, -2, [11, 11, 10, 6.4][i], 0.75, 0.8, W[i % 4]));
-    if (i < 3) b.push(box(x + 1.8, 3, -2, 3, 1.1, 0.7, W[(i + 1) % 4]), ...(i < 2 ? [box(x + 1.8, 3, 9.6, 11, 1.1, 0.7, W[2]), ...[-1, 1].map((s) => box(x + 1.8 + s * 0.98, 3, 7.4, 9.7, 0.14, 0.6, OLD, { taper: [6, 1], lean: [-s * 0.45, 0] }))] : [])); }
-  b.push(box(-17, -2.5, -2, 13, 0.8, 5.4, W[1], { taper: [1, 0.35], rough: 0.02 }));
-  // fallen stones
-  for (let i = 0; i < 20; i++) { const a = i * 2.4, q = 8 + 24 * hash(i + 9), r = 0.6 + 1 * hash(i + 77); b.push(box(cos(a) * q, sin(a) * q, -3, q > 27 ? r * 0.3 : 1 + r * 0.8, r, r * 0.7, W[i % 4], { turn: i, rough: 0.08 })); }
-  return place({ blocks: b });
-}
-
 /* ---------- Cliff monastery ---------- */
 
 /** White houses on wooden posts, high on a wall of rock. */
