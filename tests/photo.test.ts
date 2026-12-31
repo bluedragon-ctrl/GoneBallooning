@@ -62,7 +62,8 @@ describe('the camera', () => {
     rig.toggleCamera();
     rig.update(frame());
     expect(rig.view).toBe('camera');
-    expect(rig.glass).toMatchObject({ zoom, yaw: expect.closeTo(yaw, 6), pitch: expect.closeTo(pitch, 6) });
+    expect(rig.glass).toMatchObject({ zoom, pitch: expect.closeTo(pitch, 6) });
+    expect(Math.cos(rig.glass.yaw - yaw)).toBeCloseTo(1, 10); // a full turn more or less is the same direction
     expect(rig.glass.held).toBe(held);
     rig.toggleCamera();
     expect(rig.view).toBe('glass');

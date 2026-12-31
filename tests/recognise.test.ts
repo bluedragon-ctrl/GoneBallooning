@@ -86,7 +86,8 @@ test('a tree right in front of an animal hides it', () => {
   meet(['bay'], 70);
   const [h] = sim.wildlife.herds, [a] = h.all, S = CFG.world.chunk;
   sim.time = nextTimeAt(0, 12);
-  const trees = [-1, 0, 1].flatMap((i) => [-1, 0, 1].flatMap((j) => sim.plants.solidsOf(Math.floor(a.x / S) + i, Math.floor(a.z / S) + j))).filter((t) => t.kind === 'oak' || t.kind === 'beech' || t.kind === 'lime' || t.kind === 'pine');
+  const near = Array.from({ length: 21 }, (_, i) => i - 10), I = Math.floor(a.x / S), J = Math.floor(a.z / S);
+  const trees = near.flatMap((i) => near.flatMap((j) => sim.plants.solidsOf(I + i, J + j))).filter((t) => t.kind === 'oak' || t.kind === 'beech' || t.kind === 'lime' || t.kind === 'pine');
   expect(trees.length).toBeGreaterThan(0);
   const [t] = trees, ground = sim.land.ground(t.x, t.z);
   const from = (side: number) => { // close to its trunk, looked at along the ground

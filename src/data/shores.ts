@@ -16,6 +16,8 @@ export interface ShoreKind extends HerdKind {
   lands?: Readonly<Record<string, number>>;
   /** The same for all biomes that `lands` does not name. Without it 1. */
   elsewhere?: number;
+  /** The same at lakes in green land with Dry steppe close by, see SHORE.steppe. Without it they count as any other. */
+  bySteppe?: number;
 }
 
 /** One map cell of this size holds at most one herd: with this chance, if one of so many places tried is at a shore. */
@@ -25,6 +27,8 @@ export const SHORE = {
   empty: { Snowfield: 0.5 } as Readonly<Record<string, number>>,
   /** Farthest way from the water to its bank, metres, and the depth that swimmers need. */
   bank: 36, deep: 0.9,
+  /** How close the Dry steppe has to be to a lake for its birds to come there, metres. */
+  steppe: 1000,
   /** Waters too shallow for that, where less will do. */
   shallow: { 'Salt lake': 0.5 } as Partial<Record<ShoreWater, number>>,
 };
@@ -39,7 +43,7 @@ export const SHORE_HERDS: readonly ShoreKind[] = [
   { name: 'Ducks', share: 32, of: [['drake', 2, 4], ['duck', 3, 7]], waters: { Lake: 0.8, River: 1, Pond: 1.2, Stream: 0.7, 'Mountain lake': 1 }, lands: { Snowfield: 0.3 }, alone: ALONE },
   { name: 'Otters', share: 24, of: [['otter', 2, 3], ['otterAfloat', 0, 1]], waters: { River: 1, Stream: 1.2, Lake: 0.5 }, lands: { 'Dry steppe': 0.3, Snowfield: 0.5 }, hours: [4.5, 22] },
   { name: 'Grey heron', share: 16, of: [['heron', 1, 2]], waters: { Lake: 1, River: 1, Pond: 1.2, Stream: 0.6 }, lands: { ...COLD, 'Dry steppe': 0 } },
-  { name: 'Pelicans', share: 60, of: [['pelican', 7, 14]], waters: { Lake: 1, 'Salt lake': 1.4, River: 0.3 }, lands: { 'Dry steppe': 1 }, elsewhere: 0, alone: ALONE },
+  { name: 'Pelicans', share: 60, of: [['pelican', 7, 14]], waters: { Lake: 1, 'Salt lake': 1.4, River: 0.3 }, lands: { 'Dry steppe': 1 }, elsewhere: 0, bySteppe: 1, alone: ALONE },
   { name: 'Seals', share: 60, of: [['seal', 3, 5], ['sealPup', 0, 2]], waters: { Lake: 1, River: 0.7 }, lands: { Snowfield: 1 }, elsewhere: 0 },
 ];
 

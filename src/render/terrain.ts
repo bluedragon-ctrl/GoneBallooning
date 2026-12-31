@@ -120,10 +120,10 @@ export function* shaping(land: Land, cells: CellRandom, cx: number, cz: number, 
       covered = Math.max(covered, s);
       if (ice) {
         const v = land.noise(x / 34 + 9, z / 34) + 0.35 * land.noise(x / 11, z / 11 + 7);
-        c.lerp(t.copy(ice[1]).lerp(ice[v > 0 ? 2 : 0], v > 0 ? smooth(0.12, 0.4, v) : smooth(-0.05, -0.35, v)), smooth(1.7, 0.9, l.h) * smooth(0.3, 0.6, s));
+        c.lerp(t.copy(ice[1]).lerp(ice[v > 0 ? 2 : 0], v > 0 ? smooth(0.12, 0.4, v) : smooth(-0.05, -0.35, v)), smooth(1.7, 0.9, l.h - l.level) * smooth(0.3, 0.6, s));
       } else if (rings) {
         rung = s > 0.4;
-        const h = l.h + 0.5 * land.noise(x / 9, z / 9);
+        const h = l.h - l.level + 0.5 * land.noise(x / 9, z / 9);
         c.lerp((rings.find((r) => h < r.upTo) ?? rings[rings.length - 1]).color, smooth(0.12, 0.45, s));
       }
     }
@@ -180,7 +180,7 @@ export function* shaping(land: Land, cells: CellRandom, cx: number, cz: number, 
     const a = A * 3, b = B * 3, deep = (v: number) => (carved[v / 3] ? 40 : 5 * step);
     for (const [v, drop] of [[a, 0], [a, deep(a)], [b, 0], [b, 0], [a, deep(a)], [b, deep(b)]]) {
       if (P[v + 1] > snowLine[v / 3] && !carved[v / 3]) vertex(v, drop, 0, 1, 0, snow.r, snow.g, snow.b);
-      else if (carved[v / 3]) vertex(v, drop, 0, 1, 0, seam.r, seam.g, seam.b); // lit from above, it would shine through on a dark cliff
+      else if (carved[v / 3] || (rocky[v / 3] > 0.3 && P[v + 1] > 2)) vertex(v, drop, 0, 1, 0, seam.r, seam.g, seam.b); // lit from above, it would shine through on a dark cliff
       else vertex(v, drop, 0, 1, 0, K[v], K[v + 1], K[v + 2]);
       if (!drop) continue;
       pos[o - 3] += outX * TUCK;

@@ -44,11 +44,12 @@ test('the land changes with height: a green foot, high meadows, broken stone, ro
 });
 
 test('each zone has its own plants', () => {
-  const grows: Partial<Record<PlantKind, number>>[] = [{}, {}, {}, {}], seen = new Set<string>();
+  const grows: Partial<Record<PlantKind, number>>[] = [{}, {}, {}, {}], area = [0, 0, 0, 0], seen = new Set<string>();
   for (const { s, x, z } of places) {
     const cx = Math.floor(x / S), cz = Math.floor(z / S), key = s.seed + cx + ',' + cz;
     if (seen.size > 160 || seen.has(key) || zoneAt(s, x, z) < 0) continue;
     seen.add(key);
+    for (let i = 0.5; i < 6; i++) for (let j = 0.5; j < 6; j++) { const zone = zoneAt(s, (cx + i / 6) * S, (cz + j / 6) * S); if (zone >= 0) area[zone]++; }
     for (const layer of ['big', 'small'] as const) for (const p of s.plants.list(cx, cz, layer)) {
       const zone = zoneAt(s, cx * S + p.lx, cz * S + p.lz);
       if (zone >= 0) grows[zone][p.kind] = (grows[zone][p.kind] ?? 0) + 1;
@@ -56,8 +57,9 @@ test('each zone has its own plants', () => {
   }
   const n = (zone: number, kind: PlantKind) => grows[zone][kind] ?? 0;
   expect(n(3, 'larch')).toBeGreaterThan(100);
-  expect(n(3, 'larch')).toBeGreaterThan(n(2, 'larch'));
-  expect(n(2, 'dwarfPine')).toBeGreaterThan(n(3, 'dwarfPine'));
+  const per = (zone: number, kind: PlantKind) => n(zone, kind) / area[zone];
+  expect(per(3, 'larch')).toBeGreaterThan(per(2, 'larch'));
+  expect(per(2, 'dwarfPine')).toBeGreaterThan(per(3, 'dwarfPine'));
   expect(n(2, 'alpenrose')).toBeGreaterThan(50);
   expect(n(1, 'rock')).toBeGreaterThan(100);
   expect(n(0, 'larch') + n(0, 'pine')).toBeLessThan(10);

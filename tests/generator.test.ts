@@ -2,6 +2,7 @@ import { expect, test } from 'vitest';
 import { CFG } from '../src/config';
 import { BIOMES, MARSH } from '../src/data/biomes';
 import { strongest } from '../src/sim/land';
+import { circleOf } from '../src/sim/math';
 import { parseSave, toSave } from '../src/sim/save';
 import { Simulation } from '../src/sim/simulation';
 
@@ -134,4 +135,37 @@ test('lakes have different banks and islands, and rivers have sandbanks', () => 
   expect((shore.rock + shore.gravel + shore.reeds) / shore.all).toBeLessThan(0.9); // sand is left
   for (const v of Object.values(island)) expect(v).toBeGreaterThan(20);
   expect(sandbanks).toBeGreaterThan(20);
+});
+
+test('snow lies on highland beside the mountains, with only cool land around it', () => {
+  const SNOW = index('Snowfield'), WARM = ['Meadow', 'Wild wood', 'Dry steppe'].map(index), rings = [250, 500];
+  let snow = 0, high = 0, beside = 0, warm = 0;
+  each((s, x, z) => {
+    if (strongest(s.land.at(x, z).biome) !== SNOW) return;
+    snow++;
+    if (s.land.at(x, z).h > 60) high++;
+    if (snow % 5) return;
+    if (s.land.nearMountains(x, z) > 0.9) beside++;
+    if (rings.some((r) => circleOf(x, z, r).some(([px, pz]) => WARM.includes(strongest(s.land.at(px, pz).biome))))) warm++;
+  });
+  expect(high / snow).toBeGreaterThan(0.8); // the rest are canyons and shores
+  expect(beside / (snow / 5)).toBeGreaterThan(0.95);
+  expect(warm / (snow / 5)).toBeLessThan(0.02);
+});
+
+test('the steppe lies away from water: none but salt lakes and ponds in it, and green land along the large rivers', () => {
+  const STEPPE = index('Dry steppe'), rings = [150, 300, 500], waters = ['Lake', 'River', 'Stream'];
+  let steppe = 0, wet = 0, close = 0, checked = 0;
+  each((s, x, z) => {
+    const l = s.land.at(x, z);
+    if (strongest(l.biome) !== STEPPE) return;
+    steppe++;
+    if (l.h < 0 && waters.includes(s.land.nameAt(x, z))) wet++;
+    if (steppe % 5) return;
+    checked++;
+    if (rings.some((r) => circleOf(x, z, r).some(([px, pz]) => s.land.ground(px, pz) < 0 && waters.includes(s.land.nameAt(px, pz))))) close++;
+  });
+  expect(steppe).toBeGreaterThan(15000); // about a tenth of the land
+  expect(wet / steppe).toBeLessThan(0.002);
+  expect(close / checked).toBeLessThan(0.12);
 });

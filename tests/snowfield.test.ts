@@ -32,14 +32,14 @@ test('the snow land is bare: most of it has no tree at all, but some groups stan
   expect(trees.reduce((a, b) => a + b) / trees.length).toBeLessThan(3);
 });
 
-test('frozen lakes lie only in the snow and are level ice above the water, without trees or ponds', () => {
+test('frozen lakes lie only in the snow and are level ice at the height of the land, without trees or ponds', () => {
   const lakes = sites.filter(({ p }) => p.type === at('Frozen lake'));
   expect(lakes.length).toBeGreaterThan(15);
   let level = 0;
   for (const l of lakes) {
     if (middle(l).lake > 0 || middle(l).mount > 0) continue;
     const { s, p } = l, hs = [0, 1, 2, 3, 4, 5].map((k) => s.land.ground(p.x + 0.25 * p.r * Math.cos(k), p.z + 0.25 * p.r * Math.sin(k)));
-    if (hs.every((h) => Math.abs(h - 0.8) < 0.03)) level++;
+    if (hs.every((h) => Math.abs(h - p.level - 0.8) < 0.03)) level++;
   }
   expect(level / lakes.length).toBeGreaterThan(0.7);
   // no ponds or marshes, but for a rare one where the bank of a river changes the climate
@@ -48,19 +48,19 @@ test('frozen lakes lie only in the snow and are level ice above the water, witho
 });
 
 test('the balloon can stand on the ice', () => {
-  const { s: { seed }, p } = sites.find((l) => l.p.type === at('Frozen lake') && middle(l).lake === 0 && Math.abs(middle(l).h - 0.8) < 0.01)!, s = new Simulation(seed);
+  const { s: { seed }, p } = sites.find((l) => l.p.type === at('Frozen lake') && middle(l).lake === 0 && Math.abs(middle(l).h - l.p.level - 0.8) < 0.01)!, s = new Simulation(seed);
   s.teleport(p.x, p.z, 6);
   s.balloon.heat = 0;
   for (let i = 0; i < 20 / CFG.step; i++) s.step({ burn: false, vent: true, lever: 0 });
-  expect(s.balloon.y).toBeGreaterThan(0.5);
-  expect(s.balloon.y).toBeLessThan(6);
+  expect(s.balloon.y - p.level).toBeGreaterThan(0.5);
+  expect(s.balloon.y - p.level).toBeLessThan(6);
 });
 
 test('hot springs are rare pools of open water', () => {
   const springs = sites.filter(({ p }) => p.type === at('Hot spring')), lakes = sites.filter(({ p }) => p.type === at('Frozen lake'));
   expect(springs.length).toBeGreaterThan(1);
   expect(springs.length).toBeLessThan(lakes.length / 3);
-  expect(springs.filter((l) => middle(l).h < -1).length / springs.length).toBeGreaterThan(0.7);
+  expect(springs.filter((l) => middle(l).h < l.p.level - 1 && middle(l).water === l.p.level).length / springs.length).toBeGreaterThan(0.7);
 });
 
 test('few herds live in the snow; wolves come by night, grouse by day', () => {

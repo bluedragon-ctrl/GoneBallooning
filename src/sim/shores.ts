@@ -9,7 +9,7 @@ import { Recent } from './recent';
 
 interface Place { x: number; z: number }
 /** A place where water and land meet: deep enough to swim, and the bank beside it. */
-export interface Shore { water: Place; bank: Place; /** Height of the water. */ y: number; name: ShoreWater; /** Its large biome, and whether that is not blended with another. */ land: string; pure: boolean }
+export interface Shore { water: Place; bank: Place; /** Height of the water. */ y: number; name: ShoreWater; /** Its large biome, and whether that is not blended with another. */ land: string; pure: boolean; /** Whether it is a lake in green land close to the Dry steppe. */ bySteppe: boolean }
 export interface Lodge extends Place { /** Height of the water. */ y: number; turn: number }
 /** A fishing eagle's place: the middle of its circle, over deep water. */
 export interface Fisher extends Place { y: number; way: number; own: number }
@@ -24,8 +24,11 @@ export interface Flight extends Place {
   since: number;
 }
 
-const DRY = 0.15;
-const oddsAt = (k: ShoreKind, { name, land, pure }: Shore) => (k.elsewhere === 0 && !pure ? 0 : k.share * (k.waters[name] ?? 0) * (k.lands?.[land] ?? k.elsewhere ?? 1));
+const DRY = 0.15, GREEN: readonly string[] = ['Meadow', 'Wild wood'];
+const oddsAt = (k: ShoreKind, { name, land, pure, bySteppe }: Shore) => {
+  const here = bySteppe && k.bySteppe !== undefined ? k.bySteppe : k.elsewhere === 0 && !pure ? 0 : (k.lands?.[land] ?? k.elsewhere ?? 1);
+  return k.share * (k.waters[name] ?? 0) * here;
+};
 
 /** Shores with their animals, beaver lodges and fishing eagles. The same in a world whoever asks; nothing here is saved. */
 export class Shores {
@@ -105,7 +108,8 @@ export class Shores {
         if (luck > share * (1 - (empty[home] ?? 0))) return null;
         let swim = 0; // as close to the bank as the water is deep enough
         while (swim + 3 < d && land.footing(x + (swim + 3) * c, z + (swim + 3) * s) < -deep) swim += 3;
-        return { name, land: home, pure: Math.max(...land.at(px, pz).biome) > 0.75, y, water: { x: x + swim * c, z: z + swim * s }, bank: { x: px + c, z: pz + s } };
+        const bySteppe = name === 'Lake' && GREEN.includes(home) && [0.5, 1].some((near) => circleOf(px, pz, near * SHORE.steppe).some(([a, b]) => this.biome(a, b) === 'Dry steppe'));
+        return { name, land: home, bySteppe, pure: Math.max(...land.at(px, pz).biome) > 0.75, y, water: { x: x + swim * c, z: z + swim * s }, bank: { x: px + c, z: pz + s } };
       }
     }
     return null;

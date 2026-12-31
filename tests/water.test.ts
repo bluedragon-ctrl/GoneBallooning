@@ -16,7 +16,7 @@ const worlds = ['2', '3'].map((seed) => new Simulation(seed));
 
 test('landmarks of lakes and rivers stand where the ground suits them', () => {
   const met = new Set<string>();
-  for (const s of worlds) for (const l of s.landmarks.around(0, 0, 9000)) {
+  for (const s of worlds) for (const l of s.landmarks.around(0, 0, 14000)) {
     const { needs, place, level } = landmarkKind(l.kind);
     for (const [x, z, from, to] of needs ?? []) {
       const h = s.land.bare.ground(...toWorld(l, x, z)) - l.y;
@@ -160,7 +160,7 @@ describe('animals of the shores', () => {
       if (!h) continue;
       met.add(h.ids[0]);
       if (h.ids[0] === 'seal') expect(h.shore.land).toBe('Snowfield');
-      if (h.ids[0] === 'pelican') expect(h.shore.land).toBe('Dry steppe');
+      if (h.ids[0] === 'pelican') expect(h.shore.land === 'Dry steppe' || h.shore.bySteppe).toBe(true);
       expect(s.land.footing(h.shore.bank.x, h.shore.bank.z)).toBeGreaterThan(0);
       expect(s.land.footing(h.shore.water.x, h.shore.water.z)).toBeLessThan(0);
     }
@@ -197,7 +197,7 @@ describe('animals of the shores', () => {
     for (const a of herd.all) expect(s.land.footing(a.x, a.z), a.id).toBeLessThan(0);
   });
   test('a flock of swans flies up from the balloon and comes down on water', () => {
-    const { s, herd } = visit('Swans', 'swan', '2'), flock = [...s.wildlife.herds].find((h) => h.all.length > 3 && h.all.every((a) => a.id === 'swan')) ?? herd;
+    const { s, herd } = visit('Swans', 'swan', '3'), flock = [...s.wildlife.herds].find((h) => h.all.length > 3 && h.all.every((a) => a.id === 'swan')) ?? herd;
     expect(flock.all.length).toBeGreaterThan(3);
     over(s, flock.all[0], 5, 3);
     run(s, 4);
