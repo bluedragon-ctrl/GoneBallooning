@@ -1,4 +1,4 @@
-import { BIOMES, MARSH, MOUNTAINS, SITE_CELL, SITES } from '../data/biomes';
+import { BIOMES, MARSH, MOUNTAINS, SITE_CELL, SITES, STEPPE } from '../data/biomes';
 import { GENERATOR as G } from '../data/generator';
 import { Falls } from './falls';
 import { Flowers } from './flowers';
@@ -66,6 +66,8 @@ const enum At {
   warm, wet,
   /** Metres by which the cold highland lifts the land, and the cool belt around it, 0 to 1. */
   lift, belt,
+  /** 0 to 1: how surely the climate is that of the Dry steppe, before rivers and lakes turn it green. */
+  dry,
   count,
 }
 
@@ -247,9 +249,10 @@ export class Land {
     S[At.wiggle] = 95 * noise(x / 480 + 70.4, z / 480 + 29.9) + 0.6 * winds;
     S[At.half] = mix(R.width[0], R.width[1], smooth(0, 0.55, noise(x / 1700 + 33.9, z / 1700 + 2.2)));
 
+    S[At.dry] = dryness(S[At.warm] - G.climate.chill * S[At.foot], S[At.wet]);
     const [[bay, bayLength], [cove, coveLength]] = lakes.bays, pine = Math.exp(-((S[At.warm] - 0.32) ** 2 + (S[At.wet] - 0.7) ** 2) * 22);
     S[At.basin] = noise(wx / lakes.size + 22.6, wz / lakes.size + 91.3) + lakes.wetHelps * wetter - lakes.pineLess * pine
-      + bay * noise(x / bayLength + 15.3, z / bayLength + 44.7) + cove * noise(x / coveLength + 66.2, z / coveLength + 7.1) - H.lakesLess * rise;
+      + bay * noise(x / bayLength + 15.3, z / bayLength + 44.7) + cove * noise(x / coveLength + 66.2, z / coveLength + 7.1) - H.lakesLess * rise - G.dryLand.lakesLess * S[At.dry];
     S[At.lift] = H.height * rise * smooth(lakes.level[0], lakes.level[0] - H.bowl, S[At.basin]);
     S[At.half] += R.mouth.wider * smooth(lakes.level[0] - R.mouth.from, lakes.level[0] + 0.01, S[At.basin]);
     if (toRiver(S[At.ramp]) < 500) { // the river runs where across + bend is even, so it turns against the bend
@@ -272,7 +275,7 @@ export class Land {
     return bend * noise(x / L + 81.2, z / L + 23.5) + bend * 0.3 * noise(x / (L * 0.3) + 6.1, z / (L * 0.3) + 47.7);
   }
 
-  /** Whether a side river may still run at the place with these values of ramp and along: not up into mountains or the highland, or on beyond a lake. */
+  /** Whether a side river may still run at the place with these values of ramp and along: not up into mountains or the highland, into the Dry steppe, or on beyond a lake. */
   private open(ramp: number, along: number, first: boolean): boolean {
     let x = 0, z = 0;
     for (let i = 0; i < 14; i++) { // the bends depend on the place, so it is found step by step
@@ -281,7 +284,7 @@ export class Land {
       z += 0.8 * (across * this.acrossZ + a * this.acrossX - z);
     }
     const S = this.point(Math.round(x / POINT), Math.round(z / POINT));
-    return S[At.foot] < G.branches.spring && S[At.lift] < 0.15 * G.highland.height && (first || S[At.basin] < G.lakes.level[1]);
+    return S[At.dry] < G.dryLand.streams && S[At.foot] < G.branches.spring && S[At.lift] < 0.15 * G.highland.height && (first || S[At.basin] < G.lakes.level[1]);
   }
 
   /** The branch that joins large river k from one side (1 or -1) at place t, if there is one. */
@@ -340,6 +343,13 @@ export class Land {
     return this.sites.around(x, z);
   }
 
+  /** 0 to 1: how green a river makes dry land this far from its shore. In the steppe its valley is wider, and lakes have green land around them too. */
+  private greenBanks(S: Readonly<Float64Array>, away: number): number {
+    const { valley: V, lakeside } = G.dryLand, dry = S[At.dry], C = G.climate, reach = mix(C.greenBanks, V.reach + V.winding * S[At.wiggle], dry);
+    const river = 1 - smooth(mix(0.3, V.from, dry) * reach, reach, away), lake = dry && dry * smooth(G.lakes.level[0] - lakeside[0], G.lakes.level[0] - lakeside[1], S[At.basin]);
+    return Math.max(river, lake) * Math.max(dry, smooth(0.45, 0.3, S[At.wet]));
+  }
+
   /** Ponds and marshes lie where the land around them suits them. */
   private siteIn(a: number, b: number): PlacedSite | null {
     const c = this.cells, x = (a + 0.25 + 0.5 * c.cell(a, b, 2)) * SITE_CELL, z = (b + 0.25 + 0.5 * c.cell(a, b, 3)) * SITE_CELL, S = this.shape(x, z);
@@ -351,9 +361,10 @@ export class Land {
     const high = S[At.lift] > 4;
     const water = S[At.basin] > G.lakes.level[0] - 0.02 || away < S[At.half] + 60;
     const climate = nearestBiome(clamp(S[At.warm] - G.climate.chill * S[At.foot], 0, 1), clamp(S[At.wet], 0, 1)), home = S[At.crest] > 0.1 ? MOUNTAINS : climate;
+    const green = S[At.dry] > 0 && this.greenBanks(S, away - S[At.half]) > 0.3;
     for (let type = 0; type < SITES.length; type++) {
       const s = SITES[type];
-      if (s.home && (BIOMES[home].name !== s.home || water)) continue;
+      if (s.home && (BIOMES[home].name !== s.home || water || green)) continue;
       if (s.notIn === BIOMES[climate].name || (high && !s.raised)) continue;
       const share = (1 - S[At.greatMarsh]) * mix(s.share[0], s.share[1], wet) * mix(s.inland, 1, shore) * mix(1, s.upland, up);
       if (p < share) {
@@ -396,8 +407,8 @@ export class Land {
     const sites = this.sitesAround(x, z), { noise, sample: L } = this, { climate: C, plains, mountains: M, lakes, rivers: R } = G, S = this.shape(x, z);
     const away = toRiver(S[At.ramp]);
     const mount = smooth(0.1, 0.6, S[At.crest]), lake = between(lakes.level, S[At.basin]) * (1 - mount);
-    // it is colder near the ranges, and steppe turns green along rivers
-    const banks = (1 - smooth(0.3 * C.greenBanks, C.greenBanks, away - S[At.half])) * smooth(0.45, 0.3, S[At.wet]);
+    // it is colder near the ranges, and dry land turns green along rivers
+    const banks = this.greenBanks(S, away - S[At.half]);
     const cool = S[At.warm] - C.chill * S[At.foot], hollow = smooth(0, 0.4, S[At.hollow]), green = Math.max(banks, hollow);
     const warm = clamp(mix(cool, clamp(cool, 0.45 * hollow, 0.62), green), 0, 1), wet = clamp(mix(S[At.wet], clamp(S[At.wet], 0.44, mix(1, 0.44, hollow)), green), 0, 1);
     // the foothills belong to the mountains, but not where snow covers the land anyway, nor in the green hollows
@@ -590,6 +601,14 @@ function disc(r: number): readonly (readonly [number, number])[] {
     DISCS.set(r, all = side.flatMap((a) => side.filter((b) => Math.hypot(a, b) < r + 0.3).map((b) => [a, b] as const)).sort(([a, b], [c, d]) => Math.hypot(a, b) - Math.hypot(c, d)));
   }
   return all;
+}
+
+/** 0 to 1: how surely this climate is that of the Dry steppe. It is 0.5 or so at the border to the next biome. */
+function dryness(warm: number, wet: number): number {
+  const far = ([a, b]: readonly [number, number]) => (warm - a) ** 2 + (wet - b) ** 2, own = far(BIOMES[STEPPE].at!);
+  let next = Infinity;
+  for (let i = 0; i < BIOMES.length; i++) if (i !== STEPPE && BIOMES[i].at) next = Math.min(next, far(BIOMES[i].at!));
+  return smooth(G.dryLand.border[0], G.dryLand.border[1], next - own);
 }
 
 /** The large biome that suits this climate best. */

@@ -28,7 +28,7 @@ export const GENERATOR = {
     border: 230,
     /** It is colder near mountains, by up to this much. Higher: more pine and snow around them. */
     chill: 0.2,
-    /** Dry land turns to meadow up to this far from a river's shore. */
+    /** Dry land turns to meadow up to this far from a river's shore. In the Dry steppe farther, see dryLand. */
     greenBanks: 320,
   },
 
@@ -64,6 +64,19 @@ export const GENERATOR = {
     canyon: 1.3,
     /** Frozen lakes and hot springs lie as high as the land. Not where it differs by more than this around them, or this close to a river. */
     level: { uneven: 12, river: 190 },
+  },
+
+  /** The Dry steppe lies away from water: few lakes, no side rivers or streams, and green valleys along the large rivers, which have to cross it. */
+  dryLand: {
+    /** Where it begins and is complete, by how much nearer the climate is to the steppe than to the next biome. 0 is the border. */
+    border: [-0.03, 0.02],
+    /** Lakes are rarer there, by this level. Meadow lies around those that are left, from this much below the level of the shore to this much. */
+    lakesLess: 0.32,
+    lakeside: [0.24, 0.14],
+    /** Side rivers and streams end where the land is this dry, 0 to 1. */
+    streams: 0.2,
+    /** The green valley of a large river, in metres from the shore. It thins out from this share of its reach on; winding makes it wider and narrower. */
+    valley: { reach: 800, from: 0.55, winding: 1.2 },
   },
 
   /** Borders, lake shores and ranges are pushed to the sides by up to about this much, in bends of this length. Higher: more ragged. */

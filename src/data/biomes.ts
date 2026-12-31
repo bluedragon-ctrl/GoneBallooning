@@ -142,7 +142,7 @@ export const BIOMES: readonly Biome[] = [
   },
   {
     // Central Asian: wide and almost bare, with a patch of plants here and there
-    name: 'Dry steppe', at: [0.82, 0.26], hill: 7, air: { warms: 2.5, wind: 1 }, ground: ['#c7b06f', '#bca264'],
+    name: 'Dry steppe', at: [0.765, 0.29], hill: 7, air: { warms: 2.5, wind: 1 }, ground: ['#c7b06f', '#bca264'],
     water: ['#a8e4cc', '#1b7f90'], banks: { cliffs: 0.75, gravel: 0.1, reeds: 0.3 },
     // feather grass, short golden grass, grey-green grass and stony ground
     patches: { size: 330, levels: [0.42, -0.05, -0.38], grounds: [['#cfc28f', '#c5b681'], ['#c7b06f', '#bca264'], ['#aaa571', '#9f9b67'], ['#b89b72', '#ab8c65']] },
@@ -191,6 +191,7 @@ export const BIOMES: readonly Biome[] = [
 
 /** Mountains and the marsh are also placed by the land itself, see sim/land.ts. */
 export const MOUNTAINS = BIOMES.findIndex((b) => !b.at);
+export const STEPPE = BIOMES.findIndex((b) => b.name === 'Dry steppe');
 
 /** Fields of flowers in the meadows, and in the high ones of the Mountains, at most one per map cell. See sim/flowers.ts. */
 export const FLOWER_FIELDS = {
@@ -311,7 +312,7 @@ export const SITES: readonly Site[] = [
     ],
   },
   { // shallow water that dries at its edges and leaves a white rim
-    name: 'Salt lake', home: 'Dry steppe', share: [0.34, 0.34], inland: 1, upland: 0.3, radius: [80, 150], edge: 0.35, floor: -0.55, ripple: 0, nameFrom: 0.5,
+    name: 'Salt lake', home: 'Dry steppe', share: [0.44, 0.44], inland: 1, upland: 0.3, radius: [80, 150], edge: 0.35, floor: -0.55, ripple: 0, nameFrom: 0.5,
     ground: '#ece6d8',
     cover: { big: [], small: [], herds: HERDS.salt },
   },
