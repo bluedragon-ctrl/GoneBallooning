@@ -27,8 +27,6 @@ const FIRES = {
   campfire: { tall: 1.9, wide: 0.36, day: 0.8, light: 8, power: 0.02 },
   /** A tall pile of wood for a feast. */
   bonfire: { tall: 6.5, wide: 0.4, day: 0.8, light: 17, power: 0.028 },
-  /** On a pole or a wall. */
-  torch: { tall: 1.1, wide: 0.3, day: 0.8, light: 5, power: 0.018 },
 } satisfies Record<string, FireLook>;
 export type FireKind = keyof typeof FIRES;
 export const fireLook = (kind: FireKind): FireLook => FIRES[kind];

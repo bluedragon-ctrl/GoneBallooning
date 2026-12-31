@@ -1,9 +1,9 @@
-import { box, cos, DEEP, limb, round, sin, thin, type Block, type Crown, type Extra, type Knot, type Log } from './blocks';
+import { box, cos, DEEP, limb, round, sin, thin, type Block, type Extra, type Knot, type Log } from './blocks';
 import type { Fire, Light, Ribbon, Smoke } from './landmarks';
 
 /* Landmarks of lakes and rivers. Their foot is the water, y = 0. */
 
-interface Model { blocks: Block[]; logs?: Log[]; crowns?: Crown[]; glow?: Block[]; lights?: Light[]; smoke?: Smoke[]; fires?: Fire[]; ribbons?: Ribbon[] }
+interface Model { blocks: Block[]; logs?: Log[]; glow?: Block[]; lights?: Light[]; smoke?: Smoke[]; fires?: Fire[]; ribbons?: Ribbon[] }
 
 const STONE = '#a89a8c', OLD = '#8f8479', PLASTER = '#efe3cc', WOOD = '#8a6248', BEAM = '#5f4637', GREY = '#8d7f72', THATCH = '#c9a660', ROOF = '#b5523c', MOSS = '#7f8f52', LIT = '#ffc766', PANE = '#56647a';
 const gable = (x: number, z: number, y: number, top: number, hx: number, hz: number, color: string, more: Extra = {}) => box(x, z, y, top, hx, hz, color, { taper: [1, 0.03], ...more });
@@ -13,7 +13,7 @@ const side = (x: number, z: number, y: number, tall: number, half: number, color
 const line = (a: readonly number[], b: readonly number[], r: number, color: string, sag = 0, n = sag ? 8 : 1): Log =>
   // a path straight along z has no side to begin from, so it bends by a centimetre
   ({ path: Array.from({ length: n + 1 }, (_, i): Knot => { const k = i / n; return [a[0] + (b[0] + 0.01 - a[0]) * k, a[1] + (b[1] - a[1]) * k - sag * 4 * k * (1 - k), a[2] + (b[2] - a[2]) * k, r]; }), sides: 4, color });
-const rowboat = (x: number, z: number, turn: number, color: string) => [box(x, z, -0.4, 0.75, 2.3, 0.75, color, { turn, taper: [1.25, 1.35] }), box(x, z, 0.75, 0.8, 2.6, 0.82, '#5a4338', { turn, thin: true })];
+export const rowboat = (x: number, z: number, turn: number, color: string) => [box(x, z, -0.4, 0.75, 2.3, 0.75, color, { turn, taper: [1.25, 1.35] }), box(x, z, 0.75, 0.8, 2.6, 0.82, '#5a4338', { turn, thin: true })];
 
 /* ---------- Fishing hut: on stilts, with a great square net on a pole ---------- */
 export function fishingHut(): Model {

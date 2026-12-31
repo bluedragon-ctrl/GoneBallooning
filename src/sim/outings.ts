@@ -1,8 +1,8 @@
 import type { Species } from '../data/animals';
 import type { Animal, Herd } from './animals';
 import type { Land } from './land';
-import { mix, TAU } from './math';
-import type { Rng } from './random';
+import { apart, mix, TAU } from './math';
+import { between, type Rng } from './random';
 
 /*
  * What animals bound to a place do there by themselves, one at a time and never all at once. Those with a burrow stand guard at
@@ -27,9 +27,6 @@ const LAND = 1, SCURRIES = 2.6;
 const TAKEN = 2;
 /** Water has to be this deep to swim there, and to dive or come up, metres. The way is looked at every WAY metres. */
 const SWIMS = 0.5, DIVES = 0.9, WAY = 1.5, TRIES = 8;
-
-const apart = (a: Place, b: Place) => Math.hypot(a.x - b.x, a.z - b.z);
-const between = ([least, most]: readonly [number, number], r: Rng) => mix(least, most, r());
 
 export class Outings {
   constructor(private readonly land: Land, private readonly r: Rng, private readonly shut: (x: number, z: number, s: Species) => boolean, private readonly headFor: (a: Animal, dx: number, dz: number, speed: number, dt: number) => void) {}

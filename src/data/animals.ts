@@ -57,7 +57,7 @@ export interface Species {
 }
 
 /** A herd stays at a place for a while, then goes to another one. How: src/sim/travels.ts. */
-export interface Travels {
+interface Travels {
   /** Least and most seconds it stays. */
   stays: readonly [number, number];
   /** Least and most metres it goes; shorter where it finds no such place. */
@@ -77,7 +77,7 @@ export interface Travels {
 }
 
 /** Bound to a place, it goes into its burrow or the water now and then. How: src/sim/outings.ts. */
-export interface Outings {
+interface Outings {
   /** Least and most seconds from one outing to the next. */
   every: readonly [number, number];
   /** Seconds it stays in the burrow, or under water where it comes up. */
@@ -91,7 +91,7 @@ export interface Outings {
 }
 
 /** Now and then the whole flock flies to another place, and back to its roost for the night. How: src/sim/flights.ts. */
-export interface Flights {
+interface Flights {
   /** Least and most seconds from one flight to the next. */
   every: readonly [number, number];
   /** Least and most metres it goes, and how high above the highest land on the way. */

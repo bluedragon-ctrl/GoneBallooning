@@ -1,4 +1,5 @@
 import { box, cos, DEEP, ring, round, sin, thin, type Block } from './blocks';
+import { rowboat } from './lakeland';
 import type { Light } from './landmarks';
 import { BEAM, DARKWOOD, frame, lit, OLD, pane, panel, PLASTER, roof, SHINGLES, start, STONE, TILES, type Building } from './timber';
 import { TAU } from '../sim/math';
@@ -9,7 +10,6 @@ import { TAU } from '../sim/math';
  */
 
 const LIT = '#ffc766', PALE = '#b3a596', GOLD = '#d8ac4c', BANDS = [STONE, '#9e9184', PALE];
-const rowboat = (x: number, z: number, turn: number, color: string) => [box(x, z, -0.4, 0.75, 2.3, 0.75, color, { turn, taper: [1.25, 1.35] }), box(x, z, 0.75, 0.8, 2.6, 0.82, '#5a4338', { turn, thin: true })];
 
 /** A round tower with a room of timber under a tall pointed cap. Its windows go to b.windows. */
 function turret(b: Building, x: number, z: number, from: number, h: number, r: number, cap: number, cover: readonly string[]): void {

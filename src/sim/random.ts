@@ -1,3 +1,5 @@
+import { mix } from './math';
+
 /** A source of numbers from 0 to 1. */
 export type Rng = () => number;
 
@@ -9,6 +11,9 @@ export function mulberry(s: number): Rng {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
 }
+
+/** A number between least and most. */
+export const between = ([least, most]: readonly [number, number], r: Rng) => mix(least, most, r());
 
 const scramble = (h: number) => {
   h = Math.imul(h ^ (h >>> 16), 2246822507);

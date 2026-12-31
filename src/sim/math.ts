@@ -11,6 +11,12 @@ export const fade = (away: number, far: number, from = 0.8) => 1 - smooth(from *
 export const turn = (a: number, b: number, k: number) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * k;
 export const mod = (a: number, n: number) => ((a % n) + n) % n;
 
+interface Place { x: number; z: number }
+/** Metres between two places on the map. */
+export const apart = (a: Place, b: Place) => Math.hypot(a.x - b.x, a.z - b.z);
+/** The way from one place to another, as the `dir` of an animal. */
+export const heading = (a: Place, to: Place) => Math.atan2(a.z - to.z, to.x - a.x);
+
 /** The n of them closest to a place, closest first. */
 export const nearest = <T extends { x: number; z: number }>(all: readonly T[], to: { x: number; z: number }, n: number): T[] =>
   [...all].sort((a, b) => Math.hypot(a.x - to.x, a.z - to.z) - Math.hypot(b.x - to.x, b.z - to.z)).slice(0, n);
@@ -19,7 +25,7 @@ export const nearest = <T extends { x: number; z: number }>(all: readonly T[], t
 export const circleOf = (x: number, z: number, r: number, n = 8): [number, number][] =>
   Array.from({ length: r ? n : 1 }, (_, i) => [x + Math.cos((i / n) * TAU) * r, z + Math.sin((i / n) * TAU) * r]);
 
-/** One number for a cell of the map. */
+/** One number for a cell of the map, unique far beyond any real flight. */
 export const cellKey = (a: number, b: number) => a * 2 ** 26 + b;
 
 /** All cells of a square grid that a square around (x, z) touches, reach to each side. */

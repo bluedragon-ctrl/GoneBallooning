@@ -13,9 +13,9 @@ export type Spot = readonly [x: number, z: number];
 /** A rectangle on the ground. */
 export interface Plot { x: number; z: number; turn: number; half: readonly [number, number] }
 export interface Built extends Plot { id: BuildingId; look: Look; model: Building; /** Height of its threshold. */ y: number }
-export interface Field extends Plot { crop: Crop }
-export interface Orchard extends Plot { fruit: 'apple' | 'plum' }
-export interface Fold extends Plot { of: Pen }
+interface Field extends Plot { crop: Crop }
+interface Orchard extends Plot { fruit: 'apple' | 'plum' }
+interface Fold extends Plot { of: Pen }
 export interface Path { points: readonly Spot[]; /** Half its width. */ wide: number }
 export interface Plan {
   houses: Built[];

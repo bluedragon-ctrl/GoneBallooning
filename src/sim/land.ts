@@ -2,7 +2,7 @@ import { BIOMES, MARSH, MOUNTAINS, SITE_CELL, SITES } from '../data/biomes';
 import { GENERATOR as G } from '../data/generator';
 import { Falls } from './falls';
 import { Flowers } from './flowers';
-import { cellsWithin, circleOf, clamp, mix, smooth, TAU } from './math';
+import { cellKey, cellsWithin, circleOf, clamp, mix, smooth, TAU } from './math';
 import type { Noise } from './noise';
 import type { CellRandom } from './random';
 import { CellMap, Recent } from './recent';
@@ -140,7 +140,7 @@ export class Land {
   }
 
   private point(i: number, j: number): Float64Array {
-    const key = i * 2 ** 26 + j; // unique far beyond any real flight
+    const key = cellKey(i, j);
     return this.points.get(key) ?? this.points.set(key, this.measure(i * POINT, j * POINT));
   }
 

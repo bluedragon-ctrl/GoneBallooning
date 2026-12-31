@@ -1,4 +1,4 @@
-import { box, cos, DEEP, limb, ring, round, sin, thin, type Block, type Crown } from './blocks';
+import { box, cos, DEEP, hash, limb, ring, round, sin, thin, type Block, type Crown } from './blocks';
 import { TAU } from '../sim/math';
 import { SCALE } from './scale';
 import { put } from './steppeland';
@@ -16,7 +16,6 @@ const G = 1;
 /** The tall tower: where it stands, the height of its stone and that of its cap. A raven perches on top. */
 const TALL = { x: -17, z: -13, r: 5.2, h: 29, cap: 17 };
 export const CASTLE_TOP = [TALL.x, TALL.h + TALL.cap + 6.2, TALL.z] as const;
-const hash = (i: number) => { const q = Math.sin(i * 127.1 + 3.7) * 43758.5; return q - Math.floor(q); };
 
 const slit = (x: number, z: number, y: number, side: Side) => panel(x, z, y, 2.1, 0.34, side, SLIT, 0.14);
 /** A patch of ivy on a wall that looks along z (or x): ragged clumps, wide above and thin below. */

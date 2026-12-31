@@ -43,9 +43,9 @@ export interface DebugState {
   speed: number;
 }
 
-/** Tools for testing. Loaded in development builds, when switched on in the settings, or with ?debug in the address. */
 const WANDERER_IDS = Object.keys(WANDERERS) as (keyof typeof WANDERERS)[];
 
+/** Tools for testing. Loaded in development builds, when switched on in the settings, or with ?debug in the address. */
 export function createDebug(sim: Simulation, view: WorldView, stage: Stage, state: DebugState, press: Record<string, () => void>) {
   const box = document.createElement('div');
   box.id = 'debug';
@@ -95,6 +95,20 @@ export function createDebug(sim: Simulation, view: WorldView, stage: Stage, stat
   const fromBalloon = (p: Spot) => Math.hypot(p.x - sim.balloon.x, p.z - sim.balloon.z);
   const arrive = (x: number, z: number, above: number) => {
     sim.teleport(x, z, above);
+    view.settle();
+  };
+  /** There, looking past the balloon this way. */
+  const face = (x: number, z: number, above: number, yaw: number, down?: number) => {
+    sim.teleport(x, z, above);
+    view.rig.showBalloon(yaw, down);
+    view.settle();
+  };
+  /** There, looking the way the wind blows. */
+  const downwind = ({ x, z }: Spot, above: number) => {
+    const w = { x: 0, y: 0, z: 0 };
+    sim.teleport(x, z, above);
+    sim.windAt(x, z, sim.balloon.y, w);
+    view.rig.showBalloon(Math.atan2(-w.x, -w.z));
     view.settle();
   };
   /** The nearest of what find gives, farther than least, looking ever farther away: from one reach, doubled each time, up to another. */
@@ -155,10 +169,7 @@ export function createDebug(sim: Simulation, view: WorldView, stage: Stage, stat
       return true;
     });
     if (!p) return;
-    sim.teleport(p.x, p.z, high);
-    sim.windAt(p.x, p.z, sim.balloon.y, w);
-    view.rig.showBalloon(Math.atan2(-w.x, -w.z));
-    view.settle();
+    downwind(p, high);
   };
   /** To the time shortly before the next storm by day, low over this place. The gust front then arrives within a minute. */
   const goToFront = () => {
@@ -205,16 +216,13 @@ export function createDebug(sim: Simulation, view: WorldView, stage: Stage, stat
     setWeather('clear');
     Object.assign(sim.weather, weatherStateOf('clear'));
     sim.time = nextTimeAt(sim.time, 14);
-    const w = { x: 0, y: 0, z: 0 }, high = 30;
+    const high = 30;
     const p = spiral(1, 40000, 90, (x, z) => {
       const y = sim.land.surface(x, z) + high;
       return Math.abs(sim.land.at(x, z).h) < 2 && sim.breeze(x, z, y) > 0.95 && !sim.rivers.at(x, z, y);
     });
     if (!p) return;
-    sim.teleport(p.x, p.z, high);
-    sim.windAt(p.x, p.z, sim.balloon.y, w);
-    view.rig.showBalloon(Math.atan2(-w.x, -w.z));
-    view.settle();
+    downwind(p, high);
   };
   /** To the next night with strong northern lights, over snow. */
   const goToLights = () => {
@@ -242,17 +250,13 @@ export function createDebug(sim: Simulation, view: WorldView, stage: Stage, stat
     const f = nearestOf((c) => c.falls.filter((f) => f.top - f.foot >= least));
     if (!f) return;
     const away = 60 + 1.3 * (f.top - f.foot), x = f.x + f.dx * away, z = f.z + f.dz * away;
-    sim.teleport(x, z, Math.max(12, mix(f.foot, f.top, 0.6) - sim.land.surface(x, z)));
-    view.rig.showBalloon(Math.atan2(f.dx, f.dz));
-    view.settle();
+    face(x, z, Math.max(12, mix(f.foot, f.top, 0.6) - sim.land.surface(x, z)), Math.atan2(f.dx, f.dz));
     return f;
   };
   const goToTarn = () => {
     const t = nearestOf((c) => (c.tarn ? [c.tarn] : []));
     if (!t) return;
-    sim.teleport(t.x, t.z + t.r + 60, Math.max(20, t.y + 35 - sim.land.surface(t.x, t.z + t.r + 60)));
-    view.rig.showBalloon(0);
-    view.settle();
+    face(t.x, t.z + t.r + 60, Math.max(20, t.y + 35 - sim.land.surface(t.x, t.z + t.r + 60)), 0);
     return t;
   };
   /** The best place around for a sight of the mountain air, at its hour and in its weather. */
@@ -267,9 +271,7 @@ export function createDebug(sim: Simulation, view: WorldView, stage: Stage, stat
     sim.time = nextTimeAt(sim.time, { [SEA]: 6.9, [RINGS]: 7.2, [GLOWING]: 19.2, [PLUMES]: 12, [CAP]: 11, [WAVE]: 11, [ROUGH]: 11 }[name]!);
     const w = { x: 0, y: 0, z: 0 }, speed = (p: Peak) => { sim.windAt(p.x, p.z, p.h + CFG.peaks.wind, w); return Math.hypot(w.x, w.z); };
     const show = (x: number, z: number, y: number, atX: number, atZ: number, down: number) => {
-      sim.teleport(x, z, Math.max(25, y - sim.land.surface(x, z)));
-      view.rig.showBalloon(Math.atan2(x - atX, z - atZ), down);
-      view.settle();
+      face(x, z, Math.max(25, y - sim.land.surface(x, z)), Math.atan2(x - atX, z - atZ), down);
     };
     if (name === SEA || name === RINGS) {
       for (let i = 0; i < 40 && !sim.mountainAir.sea(sim.time); i++) sim.time += DAY_SECONDS;
@@ -357,9 +359,7 @@ export function createDebug(sim: Simulation, view: WorldView, stage: Stage, stat
     const l = search(1500, 60000, away + 20, (reach) => sim.landmarks.around(sim.balloon.x, sim.balloon.z, reach).filter((v) => v.kind === kind));
     if (!l) return;
     const x = l.x + away * Math.sin(l.turn + 0.5), z = l.z + away * Math.cos(l.turn + 0.5);
-    sim.teleport(x, z, Math.max(20, l.y + above - sim.land.surface(x, z)));
-    view.rig.showBalloon(l.turn + 0.5);
-    view.settle();
+    face(x, z, Math.max(20, l.y + above - sim.land.surface(x, z)), l.turn + 0.5);
     return l;
   };
   /** Beside the nearest village in this land, looking at it. */
@@ -367,9 +367,7 @@ export function createDebug(sim: Simulation, view: WorldView, stage: Stage, stat
     const v = search(3000, 60000, away + 20, (reach) => sim.villages.around(sim.balloon.x, sim.balloon.z, reach).filter((q) => q.home === home));
     if (!v) return;
     const x = v.x + away * Math.sin(side), z = v.z + away * Math.cos(side);
-    sim.teleport(x, z, Math.max(8, v.y + above - sim.land.surface(x, z)));
-    view.rig.showBalloon(side);
-    view.settle();
+    face(x, z, Math.max(8, v.y + above - sim.land.surface(x, z)), side);
     return v;
   };
   /** Low over the nearest school of fish of this name. */
@@ -377,9 +375,7 @@ export function createDebug(sim: Simulation, view: WorldView, stage: Stage, stat
     const s = search(400, 13000, 60, (reach) => sim.fishes.within(sim.balloon.x, sim.balloon.z, reach).filter((q) => q.kind.name === name));
     if (!s) return;
     const at = along(s, sim.time + 8, 0, { x: 0, z: 0, dir: 0 });
-    sim.teleport(at.x, at.z + 14, 12);
-    view.rig.showBalloon(0.35, 0.6);
-    view.settle();
+    face(at.x, at.z + 14, 12, 0.35, 0.6);
   };
   /** To the nearest shore with this herd, or the nearest lodge or fishing eagle. */
   const goToShore = (name: string) => {
@@ -395,9 +391,7 @@ export function createDebug(sim: Simulation, view: WorldView, stage: Stage, stat
       });
     });
     if (!spot) return;
-    sim.teleport(spot.x, spot.z + (name === EAGLE ? 80 : 48), 20);
-    view.rig.showBalloon(0);
-    view.settle();
+    face(spot.x, spot.z + (name === EAGLE ? 80 : 48), 20, 0);
   };
   /** A herd is put beside the balloon. To a giant it travels, at its hour and in its weather. */
   const goToAnimals = (name: string) => {

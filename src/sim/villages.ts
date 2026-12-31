@@ -11,7 +11,7 @@ import type { Start } from './start';
 import { holds, layOut, outOf, toPath, type Plan, type Plot } from './villagePlan';
 
 /** A plant that people have put there. */
-export interface Planted { kind: PlantKind; x: number; z: number; size: number; turn: number; tint: string }
+interface Planted { kind: PlantKind; x: number; z: number; size: number; turn: number; tint: string }
 
 export interface Village {
   /** The same for the same seed, whichever way you come. */
