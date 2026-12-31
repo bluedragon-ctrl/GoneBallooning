@@ -1,8 +1,10 @@
 import { CFG } from '../config';
+import { BURNER_NOISE } from '../data/balloon';
 import { landmarkKind } from '../data/landmarks';
 import { PLANTS, type PlantKind } from '../data/plants';
 import { JAYS, OWLS, RAVENS, SKYLARKS, STARLINGS, STORKS, TREETOPS, type TreeBirds } from '../data/smallLife';
 import type { Animal } from './animals';
+import { hears, noticing } from './burnerNoise';
 import { dayLife, daylightAt, dryness, nightLife } from './daylight';
 import { within } from '../data/animals';
 import type { FlowerField } from './flowers';
@@ -117,6 +119,14 @@ export class TreeBirdLife {
       this.move(this.jays, JAYS, dt);
     }
     if (night > 0.01) this.move(this.owls, OWLS, dt);
+  }
+
+  /** The burner roars: birds in trees close by move on, one party after the other. */
+  hear(): void {
+    for (const p of [...this.jays, ...this.owls]) {
+      const { to } = p.birds[0];
+      if (hears(this.sim.balloon, to.x, to.y, to.z, BURNER_NOISE.trees)) p.left = Math.min(p.left, noticing(this.r));
+    }
   }
 
   /** Forgets parties left behind and finds treetops for new ones. */

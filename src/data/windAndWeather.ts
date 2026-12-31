@@ -22,6 +22,9 @@
  */
 
 /** The parts of CFG in src/config.ts about the air. Read them there: CFG.wind, CFG.relief and so on. */
+/** What a land gives to the wind, see blown. */
+export interface Shed { share: number; high: readonly [number, number]; size: readonly [number, number]; sinks: number; life: readonly [number, number]; colors: readonly string[] }
+
 export const AIR = {
   /** blendSeconds: how slowly the sky follows a change of the weather, windSeconds: the wind. */
   weather: { minutes: [2.5, 5] as const, firstSeconds: 150, blendSeconds: 5, windSeconds: 40 },
@@ -242,6 +245,30 @@ export const AIR = {
     /** It dies down over the last seconds before the storm, far away by then. */
     fades: 12,
   },
+  /**
+   * What the wind carries low over dry land, drawn by render/blownLeaves.ts up to `far` metres around the balloon, all of it
+   * below the first height of `below` and none above the second. wind = m/s in which the first is carried, and as much as
+   * can be; more rain than `wet` holds it down. Each piece feels the wind anew after `again` seconds. high = metres above
+   * the ground where one begins, size in metres, sinks in m/s, life in seconds. perSecond = tries to begin one, and share =
+   * how many of them a land uses.
+   */
+  blown: {
+    far: 75, below: [70, 130] as const, wind: [0.3, 1.4] as const, wet: 0.2, again: 0.8, perSecond: 60,
+    lands: {
+      'Wild wood': { share: 1, high: [14, 34] as const, size: [0.42, 0.62] as const, sinks: 0.7, life: [6, 10] as const, colors: ['#c3cf5c', '#e0c552', '#e3a94a', '#c9743f'] },
+      'Meadow': { share: 0.35, high: [0.5, 6] as const, size: [0.22, 0.32] as const, sinks: 0, life: [6, 10] as const, colors: ['#fbf8ee', '#f3efdc'] },
+      'Dry steppe': { share: 0.6, high: [0.4, 5] as const, size: [0.24, 0.36] as const, sinks: 0.1, life: [6, 10] as const, colors: ['#f4ead0', '#e9d9a8'] },
+    } as Readonly<Record<string, Shed>>,
+    /** From flower fields, in the colours of each. */
+    petals: { perSecond: 30, high: [0.3, 3.5] as const, size: [0.28, 0.42] as const, sinks: 0.15, life: [6, 10] as const },
+    /** Leaves and blades of a gust front. */
+    front: { perSecond: 90, far: 110, high: [1, 32] as const, life: 3.5, colors: ['#d9c95e', '#b99a48', '#9dbb5c', '#dba556'] },
+  },
+  /**
+   * Snow and dust that drift in streaks low over the ground, drawn by render/groundDrift.ts. wind = m/s in which it begins,
+   * and in which all of it does. Dust needs dry weather and shows this strongly; grassy = the patch of the steppe that has none.
+   */
+  groundDrift: { snow: { wind: [0.6, 2.2] as const }, dust: { wind: [1.2, 2.8] as const, wet: 0.1, strong: 0.9, grassy: 2, color: '#fff4dc' } },
   /** Rain and lightning far away, and the rainbow after rain. Only sights. Times in seconds, angles in radians as seen from the balloon. Colours are in light.ts. */
   showers: {
     /** Rain that is on its way, and rain that has just passed: how long it is seen, how wide it is and how high its cloud reaches. */

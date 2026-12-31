@@ -123,6 +123,7 @@ Moved here from phases 3 and 4, at the user's wish.
 - [x] **Rare and legendary buildings to match the villages,** after a second review. In the game: the castle ruin, rebuilt as a half-ruined stronghold with timber storeys and red and shingle roofs; the lake palace as a water castle; the cliff monastery with gabled, timber-framed houses; and the island ruin with a broken shingle cap and a roofless house. The treehouse village stayed as it was then.
 - [x] **Elven village** in place of the treehouse village, at the user's wish, chosen from two drafts: rooms high in silver trees with golden leaves, arched bridges, lanterns, ribbons that show the wind, below 20,000 facets. No people for now.
 - [ ] **Living animals, reasons to go:** herds go to water at dusk and lie down at night (new poses, as pictures first), and rain sends them under trees. Shyness by species. The other steps come before 1.0, see phase 6.
+- [ ] **The burner is heard,** at the user's wish: a strong blast low down makes animals raise their heads, people look up, a dog bark, and jays and owls move on. Only a glance: nobody flees from it, and it comes again only after a pause of the burner. Built, to be flown by the user. Numbers in `BURNER_NOISE` in `src/data/balloon.ts`.
 - [ ] **Very rare animals** that belong to no single biome, some of them fantasy. Idea with a draft in `preview/`: a petal dragon drifting on the wind.
 - [ ] **Small surprises,** at the user's wish: geese that fly beside the basket for a while, a small bird that rests on its rim, a flock bursting from a tree. Built: fish rings, and the long neck of the lakes.
 
@@ -130,7 +131,7 @@ Done when animals behave in their own ways and a rare sighting feels special.
 
 ### Later
 
-- **Wind on open ground,** at the user's wish, put off from phase 6: waves through tall grass, blown leaves, seeds and petals. Built: gusts, waves and white crests on lakes, and snow that drifts over the Snowfield. Like all wind cues, they show the simulation's wind at their place.
+- **Wind on open ground,** at the user's wish, put off from phase 6: waves through tall grass. Built: gusts, waves and white crests on lakes, snow that drifts over the Snowfield, and, to be flown by the user, blown leaves, seeds and petals, and dust over the Dry steppe. Like all wind cues, they show the simulation's wind at their place.
 - Sounds of surf and of wind in the trees, put off from phase 4.
 - New weather: snowing as a weather of its own (today it is only what rain turns into where it is cold), hail and the like.
 - **One combined post-processing pass,** only if the weather still lacks something without it: colours by weather, subtle raindrops on the lens. All in one shader, because the pass itself is the main cost; measure it on a 4K screen, and give it a setting. No bloom, ambient occlusion, depth of field, motion blur or film grain: they cost much or work against the crisp, wide view.

@@ -1,4 +1,5 @@
 import { SPECIES, within } from '../data/animals';
+import { BURNER_NOISE } from '../data/balloon';
 import { ALARM, BIRD_CALLS, CALLS, HERD_CALLS, PAUSE, YOUNG, type CallHabit, type CallId } from '../data/calls';
 import type { Animal } from '../sim/animals';
 import { mix } from '../sim/math';
@@ -31,6 +32,8 @@ export class Callers {
   private readonly voices = new WeakMap<object, CallId>();
   /** Since when the ear is near those it stirs. */
   private readonly near = new WeakMap<object, number>();
+  /** The blast of the burner that each has answered. */
+  private readonly answered = new WeakMap<object, number>();
   private readonly alarmed = new WeakSet<object>();
   /** Herds in the air whose wings were heard. */
   private readonly burst = new WeakSet<object>();
@@ -78,6 +81,12 @@ export class Callers {
       else if (!this.near.has(who)) {
         this.near.set(who, t);
         due.set(who, Math.min(due.get(who)!, t + between(stirs.every, r)));
+      }
+      const { blastAt, time } = this.sim;
+      if (time - blastAt < 2 && this.answered.get(who) !== blastAt && d < BURNER_NOISE.far) {
+        this.answered.set(who, blastAt);
+        if (this.near.has(who)) this.near.set(who, t);
+        due.set(who, Math.min(due.get(who)!, t + between(BURNER_NOISE.delay, r)));
       }
     }
     if (t < due.get(who)! || (habit.song ? t < this.songOver : !alarm && t < this.quietUntil)) return;

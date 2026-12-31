@@ -56,3 +56,18 @@ export const DAMAGE = {
   torn: 45,
   tattered: 10,
 } as const;
+
+/**
+ * A strong blast of the burner is heard on the ground: animals raise their heads, people look up, a dog barks, and jays and
+ * owls move on. Only a glance: nobody flees from it. The rules are in src/sim/burnerNoise.ts.
+ */
+export const BURNER_NOISE = {
+  /** Burner power from which on it is a blast, 0 to 1. */
+  loud: 0.8,
+  /** Seconds without one until the next is noticed again. */
+  rest: 25,
+  /** How far off it is noticed, metres along the ground and in height; trees = by birds in trees, along the ground. */
+  far: 130, below: 80, trees: 75,
+  /** Seconds until each one has noticed, and how long animals and people look. */
+  delay: [0.2, 1.6], looks: [2.5, 6],
+} as const;

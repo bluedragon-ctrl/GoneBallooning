@@ -3,6 +3,7 @@ import { GIANTS, SPECIES, within, type GiantKind, type HerdKind, type Species } 
 import { LANDING } from '../data/landing';
 import { BIOMES, MOUNTAINS, SITES } from '../data/biomes';
 import { LODGES, SHORE } from '../data/shores';
+import { hears, looking, noticing } from './burnerNoise';
 import type { Balloon } from './flight';
 import { strongest, type Land } from './land';
 import { landmarkKind } from '../data/landmarks';
@@ -16,6 +17,9 @@ import { fixedChance, pickBy, type Rng, type Stream } from './random';
 import { members, type Lodge, type Shores } from './shores';
 import { snowLineIn } from './snow';
 import { Travels, type Roam } from './travels';
+
+/** Whether it is free to raise its head. A viper has no ears. */
+export const listens = (a: Animal) => a.state !== 'run' && a.up === 0 && !a.air && !a.outing && !a.species.travels?.still;
 
 type AnimalState = 'graze' | 'look' | 'walk' | 'run';
 
@@ -36,6 +40,8 @@ export interface Animal {
   state: AnimalState;
   /** Seconds until it changes its mind. */
   left: number;
+  /** It has heard the burner and raises its head as soon as `left` is over. */
+  hears?: boolean;
   speed: number;
   /** Phase of its steps. */
   stride: number;
@@ -385,6 +391,14 @@ export class Wildlife {
     }
   }
 
+  /** The burner roars: animals close by stop and look up, one after the other. Those on their way, hidden, in the air or fleeing do not, nor do giants. */
+  hear(b: Balloon): void {
+    for (const h of this.herds) {
+      if ((h.giant && !h.giant.herd) || h.roam?.trip) continue;
+      for (const a of h.all) if (listens(a) && hears(b, a.x, this.land.surface(a.x, a.z), a.z)) Object.assign(a, { hears: true, left: noticing(this.motion) });
+    }
+  }
+
   /** Giants rest until the balloon comes near, then wander about. They let it come close, and push it gently aside. */
   private stepGiant(a: Animal, kind: GiantKind, b: Balloon, dt: number): void {
     const { motion, land } = this, { room = 1, top = 1, walk } = a.species, d = Math.hypot(b.x - a.x, b.z - a.z);
@@ -634,6 +648,8 @@ export class Wildlife {
     } else if ((a.left -= dt) >= 0) {
       // a gallop, not a flight from the balloon
       if (roam && a.state === 'run' && a.species.gallops && Math.hypot(dx, dz) > 40) a.turnTo = this.travels.along(a, herd);
+    } else if (a.hears) {
+      Object.assign(a, { hears: undefined, state: 'look', left: looking(motion) });
     } else {
       a.state = a.state === 'graze' && !still ? (motion() < 0.5 ? 'look' : 'walk') : 'graze';
       a.left = a.state === 'graze' ? 5 + motion() * 7 : 2 + motion() * 3;
