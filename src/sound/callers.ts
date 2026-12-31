@@ -2,8 +2,7 @@ import { SPECIES, within } from '../data/animals';
 import { BURNER_NOISE } from '../data/balloon';
 import { ALARM, BIRD_CALLS, CALLS, HERD_CALLS, PAUSE, YOUNG, type CallHabit, type CallId } from '../data/calls';
 import type { Animal } from '../sim/animals';
-import { mix } from '../sim/math';
-import type { Rng } from '../sim/random';
+import { between, type Rng } from '../sim/random';
 import type { Simulation } from '../sim/simulation';
 
 export interface Place { x: number; y: number; z: number }
@@ -17,8 +16,6 @@ const HABITS = new Map(Object.entries(HERD_CALLS).map(([id, habit]) => [SPECIES[
 const flees = (a: Animal) => !!(a.species.flies ? a.up > 0 && !a.air : a.species.digs && a.state === 'run');
 /** Seconds between two looks around. */
 const LOOK = 0.25;
-
-const between = ([least, most]: readonly [number, number], r: Rng) => mix(least, most, r());
 
 /** Decides which of the animals around the ear call, now and then. Only animals that are really there. Changes nothing in the simulation. */
 export class Callers {

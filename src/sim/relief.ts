@@ -2,7 +2,7 @@ import { CFG } from '../config';
 import type { GroundAir } from '../data/biomes';
 import { dailyShare, flatSpeed, type DailyWind } from './dailyWind';
 import type { Land } from './land';
-import { clamp, mix, smooth, TAU } from './math';
+import { cellKey, clamp, mix, smooth, TAU } from './math';
 import { Recent } from './recent';
 import type { Sun } from './sun';
 
@@ -137,7 +137,7 @@ export class Relief {
   }
 
   private point(i: number, j: number): Float32Array {
-    const key = i * 2 ** 26 + j; // unique far beyond any real flight
+    const key = cellKey(i, j);
     return this.points.get(key) ?? this.points.set(key, this.measure(i * CFG.relief.cell, j * CFG.relief.cell));
   }
 

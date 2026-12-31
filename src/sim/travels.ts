@@ -4,8 +4,8 @@ import type { Animal, Herd } from './animals';
 import type { Balloon } from './flight';
 import type { Land } from './land';
 import type { Landmarks } from './landmarks';
-import { circleOf, clamp, mix, TAU } from './math';
-import { fixedChance, type Rng } from './random';
+import { apart, circleOf, clamp, heading, TAU } from './math';
+import { between, fixedChance, type Rng } from './random';
 
 /*
  * How herds go about: they stay at a place for a while, then the first animal leads them to another one in the same land. The
@@ -38,9 +38,6 @@ const HURRY = 1.8, WAITS = 0.55, LATE = 12;
 /** How far young animals stray, metres. */
 const YOUNG_REACH = 5;
 
-const between = ([least, most]: readonly [number, number], r: Rng) => mix(least, most, r());
-const heading = (a: { x: number; z: number }, to: { x: number; z: number }) => Math.atan2(a.z - to.z, to.x - a.x);
-const apart = (a: { x: number; z: number }, b: { x: number; z: number }) => Math.hypot(a.x - b.x, a.z - b.z);
 const length = (a: Animal) => BODIES[a.species.body][0] * a.size;
 
 export class Travels {

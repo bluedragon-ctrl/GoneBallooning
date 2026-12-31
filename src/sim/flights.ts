@@ -5,8 +5,8 @@ import type { Animal, Herd, Moment } from './animals';
 import type { Balloon } from './flight';
 import { formation } from './formation';
 import type { Land } from './land';
-import { cellsWithin, circleOf, clamp, mix, TAU, turn } from './math';
-import type { Rng } from './random';
+import { apart, cellsWithin, circleOf, clamp, heading, mix, TAU, turn } from './math';
+import { between, type Rng } from './random';
 import type { Shores } from './shores';
 
 /*
@@ -44,10 +44,6 @@ const OWN = 70, LANDS = 28;
 const ROOM = 24, ASIDE = 9;
 /** No flock sets off in weather darker than this. */
 const DARK = 0.6;
-
-const apart = (a: Place, b: Place) => Math.hypot(a.x - b.x, a.z - b.z);
-const heading = (a: Place, to: Place) => Math.atan2(a.z - to.z, to.x - a.x);
-const between = ([least, most]: readonly [number, number], r: Rng) => mix(least, most, r());
 
 export class Flights {
   constructor(

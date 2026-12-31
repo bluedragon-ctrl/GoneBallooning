@@ -60,4 +60,6 @@ export const limb = (knots: readonly Knot[], sides: number, color: string, more:
     return round(a[0], a[2], a[1], b[1], a[3], b[3], sides, color, { lean: [b[0] - a[0], b[2] - a[2]], ...more });
   });
 export const ring = <T>(n: number, make: (a: number, i: number) => T): T[] => Array.from({ length: n }, (_, i) => make((i / n) * TAU, i));
+/** Always the same number from 0 to 1 for the same i, for pieces that differ a little. */
+export const hash = (i: number) => { const q = Math.sin(i * 127.1 + 3.7) * 43758.5; return q - Math.floor(q); };
 export const cos = Math.cos, sin = Math.sin;

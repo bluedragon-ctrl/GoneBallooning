@@ -1,6 +1,6 @@
 import * as THREE from 'three';
+import { cos, ring, sin } from '../../data/blocks';
 import type { PlantShape } from '../../data/plants';
-import { TAU } from '../../sim/math';
 import { leaves, part, type Part, type PartOptions, type Triple } from '../geometry';
 
 /*
@@ -19,9 +19,8 @@ export interface PlantModel {
   far?: Part[];
 }
 
-export const cos = Math.cos, sin = Math.sin;
-/** n of something in a circle, by angle. */
-export const round = <T>(n: number, make: (a: number, i: number) => T) => Array.from({ length: n }, (_, i) => make((i / n) * TAU, i));
+/** round: n of something in a circle, by angle. */
+export { cos, ring as round, sin };
 
 /** An upright cone with its middle at height y. */
 export const cone = (r: number, h: number, y: number, c: string, sides: number, o: PartOptions) => part(new THREE.ConeGeometry(r, h, sides), c, { at: [0, y, 0], ...o });

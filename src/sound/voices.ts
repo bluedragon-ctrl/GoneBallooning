@@ -29,7 +29,7 @@ export function frogChorus(rate: number): [left: Float32Array<ArrayBuffer>, righ
 /** Drops on cloth, seconds, and how many fall in each. It runs on without a seam. */
 const PATTER_SECONDS = 7, DROPS = 110;
 /** Each drop is a short, dull tap: a low tone that dies at once, with a little noise. Most are soft, a few are heavy. */
-export function patter(rate: number): [left: Float32Array<ArrayBuffer>, right: Float32Array<ArrayBuffer>] {
+function patter(rate: number): [left: Float32Array<ArrayBuffer>, right: Float32Array<ArrayBuffer>] {
   const n = Math.floor(PATTER_SECONDS * rate), left = new Float32Array(n), right = new Float32Array(n), r = mulberry(41);
   for (let k = 0; k < PATTER_SECONDS * DROPS; k++) {
     const from = Math.floor(r() * n), heavy = r() ** 5, turn = (2 * Math.PI * mix(1500, 380, heavy ** 0.5) * mix(0.75, 1.3, r())) / rate, dies = rate * mix(0.004, 0.014, heavy), side = r(), loud = mix(0.1, 0.75, heavy), count = Math.floor(4.5 * dies), less = Math.exp(-1 / dies), l = Math.sqrt(1 - side), q = Math.sqrt(side);

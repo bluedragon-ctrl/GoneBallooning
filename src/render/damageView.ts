@@ -37,7 +37,7 @@ const vec3 ${name}_TURN[${all.length}] = vec3[](${all.map((m) => `vec3(${n(Math.
 const deepest = (name: string, count: number) => `for (int i = 0; i < ${count}; i++) deep = max(deep, inMark(${name}[i], ${name}_TURN[i], w, r, h));`;
 
 /** For the shader of the balloon: colours worn cloth, and leaves out what is torn. Needs coatNoise(). */
-export const WORN = `
+const WORN = `
 uniform float points;${table('SCRAPES', SCRAPES)}${table('STAINS', STAINS)}${table('TEARS', TEARS)}
 /** How deep a place lies within a mark: 0 at its edge, 1 in the middle, far below 0 while the mark is not there. */
 float inMark(vec4 m, vec3 turn, float w, float r, float h) {

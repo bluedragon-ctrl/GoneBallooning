@@ -7,14 +7,10 @@ export class Messages {
 
   constructor(private readonly el: HTMLElement) {}
 
-  /** Stays until dismissed. Waits for a notice that is showing. */
+  /** Stays until the next one; an empty text takes it away. Waits for a notice that is showing. */
   keep(text: string): void {
     this.standing = text;
     if (!this.flashing) this.show(text);
-  }
-
-  dismiss(): void {
-    this.keep('');
   }
 
   flash(text: string, seconds = 3): void {

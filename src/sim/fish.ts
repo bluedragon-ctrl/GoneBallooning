@@ -272,13 +272,19 @@ export class Fishes {
     return null;
   }
 
+  /** Depth of this water at a place, or 0 if it is less than least or a landmark is there. */
+  private deepAt(x: number, z: number, least: number, water: number, solid: readonly Landmark[]): number {
+    const l = this.land.at(x, z), deep = l.water === water ? l.water - l.h : 0;
+    return deep < least || (solid.length && this.landmarks.covers(x, z, solid, 1)) ? 0 : deep;
+  }
+
   /** Depth here if a school can pass, both on its way there and back, or 0. */
   private room(x: number, z: number, heading: number, side: number, least: number, water: number, solid: readonly Landmark[]): number {
     let deep = Infinity;
     for (const k of [-side - 1, 0, side + 1]) {
-      const px = x - k * Math.sin(heading), pz = z + k * Math.cos(heading), l = this.land.at(px, pz);
-      deep = Math.min(deep, l.water === water ? l.water - l.h : 0);
-      if (deep < least || (solid.length && this.landmarks.covers(px, pz, solid, 1))) return 0;
+      const at = this.deepAt(x - k * Math.sin(heading), z + k * Math.cos(heading), least, water, solid);
+      if (!at) return 0;
+      deep = Math.min(deep, at);
     }
     return deep;
   }
@@ -323,9 +329,9 @@ export class Fishes {
     const c = Math.cos(turn), s = Math.sin(turn);
     let deep = Infinity;
     for (let i = 0; i < 12; i++) {
-      const w = ((i * 5) % 12) * (TAU / 12), u = (a + 0.5 * wide) * Math.cos(w), v = (b + wide) * Math.sin(w), px = x + u * c - v * s, pz = z + u * s + v * c, l = this.land.at(px, pz);
-      deep = Math.min(deep, l.water === water ? l.water - l.h : 0);
-      if (deep < least || (solid.length && this.landmarks.covers(px, pz, solid, 1))) return 0;
+      const w = ((i * 5) % 12) * (TAU / 12), u = (a + 0.5 * wide) * Math.cos(w), v = (b + wide) * Math.sin(w), at = this.deepAt(x + u * c - v * s, z + u * s + v * c, least, water, solid);
+      if (!at) return 0;
+      deep = Math.min(deep, at);
     }
     return deep;
   }

@@ -74,7 +74,7 @@ export const BELLS = {
 export const HEARTH = { color: '#ece6de', thick: 1.15, tall: 0.4 };
 
 export type Crop = 'wheat' | 'green' | 'ploughed' | 'cabbage' | 'stubble';
-export type Extra = 'tower' | 'barn' | 'smithy' | 'bakehouse' | 'stalls' | 'oak';
+type Extra = 'tower' | 'barn' | 'smithy' | 'bakehouse' | 'stalls' | 'oak';
 type Range = readonly [least: number, most: number];
 
 export interface VillageKind {

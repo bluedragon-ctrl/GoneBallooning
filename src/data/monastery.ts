@@ -1,4 +1,4 @@
-import { box, DEEP, round, thin, type Block } from './blocks';
+import { box, DEEP, hash, round, thin, type Block } from './blocks';
 import type { Light, Place } from './landmarks';
 import { SCALE } from './scale';
 import { frame, lit, pane, panel, PLASTER, roof, SHINGLES, start, STONE as STONE_WALL, TILES } from './timber';
@@ -6,7 +6,6 @@ import { frame, lit, pane, panel, PLASTER, roof, SHINGLES, start, STONE as STONE
 /* The cliff monastery: houses in the look of the villages (approved by the user), on wooden posts high on a wall of rock. */
 
 const ROCK = ['#8f8a82', '#817c76', '#9b948a', '#76726e'], BEAM = '#5e4334', PLANK = '#9a7250', LAMP = '#ffcf73', GOLD = '#d8a83c', BRASS = '#cf9a3a';
-const hash = (i: number) => { const q = Math.sin(i * 127.1 + 3.7) * 43758.5; return q - Math.floor(q); };
 const place = (p: Partial<Place>): Place => ({ blocks: [], glow: [], lights: [], smoke: [], fires: [], ...p });
 
 /** White houses on wooden posts, high on a wall of rock. */
