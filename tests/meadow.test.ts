@@ -82,7 +82,7 @@ describe('places', () => {
     }
   });
   test('the chalk horse lies on a hillside, seen from below, and faces up', () => {
-    const all = find('chalkHorse');
+    const all = worlds.flatMap((s) => s.landmarks.around(0, 0, 20000).filter((l) => l.kind === 'chalkHorse').map((l) => ({ s, l }))); // rare, so a wider look
     expect(all.length).toBeGreaterThan(2);
     for (const { s, l } of all) {
       const c = Math.cos(l.turn), q = Math.sin(l.turn), at = (x: number, z: number) => s.land.ground(l.x + x * c + z * q, l.z - x * q + z * c);

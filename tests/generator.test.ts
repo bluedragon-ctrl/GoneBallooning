@@ -152,3 +152,20 @@ test('snow lies on highland beside the mountains, with only cool land around it'
   expect(beside / (snow / 5)).toBeGreaterThan(0.95);
   expect(warm / (snow / 5)).toBeLessThan(0.02);
 });
+
+test('the steppe lies away from water: none but salt lakes and ponds in it, and green land along the large rivers', () => {
+  const STEPPE = index('Dry steppe'), rings = [150, 300, 500], waters = ['Lake', 'River', 'Stream'];
+  let steppe = 0, wet = 0, close = 0, checked = 0;
+  each((s, x, z) => {
+    const l = s.land.at(x, z);
+    if (strongest(l.biome) !== STEPPE) return;
+    steppe++;
+    if (l.h < 0 && waters.includes(s.land.nameAt(x, z))) wet++;
+    if (steppe % 5) return;
+    checked++;
+    if (rings.some((r) => circleOf(x, z, r).some(([px, pz]) => s.land.ground(px, pz) < 0 && waters.includes(s.land.nameAt(px, pz))))) close++;
+  });
+  expect(steppe).toBeGreaterThan(15000); // about a tenth of the land
+  expect(wet / steppe).toBeLessThan(0.002);
+  expect(close / checked).toBeLessThan(0.12);
+});

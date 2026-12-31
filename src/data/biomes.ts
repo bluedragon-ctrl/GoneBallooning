@@ -312,7 +312,7 @@ export const SITES: readonly Site[] = [
     ],
   },
   { // shallow water that dries at its edges and leaves a white rim
-    name: 'Salt lake', home: 'Dry steppe', share: [0.44, 0.44], inland: 1, upland: 0.3, radius: [80, 150], edge: 0.35, floor: -0.55, ripple: 0, nameFrom: 0.5,
+    name: 'Salt lake', home: 'Dry steppe', share: [0.55, 0.55], inland: 1, upland: 0.3, radius: [85, 180], edge: 0.35, floor: -0.55, ripple: 0, nameFrom: 0.5,
     ground: '#ece6d8',
     cover: { big: [], small: [], herds: HERDS.salt },
   },
