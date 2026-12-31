@@ -89,7 +89,7 @@ export interface CallHabit {
   apart?: boolean;
   /** What animals of less than YOUNG of the usual size call instead. */
   young?: CallId;
-  /** Calls more often while the ear is this near, metres, but only for so many seconds after it came. */
+  /** Calls more often while the ear is this near, metres, but only for so many seconds after it came. A blast of the burner stirs it anew, also from farther off. */
   stirs?: { near: number; every: readonly [least: number, most: number]; lasts: number };
   /** Goes on without a pause, so it does not keep others silent, and only the nearest one sings. */
   song?: boolean;

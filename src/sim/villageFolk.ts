@@ -1,6 +1,7 @@
 import { SPECIES, within, type Hours } from '../data/animals';
 import { FOLK, FREE, LIVES, PENNED, VILLAGERS, type Aim, type Role } from '../data/villagers';
-import type { Animal, Herd } from './animals';
+import { listens, type Animal, type Herd } from './animals';
+import { hears, looking, noticing } from './burnerNoise';
 import type { Balloon } from './flight';
 import type { Land } from './land';
 import { mix, TAU, turn } from './math';
@@ -41,6 +42,8 @@ export interface Person {
   left: number;
   /** Seconds they have looked at the balloon since it came. */
   seen: number;
+  /** After a blast of the burner: seconds until they look up, and until they go on. */
+  heard?: { in: number; left: number };
 }
 /** An animal of a village: it stays in its pen or around a place. */
 interface Kept { animal: Animal; full: number; pen?: Plot; x: number; z: number; roam: number; to: Spot | null; out?: readonly [number, number] }
@@ -84,6 +87,14 @@ export class VillageFolk {
       const { village: v } = l, low = b.y - v.y < FOLK.looks.gone;
       for (const p of l.people) this.live(l, p, b, low, hour, wet, dt, skips);
       for (const k of l.kept) this.roam(l, k, b, hour, dt);
+    }
+  }
+
+  /** The burner roars: people close by look up, and the animals with them. */
+  hear(b: Balloon): void {
+    for (const { village: v, people, kept } of this.lived.values()) {
+      for (const p of people) if (p.shown === 1 && hears(b, p.x, v.y, p.z)) p.heard = { in: noticing(this.r), left: looking(this.r) };
+      for (const { animal: a, to } of kept) if (!to && listens(a) && hears(b, a.x, v.y, a.z)) Object.assign(a, { hears: true, left: noticing(this.r) });
     }
   }
 
@@ -225,12 +236,15 @@ export class VillageFolk {
     }
     const dx = b.x - p.x, dz = b.z - p.z, away = hypot(dx, dz), high = low ? b.y - this.land.ground(p.x, p.z) : Infinity;
     if (away > looks.gone || high > looks.gone) p.seen = 0;
-    const patience = mix(...looks.seconds, p.own) * ('waves' in VILLAGERS[p.role] ? looks.child : 1), watches = p.shown === 1 && away < looks.near && high < looks.below && p.seen < patience;
+    const patience = mix(...looks.seconds, p.own) * ('waves' in VILLAGERS[p.role] ? looks.child : 1), curious = away < looks.near && high < looks.below && p.seen < patience;
+    const { heard } = p, watches = p.shown === 1 && (curious || (!!heard && heard.in <= 0));
+    if (heard && heard.in > 0) heard.in -= dt;
+    else if (heard && (heard.left -= dt) <= 0) p.heard = undefined;
     p.looks += ((watches ? 1 : 0) - p.looks) * (1 - Math.exp(-dt * 4));
     if (!out && p.way.length > 1 && !p.stop?.home) this.turnBack(l, p, this.indoors(l, p));
     let speed = 0;
     if (watches) {
-      p.seen += dt;
+      if (curious) p.seen += dt;
       if (!p.sits) p.dir = turn(p.dir, heading(p.x, p.z, b.x, b.z), 1 - Math.exp(-dt * 4));
     } else if (p.way.length) {
       p.shown = Math.min(1, p.shown + dt / door);
@@ -301,7 +315,10 @@ export class VillageFolk {
       const to = pen ? this.spotFor(l, k) : ([here[0] - dx * 2, here[1] - dz * 2] as Spot);
       if (hypot(to[0] + v.x - b.x, to[1] + v.z - b.z) > away && (pen || ways.clear(here, to))) Object.assign(k, { to }), a.state = 'run';
     }
-    if (a.left <= 0 && !k.to) {
+    if (a.hears && a.left <= 0) {
+      Object.assign(a, { hears: undefined, left: looking(this.r) });
+      if (!k.to) a.state = 'look';
+    } else if (a.left <= 0 && !k.to) {
       const luck = this.r();
       a.left = 3 + this.r() * 12;
       if (luck < 0.45) {

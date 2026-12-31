@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { CFG } from '../config';
 import { BIOMES } from '../data/biomes';
 import { mix, smooth, TAU } from '../sim/math';
 import { patchAt } from '../sim/patches';
@@ -6,14 +7,13 @@ import type { Simulation } from '../sim/simulation';
 import type { Frame } from './frame';
 import { pathAt, traceWind, veilMesh, type PathPoint } from './windPath';
 
-const SNOW = BIOMES.findIndex((b) => b.name === 'Snowfield');
+const SNOW = BIOMES.findIndex((b) => b.name === 'Snowfield'), STEPPE = BIOMES.findIndex((b) => b.name === 'Dry steppe');
+const { snow, dust } = CFG.groundDrift, DUST = new THREE.Color(dust.color).toArray() as [number, number, number];
 const COUNT = 420, KNOTS = 13;
 /** Heights above the ground, and how far around the balloon it drifts: more from higher up. */
 const LOW = [0.4, 2.2] as const, NEAR = 60, FAR = 330;
 /** How long a streak is, in knots of its path. */
 const LONG = 6;
-/** The wind in which snow begins to drift, and in which all of it does, m/s. */
-const WIND = [0.6, 2.2] as const;
 /** From these heights on it fades: from high up it is only a shimmer. */
 const FADES = [160, 340] as const;
 
@@ -22,8 +22,8 @@ const SHADE = [0.66, 0.78, 0.87] as const, WHITE = [1, 1, 1] as const, FRESH = 1
 
 interface Drift { tone: readonly [number, number, number]; age: number; life: number; strength: number; half: number; path: Float32Array }
 
-/** Snow that the wind blows low over the ground of the Snowfield. Each streak runs along a path worked out once, from the wind at the ground. Only a sight. */
-export class SnowDrift {
+/** Snow that the wind blows low over the ground of the Snowfield, and dust over the bare ground of the Dry steppe. Each streak runs along a path worked out once, from the wind at the ground. Only a sight. */
+export class GroundDrift {
   /** Four corners by two triangles for each of the LONG pieces of a streak. */
   private readonly pos = new Float32Array(COUNT * LONG * 18);
   private readonly color = new Float32Array(COUNT * LONG * 24);
@@ -67,7 +67,7 @@ export class SnowDrift {
     mesh.material.opacity = 0.95 * seen;
   }
 
-  /** A new streak at a random place, if there is snow and enough wind. */
+  /** A new streak at a random place, if there is snow or dust and enough wind. */
   private begin(s: Drift, f: Frame, up: number): void {
     const { sim, w } = this, r = mix(NEAR, FAR, smooth(10, 150, up)) * Math.sqrt(Math.random()), a = Math.random() * TAU;
     const x = f.x + Math.cos(a) * r, z = f.z + Math.sin(a) * r;
@@ -75,12 +75,16 @@ export class SnowDrift {
     s.life = 10 + Math.random() * 5;
     s.strength = 0;
     const l = sim.land.at(x, z);
-    if (l.biome[SNOW] < 0.5 || l.h < 0.5) return;
-    s.tone = patchAt(sim.land.noise, BIOMES[SNOW].patches!, x, z) <= FRESH ? SHADE : WHITE;
+    const snowy = l.biome[SNOW] >= 0.5;
+    if ((!snowy && (l.biome[STEPPE] < 0.5 || sim.weather.wet > dust.wet)) || l.h < 0.5) return;
+    const patch = patchAt(sim.land.noise, BIOMES[snowy ? SNOW : STEPPE].patches!, x, z);
+    if (!snowy && patch === dust.grassy) return;
+    s.tone = snowy ? (patch <= FRESH ? SHADE : WHITE) : DUST;
     const step = s.life / (KNOTS - 1), above = mix(LOW[0], LOW[1], Math.random());
     const over = (px: number, pz: number) => sim.land.surface(px, pz) + above, y = over(x, z);
     sim.windAt(x, z, y, w);
-    s.strength = smooth(WIND[0], WIND[1], Math.hypot(w.x, w.z));
+    const { wind } = snowy ? snow : dust;
+    s.strength = (snowy ? 1 : dust.strong) * smooth(wind[0], wind[1], Math.hypot(w.x, w.z));
     if (!s.strength) return;
     traceWind(sim, s.path, x, y, z, step, over);
     s.half = (0.3 + Math.random() * 0.6) * mix(1, 2.2, smooth(30, 200, up));

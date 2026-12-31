@@ -223,7 +223,7 @@ While rain or snow on the balloon is felt, "wet" stands after them. It is not wi
 ## Calm near the ground
 
 - **Rule:** at the ground, and at the water, only `groundCalm.left` of the wind is left, rising and sinking air included. It grows back to full strength at `groundCalm.top` above the ground.
-- **Seen by:** the lowest row of the wind panel, and smoke close to the ground. Water shows the wind too, see "Wind on the water". In the Snowfield, snow drifts low over the ground as the wind blows there (`src/render/snowDrift.ts`); in a calm it lies still. Plants lean as the wind blows at the height of a treetop (`treetop`), and gusts run over them as fast.
+- **Seen by:** the lowest row of the wind panel, and smoke close to the ground. Water shows the wind too, see "Wind on the water". In the Snowfield, snow drifts low over the ground as the wind blows there, and in dry weather dust does so over the bare ground of the Dry steppe in stronger wind (`groundDrift`, `src/render/groundDrift.ts`); in a calm both lie still. The wind also carries leaves in the Wild wood, white seeds over the Meadow, pale ones over the Dry steppe, and petals from flower fields in the colour of each field (`blown`, `src/render/blownLeaves.ts`). They fly as the wind blows at their own height, more of them in stronger wind, none in a calm, in rain, or over water and snow, and they show only around a low balloon. All of this is only a sight. Plants lean as the wind blows at the height of a treetop (`treetop`), and gusts run over them as fast.
 - **Use:** come down early and let the last metres slow you before the basket touches. After take-off, expect the wind to pick up again.
 - **Code:** `Simulation.groundCalm()`
 
@@ -273,7 +273,7 @@ While rain or snow on the balloon is felt, "wet" stands after them. It is not wi
 - **Seen by:** a dark, rough band on the water, seen from as far as the rain allows; trees and grass that turn pale and lean, within some 400 m; flying leaves around the balloon, long ribbons, "Gust front" in the panel on the left, and the sound of the wind. Distant lightning flashes on the side it comes from.
 - **Player:** When a dark line runs over the water, or the trees turn pale in a line, a storm is a minute behind. That gust blows hard low down; climb above it or ride it.
 - **Use:** a warning in time to land, or to climb into the updrafts to come.
-- **Code:** `src/sim/gustFront.ts`, `WeatherPlan.nextStorm()`, `frontAt()` in `src/render/sway.ts`, `src/render/frontLeaves.ts`. Debug panel: "Gust front, before a storm".
+- **Code:** `src/sim/gustFront.ts`, `WeatherPlan.nextStorm()`, `frontAt()` in `src/render/sway.ts`, `src/render/blownLeaves.ts`. Debug panel: "Gust front, before a storm".
 
 ## Rough air
 

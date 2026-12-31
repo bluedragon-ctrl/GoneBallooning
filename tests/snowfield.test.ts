@@ -7,7 +7,7 @@ import { PLANTS } from '../src/data/plants';
 import { landmarkKind } from '../src/data/landmarks';
 import type { Frame } from '../src/render/frame';
 import { Ribbons } from '../src/render/ribbons';
-import { SnowDrift } from '../src/render/snowDrift';
+import { GroundDrift } from '../src/render/groundDrift';
 import { pickHerd } from '../src/sim/animals';
 import type { PlacedSite } from '../src/sim/land';
 import { mulberry } from '../src/sim/random';
@@ -114,7 +114,7 @@ describe('mammoths', () => {
 test('drifting snow shows over the snow land only, and moves with the wind at the ground', () => {
   const draw = (s: Simulation, x: number, z: number) => {
     s.teleport(x, z, 30);
-    const scene = new THREE.Scene(), view = new SnowDrift(scene, s), f = { gameDt: 0.1, t: 0, calm: false, daylight: 1, x, y: s.balloon.y, z, origin: { x, z } } as Frame;
+    const scene = new THREE.Scene(), view = new GroundDrift(scene, s), f = { gameDt: 0.1, t: 0, calm: false, daylight: 1, x, y: s.balloon.y, z, origin: { x, z } } as Frame;
     for (let i = 0; i < 160; i++) view.update(f);
     const mesh = scene.children[0] as THREE.Mesh, before = Float32Array.from(mesh.geometry.attributes.position.array);
     view.update(f);
@@ -127,7 +127,8 @@ test('drifting snow shows over the snow land only, and moves with the wind at th
   const snow = draw(s, (cx + 0.5) * S, (cz + 0.5) * S);
   expect(snow.shown).toBe(true);
   expect(snow.along).toBeGreaterThan(0);
-  const green = Array.from({ length: 4000 }, (_, i) => [Math.cos(i * 2.4) * 150 * Math.sqrt(i), Math.sin(i * 2.4) * 150 * Math.sqrt(i)]).find(([x, z]) => s.land.at(x, z).biome[SNOW] < 0.001 && s.land.at(x + 330, z).biome[SNOW] < 0.01 && s.land.at(x - 330, z).biome[SNOW] < 0.01 && s.land.at(x, z + 330).biome[SNOW] < 0.01 && s.land.at(x, z - 330).biome[SNOW] < 0.01)!;
+  const STEPPE = BIOMES.findIndex((b) => b.name === 'Dry steppe');
+  const green = Array.from({ length: 4000 }, (_, i) => [Math.cos(i * 2.4) * 150 * Math.sqrt(i), Math.sin(i * 2.4) * 150 * Math.sqrt(i)]).find(([x, z]) => s.land.at(x, z).biome[SNOW] < 0.001 && s.land.at(x, z).biome[STEPPE] < 0.001 && s.land.at(x + 330, z).biome[SNOW] < 0.01 && s.land.at(x - 330, z).biome[SNOW] < 0.01 && s.land.at(x, z + 330).biome[SNOW] < 0.01 && s.land.at(x, z - 330).biome[SNOW] < 0.01)!;
   expect(draw(s, green[0], green[1]).shown).toBe(false);
 });
 

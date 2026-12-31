@@ -39,9 +39,9 @@ import { Sky } from './sky';
 import { RainbowView } from './rainbowView';
 import { RiverView } from './riverView';
 import { ShoreView } from './shoreView';
-import { FrontLeaves } from './frontLeaves';
+import { BlownLeaves } from './blownLeaves';
 import { ShowerView } from './showerView';
-import { SnowDrift } from './snowDrift';
+import { GroundDrift } from './groundDrift';
 import type { Stage } from './stage';
 import { Starlings } from './starlings';
 import { Sunbeams } from './sunbeams';
@@ -73,7 +73,7 @@ export class WorldView {
   private readonly showers: ShowerView;
   private readonly rainbow: RainbowView;
   private readonly airPaths: AirPaths;
-  private readonly drift: SnowDrift;
+  private readonly drift: GroundDrift;
   private readonly rivers: RiverView;
   private readonly balloon: BalloonView;
   private readonly animals: AnimalView;
@@ -94,7 +94,7 @@ export class WorldView {
   private readonly marshes: MarshView;
   private readonly marshMist: MarshMist;
   private readonly sway: Sway;
-  private readonly frontLeaves: FrontLeaves;
+  private readonly blownLeaves: BlownLeaves;
   private readonly frost: FrostView;
   private readonly mist: GroundMist;
   private readonly peaks: PeakView;
@@ -125,7 +125,7 @@ export class WorldView {
     this.rainbow = new RainbowView(scene, sim);
     this.lightning = new Lightning(sim);
     this.airPaths = new AirPaths(scene, sim);
-    this.drift = new SnowDrift(scene, sim);
+    this.drift = new GroundDrift(scene, sim);
     this.rivers = new RiverView(scene, sim);
     this.balloon = new BalloonView(scene, sim);
     this.animals = new AnimalView(scene, sim);
@@ -146,7 +146,7 @@ export class WorldView {
     this.marshes = new MarshView(scene, sim);
     this.marshMist = new MarshMist(scene, sim);
     this.sway = new Sway(sim);
-    this.frontLeaves = new FrontLeaves(scene, sim);
+    this.blownLeaves = new BlownLeaves(scene, sim);
     this.frost = new FrostView(scene, sim);
     this.mist = new GroundMist(sim.land);
     this.peaks = new PeakView(scene, sim);
@@ -239,7 +239,7 @@ export class WorldView {
     this.chunks.water.ripple(f, sky.tone.horizon, sim.treetopWind(x, z, this.air));
     this.balloon.update(f);
     this.sway.update(f);
-    this.frontLeaves.update(f);
+    this.blownLeaves.update(f);
     this.animals.update(f);
     this.fish.update(f);
     this.airBirds.update(f);

@@ -4,6 +4,7 @@ import { AirBirds } from './airBirds';
 import { StarlingCloud, TreeBirdLife } from './smallBirds';
 import { Wildlife } from './animals';
 import { Aurora } from './aurora';
+import { BurnerNoise } from './burnerNoise';
 import { NightSky } from './nightSky';
 import { mend } from './damage';
 import { levelLever, newBalloon, stepFlight, type Balloon, type FlightInput, type Ground } from './flight';
@@ -93,6 +94,9 @@ export class Simulation {
   weatherOverride: WeatherId | null = null;
   /** What the balloon can touch. */
   readonly ground: Ground;
+  /** When the burner last roared so that those on the ground noticed. */
+  blastAt = -Infinity;
+  private readonly noise = new BurnerNoise();
   private readonly plan: WeatherPlan;
   private steps = 0;
   /** How much rain or snow lies on the balloon, 0 to 1. Not saved: it begins as the weather is. */
@@ -325,6 +329,12 @@ export class Simulation {
     this.collect(dt);
     stepFlight(b, input, this.windAt(b.x, b.z, b.y, this.windHere), this.ground, dt);
     stepTrip(this.trip, b, this.rivers.at(b.x, b.z, b.y) > IN_RIVER, dt);
+    if (this.noise.step(b.power, dt)) {
+      this.blastAt = this.time;
+      this.wildlife.hear(b);
+      this.folk.hear(b);
+      this.treeBirds.hear();
+    }
     if (this.steps++ % 15 === 0) {
       this.wildlife.populate(b, this.moment);
       this.folk.populate(b, this.hour, this.weather.wet);
