@@ -76,7 +76,7 @@ export class SmokeView {
       });
       for (const p of sim.land.sitesWithin(f.x, f.z, f.reach)) {
         const { steam } = SITES[p.type];
-        if (steam) this.sources.push({ x: p.x, y: 0.5, z: p.z, color: new THREE.Color(steam.color), thick: steam.thick });
+        if (steam) this.sources.push({ x: p.x, y: p.level + 0.5, z: p.z, color: new THREE.Color(steam.color), thick: steam.thick });
       }
       for (const v of sim.villages.around(f.x, f.z, f.reach)) for (const h of hearths(v)) {
         const burns = () => hearthAt(h, sim.hour);

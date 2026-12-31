@@ -35,7 +35,7 @@ describe('seeds', () => {
     expect([...b.wildlife.herds]).toEqual([...a.wildlife.herds]);
   });
 
-  test('version 18 of the generator keeps making the same world', () => {
+  test('version 19 of the generator keeps making the same world', () => {
     // If this fails on purpose, raise GENERATOR_VERSION and update the numbers.
     const s = new Simulation(11), spots = [[0, 0], [1234, -987], [-20500, 8800]].map(([x, z]) => [s.land.nameAt(x, z), +s.land.ground(x, z).toFixed(3)]);
     expect({ spots, start: [s.balloon.x, s.balloon.z].map(Math.round), plants: s.plants.list(0, 0, 'big').length }).toMatchInlineSnapshot(`
@@ -51,13 +51,13 @@ describe('seeds', () => {
             9.867,
           ],
           [
-            "Snowfield",
-            19.032,
+            "Pine forest",
+            36.143,
           ],
         ],
         "start": [
-          371,
-          2136,
+          478,
+          2085,
         ],
       }
     `);
@@ -89,7 +89,7 @@ describe('seeds', () => {
 describe('wind', () => {
   test('nearly every direction is reachable by choosing a height', () => {
     // several worlds and times: how far valleys turn the wind depends on where it comes from
-    const w = { x: 0, y: 0, z: 0 }, gaps: number[] = [];
+    const w = { x: 0, y: 0, z: 0 }, gaps: number[] = [], high: number[] = [];
     for (const seed of ['reach', 'a', 'b', 'c']) for (const time of [0, 1500]) {
       const s = new Simulation(seed);
       s.time = time;
@@ -100,12 +100,16 @@ describe('wind', () => {
           a.push(Math.atan2(w.z, w.x));
         }
         a.sort((q, r) => q - r);
-        gaps.push(Math.max(a[0] + Math.PI * 2 - a[a.length - 1], ...a.slice(1).map((v, i) => v - a[i])));
+        (s.land.at(p * 700, p * 300).lift > 40 ? high : gaps).push(Math.max(a[0] + Math.PI * 2 - a[a.length - 1], ...a.slice(1).map((v, i) => v - a[i])));
       }
     }
     gaps.sort((q, r) => q - r);
-    expect(gaps[gaps.length / 2]).toBeLessThan(0.8); // about 45 degrees
-    expect(gaps[0.9 * gaps.length]).toBeLessThan(1.5); // the breeze at lakes takes some of the low directions by day; not all have to be in reach at any time
+    expect(gaps[Math.floor(gaps.length / 2)]).toBeLessThan(0.8); // about 45 degrees
+    expect(gaps[Math.floor(0.9 * gaps.length)]).toBeLessThan(1.5); // the breeze at lakes takes some of the low directions by day; not all have to be in reach at any time
+    // the highland takes the place of the lowest winds, so there is less to choose from, but still more than among mountains
+    high.sort((q, r) => q - r);
+    expect(high.length).toBeGreaterThan(50);
+    expect(high[Math.floor(high.length / 2)]).toBeLessThan(1.4);
   });
 });
 

@@ -32,6 +32,40 @@ export const GENERATOR = {
     greenBanks: 320,
   },
 
+  /**
+   * Snow lies only on cold highland beside the ranges, so that its height explains the cold. A long slope leads up to it through a belt of cool land.
+   * It is worked out on a coarse map with points `grid` apart; the distances below are counted in those.
+   */
+  highland: {
+    /** Metres above the plains. Peaks do not get higher by it. */
+    height: 80,
+    grid: 250,
+    /** Warmth at which it begins and is complete, and how near the mountains have to be, 0 to 1. */
+    cold: [0.27, 0.2],
+    near: [0.6, 0.85],
+    /** A snowfield has room for a circle of this radius, or there is none. From there it reaches on this far, wherever it is cold: up to the mountains and into bays. */
+    least: 2,
+    on: 3,
+    /** The cool belt around it reaches this far, and is no warmer than this: only Heath and Pine forest. */
+    belt: 5,
+    beltWarmth: 0.33,
+    /** The highland itself is at least this cold. */
+    warmth: 0.13,
+    /** Its borders are pushed to the sides by this share of `winding`. */
+    winding: 0.35,
+    /** Land that is cold without being highland gets this warm. */
+    otherwise: 0.33,
+    /** Half the length of the slope. */
+    slope: 3,
+    /** Large lakes are rarer up there, by this level. Around those that are left the land comes down to the water, from this much below the level of the shore. */
+    lakesLess: 0.12,
+    bowl: 0.17,
+    /** The rivers cut canyons: their valleys are this much wider, metres for each metre of height. */
+    canyon: 1.3,
+    /** Frozen lakes and hot springs lie as high as the land. Not where it differs by more than this around them, or this close to a river. */
+    level: { uneven: 12, river: 190 },
+  },
+
   /** Borders, lake shores and ranges are pushed to the sides by up to about this much, in bends of this length. Higher: more ragged. */
   winding: { far: 420, length: 1500 },
 

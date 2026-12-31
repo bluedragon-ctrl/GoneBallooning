@@ -63,16 +63,16 @@ export class Plants {
     const { falls } = this.land, wild = falls.around((cx + 0.5) * S, (cz + 0.5) * S).length > 0;
     for (let t = 0; t < tries; t++) {
       if (t % PIECE === 0) yield;
-      const lx = r() * S, lz = r() * S, x = cx * S + lx, z = cz * S + lz, l = this.land.at(x, z), { h: y, carved } = l, above = y - snowLineIn(l.warm);
+      const lx = r() * S, lz = r() * S, x = cx * S + lx, z = cz * S + lz, l = this.land.at(x, z), { h: y, carved, lift, level } = l, above = y - snowLineIn(l.warm);
       const pickSite = r(), pickBiome = r(), pickPlant = r(), size = r(), turn = r() * TAU, tint = r(), clearing = r();
       const cover = coverAt(l.site, l.biome, pickSite, pickBiome);
-      if (y < (cover.wet ? cover.set.lowest ?? -0.7 : 1.3)) continue;
+      if (y < (cover.wet ? level + (cover.set.lowest ?? -0.7) : 1.3)) continue;
       if (wild && falls.near(x, z, 0)) continue;
       let q = pickPlant * tries;
       for (const listed of cover.set[layer]) {
         if ((q -= listed.count) > 0) continue;
         const own = listed.by && cover.patches ? listed.by[patchAt(this.land.noise, cover.patches, x, z, above)] : listed;
-        if (!own || (own.between && (y < own.between[0] || y > own.between[1]))) break;
+        if (!own || (own.between && (y - level < own.between[0] || y - level > own.between[1]))) break;
         const e = own.instead && this.land.noise(x / 150 + 31, z / 150 + 12) > 0.25 ? own.instead : own, { clearings } = cover.set, { room, rock } = PLANTS[e.kind];
         const tree = big && !rock;
         if (e.grove && this.land.noise(x / 80 + 50, z / 80 + 9) < 0.4) break;
@@ -80,7 +80,7 @@ export class Plants {
           const open = this.land.noise(x / clearings.size + 20, z / clearings.size) - clearings.level;
           if (open < 0 ? clearing > 0.02 : e.edge && open > 0.1) break;
         }
-        if (tree && (carved || y > TREE_LINE || (!clearings && clearing > 0.25 && !e.grove && this.land.noise(x / 62 + 20, z / 62) < -0.08))) break;
+        if (tree && (carved || y - lift > TREE_LINE || (!clearings && clearing > 0.25 && !e.grove && this.land.noise(x / 62 + 20, z / 62) < -0.08))) break;
         if (e.rise && y < RISE + (this.land.ground(x + RISE_AWAY, z) + this.land.ground(x - RISE_AWAY, z)) / 2) break;
         const plant: Plant = {
           kind: e.kind, lx, y, lz, size: mix(e.size[0], e.size[1], size), turn: e.leans ? (turn / TAU - 0.5) * 0.7 : turn,
@@ -92,7 +92,7 @@ export class Plants {
           const a = r() * TAU, d = 3.2 + r() * 3.6, k = r(), dx = Math.cos(a) * d, dz = Math.sin(a) * d;
           // to the other side where it would leave the chunk
           const qx = lx + (lx + dx < 0 || lx + dx >= S ? -dx : dx), qz = lz + (lz + dz < 0 || lz + dz >= S ? -dz : dz), h = this.land.ground(cx * S + qx, cz * S + qz);
-          if (h < (own.between?.[0] ?? 1.3) || h > (own.between?.[1] ?? Infinity) || (wild && falls.near(cx * S + qx, cz * S + qz, 0)) || (tree && h > TREE_LINE) || (built.length && this.landmarks!.covers(cx * S + qx, cz * S + qz, built))) continue;
+          if (h < (own.between?.[0] ?? 1.3) || h > (own.between?.[1] ?? Infinity) || (wild && falls.near(cx * S + qx, cz * S + qz, 0)) || (tree && h - lift > TREE_LINE) || (built.length && this.landmarks!.covers(cx * S + qx, cz * S + qz, built))) continue;
           out.push({ ...plant, lx: qx, lz: qz, y: h, size: mix(e.size[0], e.size[1], k), turn: a });
         }
         break;
@@ -158,11 +158,11 @@ export class Plants {
   /** What grows around some landmarks and small biomes. */
   private *addGardens(cx: number, cz: number, built: readonly Landmark[], out: Plant[]): Pieces<void> {
     const S = CFG.world.chunk, r = this.stream.rngAt(cx, cz, 3);
-    const plant = (l: { x: number; z: number }, g: Garden, built: readonly Landmark[]) => this.scatter(cx, cz, l.x, l.z, g.to, g.per, r, (x, z, pick) => {
+    const plant = (l: { x: number; z: number; level?: number }, g: Garden, built: readonly Landmark[]) => this.scatter(cx, cz, l.x, l.z, g.to, g.per, r, (x, z, pick) => {
       const d = Math.hypot(x - l.x, z - l.z) + (g.ragged ?? 0) * this.land.noise(x / 13, z / 13);
       if (d < g.from || pick > smooth(g.to, g.to * 0.8, d)) return;
-      const y = this.land.ground(x, z);
-      if (g.height ? y < g.height[0] || y > g.height[1] || (built.length && this.landmarks!.covers(x, z, built)) : y <= 1) return;
+      const y = this.land.ground(x, z), above = y - (l.level ?? 0);
+      if (g.height ? above < g.height[0] || above > g.height[1] || (built.length && this.landmarks!.covers(x, z, built)) : y <= 1) return;
       out.push({ kind: g.kind, lx: x - cx * S, y, lz: z - cz * S, size: mix(g.size[0], g.size[1], r()), turn: r() * TAU, tint: g.tints[Math.floor(r() * g.tints.length)] });
     });
     for (const l of built) for (const g of landmarkKind(l.kind).gardens ?? []) yield* plant(l, g, landmarkKind(l.kind).place === 'pool' ? built.filter((o) => o !== l) : built); // those around a pool grow in its own clearing

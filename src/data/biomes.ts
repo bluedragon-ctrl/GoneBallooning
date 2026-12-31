@@ -246,6 +246,8 @@ export interface Site {
   steam?: { color: string; thick: number };
   /** What its ground does to the air, if not the same as that of the large biome. */
   air?: GroundAir;
+  /** It lies as high as the land around it, in the highland too. Others are left out there. */
+  raised?: boolean;
   /** Only in this large biome. */
   home?: string;
   /** Not in this one. */
@@ -314,13 +316,13 @@ export const SITES: readonly Site[] = [
     cover: { big: [], small: [], herds: HERDS.salt },
   },
   { // firm, level ice a little above the water: the balloon can land on it
-    name: 'Frozen lake', home: 'Snowfield', share: [0.5, 0.5], inland: 1, upland: 0.45, radius: [70, 150], edge: 0.55, floor: 0.8, ripple: 0, nameFrom: 0.6,
+    name: 'Frozen lake', home: 'Snowfield', raised: true, share: [0.5, 0.5], inland: 1, upland: 0.45, radius: [70, 150], edge: 0.55, floor: 0.8, ripple: 0, nameFrom: 0.6,
     ice: ['#6a9fbd', '#86b3ca', '#c3d0d7'],
     cover: { big: [], small: [], herds: HERDS.ice },
     gardens: [{ kind: 'crack', per: 0.0016, from: 0, to: 150, size: [0.7, 1.7], tints: ['#ffffff', '#ffffff', '#7fb0cc'], height: [0.78, 0.86] }],
   },
   { // a warm pool with coloured rims and steam to be seen from afar
-    name: 'Hot spring', home: 'Snowfield', bright: true, share: [0.05, 0.05], inland: 1, upland: 0.6, radius: [44, 58], edge: 0.12, floor: -1.6, ripple: 0, nameFrom: 0.4,
+    name: 'Hot spring', home: 'Snowfield', raised: true, bright: true, share: [0.05, 0.05], inland: 1, upland: 0.6, radius: [44, 58], edge: 0.12, floor: -1.6, ripple: 0, nameFrom: 0.4,
     rings: [[-0.7, '#4fc4bf'], [0.1, '#e9d27a'], [0.9, '#d9873f'], [1.9, '#b4603a'], [5, '#8f8074']], steam: { color: '#ffffff', thick: 1 },
     cover: { big: [p('rock', 16, 0.4, 1.1)], small: [], lowest: 1.2, herds: HERDS.hotSpring },
   },

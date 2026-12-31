@@ -209,7 +209,7 @@ export class Wildlife {
   /** Which herds live at a place, in which patch of a land with zones, and how warm it is. Null where none does. */
   private home(x: number, z: number): { kinds: readonly HerdKind[]; patch?: number; warm: number; share: number } | null {
     const l = this.land.at(x, z), biome = BIOMES[strongest(l.biome)], { warm } = l, above = l.h - snowLineIn(warm);
-    if (l.h < l.water + 0.2 || (biome.patches?.byHeight ? above > SNOWY : l.h > 60)) return null;
+    if (l.h < l.water + 0.2 || (biome.patches?.byHeight ? above > SNOWY : l.h - l.lift > 60)) return null;
     let kinds: readonly HerdKind[] = biome.herds;
     SITES.forEach((s, k) => { if (s.cover && l.site[k] > s.nameFrom) kinds = s.cover.herds; });
     return { kinds, patch: biome.patches?.byHeight ? patchAt(this.land.noise, biome.patches, x, z, above) : undefined, warm, share: biome.herdShare ?? 1 };

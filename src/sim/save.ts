@@ -10,7 +10,7 @@ import { newTrip, type Trip } from './trip';
  * Raise this whenever a change to noise, streams, land(), biomes, sites or plants
  * makes the same seed give a different world.
  */
-export const GENERATOR_VERSION = 18;
+export const GENERATOR_VERSION = 19;
 /** 1: first format. 2: adds the burner lever. 3: adds the anchor. 4: adds the flight so far, for the records. 5: adds the damage of the balloon. */
 export const SAVE_FORMAT = 5;
 

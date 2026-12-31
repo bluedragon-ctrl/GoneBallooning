@@ -28,6 +28,9 @@ export interface LandSample {
   reeds: number;
   /** Whether water here is only a stream. */
   stream: boolean;
+  /** Metres by which the cold highland lifts the land, and the height at which the small biome here lies: 0 but in the highland. */
+  lift: number;
+  level: number;
   /** Whether a mountain stream or lake has shaped the ground here. */
   carved: boolean;
 }
@@ -37,6 +40,8 @@ export interface PlacedSite {
   x: number;
   z: number;
   r: number;
+  /** Height that its floor and its water count from. */
+  level: number;
 }
 
 /** The large shapes at one place, before any detail. The names stand for places in an array, so that they can be blended quickly. */
@@ -59,8 +64,13 @@ const enum At {
   swell,
   /** Climate before mountains and rivers change it. */
   warm, wet,
+  /** Metres by which the cold highland lifts the land, and the cool belt around it, 0 to 1. */
+  lift, belt,
   count,
 }
+
+/** The coarse maps of the highland, each made from an earlier one. */
+const enum Cold { raw, open, fits, snow, belt, wide, rise }
 
 /** A side river or stream: how far it reaches from where it joins, as a share of the way to the next one. */
 interface Branch {
@@ -78,6 +88,7 @@ function dig(h: number, away: number, half: number, valley: number, depth: numbe
 /** The large shapes are worked out on a map with points this far apart, and blended in between. */
 const POINT = 30;
 const CACHED_POINTS = 16384;
+const CACHED_COLD = 8192;
 
 /** Metres to the middle of the nearest river. */
 const toRiver = (ramp: number) => Math.abs(ramp - Math.round(ramp)) * G.rivers.apart;
@@ -92,9 +103,11 @@ export type BareLand = Pick<Land, 'at' | 'ground' | 'surface' | 'nameAt' | 'site
 /** The land. Everything follows from (x, z) and the seed. */
 export class Land {
   private readonly sample: LandSample = {
-    h: 0, water: 0, biome: new Float32Array(BIOMES.length), site: new Float32Array(SITES.length), mount: 0, lake: 0, greatMarsh: 0, warm: 0, rock: 0, gravel: 0, reeds: 0, stream: false, carved: false,
+    h: 0, water: 0, biome: new Float32Array(BIOMES.length), site: new Float32Array(SITES.length), mount: 0, lake: 0, greatMarsh: 0, warm: 0, rock: 0, gravel: 0, reeds: 0, lift: 0, level: 0, stream: false, carved: false,
   };
   private readonly branches = new Recent<number, Branch | null>(CACHED_CELLS);
+  /** The coarse map of the highland: how cold, then with small places left out, how near to that, and how high. */
+  private readonly cold = [0, 1, 2, 3, 4, 5, 6].map(() => new Recent<number, number>(CACHED_COLD));
   private readonly large = new Float64Array(At.count);
   private readonly points = new Recent<number, Float64Array>(CACHED_POINTS);
   private corners: readonly Float64Array[] = [];
@@ -144,8 +157,9 @@ export class Land {
     return this.points.get(key) ?? this.points.set(key, this.measure(i * POINT, j * POINT));
   }
 
-  private measure(x: number, z: number): Float64Array {
-    const S = new Float64Array(At.count), { noise } = this, { climate: C, winding: W, mountains: M, rivers: R, loneMountain, hollow, greatMarsh, lakes } = G;
+  /** Warmth at a place before the mountains change it, and what else the climate is made of. */
+  private warmth(x: number, z: number) {
+    const { noise } = this, { climate: C, winding: W } = G;
     // everything large is looked up a little to the side, so that no border runs straight
     const w = W.length, v = w * 0.22;
     const wx = x + W.far * (noise(x / w + 4.3, z / w) + 0.2 * noise(x / v, z / v + 9.4));
@@ -158,9 +172,14 @@ export class Land {
       const usual = vast < 1 ? (1 - vast) * noise(wx / size + a, wz / size + b) : 0;
       return even * (usual + (vast > 0 ? vast * noise(wx / (size * V.times) + b + 90.6, wz / (size * V.times) + a + 47.2) : 0));
     };
-    S[At.warm] = 0.5 + C.contrast * broad(C.warm, 3.7, 8.1) + patchy * noise(wx / P.size, wz / P.size + 5);
-    S[At.wet] = 0.5 + C.contrast * broad(C.wet, 31.3, 17.9) + patchy * noise(wx / P.size + 9, wz / P.size);
-    const wetter = clamp(S[At.wet], 0, 1) - 0.5;
+    const warm = 0.5 + C.contrast * broad(C.warm, 3.7, 8.1) + patchy * noise(wx / P.size, wz / P.size + 5);
+    return { wx, wz, patchy, broad, warm };
+  }
+
+  /** Warmth, wetness and mountains at a place, before the highland changes them. */
+  private climate(x: number, z: number, { wx, wz, patchy, broad, warm } = this.warmth(x, z)) {
+    const { noise } = this, { climate: C, mountains: M, loneMountain, hollow } = G, P = C.patches;
+    const wet = 0.5 + C.contrast * broad(C.wet, 31.3, 17.9) + patchy * noise(wx / P.size + 9, wz / P.size);
 
     // Ranges follow the lines where one noise is zero; another one breaks them into pieces, with gaps to fly through.
     const line = Math.abs(broad(M.apart, 51.2, 4.4) + 0.22 * broad(M.apart / 2.9, 1.7, 63.1));
@@ -168,11 +187,57 @@ export class Land {
     const gaps = broad(M.pieces, 9.5, 77.7) + 0.15 * huge;
     const alone = noise(wx / loneMountain.size + 44.4, wz / loneMountain.size + 12.9), lone = between(loneMountain.level, alone);
     const range = (1 - smooth(0, width, line)) * smooth(-0.12, 0.12, gaps);
-    S[At.hollow] = range > 0 ? between(hollow.level, noise(x / hollow.size + 7.7, z / hollow.size + 52.5)) * smooth(0.15, 0.4, range) : 0;
-    S[At.crest] = Math.max(range * (1 - S[At.hollow]), loneMountain.height * lone);
-    S[At.foot] = Math.max((1 - smooth(0.6 * width, M.foothills.reach * width, line)) * smooth(-0.3, 0.05, gaps), 0.4 * lone);
+    const foot = Math.max((1 - smooth(0.6 * width, M.foothills.reach * width, line)) * smooth(-0.3, 0.05, gaps), 0.4 * lone), cool = warm - C.chill * foot;
+    // none where it is cold
+    const green = range > 0 ? between(hollow.level, noise(x / hollow.size + 7.7, z / hollow.size + 52.5)) * smooth(0.15, 0.4, range) * smooth(0.24, 0.34, cool) : 0;
+    const crest = Math.max(range * (1 - green), loneMountain.height * lone);
+    const near = 1 - (1 - (1 - smooth(width, width + 0.5, line)) * smooth(-0.7, -0.12, gaps)) * (1 - smooth(loneMountain.level[0] - 0.7, loneMountain.level[0], alone));
+    return { wx, wz, warm, wet, cool, foot, hollow: green, crest, near };
+  }
 
-    S[At.near] = 1 - (1 - (1 - smooth(width, width + 0.5, line)) * smooth(-0.7, -0.12, gaps)) * (1 - smooth(loneMountain.level[0] - 0.7, loneMountain.level[0], alone));
+  /** One of the coarse maps of the highland at one of its points. Each is worked out from the one before. */
+  private coldAt(map: number, i: number, j: number): number {
+    return this.cold[map].of(cellKey(i, j), () => {
+      const { grid, cold, near, least: room, on, belt, slope } = G.highland;
+      /** The least or the most of a map in a circle. Looks no further than it has to. */
+      const least = (reach: number, from: number) => { let v = 1; for (const [a, b] of disc(reach)) if (!(v = Math.min(v, this.coldAt(from, i + a, j + b)))) break; return v; };
+      const most = (reach: number, from: number) => { let v = 0; for (const [a, b] of disc(reach)) if ((v = Math.max(v, this.coldAt(from, i + a, j + b))) >= 1) break; return v; };
+      switch (map) {
+        case Cold.raw: {
+          const w = this.warmth(i * grid, j * grid);
+          if (w.warm - G.climate.chill >= cold[0]) return 0; // no mountain could make it cold enough
+          const c = this.climate(i * grid, j * grid, w);
+          return smooth(cold[0], cold[1], c.cool) * between(near, c.near);
+        }
+        case Cold.open: return this.coldAt(Cold.raw, i, j) && this.coldAt(Cold.raw, i, j) * smooth(0.35, 0.15, this.climate(i * grid, j * grid).crest);
+        // a circle fits in only where all of it is cold and free of mountains
+        case Cold.fits: return least(room, Cold.open);
+        case Cold.snow: { const c = this.coldAt(Cold.raw, i, j); return c > 0.3 ? smooth(0.3, 0.7, Math.min(c, most(room + on, Cold.fits))) : 0; }
+        case Cold.belt: return most(belt, Cold.snow);
+        case Cold.wide: return most(slope, Cold.snow);
+        default: { const all = disc(slope); return all.reduce((sum, [a, b]) => sum + this.coldAt(Cold.wide, i + a, j + b), 0) / all.length; }
+      }
+    });
+  }
+
+  private coldness(map: number, x: number, z: number): number {
+    const u = x / G.highland.grid, v = z / G.highland.grid, i = Math.floor(u), j = Math.floor(v);
+    return mix(mix(this.coldAt(map, i, j), this.coldAt(map, i + 1, j), u - i), mix(this.coldAt(map, i, j + 1), this.coldAt(map, i + 1, j + 1), u - i), v - j);
+  }
+
+  private measure(x: number, z: number): Float64Array {
+    const S = new Float64Array(At.count), { noise } = this, { rivers: R, greatMarsh, lakes, highland: H } = G, c = this.climate(x, z), { wx, wz } = c;
+    const wetter = clamp(c.wet, 0, 1) - 0.5, rise = this.coldness(Cold.rise, x, z);
+    const snow = this.coldness(Cold.snow, mix(x, wx, H.winding), mix(z, wz, H.winding));
+    S[At.belt] = this.coldness(Cold.belt, x, z);
+    // cold land outside the highland is only cool, but the mountains keep their snow
+    const cool = mix(Math.max(c.cool, H.otherwise), c.cool, smooth(0.3, 0.42, c.crest)), mild = mix(cool, Math.min(cool, H.beltWarmth), S[At.belt]);
+    S[At.warm] = mix(mild, Math.min(mild, H.warmth), snow) + G.climate.chill * c.foot;
+    S[At.wet] = mix(c.wet, 0.5, snow); // or dry highland would be Heath
+    S[At.hollow] = c.hollow;
+    S[At.crest] = c.crest;
+    S[At.foot] = c.foot;
+    S[At.near] = Math.max(c.near, smooth(0, 1, rise)); // the wind rivers have to pass above the highland as well
 
     // An even ramp, bent by noise: rivers run where it is a whole number, so they never end.
     S[At.ramp] = (x * this.acrossX + z * this.acrossZ + this.riverBend(x, z)) / R.apart + this.shift;
@@ -184,14 +249,15 @@ export class Land {
 
     const [[bay, bayLength], [cove, coveLength]] = lakes.bays, pine = Math.exp(-((S[At.warm] - 0.32) ** 2 + (S[At.wet] - 0.7) ** 2) * 22);
     S[At.basin] = noise(wx / lakes.size + 22.6, wz / lakes.size + 91.3) + lakes.wetHelps * wetter - lakes.pineLess * pine
-      + bay * noise(x / bayLength + 15.3, z / bayLength + 44.7) + cove * noise(x / coveLength + 66.2, z / coveLength + 7.1);
+      + bay * noise(x / bayLength + 15.3, z / bayLength + 44.7) + cove * noise(x / coveLength + 66.2, z / coveLength + 7.1) - H.lakesLess * rise;
+    S[At.lift] = H.height * rise * smooth(lakes.level[0], lakes.level[0] - H.bowl, S[At.basin]);
     S[At.half] += R.mouth.wider * smooth(lakes.level[0] - R.mouth.from, lakes.level[0] + 0.01, S[At.basin]);
     if (toRiver(S[At.ramp]) < 500) { // the river runs where across + bend is even, so it turns against the bend
       const d = 240, dx = -this.acrossZ * d, dz = this.acrossX * d;
       S[At.turn] = -(this.riverBend(x + dx, z + dz) + this.riverBend(x - dx, z - dz) - 2 * this.riverBend(x, z)) / (d * d);
     }
     S[At.swell] = noise(x / G.plains.swellLength + 6.4, z / G.plains.swellLength);
-    const low = smooth(0.35, 0.1, S[At.foot]) * smooth(0.42, 0.5, S[At.wet]) * smooth(0.2, 0.28, S[At.warm]); // none in the snow
+    const low = smooth(0.35, 0.1, S[At.foot]) * smooth(0.42, 0.5, S[At.wet]) * smooth(0.2, 0.28, S[At.warm]) * smooth(4, 0, S[At.lift]); // none in the snow
     S[At.greatMarsh] = low && low * between(greatMarsh.level, noise(wx / greatMarsh.size + 61.8, wz / greatMarsh.size + 35.2) + greatMarsh.wetHelps * wetter);
     return S;
   }
@@ -206,7 +272,7 @@ export class Land {
     return bend * noise(x / L + 81.2, z / L + 23.5) + bend * 0.3 * noise(x / (L * 0.3) + 6.1, z / (L * 0.3) + 47.7);
   }
 
-  /** Whether a side river may still run at the place with these values of ramp and along: not up into mountains or on beyond a lake. */
+  /** Whether a side river may still run at the place with these values of ramp and along: not up into mountains or the highland, or on beyond a lake. */
   private open(ramp: number, along: number, first: boolean): boolean {
     let x = 0, z = 0;
     for (let i = 0; i < 14; i++) { // the bends depend on the place, so it is found step by step
@@ -215,7 +281,7 @@ export class Land {
       z += 0.8 * (across * this.acrossZ + a * this.acrossX - z);
     }
     const S = this.point(Math.round(x / POINT), Math.round(z / POINT));
-    return S[At.foot] < G.branches.spring && (first || S[At.basin] < G.lakes.level[1]);
+    return S[At.foot] < G.branches.spring && S[At.lift] < 0.15 * G.highland.height && (first || S[At.basin] < G.lakes.level[1]);
   }
 
   /** The branch that joins large river k from one side (1 or -1) at place t, if there is one. */
@@ -282,17 +348,34 @@ export class Land {
     this.digBranches(20, S);
     const shore = Math.max(1 - smooth(G.beside * 0.7, G.beside, Math.min(away - S[At.half], this.beside + 150)), smooth(-0.07, -0.03, S[At.basin] - G.lakes.level[0]));
     let p = c.cell(a, b, 1);
+    const high = S[At.lift] > 4;
     const water = S[At.basin] > G.lakes.level[0] - 0.02 || away < S[At.half] + 60;
     const climate = nearestBiome(clamp(S[At.warm] - G.climate.chill * S[At.foot], 0, 1), clamp(S[At.wet], 0, 1)), home = S[At.crest] > 0.1 ? MOUNTAINS : climate;
     for (let type = 0; type < SITES.length; type++) {
       const s = SITES[type];
       if (s.home && (BIOMES[home].name !== s.home || water)) continue;
-      if (s.notIn === BIOMES[climate].name) continue;
+      if (s.notIn === BIOMES[climate].name || (high && !s.raised)) continue;
       const share = (1 - S[At.greatMarsh]) * mix(s.share[0], s.share[1], wet) * mix(s.inland, 1, shore) * mix(1, s.upland, up);
-      if (p < share) return { type, x, z, r: mix(s.radius[0], s.radius[1], c.cell(a, b, 4)) };
+      if (p < share) {
+        const r = mix(s.radius[0], s.radius[1], c.cell(a, b, 4)), level = s.raised ? this.levelFor(x, z, 1.5 * r) : 0;
+        return level === null ? null : { type, x, z, r, level };
+      }
       p -= share;
     }
     return null;
+  }
+
+  /** The height at which water could stand in this circle: that of its lowest land. Null where a river runs or the land is too uneven. */
+  private levelFor(x: number, z: number, r: number): number | null {
+    const { level: L } = G.highland;
+    let low = Infinity, top = -Infinity;
+    for (const [px, pz] of [[x, z], ...circleOf(x, z, r / 2), ...circleOf(x, z, r, 12)]) {
+      const S = this.shape(px, pz), h = plainAt(S);
+      if (S[At.crest] > 0.1 || toRiver(S[At.ramp]) - S[At.half] < L.river || S[At.basin] > G.lakes.level[0] - 0.02 || this.digBranches(h, S) < h) return null;
+      low = Math.min(low, h);
+      top = Math.max(top, h);
+    }
+    return top - low > L.uneven ? null : low;
   }
 
   /** All small biomes whose middle lies this close. */
@@ -325,13 +408,16 @@ export class Land {
       sum += L.biome[i] = b ? Math.exp(-((warm - b[0]) ** 2 + (wet - b[1]) ** 2) * C.border) + 1e-9 : 0;
     }
     for (let i = 0; i < BIOMES.length; i++) hill += (L.biome[i] = i === MOUNTAINS ? high : (L.biome[i] / sum) * (1 - high)) * BIOMES[i].hill;
-    let h = plains.height + plains.swell * S[At.swell] + S[At.foot] * (M.foothills.height + M.foothills.hills * noise(x / 420 + 8.3, z / 420)) + hill * (1.1 * noise(x / 270, z / 270) + 0.4 * noise(x / 105 + 7, z / 105)) + 1.1 * noise(x / 38, z / 38 + 3);
+    const lift = S[At.lift];
+    let h = plainAt(S) - lift + S[At.foot] * M.foothills.hills * noise(x / 420 + 8.3, z / 420) + hill * (1.1 * noise(x / 270, z / 270) + 0.4 * noise(x / 105 + 7, z / 105)) + 1.1 * noise(x / 38, z / 38 + 3);
     if (h < plains.least) h = plains.least + (h - plains.least) * 0.2;
 
+    let peak = 0;
     if (mount > 0) {
       const k = 1 - Math.min(1, (Math.sqrt(noise(x / M.ridges + 2, z / M.ridges) ** 2 + 0.02) - 0.1) * 1.7);
-      h += mount * (M.base + M.peak * (0.45 + 0.55 * S[At.crest]) * k * k + 20 * noise(x / 95, z / 95));
+      peak = mount * (M.base + M.peak * (0.45 + 0.55 * S[At.crest]) * k * k + 20 * noise(x / 95, z / 95));
     }
+    h += lift > 0 ? higher(lift, peak) : peak; // the highland fills the valleys at the edge of a range and leaves the peaks as they are
 
     L.rock = L.gravel = L.reeds = 0;
     const shore = smooth(lakes.level[0] - 0.1, lakes.level[0], S[At.basin]) * (1 - mount), byRiver = 1 - smooth(20, 90, away - S[At.half]);
@@ -345,11 +431,13 @@ export class Land {
       if (down > 0) h = mix(h, floor, down);
     }
 
-    if (away < S[At.half] + 2.4 * R.valley[1]) {
+    const canyon = G.highland.canyon * lift;
+    if (away < S[At.half] + 2.4 * R.valley[1] + canyon) {
       // between mountains the valley is wider, or its sides would be walls
       const wide = Math.max(mount, S[At.foot], (S[At.half] - R.width[0]) / (R.width[1] - R.width[0]));
-      const valley = mix(R.valley[0], R.valley[1], wide) * (1 + Math.max(mount, 1.4 * S[At.foot]));
+      const valley = mix(R.valley[0], R.valley[1], wide) * (1 + Math.max(mount, 1.4 * S[At.foot])) + canyon;
       const dug = Math.min(h, -R.depth + (h + R.depth) * smooth(S[At.half] * 0.6, S[At.half] + valley, away));
+      if (canyon > 0 && dug > 3) L.rock = Math.max(L.rock, smooth(0.3, 0.6, lift / G.highland.height) * smooth(valley, 0.9 * valley, away - S[At.half])); // bare rock on its walls
       h = mix(dug, h, smooth(0.35, 0.8, lake)); // in a lake it would cut through islands
       const { sandbanks: K, mouth: M } = R, turn = S[At.turn] * Math.sign(S[At.ramp] - Math.round(S[At.ramp])), inner = smooth(K.bend[0], K.bend[1], turn) * (1 - mount) * (1 - lake);
       if (inner > 0) h = Math.max(h, mix(h, mix(-R.depth, K.height, smooth(0, 1, (away / S[At.half]) * (1 + 0.2 * noise(x / 60 + 8, z / 60)))), inner));
@@ -362,6 +450,8 @@ export class Land {
     h = this.digBranches(h, S);
 
     L.site.fill(0);
+    L.water = L.level = 0;
+    let most = 0;
     L.greatMarsh = 0;
     if (S[At.greatMarsh] > 0) {
       const k = S[At.greatMarsh] * (1 - mount) * (1 - lake);
@@ -374,12 +464,18 @@ export class Land {
       const t = SITES[s.type];
       const e = d * (1 + 0.28 * noise(x / 55 + s.r, z / 55));
       const k = (1 - smooth(t.edge, 1.2, e)) * (1 - mount) * (1 - lake);
-      const floor = s.type === MARSH ? this.marshFloor(x, z, false) : t.ripple ? t.floor + t.ripple * noise(x / 21, z / 21) : t.floor;
+      if (s.level) h = mix(h, Math.max(h, s.level + 1.2), smooth(1.7, 1.2, d) * (1 - mount)); // its shore holds the water in
+      const floor = s.level + (s.type === MARSH ? this.marshFloor(x, z, false) : t.ripple ? t.floor + t.ripple * noise(x / 21, z / 21) : t.floor);
       h = mix(h, Math.min(h, floor), k);
       L.site[s.type] = Math.max(L.site[s.type], k);
+      if (k > most) {
+        most = k;
+        L.level = s.level;
+        L.water = k > 0.1 && h < s.level ? s.level : 0;
+      }
     }
     L.h = h;
-    L.water = 0;
+    L.lift = lift;
     L.carved = false;
     L.mount = mount;
     L.lake = lake;
@@ -474,6 +570,26 @@ export class Land {
     if (l.h < 0) return l.lake > 0.4 ? 'Lake' : l.stream ? 'Stream' : 'River';
     return BIOMES[strongest(l.biome)].name;
   }
+}
+
+/** The height of the land without hills, peaks and water. */
+const plainAt = (S: Readonly<Float64Array>) => G.plains.height + G.plains.swell * S[At.swell] + S[At.foot] * G.mountains.foothills.height + S[At.lift];
+
+/** The higher of two, without a crease where they meet. */
+function higher(a: number, b: number): number {
+  const k = Math.max(0, 1 - Math.abs(a - b) / 24);
+  return Math.max(a, b) + 6 * k * k;
+}
+
+const DISCS = new Map<number, readonly (readonly [number, number])[]>();
+/** The points of a grid that lie in a circle around one of them, the nearest first. */
+function disc(r: number): readonly (readonly [number, number])[] {
+  let all = DISCS.get(r);
+  if (!all) {
+    const side = Array.from({ length: 2 * r + 1 }, (_, i) => i - r);
+    DISCS.set(r, all = side.flatMap((a) => side.filter((b) => Math.hypot(a, b) < r + 0.3).map((b) => [a, b] as const)).sort(([a, b], [c, d]) => Math.hypot(a, b) - Math.hypot(c, d)));
+  }
+  return all;
 }
 
 /** The large biome that suits this climate best. */

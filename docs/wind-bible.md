@@ -32,7 +32,7 @@ Rules for every effect:
 |---|---|---|---|
 | Wind layers | built | everywhere, 0 to 400 m | choosing a direction |
 | Turning winds | built | everywhere | waiting for a better direction |
-| Wind rivers | built | streams at about 90 to 140 m and 190 to 230 m, higher over mountains | travelling far, fast |
+| Wind rivers | built | streams at about 90 to 140 m and 190 to 230 m, higher over mountains and the snowy highland | travelling far, fast |
 | Along the valley | built | low in valleys | following a valley, speed in passes |
 | Slope lift and sink | built | near slopes, in wind | climbing for free, minding the far side |
 | Sun lift | built | sunny slopes by day | climbing for free in the afternoon |
@@ -298,7 +298,7 @@ While rain or snow on the balloon is felt, "wet" stands after them. It is not wi
 
 ## Wind rivers
 
-- **Rule:** narrow streams of about `rivers.speed`, fixed in place by the seed. They never end or loop. Two sets cross each other at different heights (`rivers.heights`), and both rise over mountains. Neighbours in one set flow in opposite directions.
+- **Rule:** narrow streams of about `rivers.speed`, fixed in place by the seed. They never end or loop. Two sets cross each other at different heights (`rivers.heights`), and both rise over mountains and over the highland of the Snowfield. Neighbours in one set flow in opposite directions.
 - **Holding on:** air drifts towards the middle (`rivers.pull`), so a river keeps the balloon in sideways. Only height decides whether it stays in.
 - **Weather:** rivers feel the weather's wind factor only partly (`rivers.weather`).
 - **Seen by:** bundles of long, pale ribbons around an open middle, and gaps in the clouds. The wind panel does not mark them: the player finds a river by its ribbons.

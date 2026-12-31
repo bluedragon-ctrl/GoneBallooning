@@ -24,6 +24,7 @@ import { FireView } from './fireView';
 import { SmokeView } from './smokeView';
 import { Chunks } from './chunks';
 import { FallsView } from './fallsView';
+import { SpringView } from './springView';
 import { closerIn, type Frame, type Origin } from './frame';
 import { FrostView } from './frostView';
 import { GroundMist } from './groundMist';
@@ -82,6 +83,7 @@ export class WorldView {
   private readonly fires: FireView;
   private readonly smoke: SmokeView;
   private readonly falls: FallsView;
+  private readonly springs: SpringView;
   private readonly landmarks: LandmarkView;
   private readonly villages: VillageView;
   private readonly folk: FolkView;
@@ -134,6 +136,7 @@ export class WorldView {
     this.fires = new FireView(scene, sim);
     this.smoke = new SmokeView(scene, sim);
     this.falls = new FallsView(scene, sim);
+    this.springs = new SpringView(scene, sim, this.chunks.water);
     this.landmarks = new LandmarkView(scene, sim);
     this.villages = new VillageView(scene, sim);
     this.folk = new FolkView(scene, sim);
@@ -246,6 +249,7 @@ export class WorldView {
     this.fires.update(f);
     this.smoke.update(f, sky);
     this.falls.update(f, sky);
+    this.springs.update(f);
     this.landmarks.update(f);
     this.villages.update(f);
     this.folk.update(f);
