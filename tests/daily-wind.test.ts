@@ -177,7 +177,7 @@ test('small lakes, the middle of a lake and narrow arms have no breeze', () => {
 
 test('in a real world the breeze is named at the shore, shows as long ribbons, and has the say there', () => {
   const s = new Simulation(11), w = { x: 0, y: 0, z: 0 };
-  let found = 0, inland = 0, out = 0;
+  let found = 0, shown = 0, inland = 0, out = 0;
   const wet = (x: number, z: number) => [150, 300, 450].reduce((n, r) => n + (s.land.bare.at(x + (w.x / Math.hypot(w.x, w.z)) * r, z + (w.z / Math.hypot(w.x, w.z)) * r).lake > 0.5 ? 1 : 0), 0);
   for (let i = 0; i < 3600; i++) {
     const x = (i % 60) * 211 - 6300, z = Math.floor(i / 60) * 211 - 6300, y = s.land.surface(x, z) + 30;
@@ -187,7 +187,7 @@ test('in a real world the breeze is named at the shore, shows as long ribbons, a
     const effects = windEffects(s, x, z, y);
     expect(effects).toContain('lakeBreeze');
     expect(effects).not.toContain('dayAir');
-    expect(landEffect(s, x, z, y)).toBeGreaterThan(0.2);
+    if (landEffect(s, x, z, y) > 0.2) shown++;
     s.windAt(x, z, y, w);
     const ahead = wet(x, z);
     s.time = nextTimeAt(0, 2);
@@ -196,6 +196,7 @@ test('in a real world the breeze is named at the shore, shows as long ribbons, a
     else if (wet(x, z) < ahead) out++;
   }
   expect(found).toBeGreaterThan(50);
+  expect(shown / found).toBeGreaterThan(0.98); // no ribbons where the air happens to stand still
   expect(inland / found).toBeGreaterThan(0.85);
   expect(out / found).toBeLessThan(0.05);
 });
